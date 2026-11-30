@@ -36,7 +36,10 @@ def tar_bytes(entries, compression):
     with tarfile.open(fileobj=buffer, mode='w:' + compression if compression else 'w') as archive:
         for path, value in entries.items():
             info = tarfile.TarInfo(path)
-            if isinstance(value, tuple):
+            if value == 'dir':
+                info.type, info.mode = tarfile.DIRTYPE, 0o755
+                archive.addfile(info)
+            elif isinstance(value, tuple):
                 info.type, info.linkname = tarfile.SYMTYPE, value[1]
                 archive.addfile(info)
             else:
@@ -103,6 +106,29 @@ def view_of(*layers):
     return view
 
 
+GCC12 = {'package': 'gcc-12', 'source': 'gcc-12', 'version': VERSION}
+DEFAULTS = {'package': 'gcc', 'source': 'gcc-defaults', 'version': '4:12.2.0-3'}
+LIBC = {'package': 'libc6', 'source': 'glibc', 'version': '2.36-9+deb12u13'}
+CONSUMERS = [{'id': 'synthetic-consumer', 'entryPoints': ['/usr/bin/gcc'], 'candidateEntryPoints': ['/usr/bin/cc'],
+              'unresolved': [('headers-read', 'No retained header list.')]}]
+
+
+def entry_point():
+    return {'invocation': '/usr/bin/gcc', 'resolvedPath': '/usr/bin/x86_64-linux-gnu-gcc-12', 'owner': GCC12,
+            'symlinkHops': [{'path': '/usr/bin/gcc', 'physicalPath': '/usr/bin/gcc', 'linkname': 'gcc-12', 'owner': DEFAULTS},
+                            {'path': '/usr/bin/gcc-12', 'physicalPath': '/usr/bin/gcc-12', 'linkname': 'x86_64-linux-gnu-gcc-12', 'owner': GCC12}],
+            'loadedLibraries': [{'name': 'libc.so.6', 'path': '/usr/lib/x86_64-linux-gnu/libc.so.6', 'owner': LIBC,
+                                 'symlinkHops': [{'path': '/lib', 'physicalPath': '/lib', 'linkname': 'usr/lib', 'owner': None}]}]}
+
+
+def close(record):
+    record['unresolvedInputs'] = []
+    record['requirements'] = {name: {'state': 'verified'} for name in m.REQUIREMENTS}
+    record['packages'] = [row for row in record['packages'] if not row['role'].endswith('consumption-unresolved')]
+    record['a04Closed'] = record['classificationAttained'] = True
+    return record
+
+
 def valid_record():
     """A record that passes check_record, built from synthetic archives."""
     packages = []
@@ -113,7 +139,8 @@ def valid_record():
         row = {'package': name, 'version': VERSION, 'architecture': 'amd64', 'source': 'gcc-12', 'role': role, 'filename': filename,
                'url': m.ARCHIVE_ROOT + filename, 'bytes': len(raw), 'sha256': sha(raw), 'signedIndex': m.INDEXES[0], 'stanza': stanza,
                'stanzaSha256': m.stanza_sha256(stanza), 'controlMatchesStanza': True, 'consumedFiles': [], 'consumerEdges': [],
-               'notice': {'archivePackage': 'gcc-12-base', 'linkChain': [{'archive': 'gcc-12-base', 'member': '/usr/share/doc/gcc-12-base/copyright', 'type': 'file', 'bytes': 20, 'sha256': sha(b'Synthetic copyright\n')}]}}
+               'notice': {'archivePackage': 'gcc-12-base', 'linkChain': ([] if name == 'gcc-12-base' else [{'archive': name, 'member': '/usr/share/doc/' + name, 'type': 'symlink', 'linkname': 'gcc-12-base'}]) +
+                          [{'archive': 'gcc-12-base', 'member': '/usr/share/doc/gcc-12-base/copyright', 'type': 'file', 'bytes': 20, 'sha256': sha(b'Synthetic copyright\n')}]}}
         if consumed:
             body = b'synthetic driver'
             row['consumedFiles'] = [{'path': '/usr/bin/x86_64-linux-gnu-gcc-12', 'physicalPath': '/usr/bin/x86_64-linux-gnu-gcc-12', 'type': 'file', 'bytes': len(body),
@@ -136,10 +163,16 @@ def valid_record():
                         'canonical': dict(canonical, path=path),
                         'inReleaseLines': [m.line_for('a' * 64, 100, path), m.line_for('b' * 64, 10, path + '.xz')], 'boundInInRelease': True})
     return {
-        'schemaVersion': m.SCHEMA_VERSION, 'profile': m.PROFILE, 'classification': 'publisher-attested', 'sourceBuildClaimed': False,
+        'schemaVersion': m.SCHEMA_VERSION, 'profile': m.PROFILE, 'classification': 'publisher-attested', 'classificationAttained': False,
+        'sourceBuildClaimed': False, 'reproductionClaimed': False, 'historicalByteEqualityClaimed': False,
+        'image': {'reference': m.IMAGE, 'manifestSha256': m.IMAGE_MANIFEST_SHA256, 'configSha256': m.IMAGE_CONFIG_SHA256,
+                  'layers': [{'digest': 'sha256:' + '1' * 64, 'bytes': 10, 'diffId': 'sha256:' + '2' * 64}],
+                  'dpkgStatus': {'path': '/var/lib/dpkg/status', 'bytes': 10, 'sha256': '3' * 64}},
+        'consumers': [{'id': 'synthetic-consumer', 'executedEntryPoints': [entry_point()],
+                       'candidateEntryPoints': [dict(entry_point(), invocation='/usr/bin/cc')]}],
         'archiveKeyring': dict(m.ARCHIVE_KEYRING, signingKeys=[{'primaryFingerprint': v, 'userIds': [], 'subkeyFingerprints': [k] if k != v else []} for k, v in m.EXPECTED_SIGNATURES.items()]),
-        'signedRelease': dict(m.IN_RELEASE, codename='bookworm', suite='oldstable', signatures=signatures, fingerprintsAsserted=True,
-                              mutationControl={'mutation': 'Origin: Debian -> Origin: Xebian', 'changedExitCode': 1, 'restoredExitCode': 0}),
+        'signedRelease': dict(m.IN_RELEASE, codename='bookworm', suite='oldstable', signatures=signatures, fingerprintsAsserted=True, gpgvExitCode=0,
+                              mutationControl={'mutation': 'Origin: Debian -> Origin: Xebian', 'changedExitCode': 1, 'changedBadSignatureReported': True, 'restoredExitCode': 0}),
         'indexes': indexes,
         'packages': packages,
         'source': {'sourcesStanza': sources_stanza, 'sourcesStanzaSha256': m.stanza_sha256(sources_stanza),
@@ -147,11 +180,12 @@ def valid_record():
                    'archives': [{'name': names[k], 'bytes': len(v), 'sha256': sha(v), 'dscRow': {'bytes': len(v), 'sha256': sha(v)}, 'matchedBeforeRead': True}
                                 for k, v in (('debian', debian), ('orig', orig))],
                    'recipe': dict(m.RECIPE_PIN, archive=names['debian'])},
-        'sourceNotices': [{'archive': names['debian'], 'member': 'debian/copyright', 'bytes': 1, 'sha256': 'c' * 64}] +
+        'sourceNotices': [{'archive': names['debian'], 'member': member, 'bytes': 1, 'sha256': 'c' * 64} for member in m.DEBIAN_NOTICES] +
                          [{'archive': names['orig'], 'member': 'gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/' + n, 'bytes': 1, 'sha256': 'd' * 64} for n in ('COPYING.RUNTIME', 'COPYING3')],
-        'childEdges': [{'path': '/usr/bin/gcc', 'type': 'symlink', 'owner': {'package': 'gcc', 'source': 'gcc-defaults'}, 'producerRecord': None,
-                        'producerBinding': 'no producer record', 'consumers': ['synthetic-consumer']}],
-        'unresolvedInputs': [{'consumer': 'synthetic-consumer', 'input': 'headers-read', 'reason': 'No retained header list.'}],
+        'childEdges': [{'path': path, 'type': kind, 'owner': owner, 'producerRecord': None, 'producerBinding': 'no producer record', 'consumers': ['synthetic-consumer']}
+                       for path, kind, owner in (('/lib', 'symlink', None), ('/usr/bin/gcc', 'symlink', DEFAULTS), ('/usr/lib/x86_64-linux-gnu/libc.so.6', 'file', LIBC))],
+        'unresolvedInputs': [{'consumer': 'synthetic-consumer', 'input': 'headers-read', 'reason': 'No retained header list.'},
+                             {'consumer': 'image', 'input': 'package:libgcc-s1', 'reason': 'No retained record of its use.'}],
         'publisherAttestations': [],
         'requirements': dict({name: {'state': 'verified'} for name in m.REQUIREMENTS}, consumerInventoryResolved={'state': 'not-verified', 'reason': 'unresolved inputs'}),
         'a04Closed': False,
@@ -162,33 +196,102 @@ def valid_record():
 class Record(unittest.TestCase):
     def refused(self, record, message):
         with self.assertRaisesRegex(m.Refused, message):
-            m.check_record(record)
+            m.check_record(record, CONSUMERS)
 
     def test_valid_open_record_is_accepted(self):
-        self.assertEqual(m.check_record(valid_record())['a04Closed'], False)
+        self.assertEqual(m.check_record(valid_record(), CONSUMERS)['a04Closed'], False)
 
     def test_closed_record_with_every_requirement_and_no_unresolved_input_is_accepted(self):
-        record = valid_record()
-        record['unresolvedInputs'] = []
-        record['requirements']['consumerInventoryResolved'] = {'state': 'verified'}
-        record['a04Closed'] = True
-        self.assertEqual(m.check_record(record)['a04Closed'], True)
+        consumers = [dict(CONSUMERS[0], unresolved=[])]
+        self.assertEqual(m.check_record(close(valid_record()), consumers)['a04Closed'], True)
 
     def test_unresolved_input_forces_a04_open(self):
         record = valid_record()
-        record['requirements']['consumerInventoryResolved'] = {'state': 'verified'}
-        record['a04Closed'] = True
+        record['requirements'] = {name: {'state': 'verified'} for name in m.REQUIREMENTS}
+        record['a04Closed'] = record['classificationAttained'] = True
         self.refused(record, 'Unresolved inputs reported as a resolved inventory')
         record['requirements']['consumerInventoryResolved'] = {'state': 'not-verified', 'reason': 'x'}
         self.refused(record, 'a04Closed must be true only')
 
     def test_unverified_requirement_forces_a04_open_without_unresolved_inputs(self):
+        record = close(valid_record())
+        record['requirements']['a02DependencyClosed'] = {'state': 'not-verified', 'reason': 'A02 open'}
+        with self.assertRaisesRegex(m.Refused, 'a04Closed must be true only'):
+            m.check_record(record, [dict(CONSUMERS[0], unresolved=[])])
+
+    def test_package_with_unresolved_consumption_must_stay_an_unresolved_input(self):
         record = valid_record()
-        record['unresolvedInputs'] = []
-        record['requirements']['consumerInventoryResolved'] = {'state': 'verified'}
-        record['requirements']['completeNoticesOfSelectedPackagesAndSource'] = {'state': 'not-verified', 'reason': 'x'}
-        record['a04Closed'] = True
-        self.refused(record, 'a04Closed must be true only')
+        record['unresolvedInputs'] = record['unresolvedInputs'][:1]
+        self.refused(record, 'not an unresolved input: libgcc-s1')
+
+    def test_consumer_gap_must_stay_an_unresolved_input(self):
+        record = valid_record()
+        record['unresolvedInputs'] = record['unresolvedInputs'][1:]
+        self.refused(record, 'Missing unresolved input headers-read')
+
+    def test_dropped_consumer_selection_or_edge_is_refused(self):
+        record = valid_record()
+        record['consumers'] = []
+        self.refused(record, 'Consumer inventory differs')
+        record = valid_record()
+        record['packages'] = [row for row in record['packages'] if row['role'] != 'selected']
+        self.refused(record, 'No selected package')
+        record = valid_record()
+        record['packages'][0]['consumedFiles'] = record['packages'][0]['consumedFiles'][:1]
+        self.refused(record, 'Consumed gcc-12 files differ')
+        record = valid_record()
+        record['childEdges'] = record['childEdges'][1:]
+        self.refused(record, 'Child edges differ')
+
+    def test_candidate_entry_point_does_not_establish_consumption(self):
+        record = valid_record()
+        consumer = record['consumers'][0]
+        consumer['executedEntryPoints'], consumer['candidateEntryPoints'] = [], consumer['executedEntryPoints']
+        self.refused(record, 'Executed entry points differ')
+        consumers = [dict(CONSUMERS[0], entryPoints=[], candidateEntryPoints=['/usr/bin/gcc'])]
+        with self.assertRaisesRegex(m.Refused, 'Consumed gcc-12 files differ'):
+            m.check_record(record, consumers)
+
+    def test_reproduction_or_historical_equality_claim_is_refused(self):
+        for claim in ('reproductionClaimed', 'historicalByteEqualityClaimed'):
+            record = valid_record()
+            record[claim] = True
+            self.refused(record, 'cannot claim ' + claim)
+
+    def test_classification_is_attained_only_with_closure(self):
+        record = valid_record()
+        record['classificationAttained'] = True
+        self.refused(record, 'attained only when A04 closes')
+
+    def test_missing_or_other_image_identity_is_refused(self):
+        record = valid_record()
+        record['image'] = {}
+        self.refused(record, 'Image identity differs')
+        record = valid_record()
+        record['image']['layers'] = []
+        self.refused(record, 'Image layer identities are missing')
+
+    def test_failed_original_verification_or_missing_subkey_is_refused(self):
+        record = valid_record()
+        record['signedRelease']['gpgvExitCode'] = 1
+        self.refused(record, 'Original InRelease verification did not succeed')
+        record = valid_record()
+        for key in record['archiveKeyring']['signingKeys']:
+            key['subkeyFingerprints'] = []
+        self.refused(record, 'not a subkey of its primary')
+
+    def test_index_url_must_name_its_own_hash(self):
+        record = valid_record()
+        record['indexes'][0]['compressed']['url'] = record['indexes'][1]['compressed']['url']
+        self.refused(record, 'by its hash')
+
+    def test_notice_chains_must_agree_with_the_target_notice(self):
+        record = valid_record()
+        record['packages'][0]['notice']['linkChain'][-1]['sha256'] = 'f' * 64
+        self.refused(record, 'Notice chains disagree')
+        record = valid_record()
+        record['packages'][0]['notice']['linkChain'] = record['packages'][0]['notice']['linkChain'][1:]
+        self.refused(record, 'does not start at its own archive')
 
     def test_changed_stanza_size_or_sha256_is_refused(self):
         record = valid_record()
@@ -310,11 +413,18 @@ class Signatures(unittest.TestCase):
             m.assert_keyring_relations(keys, [{'signingFingerprint': sub_fp, 'primaryFingerprint': other_fp}])
 
     def test_signature_mutation_control_must_fail_and_restore(self):
-        self.assertEqual(m.assert_mutation_control(2, 0)['changedExitCode'], 2)
+        bad = '[GNUPG:] NEWSIG\n[GNUPG:] BADSIG 6ED0E7B82643E131 Synthetic\n'
+        self.assertTrue(m.assert_mutation_control(1, bad, 0)['changedBadSignatureReported'])
         with self.assertRaisesRegex(m.Refused, r'Origin: Xebian\) was accepted'):
-            m.assert_mutation_control(0, 0)
+            m.assert_mutation_control(0, '', 0)
         with self.assertRaisesRegex(m.Refused, 'not accepted again'):
-            m.assert_mutation_control(1, 1)
+            m.assert_mutation_control(1, bad, 1)
+
+    def test_container_failure_is_not_a_signature_refusal(self):
+        with self.assertRaisesRegex(m.Refused, 'not refused by gpgv for a bad signature'):
+            m.assert_mutation_control(125, 'docker: Error response from daemon\n', 0)
+        with self.assertRaisesRegex(m.Refused, 'not refused by gpgv for a bad signature'):
+            m.assert_mutation_control(2, '[GNUPG:] NODATA 1\n', 0)
 
     def test_archive_keyring_bytes_must_match_the_image_pin(self):
         with self.assertRaisesRegex(m.Refused, 'Archive keyring identity differs'):
@@ -391,7 +501,7 @@ class Archives(unittest.TestCase):
 
 class Source(unittest.TestCase):
     def archives(self):
-        debian = tar_bytes({'debian/copyright': b'Synthetic copyright\n', 'debian/rules': b'#!/usr/bin/make -f\n'}, 'xz')
+        debian = tar_bytes({'debian/copyright': b'Synthetic copyright\n', 'debian/copyright.in': b'Synthetic template\n', 'debian/rules': b'#!/usr/bin/make -f\n'}, 'xz')
         inner = tar_bytes({'gcc-12.2.0/COPYING.RUNTIME': b'Synthetic runtime exception\n', 'gcc-12.2.0/COPYING3': b'Synthetic GPL\n',
                            'gcc-12.2.0/gcc/COPYING.inner': b'not top level\n'}, 'xz')
         orig = tar_bytes({'gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz': inner}, 'gz')
@@ -404,7 +514,7 @@ class Source(unittest.TestCase):
         files, rows, pin = self.archives()
         archives, notices, recipe = m.source_evidence(rows, files.__getitem__, {name: 'https://example.invalid/' + name for name in files}, pin)
         members = sorted(row['member'] for row in notices)
-        self.assertEqual(members, ['debian/copyright', 'gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/COPYING.RUNTIME',
+        self.assertEqual(members, ['debian/copyright', 'debian/copyright.in', 'gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/COPYING.RUNTIME',
                                    'gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/COPYING3'])
         self.assertEqual(recipe['sha256'], pin['sha256'])
 
@@ -431,7 +541,9 @@ class Image(unittest.TestCase):
     driver = b'synthetic driver'
 
     def members(self):
-        return m.read_deb(make_deb('gcc-12', VERSION, 'amd64', {'./usr/bin/x86_64-linux-gnu-gcc-12': self.driver,
+        return m.read_deb(make_deb('gcc-12', VERSION, 'amd64', {'./usr': 'dir', './usr/bin': 'dir', './usr/share': 'dir', './usr/share/doc': 'dir',
+                                                                './usr/share/doc/gcc-12-base': 'dir',
+                                                                './usr/bin/x86_64-linux-gnu-gcc-12': self.driver,
                                                                 './usr/bin/gcc-12': ('symlink', 'x86_64-linux-gnu-gcc-12'),
                                                                 './usr/share/doc/gcc-12-base/README': b'doc'}))[1]
 
@@ -449,6 +561,18 @@ class Image(unittest.TestCase):
         view = view_of({'/usr/bin/gcc-12': ('symlink', '/usr/local/bin/gcc')})
         with self.assertRaisesRegex(m.Refused, 'symlink /usr/bin/gcc-12 differs'):
             m.compare_installed_file(view, '/usr/bin/gcc-12', self.members())
+
+    def test_archive_and_dpkg_list_must_reconcile(self):
+        members = self.members()
+        listed = ['/.', '/usr', '/usr/bin', '/usr/bin/x86_64-linux-gnu-gcc-12', '/usr/bin/gcc-12', '/usr/share', '/usr/share/doc',
+                  '/usr/share/doc/gcc-12-base', '/usr/share/doc/gcc-12-base/README']
+        view = view_of({'/usr/bin/x86_64-linux-gnu-gcc-12': self.driver, '/usr/bin/gcc-12': ('symlink', 'x86_64-linux-gnu-gcc-12'),
+                        '/usr/share/doc/gcc-12-base/README': b'doc'})
+        self.assertEqual(len(m.reconcile_installed(view, listed, members, None)), 3)
+        with self.assertRaisesRegex(m.Refused, 'Archive members missing from the dpkg list'):
+            m.reconcile_installed(view, [path for path in listed if path != '/usr/bin/gcc-12'], members, None)
+        with self.assertRaisesRegex(m.Refused, 'Listed path is not a member'):
+            m.reconcile_installed(view, listed + ['/usr/bin/extra'], members, None)
 
     def test_whited_out_file_is_absent_and_refused_unless_path_excluded(self):
         view = view_of({'/usr/bin/x86_64-linux-gnu-gcc-12': self.driver, '/usr/share/doc/gcc-12-base/README': b'doc'},

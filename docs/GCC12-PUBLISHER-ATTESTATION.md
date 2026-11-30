@@ -12,9 +12,11 @@ and the verifier is
 **Outcome: A04 stays open.** The signed indexes, the archive key identities,
 the source package, the notices of every authenticated archive, and every
 consumed file the retained records name are all verified. The record still
-lists 59 unresolved inputs, so `a04Closed` is `false`. The record claims no
-source build, reproduction or historical byte equality, and `gateAComplete` is
-`false`.
+lists 59 unresolved inputs, and A02 is still open, so `a04Closed` is `false`.
+`classification: "publisher-attested"` names the path this producer is on.
+`classificationAttained` equals `a04Closed`, so the attestation is not yet
+attained. The record claims no source build, reproduction or historical byte
+equality, and `gateAComplete` is `false`.
 
 ## Method
 
@@ -32,7 +34,8 @@ source build, reproduction or historical byte equality, and `gateAComplete` is
 
    The subkey-to-primary relations and user IDs are also read from the keyring
    as OpenPGP packet data. A copy with `Origin: Debian` changed to
-   `Origin: Xebian` must fail verification (exit 1), and the unchanged file must
+   `Origin: Xebian` must be refused by `gpgv` itself, with exit 1 and a `BADSIG`
+   status. A container failure does not count. The unchanged file must then
    verify again.
 
 2. **Indexes.** `main/binary-amd64/Packages.xz` and `main/source/Sources.xz` are
@@ -48,16 +51,18 @@ source build, reproduction or historical byte equality, and `gateAComplete` is
 4. **Consumers.** The exported image layers are verified from the manifest
    digest through the config to each layer `diff_id`, then merged with whiteouts
    applied. Ownership comes from `/var/lib/dpkg/status` and `info/*.list`, read
-   as data. Each named entry point is resolved through its symlinks, and its
-   `DT_NEEDED` closure is read from the ELF files. Each gcc-12-owned file is
-   compared with its member in the authenticated `.deb`. Every regular file and
-   symlink of the 17 gcc-12 packages installed in the image is compared too.
+   as data. Each named entry point is resolved through its symlinks. Its loader
+   and `DT_NEEDED` closure, including the library symlinks on the way, are read
+   from the ELF files. Each gcc-12-owned file is compared with its member in the
+   authenticated `.deb`. For each of the 17 gcc-12 packages installed in the
+   image, the archive members and the dpkg list must agree in both directions,
+   and every regular file and symlink is compared.
    The only absent paths are those removed by the slim base image's
    `path-exclude` rules, and that dpkg configuration is recorded.
 5. **Notices.** For each package, `copyright` is read from its archive, following
    `/usr/share/doc/<package>` links to `gcc-12-base`, whose archive is
    authenticated the same way. From the source, the record takes
-   `debian/copyright` and every top-level upstream `COPYING*` file from the
+   `debian/copyright`, `debian/copyright.in` and every top-level upstream `COPYING*` file from the
    nested tarballs in the `orig` archive. These include `COPYING.RUNTIME` and
    `COPYING3`. Notice texts are recorded by size and hash.
 
@@ -72,11 +77,15 @@ runs, and no GCC or project code executes. Ownership is derived without running
 the image.
 
 `check-record` is data-only and runs in ordinary validation. It re-checks stanza
-hashes and fields, the index lines, the key identities, the source checksums,
-the byte-match outcomes and the closure flag. With `--repository`, it also binds
-the record to the pins it reuses: the C producer catalog, the glibc transaction,
-and the Node profile tool hashes. It refuses a record produced by a different
-verifier revision.
+hashes and fields, the index lines and URLs, the key identities and subkey
+relations, the image identity, the source checksums, the notice link chains and
+the byte-match outcomes. It reconciles the fixed consumer list with its entry
+points, consumed files, child edges and unresolved inputs in both directions,
+and derives the closure flag from them. With `--repository`, it also binds the
+record to the pins it reuses: the C producer catalog and its captured notices,
+the image manifest layers, the glibc transaction, and the Node profile tool
+hashes, which must match the consumed files. It refuses a record produced by a
+different verifier revision.
 
 ```sh
 python3 -I scripts/producer-qualification/gcc12-attestation.py acquire --operator-trust-execution --image-archive IMAGE.tar --output NEW_DIRECTORY
@@ -91,12 +100,17 @@ python3 -I scripts/producer-qualification/gcc12-attestation.py check-record scri
 - **Selected packages** (they own a consumed file): `gcc-12` (driver,
   `gcc-12` link, `collect2`), `cpp-12` (`cc1`) and `g++-12` (driver, `g++-12`
   link, `cc1plus`). Each consumed file is byte-identical to its archive member,
-  and the five Node profile tool pins match the image.
+  and the five Node profile tool pins match the image. The consumer edges come
+  from the Node, Go and OCaml/Fiat consumers.
 - **Child edges** for other producers: the `gcc`/`g++` links (`gcc-defaults`),
-  the unowned `cc` alternatives links, `as`/`ld` and their libraries
-  (`binutils` 2.40-2), the loader, `libc` and `libm` (`glibc` 2.36-9+deb12u13),
-  and `isl`, `mpclib3`, `mpfr4`, `gmp`, `zlib` and `libzstd`. Binding to the
-  binutils and glibc-u13 producer records is by source and version only.
+  `as`/`ld` and their libraries (`binutils` 2.40-2), the loader, `libc` and
+  `libm` (`glibc` 2.36-9+deb12u13), and `isl`, `mpclib3`, `mpfr4`, `gmp`,
+  `zlib` and `libzstd`, with their library symlinks. The unowned `/lib` and
+  `/lib64` merged-usr aliases are also recorded. Binding to the binutils and
+  glibc-u13 producer records is by source and version only.
+- **Candidate only:** the web-tree-sitter build's `cc` lookup is resolved
+  through `/etc/alternatives/cc` to the gcc-12 driver. It creates no consumer
+  edge, because no retained record observed which linker cargo ran.
 - **Source-built inputs** of the OCaml/Fiat consumer (`/work/install/bin/ocamlc`,
   `ocamlopt`, `/work/gmp-install/lib`) are bound to their own follow-up records.
 
@@ -111,8 +125,9 @@ subprograms beyond the named tools, such as `lto-wrapper` or
   named. These builds run `debian/rules`, and the logs are retained only as
   hashes.
 - **OCaml/Fiat:** only its `gcc --version` preflight is named.
-- **web-tree-sitter host build:** cargo's linker choice is not recorded, and
-  the `/usr/local` overlay is retained only as a manifest hash.
+- **web-tree-sitter host build:** cargo's linker choice is not recorded, so
+  `cc` stays a candidate. The `/usr/local` overlay is retained only as a
+  manifest hash.
 
 Thirteen installed gcc-12 packages are authenticated and fully compared but not
 consumed according to any record, among them `libgcc-12-dev`, `libstdc++-12-dev`,

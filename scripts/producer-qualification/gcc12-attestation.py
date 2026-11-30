@@ -82,7 +82,7 @@ UPSTREAM_REQUIRED_NOTICES = ('COPYING.RUNTIME', 'COPYING3')
 def is_upstream_notice(path):
     """Top-level COPYING* files of an upstream tree (``/tree/COPYING...``)."""
     return path.count('/') == 2 and path.rsplit('/', 1)[-1].startswith('COPYING')
-DEBIAN_NOTICES = ('debian/copyright',)
+DEBIAN_NOTICES = ('debian/copyright', 'debian/copyright.in')
 
 # gcc-12 binary packages installed by the glibc and glibc-u13 consumers'
 # pinned build-dep transaction (c-producer-profiles.v1.json); not in the image.
@@ -213,6 +213,10 @@ def index_binding(release, path, compressed, canonical):
     }
 
 
+def index_url(path, digest):
+    return ARCHIVE_ROOT + 'dists/bookworm/' + path.rsplit('/', 1)[0] + '/by-hash/SHA256/' + digest
+
+
 def line_for(digest, size, name):
     return '%s %d %s' % (digest, size, name)
 
@@ -237,10 +241,14 @@ def assert_signatures(found):
     return [{'signingFingerprint': key, 'primaryFingerprint': found[key]} for key in sorted(found)]
 
 
-def assert_mutation_control(changed_exit_code, restored_exit_code):
+def assert_mutation_control(changed_exit_code, changed_status, restored_exit_code):
+    """The changed copy must be refused by gpgv for a bad signature, not by a failed container."""
     require(changed_exit_code != 0, 'Changed InRelease (Origin: Xebian) was accepted')
+    bad = any(line.split()[:2] == ['[GNUPG:]', 'BADSIG'] for line in changed_status.splitlines())
+    require(changed_exit_code == 1 and bad, 'Changed InRelease was not refused by gpgv for a bad signature')
     require(restored_exit_code == 0, 'Unchanged InRelease was not accepted again after the control')
-    return {'mutation': 'Origin: Debian -> Origin: Xebian', 'changedExitCode': changed_exit_code, 'restoredExitCode': restored_exit_code}
+    return {'mutation': 'Origin: Debian -> Origin: Xebian', 'changedExitCode': changed_exit_code, 'changedBadSignatureReported': True,
+            'restoredExitCode': restored_exit_code}
 
 
 def assert_archive_keyring(raw):
@@ -595,10 +603,22 @@ def owners_by_physical_path(view, installed, lists):
                 continue
             physical = view.resolve_parent(path)
             entry = view.entries.get(physical)
-            if entry is not None and entry['type'] == 'directory':
+            # A listed directory, including a merged-usr alias such as /lib, is shared, not owned.
+            target = view.entries.get(view.resolve(path)[0])
+            if (entry is not None and entry['type'] == 'directory') or (target is not None and target['type'] == 'directory'):
                 continue
             owners.setdefault(physical, []).append({'package': row['package'], 'architecture': row['architecture'], 'listedPath': path})
     return owners
+
+
+def reconcile_installed(view, listed_paths, members, excluded):
+    """Every archive file or link is listed and compared; every listed non-directory is an archive member."""
+    listed = set(path for path in listed_paths if path != '/.')
+    archive = set(path for path, row in members.items() if row['type'] in ('file', 'symlink'))
+    require(not archive - listed, 'Archive members missing from the dpkg list: ' + ', '.join(sorted(archive - listed)[:5]))
+    for path in sorted(listed - archive):
+        require(path in members and members[path]['type'] == 'directory', 'Listed path is not a member of its authenticated archive: ' + path)
+    return [compare_installed_file(view, path, members, excluded) for path in sorted(archive)]
 
 
 def dpkg_path_filter(config_texts):
@@ -781,8 +801,9 @@ CONSUMERS = [
         'records': ['scripts/producer-qualification/web-runtime-acquisition.v1.json', 'docs/measurements/web-runtime-original-builds-2026-11-16.json'],
         'filesystem': 'pinned image plus a COPY overlay confined to /usr/local (web-runtime-prepare.py)',
         'runRetained': True,
-        'basis': 'the host cargo xtask build links a native executable with the image cc, as stated by the A04 selection rule; cc is the default linker for x86_64-unknown-linux-gnu',
-        'entryPoints': ['/usr/bin/cc'],
+        'basis': 'the A04 selection rule states that the host cargo xtask build links a native executable with the image cc; no retained record observed the linker, so /usr/bin/cc is a candidate only',
+        'entryPoints': [],
+        'candidateEntryPoints': ['/usr/bin/cc'],
         'unresolved': [
             ('linker-selection', 'No retained record names the linker or C compiler cargo used, or whether build scripts invoked the cc crate.'),
             ('overlay-contents', 'The /usr/local overlay is retained only as a copy-manifest hash, so absence of a shadowing /usr/local/bin/cc is not established from retained data.'),
@@ -803,16 +824,31 @@ REQUIREMENTS = (
     'sourceArchivesMatchDescriptorBeforeRead',
     'completeNoticesOfSelectedPackagesAndSource',
     'consumerInventoryResolved',
+    'a02DependencyClosed',
 )
 
 
-def check_record(record):
+def check_record(record, consumers=None):
     """Structural, data-only re-check of a committed evidence record."""
+    consumers = CONSUMERS if consumers is None else consumers
     require(record.get('schemaVersion') == SCHEMA_VERSION and record.get('profile') == PROFILE, 'Unknown record schema or profile')
     require(record.get('classification') == 'publisher-attested', 'Record classification is not publisher-attested')
     require(record.get('sourceBuildClaimed') is False, 'A publisher-attested record cannot claim a source build')
     require(record.get('gateAComplete') is False, 'This record cannot complete Gate A')
     require(record.get('publisherAttestations') == [], 'Unexpected publisher attestation entries')
+    for claim in ('reproductionClaimed', 'historicalByteEqualityClaimed'):
+        require(record.get(claim) is False, 'A publisher-attested record cannot claim ' + claim)
+    require(record.get('classificationAttained') is record.get('a04Closed'), 'Publisher attestation is attained only when A04 closes')
+
+    image = record.get('image') or {}
+    require(image.get('reference') == IMAGE and image.get('manifestSha256') == IMAGE_MANIFEST_SHA256 and image.get('configSha256') == IMAGE_CONFIG_SHA256,
+            'Image identity differs from its pin')
+    digest = re.compile(r'sha256:[0-9a-f]{64}')
+    require(image.get('layers') and all(digest.fullmatch(row.get('digest', '')) and digest.fullmatch(row.get('diffId', '')) and row.get('bytes', 0) > 0
+                                        for row in image['layers']), 'Image layer identities are missing')
+    status = image.get('dpkgStatus') or {}
+    require(status.get('path') == '/var/lib/dpkg/status' and status.get('bytes', 0) > 0 and re.fullmatch(r'[0-9a-f]{64}', status.get('sha256', '')) is not None,
+            'Image dpkg status identity is missing')
 
     keyring = record['archiveKeyring']
     require(keyring['sha256'] != DEVELOPER_KEYRING_SHA256, 'Developer keyring is not the archive keyring')
@@ -825,7 +861,10 @@ def check_record(record):
     require(len(found) == len(release['signatures']) and found == EXPECTED_SIGNATURES, 'InRelease signing or primary fingerprints differ from the expected set')
     require(release['fingerprintsAsserted'] is True, 'Fingerprints were recorded but not asserted')
     control = release['mutationControl']
-    assert_mutation_control(control['changedExitCode'], control['restoredExitCode'])
+    assert_mutation_control(control['changedExitCode'], '[GNUPG:] BADSIG' if control.get('changedBadSignatureReported') is True else '',
+                            control['restoredExitCode'])
+    require(release.get('gpgvExitCode') == 0, 'Original InRelease verification did not succeed')
+    assert_keyring_relations(keyring['signingKeys'], release['signatures'])
     primaries = {row['primaryFingerprint'] for row in keyring['signingKeys']}
     require(primaries == set(EXPECTED_SIGNATURES.values()), 'Archive keyring key identities differ from the signatures')
 
@@ -837,7 +876,7 @@ def check_record(record):
         require(row['inReleaseLines'] == [line_for(row['canonical']['sha256'], row['canonical']['bytes'], row['path']),
                                           line_for(row['compressed']['sha256'], row['compressed']['bytes'], row['path'] + '.xz')],
                 'Index pins differ from the signed InRelease lines')
-        require(row['compressed']['url'].startswith('https://deb.debian.org/debian/dists/bookworm/main/'), 'Index was not taken from the bookworm main distribution')
+        require(row['compressed']['url'] == index_url(row['path'], row['compressed']['sha256']), 'Index was not taken from the bookworm main distribution by its hash')
 
     packages = {}
     for row in record['packages']:
@@ -846,19 +885,20 @@ def check_record(record):
         packages[key] = row
         check_package_row(row)
 
+    unresolved = record['unresolvedInputs']
+    unresolved_inputs = {row.get('input') for row in unresolved}
     selected = [row for row in record['packages'] if row['role'] == 'selected']
+    require(selected, 'No selected package')
     consumed_ok = True
-    for row in selected:
-        require(row['consumedFiles'], 'Selected package without a consumed file')
+    for row in record['packages']:
+        require((row['role'] == 'selected') == bool(row['consumedFiles']), 'Package role and consumed files disagree for ' + row['package'])
+        if row['role'].endswith('consumption-unresolved'):
+            require('package:' + row['package'] in unresolved_inputs, 'Package with unresolved consumption is not an unresolved input: ' + row['package'])
         for item in row['consumedFiles']:
-            consumed_ok = consumed_ok and check_consumed_file(item)
+            consumed_ok = check_consumed_file(item) and consumed_ok
             require(item['consumers'], 'Consumed file without a consumer edge')
 
-    for row in record['packages']:
-        chain = row['notice']['linkChain']
-        target = row['notice']['archivePackage']
-        require((target, row['architecture']) in packages or (target, 'amd64') in packages, 'Notice link target archive is not authenticated in this record')
-        require(chain[-1]['type'] == 'file' and re.fullmatch(r'[0-9a-f]{64}', chain[-1]['sha256']) is not None, 'Notice chain does not end at a file')
+    check_notice_chains(record['packages'], packages)
 
     for edge in record['childEdges']:
         owner = edge['owner']
@@ -885,9 +925,9 @@ def check_record(record):
     for member in UPSTREAM_REQUIRED_NOTICES:
         require(any(m.endswith('-dfsg.tar.xz/gcc-12.2.0/' + member) for a, m in notice_members if a.endswith('.orig.tar.gz')), 'Missing upstream notice ' + member)
 
-    unresolved = record['unresolvedInputs']
     for row in unresolved:
         require(row.get('consumer') and row.get('input') and row.get('reason'), 'Unresolved input without consumer, input and reason')
+    check_inventory(record, consumers, unresolved)
     requirements = record['requirements']
     require(sorted(requirements) == sorted(REQUIREMENTS), 'Requirement set differs')
     for name, value in requirements.items():
@@ -900,6 +940,49 @@ def check_record(record):
     require(isinstance(record.get('a04Closed'), bool), 'a04Closed must be a boolean')
     require(record['a04Closed'] is closable, 'a04Closed must be true only with every requirement verified and no unresolved input')
     return {'packages': len(record['packages']), 'selected': len(selected), 'unresolved': len(unresolved), 'a04Closed': record['a04Closed']}
+
+
+def check_notice_chains(rows, packages):
+    """Each chain starts at its own archive, follows doc links, and ends at the target's own notice."""
+    terminals = {}
+    for row in rows:
+        chain = row['notice']['linkChain']
+        target = row['notice']['archivePackage']
+        require(chain and chain[0]['archive'] == row['package'], 'Notice chain does not start at its own archive: ' + row['package'])
+        for link, following in zip(chain, chain[1:]):
+            require(link['type'] == 'symlink' and following['archive'] == link['linkname'].strip('/'), 'Notice link chain is broken for ' + row['package'])
+        end = chain[-1]
+        require(end['type'] == 'file' and end['archive'] == target and end['member'] == '/usr/share/doc/%s/copyright' % target
+                and re.fullmatch(r'[0-9a-f]{64}', end['sha256']) is not None, 'Notice chain does not end at its target copyright')
+        require((target, row['architecture']) in packages, 'Notice link target archive is not authenticated in this record')
+        require(len(packages[(target, row['architecture'])]['notice']['linkChain']) == 1, 'Notice link target has no notice of its own')
+        terminals.setdefault((target, end['member']), set()).add((end['bytes'], end['sha256']))
+    for (target, member), values in terminals.items():
+        require(len(values) == 1, 'Notice chains disagree about ' + member)
+
+
+def check_inventory(record, consumers, unresolved):
+    """Consumers, entry points, consumed files and child edges reconcile in both directions."""
+    rows = record['consumers']
+    require([row['id'] for row in rows] == [row['id'] for row in consumers], 'Consumer inventory differs from the fixed consumer list')
+    reasons = {(row['consumer'], row['input']) for row in unresolved}
+    attested, children = set(), set()
+    for row, expected in zip(rows, consumers):
+        require([entry['invocation'] for entry in row['executedEntryPoints']] == list(expected['entryPoints']), 'Executed entry points differ for ' + row['id'])
+        require([entry['invocation'] for entry in row.get('candidateEntryPoints', [])] == list(expected.get('candidateEntryPoints', [])),
+                'Candidate entry points differ for ' + row['id'])
+        for key, _ in expected['unresolved']:
+            require((row['id'], key) in reasons, 'Missing unresolved input %s for %s' % (key, row['id']))
+        for entry in row['executedEntryPoints']:
+            items = [(hop['physicalPath'], hop['owner']) for hop in entry['symlinkHops']] + [(entry['resolvedPath'], entry['owner'])]
+            for library in entry['loadedLibraries']:
+                items += [(hop['physicalPath'], hop['owner']) for hop in library['symlinkHops']] + [(library['path'], library['owner'])]
+            for path, owner in items:
+                (attested if owner and owner['source'] == SOURCE_PACKAGE else children).add((path, row['id']))
+    consumed = {(item['physicalPath'], consumer) for package in record['packages'] for item in package['consumedFiles'] for consumer in item['consumers']}
+    require(consumed == attested, 'Consumed gcc-12 files differ from the consumer entry points that reach them')
+    edges = {(edge['path'], consumer) for edge in record['childEdges'] for consumer in edge['consumers']}
+    require(edges == children, 'Child edges differ from the consumer entry points that reach them')
 
 
 def check_package_row(row):
@@ -988,7 +1071,7 @@ def acquire(arguments):
     manifest = {'indexes': {}, 'archives': {}, 'source': {}}
     for path in INDEXES:
         pin = release['sha256Rows'][path + '.xz']
-        url = ARCHIVE_ROOT + 'dists/bookworm/' + path.rsplit('/', 1)[0] + '/by-hash/SHA256/' + pin['sha256']
+        url = index_url(path, pin['sha256'])
         data = fetch(url, root / (path.replace('/', '_') + '.xz'), LIMITS['index'])
         require(identity(data) == pin, path + '.xz differs from the InRelease row')
         manifest['indexes'][path] = url
@@ -1055,9 +1138,9 @@ def verify(arguments):
     code, status, clear = run_gpgv(inputs, 'InRelease', scratch, 'original')
     signatures = assert_signatures(parse_gpgv_status(status, code))
     signing_keys = assert_keyring_relations(keys, signatures)
-    changed_code, _, _ = run_gpgv(inputs, 'InRelease.changed', scratch, 'changed')
+    changed_code, changed_status, _ = run_gpgv(inputs, 'InRelease.changed', scratch, 'changed')
     restored_code, _, restored = run_gpgv(inputs, 'InRelease', scratch, 'restored')
-    control = assert_mutation_control(changed_code, restored_code)
+    control = assert_mutation_control(changed_code, changed_status, restored_code)
     require(restored == clear, 'Restored verification produced different cleartext')
     release = parse_release(clear.decode('utf-8'), IN_RELEASE['date'])
 
@@ -1067,6 +1150,7 @@ def verify(arguments):
         compressed = (downloads / (path.replace('/', '_') + '.xz')).read_bytes()
         canonical = bounded_decompress(compressed, lzma.open, LIMITS['index'])
         row = index_binding(release, path, identity(compressed), identity(canonical))
+        require(acquisition['indexes'][path] == index_url(path, row['compressed']['sha256']), path + ' was acquired from another URL')
         row['compressed']['url'] = acquisition['indexes'][path]
         index_rows.append(row)
         texts[path] = canonical.decode('utf-8')
@@ -1111,21 +1195,29 @@ def verify(arguments):
             edge['via'].add(via)
         return owner
 
-    def walk_executable(invocation, consumer):
-        physical, hops = view.resolve(invocation)
+    def brief(owner):
+        return owner and {k: owner[k] for k in ('package', 'source', 'version')}
+
+    def hops_of(hops, consumer, via, kind, register):
         chain = []
         for hop in hops:
             hop_physical = view.resolve_parent(hop['path'])
-            owner = note_path(hop_physical, consumer, invocation, 'symlink-on-executed-path')
-            chain.append({'path': hop['path'], 'linkname': hop['linkname'], 'owner': owner and {k: owner[k] for k in ('package', 'source', 'version')}})
+            owner = note_path(hop_physical, consumer, via, kind) if register else owner_of(hop_physical)
+            chain.append({'path': hop['path'], 'physicalPath': hop_physical, 'linkname': hop['linkname'], 'owner': brief(owner)})
+        return chain
+
+    def walk_executable(invocation, consumer, register=True):
+        """Resolve an entry point; only a recipe- or record-named one registers consumption."""
+        physical, hops = view.resolve(invocation)
+        chain = hops_of(hops, consumer, invocation, 'symlink-on-executed-path', register)
         entry = view.entries.get(physical)
         require(entry is not None and entry['type'] == 'file', 'Executed path does not resolve to a regular file: ' + invocation)
-        owner = note_path(physical, consumer, invocation, 'executed')
-        libraries = load_closure(physical, consumer)
+        owner = note_path(physical, consumer, invocation, 'executed') if register else owner_of(physical)
+        libraries = load_closure(physical, consumer, register)
         return {'invocation': invocation, 'symlinkHops': chain, 'resolvedPath': physical, 'bytes': entry['bytes'], 'sha256': entry['sha256'],
-                'owner': owner and {k: owner[k] for k in ('package', 'source', 'version')}, 'loadedLibraries': libraries}
+                'owner': brief(owner), 'loadedLibraries': libraries}
 
-    def load_closure(physical, consumer):
+    def load_closure(physical, consumer, register):
         found, queue, order = set(), [physical], []
         while queue:
             current = queue.pop(0)
@@ -1133,25 +1225,23 @@ def verify(arguments):
             if dynamic is None:
                 dynamic = elf_dynamic(read_image_file(layers, view, current))
                 elf_cache[current] = dynamic
-            names = list(dynamic['needed'])
-            if dynamic['interpreter']:
-                interp, _ = view.resolve(dynamic['interpreter'])
-                if interp not in found:
-                    found.add(interp)
-                    order.append({'name': dynamic['interpreter'], 'path': interp})
-                    note_path(interp, consumer, physical, 'loaded')
-            for name in names:
-                path = None
-                for directory in dynamic['runpath'] + list(LIBRARY_DIRECTORIES):
-                    candidate, _ = view.resolve(posix_join(directory, name))
-                    if candidate in view.entries and view.entries[candidate]['type'] == 'file':
-                        path = candidate
+            requests = [(dynamic['interpreter'], [dynamic['interpreter']])] if dynamic['interpreter'] else []
+            requests += [(name, [posix_join(directory, name) for directory in dynamic['runpath'] + list(LIBRARY_DIRECTORIES)]) for name in dynamic['needed']]
+            for name, candidates in requests:
+                path, hops = None, []
+                for candidate in candidates:
+                    resolved, candidate_hops = view.resolve(candidate)
+                    if resolved in view.entries and view.entries[resolved]['type'] == 'file':
+                        path, hops = resolved, candidate_hops
                         break
-                require(path is not None, 'Unresolvable DT_NEEDED %s of %s' % (name, current))
-                if path not in found:
-                    found.add(path)
-                    order.append({'name': name, 'path': path})
-                    note_path(path, consumer, physical, 'loaded')
+                require(path is not None, 'Unresolvable dependency %s of %s' % (name, current))
+                if path in found:
+                    continue
+                found.add(path)
+                chain = hops_of(hops, consumer, current, 'symlink-on-loaded-path', register)
+                owner = note_path(path, consumer, current, 'loaded') if register else owner_of(path)
+                order.append({'name': name, 'path': path, 'symlinkHops': chain, 'owner': brief(owner)})
+                if name != dynamic['interpreter']:
                     queue.append(path)
         return order
 
@@ -1159,6 +1249,7 @@ def verify(arguments):
         entries = [walk_executable(invocation, row['id']) for invocation in row['entryPoints']]
         item = {k: row[k] for k in ('id', 'records', 'filesystem', 'runRetained', 'basis')}
         item['executedEntryPoints'] = entries
+        item['candidateEntryPoints'] = [walk_executable(invocation, row['id'], register=False) for invocation in row.get('candidateEntryPoints', [])]
         item['sourceBuiltInputs'] = row.get('sourceBuiltInputs', [])
         item['transactionPackages'] = row.get('transactionPackages', [])
         consumers.append(item)
@@ -1206,8 +1297,7 @@ def verify(arguments):
                'installedInImage': name in image_gcc}
         if name in image_gcc:
             key = (name, ARCHITECTURE)
-            compared = [compare_installed_file(view, path, members, excluded) for path in lists[key]
-                        if path != '/.' and members.get(path, {}).get('type') in ('file', 'symlink')]
+            compared = reconcile_installed(view, lists[key], members, excluded)
             present = [c for c in compared if not c.get('absentByDpkgPathExclude')]
             row['imageComparison'] = {'regularFiles': sum(1 for c in present if c['type'] == 'file'),
                                       'symlinks': sum(1 for c in present if c['type'] == 'symlink'),
@@ -1253,18 +1343,21 @@ def verify(arguments):
         'consumedFilesByteIdenticalAndSymlinksResolved': {'state': 'verified'},
         'sourceArchivesMatchDescriptorBeforeRead': {'state': 'verified'},
         'completeNoticesOfSelectedPackagesAndSource': {'state': 'not-verified', 'reason': 'Notices are extracted for every package authenticated here, but the selected package set is incomplete while consumer inputs remain unresolved.'},
-        'consumerInventoryResolved': {'state': 'not-verified', 'reason': 'Retained records do not establish headers read, linked objects or, for three consumers, the executed compiler.'},
+        'consumerInventoryResolved': {'state': 'not-verified', 'reason': 'Retained records do not establish headers read, linked objects or, for four consumers, the executed compiler.'},
+        'a02DependencyClosed': {'state': 'not-verified', 'reason': 'The closure plan makes A04 closure depend on A02, which is open.'},
     }
     record = {
         'schemaVersion': SCHEMA_VERSION,
         'profile': PROFILE,
         'scope': 'Publisher attestation of Debian bookworm GCC 12 binary packages and their source for Gate A A04. Not a source build, reproduction or historical byte equality.',
         'classification': 'publisher-attested',
+        'classificationMeaning': 'The producer is on the publisher-attested path; the attestation is attained only when classificationAttained (equal to a04Closed) is true.',
+        'classificationAttained': False,
         'sourceBuildClaimed': False,
         'reproductionClaimed': False,
         'historicalByteEqualityClaimed': False,
         'observedAt': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(),
-        'verifier': dict(identity((Path(arguments.repository) / VERIFIER_PATH).read_bytes()), path=VERIFIER_PATH),
+        'verifier': dict(running_verifier(arguments.repository), path=VERIFIER_PATH),
         'selectionRule': {'document': 'docs/GATE-A-CLOSURE-PLAN.md', 'paragraph': 'GCC 12 selection for A04', 'pullRequest': 223, 'mergedAtObservation': False},
         'operatorExecution': {
             'trust': 'explicit --operator-trust-execution CLI step',
@@ -1296,12 +1389,20 @@ def verify(arguments):
         'gateAComplete': False,
     }
     record['a04Closed'] = not unresolved and all(v['state'] == 'verified' for v in requirements.values())
+    record['classificationAttained'] = record['a04Closed']
     check_record(record)
     output = Path(arguments.record)
     with open(output, 'x') as handle:
         json.dump(record, handle, indent=2)
         handle.write('\n')
     return record
+
+
+def running_verifier(repository):
+    """Identity of the executing verifier, which must equal the repository copy it reports."""
+    running = Path(os.path.realpath(__file__)).read_bytes()
+    require(running == (Path(repository) / VERIFIER_PATH).read_bytes(), 'Running verifier differs from the repository copy')
+    return identity(running)
 
 
 def child_edge_row(edge):
@@ -1347,9 +1448,22 @@ def cross_check(record, root):
         require((pin['bytes'], pin['sha256'], pin['packageRecordSha256']) == (row['bytes'], row['sha256'], row['stanzaSha256']), row['package'] + ' differs from the glibc transaction pin')
     require(matched == len(GLIBC_TRANSACTION_GCC12), 'Not every glibc transaction gcc-12 package is in the record')
     tools = {pin['role']: pin for pin in json.loads((root / 'scripts/producer-qualification/node-original.v1.json').read_text())['tools']}
+    roles = ('tool-gcc', 'tool-gxx', 'tool-cc1', 'tool-cc1plus', 'tool-collect2')
+    require(sorted(row['role'] for row in record['nodeProfilePinsReused']) == sorted(roles), 'Node profile pins are not all reused')
+    consumed = {item['physicalPath']: item for package in record['packages'] for item in package['consumedFiles'] if item['type'] == 'file'}
     for row in record['nodeProfilePinsReused']:
         pin = tools[row['role']]
         require((pin['canonicalPath'], pin['bytes'], pin['sha256']) == (row['canonicalPath'], row['bytes'], row['sha256']), row['role'] + ' differs from the Node profile pin')
+        item = consumed.get(pin['canonicalPath'])
+        require(item is not None and (item['bytes'], item['imageSha256']) == (pin['bytes'], pin['sha256']), row['role'] + ' pin differs from the consumed file evidence')
+    notices = {(row['archive'], row['member']) for row in record['sourceNotices']}
+    for row in profile['capturedOriginalNotices']:
+        require((row['archive'], row['member']) in notices, 'Captured source notice is missing: ' + row['member'])
+    identity_record = json.loads((root / 'scripts/producer-qualification/binutils-image-identity.v1.json').read_text())
+    manifest = json.loads(base64.b64decode(identity_record['manifest']['base64']))
+    require(identity_record['manifest']['sha256'] == IMAGE_MANIFEST_SHA256, 'Image identity record names another manifest')
+    require([(row['digest'], row['size']) for row in manifest['layers']] == [(row['digest'], row['bytes']) for row in record['image']['layers']],
+            'Image layers differ from the pinned manifest')
     for edge in record['childEdges']:
         if edge['producerRecord']:
             require((root / edge['producerRecord']).is_file(), 'Missing child producer record ' + edge['producerRecord'])

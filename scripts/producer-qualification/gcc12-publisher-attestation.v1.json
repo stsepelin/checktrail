@@ -3,13 +3,15 @@
   "profile": "debian-gcc-12-12.2.0-14+deb12u1-publisher-attestation-v1",
   "scope": "Publisher attestation of Debian bookworm GCC 12 binary packages and their source for Gate A A04. Not a source build, reproduction or historical byte equality.",
   "classification": "publisher-attested",
+  "classificationMeaning": "The producer is on the publisher-attested path; the attestation is attained only when classificationAttained (equal to a04Closed) is true.",
+  "classificationAttained": false,
   "sourceBuildClaimed": false,
   "reproductionClaimed": false,
   "historicalByteEqualityClaimed": false,
-  "observedAt": "2026-11-30T15:21:51+00:00",
+  "observedAt": "2026-11-30T15:36:40+00:00",
   "verifier": {
-    "bytes": 84250,
-    "sha256": "a1d6ad88ee8df176ac8001dfc947991690eb8b44dd34edc072e849a21f617954",
+    "bytes": 93451,
+    "sha256": "c2ec35c498c76b8b49e4d57dfdfec9aa11199693480ab88a93a28ce2c0f71628",
     "path": "scripts/producer-qualification/gcc12-attestation.py"
   },
   "selectionRule": {
@@ -91,6 +93,7 @@
     "mutationControl": {
       "mutation": "Origin: Debian -> Origin: Xebian",
       "changedExitCode": 1,
+      "changedBadSignatureReported": true,
       "restoredExitCode": 0
     }
   },
@@ -527,8 +530,7 @@
           "consumers": [
             "go-c-root-bootstrap",
             "node-22.16.0-original-build",
-            "ocaml-fiat-follow-up",
-            "web-tree-sitter-host-cargo-xtask"
+            "ocaml-fiat-follow-up"
           ],
           "use": ["symlink-on-executed-path"]
         },
@@ -543,8 +545,7 @@
           "consumers": [
             "go-c-root-bootstrap",
             "node-22.16.0-original-build",
-            "ocaml-fiat-follow-up",
-            "web-tree-sitter-host-cargo-xtask"
+            "ocaml-fiat-follow-up"
           ],
           "use": ["executed"]
         },
@@ -563,8 +564,7 @@
       "consumerEdges": [
         "go-c-root-bootstrap",
         "node-22.16.0-original-build",
-        "ocaml-fiat-follow-up",
-        "web-tree-sitter-host-cargo-xtask"
+        "ocaml-fiat-follow-up"
       ],
       "notice": {
         "archivePackage": "gcc-12-base",
@@ -2049,6 +2049,12 @@
       "sha256": "da8191658b3452ce9caf31638ba61dab31a38c619fa39df119812e050f592fd3"
     },
     {
+      "archive": "gcc-12_12.2.0-14+deb12u1.debian.tar.xz",
+      "member": "debian/copyright.in",
+      "bytes": 68251,
+      "sha256": "99f44a2ae30c1fb237021b7411b7985ecc352794b116ad9728de81c7ae0227c6"
+    },
+    {
       "archive": "gcc-12_12.2.0.orig.tar.gz",
       "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
       "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
@@ -2150,6 +2156,7 @@
           "symlinkHops": [
             {
               "path": "/usr/bin/gcc",
+              "physicalPath": "/usr/bin/gcc",
               "linkname": "gcc-12",
               "owner": {
                 "package": "gcc",
@@ -2159,6 +2166,7 @@
             },
             {
               "path": "/usr/bin/gcc-12",
+              "physicalPath": "/usr/bin/gcc-12",
               "linkname": "x86_64-linux-gnu-gcc-12",
               "owner": {
                 "package": "gcc-12",
@@ -2178,11 +2186,53 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         },
@@ -2191,6 +2241,7 @@
           "symlinkHops": [
             {
               "path": "/usr/bin/g++",
+              "physicalPath": "/usr/bin/g++",
               "linkname": "g++-12",
               "owner": {
                 "package": "g++",
@@ -2200,6 +2251,7 @@
             },
             {
               "path": "/usr/bin/g++-12",
+              "physicalPath": "/usr/bin/g++-12",
               "linkname": "x86_64-linux-gnu-g++-12",
               "owner": {
                 "package": "g++-12",
@@ -2219,11 +2271,53 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         },
@@ -2241,39 +2335,232 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libisl.so.23",
-              "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libisl.so.23",
+                  "linkname": "libisl.so.23.2.0",
+                  "owner": {
+                    "package": "libisl23",
+                    "source": "isl",
+                    "version": "0.25-1.1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libisl23",
+                "source": "isl",
+                "version": "0.25-1.1"
+              }
             },
             {
               "name": "libmpc.so.3",
-              "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1"
+              "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libmpc.so.3",
+                  "linkname": "libmpc.so.3.3.1",
+                  "owner": {
+                    "package": "libmpc3",
+                    "source": "mpclib3",
+                    "version": "1.3.1-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libmpc3",
+                "source": "mpclib3",
+                "version": "1.3.1-1"
+              }
             },
             {
               "name": "libmpfr.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6",
+                  "linkname": "libmpfr.so.6.2.0",
+                  "owner": {
+                    "package": "libmpfr6",
+                    "source": "mpfr4",
+                    "version": "4.2.0-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libmpfr6",
+                "source": "mpfr4",
+                "version": "4.2.0-1"
+              }
             },
             {
               "name": "libgmp.so.10",
-              "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1"
+              "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libgmp.so.10",
+                  "linkname": "libgmp.so.10.4.1",
+                  "owner": {
+                    "package": "libgmp10",
+                    "source": "gmp",
+                    "version": "2:6.2.1+dfsg1-1.1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libgmp10",
+                "source": "gmp",
+                "version": "2:6.2.1+dfsg1-1.1"
+              }
             },
             {
               "name": "libz.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13"
+              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "linkname": "libz.so.1.2.13",
+                  "owner": {
+                    "package": "zlib1g",
+                    "source": "zlib",
+                    "version": "1:1.2.13.dfsg-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "zlib1g",
+                "source": "zlib",
+                "version": "1:1.2.13.dfsg-1"
+              }
             },
             {
               "name": "libzstd.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4"
+              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "linkname": "libzstd.so.1.5.4",
+                  "owner": {
+                    "package": "libzstd1",
+                    "source": "libzstd",
+                    "version": "1.5.4+dfsg2-5"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libzstd1",
+                "source": "libzstd",
+                "version": "1.5.4+dfsg2-5"
+              }
             },
             {
               "name": "libm.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libm.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         },
@@ -2291,39 +2578,232 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libisl.so.23",
-              "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libisl.so.23",
+                  "linkname": "libisl.so.23.2.0",
+                  "owner": {
+                    "package": "libisl23",
+                    "source": "isl",
+                    "version": "0.25-1.1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libisl23",
+                "source": "isl",
+                "version": "0.25-1.1"
+              }
             },
             {
               "name": "libmpc.so.3",
-              "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1"
+              "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libmpc.so.3",
+                  "linkname": "libmpc.so.3.3.1",
+                  "owner": {
+                    "package": "libmpc3",
+                    "source": "mpclib3",
+                    "version": "1.3.1-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libmpc3",
+                "source": "mpclib3",
+                "version": "1.3.1-1"
+              }
             },
             {
               "name": "libmpfr.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6",
+                  "linkname": "libmpfr.so.6.2.0",
+                  "owner": {
+                    "package": "libmpfr6",
+                    "source": "mpfr4",
+                    "version": "4.2.0-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libmpfr6",
+                "source": "mpfr4",
+                "version": "4.2.0-1"
+              }
             },
             {
               "name": "libgmp.so.10",
-              "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1"
+              "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libgmp.so.10",
+                  "linkname": "libgmp.so.10.4.1",
+                  "owner": {
+                    "package": "libgmp10",
+                    "source": "gmp",
+                    "version": "2:6.2.1+dfsg1-1.1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libgmp10",
+                "source": "gmp",
+                "version": "2:6.2.1+dfsg1-1.1"
+              }
             },
             {
               "name": "libz.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13"
+              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "linkname": "libz.so.1.2.13",
+                  "owner": {
+                    "package": "zlib1g",
+                    "source": "zlib",
+                    "version": "1:1.2.13.dfsg-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "zlib1g",
+                "source": "zlib",
+                "version": "1:1.2.13.dfsg-1"
+              }
             },
             {
               "name": "libzstd.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4"
+              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "linkname": "libzstd.so.1.5.4",
+                  "owner": {
+                    "package": "libzstd1",
+                    "source": "libzstd",
+                    "version": "1.5.4+dfsg2-5"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libzstd1",
+                "source": "libzstd",
+                "version": "1.5.4+dfsg2-5"
+              }
             },
             {
               "name": "libm.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libm.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         },
@@ -2341,11 +2821,53 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         },
@@ -2354,6 +2876,7 @@
           "symlinkHops": [
             {
               "path": "/usr/bin/as",
+              "physicalPath": "/usr/bin/as",
               "linkname": "x86_64-linux-gnu-as",
               "owner": {
                 "package": "binutils",
@@ -2373,27 +2896,151 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libbfd-2.40-system.so",
-              "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
+              "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libbinutils",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             },
             {
               "name": "libz.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13"
+              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "linkname": "libz.so.1.2.13",
+                  "owner": {
+                    "package": "zlib1g",
+                    "source": "zlib",
+                    "version": "1:1.2.13.dfsg-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "zlib1g",
+                "source": "zlib",
+                "version": "1:1.2.13.dfsg-1"
+              }
             },
             {
               "name": "libzstd.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4"
+              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "linkname": "libzstd.so.1.5.4",
+                  "owner": {
+                    "package": "libzstd1",
+                    "source": "libzstd",
+                    "version": "1.5.4+dfsg2-5"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libzstd1",
+                "source": "libzstd",
+                "version": "1.5.4+dfsg2-5"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libsframe.so.0",
-              "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
+                  "linkname": "libsframe.so.0.0.0",
+                  "owner": {
+                    "package": "libbinutils",
+                    "source": "binutils",
+                    "version": "2.40-2"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libbinutils",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             }
           ]
         },
@@ -2402,6 +3049,7 @@
           "symlinkHops": [
             {
               "path": "/usr/bin/ld",
+              "physicalPath": "/usr/bin/ld",
               "linkname": "x86_64-linux-gnu-ld",
               "owner": {
                 "package": "binutils",
@@ -2411,6 +3059,7 @@
             },
             {
               "path": "/usr/bin/x86_64-linux-gnu-ld",
+              "physicalPath": "/usr/bin/x86_64-linux-gnu-ld",
               "linkname": "x86_64-linux-gnu-ld.bfd",
               "owner": {
                 "package": "binutils-x86-64-linux-gnu",
@@ -2430,39 +3079,210 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libbfd-2.40-system.so",
-              "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
+              "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libbinutils",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             },
             {
               "name": "libctf.so.0",
-              "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0.0.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0.0.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libctf.so.0",
+                  "linkname": "libctf.so.0.0.0",
+                  "owner": {
+                    "package": "libctf0",
+                    "source": "binutils",
+                    "version": "2.40-2"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libctf0",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             },
             {
               "name": "libjansson.so.4",
-              "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libjansson.so.4",
+                  "linkname": "libjansson.so.4.14.0",
+                  "owner": {
+                    "package": "libjansson4",
+                    "source": "jansson",
+                    "version": "2.14-2"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libjansson4",
+                "source": "jansson",
+                "version": "2.14-2"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libz.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13"
+              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "linkname": "libz.so.1.2.13",
+                  "owner": {
+                    "package": "zlib1g",
+                    "source": "zlib",
+                    "version": "1:1.2.13.dfsg-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "zlib1g",
+                "source": "zlib",
+                "version": "1:1.2.13.dfsg-1"
+              }
             },
             {
               "name": "libzstd.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4"
+              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "linkname": "libzstd.so.1.5.4",
+                  "owner": {
+                    "package": "libzstd1",
+                    "source": "libzstd",
+                    "version": "1.5.4+dfsg2-5"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libzstd1",
+                "source": "libzstd",
+                "version": "1.5.4+dfsg2-5"
+              }
             },
             {
               "name": "libsframe.so.0",
-              "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
+                  "linkname": "libsframe.so.0.0.0",
+                  "owner": {
+                    "package": "libbinutils",
+                    "source": "binutils",
+                    "version": "2.40-2"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libbinutils",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             }
           ]
         }
       ],
+      "candidateEntryPoints": [],
       "sourceBuiltInputs": [],
       "transactionPackages": []
     },
@@ -2481,6 +3301,7 @@
           "symlinkHops": [
             {
               "path": "/usr/bin/gcc",
+              "physicalPath": "/usr/bin/gcc",
               "linkname": "gcc-12",
               "owner": {
                 "package": "gcc",
@@ -2490,6 +3311,7 @@
             },
             {
               "path": "/usr/bin/gcc-12",
+              "physicalPath": "/usr/bin/gcc-12",
               "linkname": "x86_64-linux-gnu-gcc-12",
               "owner": {
                 "package": "gcc-12",
@@ -2509,11 +3331,53 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         },
@@ -2531,39 +3395,232 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libisl.so.23",
-              "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libisl.so.23",
+                  "linkname": "libisl.so.23.2.0",
+                  "owner": {
+                    "package": "libisl23",
+                    "source": "isl",
+                    "version": "0.25-1.1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libisl23",
+                "source": "isl",
+                "version": "0.25-1.1"
+              }
             },
             {
               "name": "libmpc.so.3",
-              "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1"
+              "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libmpc.so.3",
+                  "linkname": "libmpc.so.3.3.1",
+                  "owner": {
+                    "package": "libmpc3",
+                    "source": "mpclib3",
+                    "version": "1.3.1-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libmpc3",
+                "source": "mpclib3",
+                "version": "1.3.1-1"
+              }
             },
             {
               "name": "libmpfr.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6",
+                  "linkname": "libmpfr.so.6.2.0",
+                  "owner": {
+                    "package": "libmpfr6",
+                    "source": "mpfr4",
+                    "version": "4.2.0-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libmpfr6",
+                "source": "mpfr4",
+                "version": "4.2.0-1"
+              }
             },
             {
               "name": "libgmp.so.10",
-              "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1"
+              "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libgmp.so.10",
+                  "linkname": "libgmp.so.10.4.1",
+                  "owner": {
+                    "package": "libgmp10",
+                    "source": "gmp",
+                    "version": "2:6.2.1+dfsg1-1.1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libgmp10",
+                "source": "gmp",
+                "version": "2:6.2.1+dfsg1-1.1"
+              }
             },
             {
               "name": "libz.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13"
+              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "linkname": "libz.so.1.2.13",
+                  "owner": {
+                    "package": "zlib1g",
+                    "source": "zlib",
+                    "version": "1:1.2.13.dfsg-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "zlib1g",
+                "source": "zlib",
+                "version": "1:1.2.13.dfsg-1"
+              }
             },
             {
               "name": "libzstd.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4"
+              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "linkname": "libzstd.so.1.5.4",
+                  "owner": {
+                    "package": "libzstd1",
+                    "source": "libzstd",
+                    "version": "1.5.4+dfsg2-5"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libzstd1",
+                "source": "libzstd",
+                "version": "1.5.4+dfsg2-5"
+              }
             },
             {
               "name": "libm.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libm.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         },
@@ -2581,11 +3638,53 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         },
@@ -2594,6 +3693,7 @@
           "symlinkHops": [
             {
               "path": "/usr/bin/as",
+              "physicalPath": "/usr/bin/as",
               "linkname": "x86_64-linux-gnu-as",
               "owner": {
                 "package": "binutils",
@@ -2613,27 +3713,151 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libbfd-2.40-system.so",
-              "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
+              "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libbinutils",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             },
             {
               "name": "libz.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13"
+              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "linkname": "libz.so.1.2.13",
+                  "owner": {
+                    "package": "zlib1g",
+                    "source": "zlib",
+                    "version": "1:1.2.13.dfsg-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "zlib1g",
+                "source": "zlib",
+                "version": "1:1.2.13.dfsg-1"
+              }
             },
             {
               "name": "libzstd.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4"
+              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "linkname": "libzstd.so.1.5.4",
+                  "owner": {
+                    "package": "libzstd1",
+                    "source": "libzstd",
+                    "version": "1.5.4+dfsg2-5"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libzstd1",
+                "source": "libzstd",
+                "version": "1.5.4+dfsg2-5"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libsframe.so.0",
-              "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
+                  "linkname": "libsframe.so.0.0.0",
+                  "owner": {
+                    "package": "libbinutils",
+                    "source": "binutils",
+                    "version": "2.40-2"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libbinutils",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             }
           ]
         },
@@ -2642,6 +3866,7 @@
           "symlinkHops": [
             {
               "path": "/usr/bin/ld",
+              "physicalPath": "/usr/bin/ld",
               "linkname": "x86_64-linux-gnu-ld",
               "owner": {
                 "package": "binutils",
@@ -2651,6 +3876,7 @@
             },
             {
               "path": "/usr/bin/x86_64-linux-gnu-ld",
+              "physicalPath": "/usr/bin/x86_64-linux-gnu-ld",
               "linkname": "x86_64-linux-gnu-ld.bfd",
               "owner": {
                 "package": "binutils-x86-64-linux-gnu",
@@ -2670,39 +3896,210 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libbfd-2.40-system.so",
-              "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
+              "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libbinutils",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             },
             {
               "name": "libctf.so.0",
-              "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0.0.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0.0.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libctf.so.0",
+                  "linkname": "libctf.so.0.0.0",
+                  "owner": {
+                    "package": "libctf0",
+                    "source": "binutils",
+                    "version": "2.40-2"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libctf0",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             },
             {
               "name": "libjansson.so.4",
-              "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libjansson.so.4",
+                  "linkname": "libjansson.so.4.14.0",
+                  "owner": {
+                    "package": "libjansson4",
+                    "source": "jansson",
+                    "version": "2.14-2"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libjansson4",
+                "source": "jansson",
+                "version": "2.14-2"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libz.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13"
+              "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+                  "linkname": "libz.so.1.2.13",
+                  "owner": {
+                    "package": "zlib1g",
+                    "source": "zlib",
+                    "version": "1:1.2.13.dfsg-1"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "zlib1g",
+                "source": "zlib",
+                "version": "1:1.2.13.dfsg-1"
+              }
             },
             {
               "name": "libzstd.so.1",
-              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4"
+              "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+                  "linkname": "libzstd.so.1.5.4",
+                  "owner": {
+                    "package": "libzstd1",
+                    "source": "libzstd",
+                    "version": "1.5.4+dfsg2-5"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libzstd1",
+                "source": "libzstd",
+                "version": "1.5.4+dfsg2-5"
+              }
             },
             {
               "name": "libsframe.so.0",
-              "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0"
+              "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
+                  "physicalPath": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
+                  "linkname": "libsframe.so.0.0.0",
+                  "owner": {
+                    "package": "libbinutils",
+                    "source": "binutils",
+                    "version": "2.40-2"
+                  }
+                }
+              ],
+              "owner": {
+                "package": "libbinutils",
+                "source": "binutils",
+                "version": "2.40-2"
+              }
             }
           ]
         }
       ],
+      "candidateEntryPoints": [],
       "sourceBuiltInputs": [],
       "transactionPackages": []
     },
@@ -2716,6 +4113,7 @@
       "runRetained": true,
       "basis": "dpkg-buildpackage; debian/rules and upstream configure choose the compiler, and the recipe names none",
       "executedEntryPoints": [],
+      "candidateEntryPoints": [],
       "sourceBuiltInputs": [],
       "transactionPackages": []
     },
@@ -2728,6 +4126,7 @@
       "runRetained": false,
       "basis": "dpkg-buildpackage; debian/rules chooses the compiler and multilib flags, and the recipe names none",
       "executedEntryPoints": [],
+      "candidateEntryPoints": [],
       "sourceBuiltInputs": [],
       "transactionPackages": [
         "g++-12-multilib",
@@ -2764,6 +4163,7 @@
       "runRetained": true,
       "basis": "dpkg-buildpackage; debian/rules chooses the compiler and multilib flags, and the recipe names none",
       "executedEntryPoints": [],
+      "candidateEntryPoints": [],
       "sourceBuiltInputs": [],
       "transactionPackages": [
         "g++-12-multilib",
@@ -2804,6 +4204,7 @@
           "symlinkHops": [
             {
               "path": "/usr/bin/gcc",
+              "physicalPath": "/usr/bin/gcc",
               "linkname": "gcc-12",
               "owner": {
                 "package": "gcc",
@@ -2813,6 +4214,7 @@
             },
             {
               "path": "/usr/bin/gcc-12",
+              "physicalPath": "/usr/bin/gcc-12",
               "linkname": "x86_64-linux-gnu-gcc-12",
               "owner": {
                 "package": "gcc-12",
@@ -2832,15 +4234,58 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         }
       ],
+      "candidateEntryPoints": [],
       "sourceBuiltInputs": [
         {
           "path": "/work/install/bin/ocamlc",
@@ -2865,23 +4310,27 @@
       ],
       "filesystem": "pinned image plus a COPY overlay confined to /usr/local (web-runtime-prepare.py)",
       "runRetained": true,
-      "basis": "the host cargo xtask build links a native executable with the image cc, as stated by the A04 selection rule; cc is the default linker for x86_64-unknown-linux-gnu",
-      "executedEntryPoints": [
+      "basis": "the A04 selection rule states that the host cargo xtask build links a native executable with the image cc; no retained record observed the linker, so /usr/bin/cc is a candidate only",
+      "executedEntryPoints": [],
+      "candidateEntryPoints": [
         {
           "invocation": "/usr/bin/cc",
           "symlinkHops": [
             {
               "path": "/usr/bin/cc",
+              "physicalPath": "/usr/bin/cc",
               "linkname": "/etc/alternatives/cc",
               "owner": null
             },
             {
               "path": "/etc/alternatives/cc",
+              "physicalPath": "/etc/alternatives/cc",
               "linkname": "/usr/bin/gcc",
               "owner": null
             },
             {
               "path": "/usr/bin/gcc",
+              "physicalPath": "/usr/bin/gcc",
               "linkname": "gcc-12",
               "owner": {
                 "package": "gcc",
@@ -2891,6 +4340,7 @@
             },
             {
               "path": "/usr/bin/gcc-12",
+              "physicalPath": "/usr/bin/gcc-12",
               "linkname": "x86_64-linux-gnu-gcc-12",
               "owner": {
                 "package": "gcc-12",
@@ -2910,11 +4360,53 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
-              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+              "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "symlinkHops": [
+                {
+                  "path": "/lib64",
+                  "physicalPath": "/lib64",
+                  "linkname": "usr/lib64",
+                  "owner": null
+                },
+                {
+                  "path": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "physicalPath": "/usr/lib64/ld-linux-x86-64.so.2",
+                  "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                  "owner": {
+                    "package": "libc6",
+                    "source": "glibc",
+                    "version": "2.36-9+deb12u13"
+                  }
+                },
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             },
             {
               "name": "libc.so.6",
-              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+              "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "symlinkHops": [
+                {
+                  "path": "/lib",
+                  "physicalPath": "/lib",
+                  "linkname": "usr/lib",
+                  "owner": null
+                }
+              ],
+              "owner": {
+                "package": "libc6",
+                "source": "glibc",
+                "version": "2.36-9+deb12u13"
+              }
             }
           ]
         }
@@ -2925,19 +4417,49 @@
   ],
   "childEdges": [
     {
-      "path": "/etc/alternatives/cc",
+      "path": "/lib",
       "type": "symlink",
-      "kind": "symlink-on-executed-path",
+      "kind": "symlink-on-loaded-path",
       "owner": null,
-      "consumers": ["web-tree-sitter-host-cargo-xtask"],
-      "via": ["/usr/bin/cc"],
-      "linkname": "/usr/bin/gcc",
-      "alternativesRegistration": {
-        "path": "/var/lib/dpkg/alternatives/cc",
-        "bytes": 35,
-        "sha256": "ec8532697225906ef3ba74fe6c48ca9ea72aef5bb6350729ecee9f731cf06821",
-        "text": "auto\n/usr/bin/cc\n\n/usr/bin/gcc\n20\n\n"
-      },
+      "consumers": [
+        "go-c-root-bootstrap",
+        "node-22.16.0-original-build",
+        "ocaml-fiat-follow-up"
+      ],
+      "via": [
+        "/usr/bin/x86_64-linux-gnu-as",
+        "/usr/bin/x86_64-linux-gnu-g++-12",
+        "/usr/bin/x86_64-linux-gnu-gcc-12",
+        "/usr/bin/x86_64-linux-gnu-ld.bfd",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/collect2",
+        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
+      ],
+      "linkname": "usr/lib",
+      "producerRecord": null,
+      "producerBinding": "not owned by any package; dpkg alternatives registration recorded where present"
+    },
+    {
+      "path": "/lib64",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": null,
+      "consumers": [
+        "go-c-root-bootstrap",
+        "node-22.16.0-original-build",
+        "ocaml-fiat-follow-up"
+      ],
+      "via": [
+        "/usr/bin/x86_64-linux-gnu-as",
+        "/usr/bin/x86_64-linux-gnu-g++-12",
+        "/usr/bin/x86_64-linux-gnu-gcc-12",
+        "/usr/bin/x86_64-linux-gnu-ld.bfd",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/collect2"
+      ],
+      "linkname": "usr/lib64",
       "producerRecord": null,
       "producerBinding": "not owned by any package; dpkg alternatives registration recorded where present"
     },
@@ -2957,23 +4479,6 @@
       "linkname": "x86_64-linux-gnu-as",
       "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
       "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/bin/cc",
-      "type": "symlink",
-      "kind": "symlink-on-executed-path",
-      "owner": null,
-      "consumers": ["web-tree-sitter-host-cargo-xtask"],
-      "via": ["/usr/bin/cc"],
-      "linkname": "/etc/alternatives/cc",
-      "alternativesRegistration": {
-        "path": "/var/lib/dpkg/alternatives/cc",
-        "bytes": 35,
-        "sha256": "ec8532697225906ef3ba74fe6c48ca9ea72aef5bb6350729ecee9f731cf06821",
-        "text": "auto\n/usr/bin/cc\n\n/usr/bin/gcc\n20\n\n"
-      },
-      "producerRecord": null,
-      "producerBinding": "not owned by any package; dpkg alternatives registration recorded where present"
     },
     {
       "path": "/usr/bin/g++",
@@ -3006,10 +4511,9 @@
       "consumers": [
         "go-c-root-bootstrap",
         "node-22.16.0-original-build",
-        "ocaml-fiat-follow-up",
-        "web-tree-sitter-host-cargo-xtask"
+        "ocaml-fiat-follow-up"
       ],
-      "via": ["/usr/bin/cc", "/usr/bin/gcc"],
+      "via": ["/usr/bin/gcc"],
       "linkname": "gcc-12",
       "producerRecord": null,
       "producerBinding": "no producer record for this source and version in the repository"
@@ -3098,8 +4602,7 @@
       "consumers": [
         "go-c-root-bootstrap",
         "node-22.16.0-original-build",
-        "ocaml-fiat-follow-up",
-        "web-tree-sitter-host-cargo-xtask"
+        "ocaml-fiat-follow-up"
       ],
       "via": [
         "/usr/bin/x86_64-linux-gnu-as",
@@ -3150,8 +4653,7 @@
       "consumers": [
         "go-c-root-bootstrap",
         "node-22.16.0-original-build",
-        "ocaml-fiat-follow-up",
-        "web-tree-sitter-host-cargo-xtask"
+        "ocaml-fiat-follow-up"
       ],
       "via": [
         "/usr/bin/x86_64-linux-gnu-as",
@@ -3165,6 +4667,23 @@
       "bytes": 1926232,
       "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
       "producerRecord": "docs/measurements/glibc-u13-original-producer-2026-11-17.json",
+      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "libctf0",
+        "architecture": "amd64",
+        "version": "2.40-2",
+        "source": "binutils",
+        "sourceVersion": "2.40-2"
+      },
+      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "via": ["/usr/bin/x86_64-linux-gnu-ld.bfd"],
+      "linkname": "libctf.so.0.0.0",
+      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
       "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
     },
     {
@@ -3184,6 +4703,26 @@
       "sha256": "89eb5bafb2e44bb2dec5dc0cbbc16c541d7747769ee4fa549519bc27025e3dd0",
       "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
       "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "libgmp10",
+        "architecture": "amd64",
+        "version": "2:6.2.1+dfsg1-1.1",
+        "source": "gmp",
+        "sourceVersion": "2:6.2.1+dfsg1-1.1"
+      },
+      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "via": [
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
+      ],
+      "linkname": "libgmp.so.10.4.1",
+      "producerRecord": null,
+      "producerBinding": "no producer record for this source and version in the repository"
     },
     {
       "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
@@ -3207,6 +4746,26 @@
       "producerBinding": "no producer record for this source and version in the repository"
     },
     {
+      "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "libisl23",
+        "architecture": "amd64",
+        "version": "0.25-1.1",
+        "source": "isl",
+        "sourceVersion": "0.25-1.1"
+      },
+      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "via": [
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
+      ],
+      "linkname": "libisl.so.23.2.0",
+      "producerRecord": null,
+      "producerBinding": "no producer record for this source and version in the repository"
+    },
+    {
       "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
       "type": "file",
       "kind": "loaded",
@@ -3224,6 +4783,23 @@
       ],
       "bytes": 2139864,
       "sha256": "85beaad37a1febcb00691b2a3c56f9854e51a573f396d344421e8f50eaef4dd6",
+      "producerRecord": null,
+      "producerBinding": "no producer record for this source and version in the repository"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "libjansson4",
+        "architecture": "amd64",
+        "version": "2.14-2",
+        "source": "jansson",
+        "sourceVersion": "2.14-2"
+      },
+      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "via": ["/usr/bin/x86_64-linux-gnu-ld.bfd"],
+      "linkname": "libjansson.so.4.14.0",
       "producerRecord": null,
       "producerBinding": "no producer record for this source and version in the repository"
     },
@@ -3267,6 +4843,26 @@
       "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
     },
     {
+      "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "libmpc3",
+        "architecture": "amd64",
+        "version": "1.3.1-1",
+        "source": "mpclib3",
+        "sourceVersion": "1.3.1-1"
+      },
+      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "via": [
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
+      ],
+      "linkname": "libmpc.so.3.3.1",
+      "producerRecord": null,
+      "producerBinding": "no producer record for this source and version in the repository"
+    },
+    {
       "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
       "type": "file",
       "kind": "loaded",
@@ -3284,6 +4880,26 @@
       ],
       "bytes": 135064,
       "sha256": "3c29c97b6a92f167f001bfdc16f5589d05fd7aa0c5a93afcd6b34a23df3cbe61",
+      "producerRecord": null,
+      "producerBinding": "no producer record for this source and version in the repository"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "libmpfr6",
+        "architecture": "amd64",
+        "version": "4.2.0-1",
+        "source": "mpfr4",
+        "sourceVersion": "4.2.0-1"
+      },
+      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "via": [
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
+      ],
+      "linkname": "libmpfr.so.6.2.0",
       "producerRecord": null,
       "producerBinding": "no producer record for this source and version in the repository"
     },
@@ -3309,6 +4925,23 @@
       "producerBinding": "no producer record for this source and version in the repository"
     },
     {
+      "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "libbinutils",
+        "architecture": "amd64",
+        "version": "2.40-2",
+        "source": "binutils",
+        "sourceVersion": "2.40-2"
+      },
+      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "via": ["/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"],
+      "linkname": "libsframe.so.0.0.0",
+      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
+      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
+    },
+    {
       "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
       "type": "file",
       "kind": "loaded",
@@ -3320,14 +4953,33 @@
         "sourceVersion": "2.40-2"
       },
       "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd"
-      ],
+      "via": ["/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"],
       "bytes": 102912,
       "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
       "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
       "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libz.so.1",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "zlib1g",
+        "architecture": "amd64",
+        "version": "1:1.2.13.dfsg-1",
+        "source": "zlib",
+        "sourceVersion": "1:1.2.13.dfsg-1"
+      },
+      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "via": [
+        "/usr/bin/x86_64-linux-gnu-as",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
+        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
+      ],
+      "linkname": "libz.so.1.2.13",
+      "producerRecord": null,
+      "producerBinding": "no producer record for this source and version in the repository"
     },
     {
       "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
@@ -3343,12 +4995,34 @@
       "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
       "via": [
         "/usr/bin/x86_64-linux-gnu-as",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd",
         "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
+        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
       ],
       "bytes": 121280,
       "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+      "producerRecord": null,
+      "producerBinding": "no producer record for this source and version in the repository"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "libzstd1",
+        "architecture": "amd64",
+        "version": "1.5.4+dfsg2-5",
+        "source": "libzstd",
+        "sourceVersion": "1.5.4+dfsg2-5"
+      },
+      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "via": [
+        "/usr/bin/x86_64-linux-gnu-as",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
+        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
+      ],
+      "linkname": "libzstd.so.1.5.4",
       "producerRecord": null,
       "producerBinding": "no producer record for this source and version in the repository"
     },
@@ -3366,14 +5040,43 @@
       "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
       "via": [
         "/usr/bin/x86_64-linux-gnu-as",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd",
         "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
+        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
       ],
       "bytes": 763816,
       "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
       "producerRecord": null,
       "producerBinding": "no producer record for this source and version in the repository"
+    },
+    {
+      "path": "/usr/lib64/ld-linux-x86-64.so.2",
+      "type": "symlink",
+      "kind": "symlink-on-loaded-path",
+      "owner": {
+        "package": "libc6",
+        "architecture": "amd64",
+        "version": "2.36-9+deb12u13",
+        "source": "glibc",
+        "sourceVersion": "2.36-9+deb12u13"
+      },
+      "consumers": [
+        "go-c-root-bootstrap",
+        "node-22.16.0-original-build",
+        "ocaml-fiat-follow-up"
+      ],
+      "via": [
+        "/usr/bin/x86_64-linux-gnu-as",
+        "/usr/bin/x86_64-linux-gnu-g++-12",
+        "/usr/bin/x86_64-linux-gnu-gcc-12",
+        "/usr/bin/x86_64-linux-gnu-ld.bfd",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
+        "/usr/lib/gcc/x86_64-linux-gnu/12/collect2"
+      ],
+      "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "producerRecord": "docs/measurements/glibc-u13-original-producer-2026-11-17.json",
+      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
     }
   ],
   "unresolvedInputs": [
@@ -3696,7 +5399,11 @@
     },
     "consumerInventoryResolved": {
       "state": "not-verified",
-      "reason": "Retained records do not establish headers read, linked objects or, for three consumers, the executed compiler."
+      "reason": "Retained records do not establish headers read, linked objects or, for four consumers, the executed compiler."
+    },
+    "a02DependencyClosed": {
+      "state": "not-verified",
+      "reason": "The closure plan makes A04 closure depend on A02, which is open."
     }
   },
   "a04Closed": false,
