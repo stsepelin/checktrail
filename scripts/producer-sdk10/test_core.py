@@ -447,9 +447,13 @@ class Controls(unittest.TestCase):
   import test_integration,test_target_pause_controls
   for label,make in [('core',lambda case:Controls.job_socket(case)),('integration',test_integration.job_docker_socket),('pause',test_target_pause_controls.job_docker_socket)]:
    with self.subTest(fixture=label):
-    case=unittest.TestCase();before=set(pathlib.Path('/tmp').glob('ct-sock-*'))
-    make(case);made=set(pathlib.Path('/tmp').glob('ct-sock-*'))-before;self.assertEqual(len(made),1)
-    case.doCleanups();self.assertFalse(next(iter(made)).exists())
+    # Only this fixture's own directory is checked, so an overlapping run cannot
+    # affect the result, and cleanup always runs so no patch outlives the case.
+    case=unittest.TestCase()
+    try:
+     folder=pathlib.Path(make(case)).parent;self.assertTrue(folder.is_dir())
+    finally:case.doCleanups()
+    self.assertFalse(folder.exists())
  def test_exclusive_daemon_requires_a_hosted_runner_the_job_local_client_and_its_socket(self):
   hosted={'RUNNER_ENVIRONMENT':'github-hosted'};socket_path=self.job_socket();regular=self.root/'not-a-socket-6620';regular.write_bytes(b'')
   for label,env,path in [('self-hosted runner',{'RUNNER_ENVIRONMENT':'self-hosted'},socket_path),('no runner environment',{},socket_path),('remote daemon',{**hosted,'DOCKER_HOST':'tcp://shared-daemon-6620:2376'},socket_path),('other context',{**hosted,'DOCKER_CONTEXT':'shared-6620'},socket_path),('no job socket',hosted,self.root/'absent-6620.sock'),('socket path is a file',hosted,regular)]:

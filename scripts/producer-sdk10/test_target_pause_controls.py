@@ -33,6 +33,7 @@ def job_docker_socket(case):
     path = folder.name + '/docker.sock'
     server = _socket.socket(_socket.AF_UNIX); server.bind(path); case.addCleanup(server.close)
     patcher = _patch_object(common, 'JOB_DOCKER_SOCKET', path); patcher.start(); case.addCleanup(patcher.stop)
+    return path
 
 class Target(unittest.TestCase):
     def setUp(self):

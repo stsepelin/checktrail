@@ -16,6 +16,7 @@ def job_docker_socket(case):
     path = folder.name + '/docker.sock'
     server = _socket.socket(_socket.AF_UNIX); server.bind(path); case.addCleanup(server.close)
     patcher = _patch_object(common, 'JOB_DOCKER_SOCKET', path); patcher.start(); case.addCleanup(patcher.stop)
+    return path
 
 class IntegrationControls(unittest.TestCase):
  def setUp(self):job_docker_socket(self);self.temp=tempfile.TemporaryDirectory(prefix='sdk10-integration-synthetic-');self.root=Path(self.temp.name);self.ctx={'run':123,'attempt':1,'head':'a'*40,'nonce':'synthetic-test'}
