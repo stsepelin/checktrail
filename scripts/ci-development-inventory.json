@@ -11144,14 +11144,14 @@
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "93d25cd7c2cd65196488cd773ec8b1904e537e7f"
+      "hash": "ab7e82836802d88b3d21e218ff424a44f1cad8c7"
     },
     {
       "path": "scripts/producer-sdk10/PROTECTED-CONTROLS.json",
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "e60adf708945a302cf72e0bcc89d91f1d0ef6d16"
+      "hash": "c2f9dcb75b34a96f2cedd396eecb787145c8f0f6"
     },
     {
       "path": "scripts/producer-sdk10/capacity_admission.py",
@@ -11186,7 +11186,7 @@
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "def0d3d9c996e3c3c21d451792882df4588cad3f"
+      "hash": "fccecdd56f2be4620efc71e0595077f33b37a3d1"
     },
     {
       "path": "scripts/producer-sdk10/crypto_bridge.py",
@@ -11200,7 +11200,7 @@
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "ef0234515b78948529c3757d55c48da5bbc26e12"
+      "hash": "88d49c07dacb5750a6ecd5e567079b860d46f5e4"
     },
     {
       "path": "scripts/producer-sdk10/envelope.mjs",
@@ -11277,7 +11277,7 @@
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "f97f3cae28c899040ccd16a8d79a052e7db66372"
+      "hash": "0d6631dec246ec48968ebd45691f834a0be471ed"
     },
     {
       "path": "scripts/producer-sdk10/pause_control_worker.py",
@@ -11326,14 +11326,14 @@
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "eb67db12523185cbc85a330e3170a2a18d93d3bf"
+      "hash": "434c851d0d1f56f8f3d48b780947ccae54f808b6"
     },
     {
       "path": "scripts/producer-sdk10/target_protected_controls.py",
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "b412a8f6c5837c9a2ddd071f61c6a8cbd6fd51a3"
+      "hash": "2b104cc314370446be7603d4909f02d3c71dde61"
     },
     {
       "path": "scripts/producer-sdk10/test_api_state.py",
@@ -11375,7 +11375,7 @@
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "cb0c0cc9c3a04444ca3098695e6372ce668f04f3"
+      "hash": "eda364736e0151148d2c434faa927e5547fa39c0"
     },
     {
       "path": "scripts/producer-sdk10/test_crypto.mjs",
@@ -11396,7 +11396,7 @@
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "82b634094c3f5e5b6b3947181982f176b28b8f17"
+      "hash": "e41c831dc5599e739074d973edee70c34aabed30"
     },
     {
       "path": "scripts/producer-sdk10/test_live_resource.py",
@@ -11473,7 +11473,7 @@
       "mode": "100644",
       "type": "blob",
       "fingerprint": "git-blob-sha1",
-      "hash": "bc184f184aded59fb7b1d93d700f58c9b51ff655"
+      "hash": "748a59189c9e861286261f5cdc40205d084a90b4"
     },
     {
       "path": "scripts/producer-sdk10/test_volume_options.py",

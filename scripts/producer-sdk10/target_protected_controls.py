@@ -10,7 +10,7 @@ import stat
 import sys
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import bundle_bytes, context, digest, encoded, freeze, hash_file, need, owned_labels, read_json, verified_bundle
+from common import bundle_bytes, context, digest, encoded, freeze, hash_file, need, owned_labels, read_json, require_exclusive_hosted_daemon, verified_bundle
 from driver import Controller, HERE, NATIVE_CAP_ALIASES, manifest_check, native_identity_contract
 from owned_image import cleanup_image_inputs
 from producer_adapter import ProducerAPI
@@ -122,6 +122,7 @@ def run(root,nonce,pin,control_pin):
     profile=manifest_check(pin);verify_control_inputs(control_pin,verified_bundle().files)
     need(sys.platform=='linux' and os.environ.get('RUNNER_OS')=='Linux' and os.environ.get('RUNNER_ARCH')=='X64' and platform.machine()=='x86_64', 'standard-Ubuntu26-X64-only')
     need(os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and os.environ.get('GITHUB_REPOSITORY')==profile['repository'] and os.environ.get('GITHUB_RUN_ATTEMPT')=='1', 'single-owned-first-party-manual-controls')
+    require_exclusive_hosted_daemon()
     need(os.geteuid()!=0 and os.getuid()==os.geteuid(), 'actual-host-nonroot-runner-for-DAC-negative')
     ctx=context(nonce);need(not root.exists(), 'fresh-protected-controls-root');root.mkdir(mode=0o700)
     for name in ['control','protected','evidence','inputs','cases']:(root/name).mkdir(mode=0o700)

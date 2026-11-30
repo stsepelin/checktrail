@@ -1,4 +1,4 @@
-import contextlib,gzip,hashlib,io,json,os,pathlib,subprocess,sys,tarfile,tempfile,time,unittest
+import contextlib,gzip,hashlib,io,json,os,pathlib,re,subprocess,sys,tarfile,tempfile,time,unittest
 from unittest.mock import patch
 sys.dont_write_bytecode=True
 ROOT=pathlib.Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT))
@@ -437,6 +437,68 @@ class Controls(unittest.TestCase):
    with self.subTest(workflow=workflow):
     text=(checkout/workflow).read_text()
     self.assertIn(make_workflow.LAUNCHER+' '+row['sha256']+' ',text);self.assertNotIn(hashlib.sha256(swapped).hexdigest(),text)
+ def job_socket(self):
+  import socket
+  # Cleanups run last-in first-out: the socket closes, then its directory goes.
+  folder=tempfile.TemporaryDirectory(prefix='ct-sock-',dir='/tmp');self.addCleanup(folder.cleanup)
+  path=pathlib.Path(folder.name)/'docker.sock';server=socket.socket(socket.AF_UNIX);server.bind(str(path))
+  self.addCleanup(server.close);return path
+ def test_job_socket_fixtures_leave_nothing_behind(self):
+  import test_integration,test_target_pause_controls
+  for label,make in [('core',lambda case:Controls.job_socket(case)),('integration',test_integration.job_docker_socket),('pause',test_target_pause_controls.job_docker_socket)]:
+   with self.subTest(fixture=label):
+    # Only this fixture's own directory is checked, so an overlapping run cannot
+    # affect the result, and cleanup always runs so no patch outlives the case.
+    case=unittest.TestCase()
+    try:
+     folder=pathlib.Path(make(case)).parent;self.assertTrue(folder.is_dir())
+    finally:case.doCleanups()
+    self.assertFalse(folder.exists())
+ def test_exclusive_daemon_requires_a_hosted_runner_the_job_local_client_and_its_socket(self):
+  hosted={'RUNNER_ENVIRONMENT':'github-hosted'};socket_path=self.job_socket();regular=self.root/'not-a-socket-6620';regular.write_bytes(b'')
+  for label,env,path in [('self-hosted runner',{'RUNNER_ENVIRONMENT':'self-hosted'},socket_path),('no runner environment',{},socket_path),('remote daemon',{**hosted,'DOCKER_HOST':'tcp://shared-daemon-6620:2376'},socket_path),('other context',{**hosted,'DOCKER_CONTEXT':'shared-6620'},socket_path),('no job socket',hosted,self.root/'absent-6620.sock'),('socket path is a file',hosted,regular)]:
+   with self.subTest(label=label),patch.dict(os.environ,env,clear=True),patch.object(common,'JOB_DOCKER_SOCKET',str(path)),self.assertRaises(common.Refusal):common.require_exclusive_hosted_daemon()
+  with patch.dict(os.environ,hosted,clear=True),patch.object(common,'JOB_DOCKER_SOCKET',str(socket_path)):self.assertIsNone(common.require_exclusive_hosted_daemon())
+ def test_docker_children_are_bound_to_the_job_socket_despite_a_saved_context(self):
+  # A saved non-default CLI context would otherwise send the command to its daemon.
+  tools=self.root/'tools-6620';tools.mkdir();config=self.root/'docker-config-6620';config.mkdir()
+  (config/'config.json').write_text(json.dumps({'currentContext':'shared-daemon-6620'}))
+  fake=tools/'docker';fake.write_text('#!/bin/sh\nprintf "%s|%s" "${DOCKER_HOST-unset}" "${DOCKER_CONTEXT-unset}"\n');fake.chmod(0o755)
+  env={'PATH':str(tools)+os.pathsep+'/usr/bin:/bin','DOCKER_CONFIG':str(config),'DOCKER_CONTEXT':'shared-daemon-6620'}
+  row,out=common.process([str(fake),'info'],self.root/'docker-info-6620',time.monotonic()+10,environment=env)
+  self.assertEqual(row['exitCode'],0,row);self.assertEqual(out.read_text() if hasattr(out,'read_text') else pathlib.Path(out).read_text(),'unix://'+common.JOB_DOCKER_SOCKET+'|unset')
+  row,out=common.process(['/bin/sh','-c','printf "%s" "${DOCKER_HOST-unset}"'],self.root/'not-docker-6620',time.monotonic()+10,environment=env)
+  self.assertEqual(pathlib.Path(out).read_text() if not hasattr(out,'read_text') else out.read_text(),'unset')
+ def test_every_direct_docker_spawn_carries_the_job_socket_binding(self):
+  import make_workflow
+  for name in make_workflow.FILES:
+   if not name.endswith('.py') or name.startswith('test_'):continue
+   for line in common.bundle_bytes(ROOT/name).decode().splitlines():
+    if 'Popen([' in line and "'docker'" in line:
+     with self.subTest(source=name):self.assertIn('env=docker_environment(',line)
+ def test_every_dispatched_entry_requires_the_exclusive_daemon_right_after_its_dispatch_check(self):
+  for name in ['driver.py','target_pause_controls.py','target_protected_controls.py']:
+   with self.subTest(entry=name):
+    text=common.bundle_bytes(ROOT/name).decode()
+    dispatch=text.index("GITHUB_RUN_ATTEMPT");line_end=text.index('\n',dispatch);following=text[dispatch:text.index('\n',line_end+1)]
+    self.assertIn('require_exclusive_hosted_daemon()',following)
+ def test_no_first_party_source_gives_a_container_the_docker_daemon(self):
+  import make_workflow
+  # A container that reaches the daemon would be another client on it.
+  forbidden=['docker.sock','/var/run/docker','--privileged','DOCKER_HOST','--pid=host',"'--pid','host'","'--pid', 'host'"]
+  for name in make_workflow.FILES:
+   if not name.endswith('.py') or name.startswith('test_'):continue
+   text=common.bundle_bytes(ROOT/name).decode()
+   # common.py binds the docker client to the job socket; that is the client side, not a container argument.
+   with self.subTest(source=name):self.assertEqual([x for x in forbidden if x in text and name!='common.py'],[])
+  self.assertEqual([n for n in make_workflow.FILES if n.endswith('.py') and not n.startswith('test_') and n!='common.py' and 'JOB_DOCKER_SOCKET =' in common.bundle_bytes(ROOT/n).decode()],[])
+  container_args=common.bundle_bytes(ROOT/'driver.py').decode();self.assertNotIn('docker.sock',container_args);self.assertNotIn('JOB_DOCKER_SOCKET',container_args)
+ def test_every_generated_workflow_job_runs_on_a_github_hosted_label(self):
+  checkout,_,_,_=self.generated()
+  for workflow in ['pause.yml','ORIGINAL-NATIVE-UNGRANTED.yml']:
+   with self.subTest(workflow=workflow):
+    labels=[x.split(':',1)[1].strip() for x in (checkout/workflow).read_text().splitlines() if x.strip().startswith('runs-on:')]
+    self.assertTrue(labels);self.assertTrue(all(re.fullmatch(r'ubuntu-[0-9]+\.[0-9]+',x) for x in labels),labels)
  def test_every_generated_first_party_step_enters_through_the_pinned_verifier(self):
   import make_workflow
   _,folder,generated,boot=self.generated()

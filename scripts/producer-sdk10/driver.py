@@ -307,7 +307,7 @@ class Controller:
   # inspected for terminal credit or copied from.
   producer_id=producer_binding['id'];api=ProducerAPI(self,name)
   with stdout.open('xb') as so,stderr.open('xb') as se,observed.open('x') as observations:
-   child=subprocess.Popen(['docker','start','-a',producer_id],stdout=so,stderr=se,start_new_session=True)
+   child=subprocess.Popen(['docker','start','-a',producer_id],stdout=so,stderr=se,start_new_session=True,env=docker_environment(os.environ))
    try:
     while child.poll() is None:
      now=time.monotonic()
@@ -370,7 +370,7 @@ def prove_image(c):
    need(h.hexdigest()==expected,'actual exported original rawdiffID');layer_hashes.append({'bytes':n,'sha256':h.hexdigest()})
  need(sum(x['bytes'] for x in layer_hashes)==p['image']['rawLayerBytes'],'actual original raw layer total');freeze(c.root/'evidence'/'ORIGINAL-IMAGE-IDENTITY.json',encoded({'requestedOriginalManifest':p['image']['manifestSHA256'],'actualRuntimeImageID':image['Id'],'originalConfig':p['image']['configSHA256'],'rawOriginalLayers':layer_hashes,'staticNoticePackageHandoffSHA256':p['image']['staticNoticePackageHandoffSHA256'],'historicalPublisherConsumptionAttested':False}));c.state['imageID']=image['Id'];c.save();target.unlink() # exact redundant transport, original config/layer bytes already proved and operator custody is pinned
 def produce(nonce,pin):
- profile=manifest_check(pin);mode=original_mode_configuration(profile);ctx=context(nonce);need(os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and os.environ.get('GITHUB_REPOSITORY')==profile['repository'] and os.environ.get('GITHUB_RUN_ATTEMPT')=='1','manual-only selected repository first attempt');need(os.environ.get('CHECKTRAIL_OPERATOR_ACK')=='sdk10-original-e34-240m-'+pin[:12],'concrete operator source-execution acknowledgement');root=root_path(nonce);need(not root.exists(),'new owned hosted root');root.mkdir(mode=0o700)
+ profile=manifest_check(pin);mode=original_mode_configuration(profile);ctx=context(nonce);need(os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and os.environ.get('GITHUB_REPOSITORY')==profile['repository'] and os.environ.get('GITHUB_RUN_ATTEMPT')=='1','manual-only selected repository first attempt');require_exclusive_hosted_daemon();need(os.environ.get('CHECKTRAIL_OPERATOR_ACK')=='sdk10-original-e34-240m-'+pin[:12],'concrete operator source-execution acknowledgement');root=root_path(nonce);need(not root.exists(),'new owned hosted root');root.mkdir(mode=0o700)
  for name in ['control','protected','materialization','evidence','capture','windows']:(root/name).mkdir(mode=0o700)
  started=time.monotonic();c=Controller(root,ctx,profile);c.state={'context':ctx,'started':started,'preparationDeadline':started+1800,'phaseDeadline':started+1800,'cleanupDeadline':started+21000,'volume':'ct-sdk10-'+str(ctx['run'])+'-'+nonce,'tempVolume':'ct-sdk10-'+str(ctx['run'])+'-'+nonce+'-tmp','prefix':'ct-sdk10-'+str(ctx['run'])+'-'+nonce,'imageAlias':'checktrail-sdk10-owned:'+str(ctx['run'])+'-'+nonce,'imageAliasCreated':False,'containers':[],'uid':os.getuid(),'gid':os.getgid(),'manifestSHA256':pin,'captureReady':False,'operatorFullRoundtripAcknowledged':False,'windows':{},'sourceCalledSandboxed':False};c.save();c.publish_observer();error=None
  try:

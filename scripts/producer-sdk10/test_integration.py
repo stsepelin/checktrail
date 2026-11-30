@@ -5,8 +5,21 @@ from unittest import mock
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import common,driver,git_ack
 
+from unittest.mock import patch as _patch_object_factory
+_patch_object=_patch_object_factory.object
+
+def job_docker_socket(case):
+    """Stand in for the hosted runner's job-local Docker socket for this test."""
+    import socket as _socket, tempfile as _tempfile
+    # Cleanups run last-in first-out: the socket closes, then its directory goes.
+    folder = _tempfile.TemporaryDirectory(prefix='ct-sock-', dir='/tmp'); case.addCleanup(folder.cleanup)
+    path = folder.name + '/docker.sock'
+    server = _socket.socket(_socket.AF_UNIX); server.bind(path); case.addCleanup(server.close)
+    patcher = _patch_object(common, 'JOB_DOCKER_SOCKET', path); patcher.start(); case.addCleanup(patcher.stop)
+    return path
+
 class IntegrationControls(unittest.TestCase):
- def setUp(self):self.temp=tempfile.TemporaryDirectory(prefix='sdk10-integration-synthetic-');self.root=Path(self.temp.name);self.ctx={'run':123,'attempt':1,'head':'a'*40,'nonce':'synthetic-test'}
+ def setUp(self):job_docker_socket(self);self.temp=tempfile.TemporaryDirectory(prefix='sdk10-integration-synthetic-');self.root=Path(self.temp.name);self.ctx={'run':123,'attempt':1,'head':'a'*40,'nonce':'synthetic-test'}
  def tearDown(self):self.temp.cleanup()
  def native(self,label='original-build',limit=32,body=b'synthetic output',prior=b'',cleanup=None,caps=None,terminal_caps=None,on_start=None,receipt_change=None,live_poll=None,deadline_seconds=60,owned_abort=False):
   bundle=self.root/'bundle';bundle.mkdir(mode=0o755);bundle.chmod(0o755)
@@ -120,7 +133,7 @@ class IntegrationControls(unittest.TestCase):
    def __init__(inner,*a):pass
    def bind(inner,*a):pass
    def current(inner):return 'b'*40
-  folder=self.root/'producer';env={'GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REPOSITORY':'stsepelin/checktrail','GITHUB_RUN_ATTEMPT':'1','CHECKTRAIL_OPERATOR_ACK':'sdk10-original-e34-240m-'+('c'*12),'CHECKTRAIL_RECIPIENT_JWK':'{"synthetic":true}','CHECKTRAIL_ACK_PARENT':'b'*40}
+  folder=self.root/'producer';env={'GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REPOSITORY':'stsepelin/checktrail','GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted','CHECKTRAIL_OPERATOR_ACK':'sdk10-original-e34-240m-'+('c'*12),'CHECKTRAIL_RECIPIENT_JWK':'{"synthetic":true}','CHECKTRAIL_ACK_PARENT':'b'*40}
   with mock.patch.dict(driver.os.environ,env),mock.patch.object(driver,'manifest_check',return_value=profile),mock.patch.object(driver,'context',return_value=self.ctx),mock.patch.object(driver,'root_path',return_value=folder),mock.patch.object(driver,'Controller',Controller),mock.patch.object(driver,'GitHub',API),mock.patch.object(driver,'AckAPI',API),mock.patch.object(driver,'operation',return_value={}),mock.patch.object(driver,'capacity',return_value={'DockerRootDir':'/synthetic/docker'}),mock.patch.object(driver,'observe_space',return_value={'accepted':True,'actualFreeBytes':10**13,'requiredFreeBytes':36775657472}) as disk_admission,mock.patch.object(driver,'prove_image'),mock.patch.object(driver.shutil,'disk_usage',return_value=type('Usage',(),{'free':10**13})()),mock.patch.object(driver.time,'monotonic',side_effect=lambda:clock[0]),mock.patch.object(driver,'output'),mock.patch('builtins.print'),self.assertRaises(SystemExit):driver.produce('synthetic-test','c'*64)
   self.assertEqual([x[:2] for x in calls],[('original-build',profile['buildArgv']),('original-tests',profile['testArgv'])]);self.assertEqual([x[2] for x in calls],[15400,15400]);self.assertEqual(calls[1][3],4000);self.assertEqual(instances[0].state['cleanupDeadline'],22000);self.assertFalse(instances[0].state['captureReady']);self.assertEqual([call.args[-1] for call in disk_admission.call_args_list],['post-materialization-before-native','stopped-before-capture'])
  def test_rejected_created_native_has_cleanup_binding_before_source_admission(self):
