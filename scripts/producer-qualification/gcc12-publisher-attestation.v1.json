@@ -8,10 +8,10 @@
   "sourceBuildClaimed": false,
   "reproductionClaimed": false,
   "historicalByteEqualityClaimed": false,
-  "observedAt": "2026-11-30T15:36:40+00:00",
+  "observedAt": "2026-11-30T15:55:21+00:00",
   "verifier": {
-    "bytes": 93451,
-    "sha256": "c2ec35c498c76b8b49e4d57dfdfec9aa11199693480ab88a93a28ce2c0f71628",
+    "bytes": 103183,
+    "sha256": "38de1e19fc88058c033490fb7d00ebca89185a1d3ea71d52065fab53b110f44a",
     "path": "scripts/producer-qualification/gcc12-attestation.py"
   },
   "selectionRule": {
@@ -315,7 +315,7 @@
       "version": "12.2.0-14+deb12u1",
       "architecture": "amd64",
       "source": "gcc-12",
-      "role": "selected",
+      "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/cpp-12_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/cpp-12_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 9767788,
@@ -331,20 +331,8 @@
         "absentByDpkgPathExclude": ["/usr/share/lintian/overrides/cpp-12"],
         "allPresentByteIdenticalAndTargetsMatch": true
       },
-      "consumedFiles": [
-        {
-          "path": "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-          "physicalPath": "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-          "type": "file",
-          "bytes": 33342568,
-          "imageSha256": "18a3506428fe238a6c14c9a39251a11c7203245d632df40ddb8e9d3bf2d387d8",
-          "debMemberSha256": "18a3506428fe238a6c14c9a39251a11c7203245d632df40ddb8e9d3bf2d387d8",
-          "byteIdentical": true,
-          "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-          "use": ["executed"]
-        }
-      ],
-      "consumerEdges": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
+      "consumedFiles": [],
+      "consumerEdges": [],
       "notice": {
         "archivePackage": "gcc-12-base",
         "linkChain": [
@@ -406,17 +394,6 @@
           "bytes": 1305592,
           "imageSha256": "dd91977c184e327710578363ad93ebb175c3a457b6236b874fd3911b7c055c65",
           "debMemberSha256": "dd91977c184e327710578363ad93ebb175c3a457b6236b874fd3911b7c055c65",
-          "byteIdentical": true,
-          "consumers": ["node-22.16.0-original-build"],
-          "use": ["executed"]
-        },
-        {
-          "path": "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-          "physicalPath": "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-          "type": "file",
-          "bytes": 35464168,
-          "imageSha256": "323f308b79cab3005857c1f3a103fd690eb1e8f044159929bad4e8526daee2bf",
-          "debMemberSha256": "323f308b79cab3005857c1f3a103fd690eb1e8f044159929bad4e8526daee2bf",
           "byteIdentical": true,
           "consumers": ["node-22.16.0-original-build"],
           "use": ["executed"]
@@ -547,17 +524,6 @@
             "node-22.16.0-original-build",
             "ocaml-fiat-follow-up"
           ],
-          "use": ["executed"]
-        },
-        {
-          "path": "/usr/lib/gcc/x86_64-linux-gnu/12/collect2",
-          "physicalPath": "/usr/lib/gcc/x86_64-linux-gnu/12/collect2",
-          "type": "file",
-          "bytes": 639192,
-          "imageSha256": "06c070d6b746da665041ea6f2e7d30faf9ef4e1f87cb9c932f963953e32aeec2",
-          "debMemberSha256": "06c070d6b746da665041ea6f2e7d30faf9ef4e1f87cb9c932f963953e32aeec2",
-          "byteIdentical": true,
-          "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
           "use": ["executed"]
         }
       ],
@@ -2096,6 +2062,270 @@
     },
     {
       "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/gcc/COPYING",
+      "bytes": 18002,
+      "sha256": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/gcc/COPYING.LIB",
+      "bytes": 26440,
+      "sha256": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/gcc/COPYING3",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/gcc/COPYING3.LIB",
+      "bytes": 7639,
+      "sha256": "a853c2ffec17057872340eee242ae4d96cbf2b520ae27d903e1b2fef1a5f9d1c"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/gcc/ada/doc/share/copyright.tex",
+      "bytes": 695,
+      "sha256": "c0a2678e14049ef3d4ba0d9dd7abf8b0dbb8335d6e2311b2d2f568035321f2b7"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/gcc/go/gofrontend/LICENSE",
+      "bytes": 1479,
+      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/gcc/testsuite/gcc.dg/params/LICENSE",
+      "bytes": 1901,
+      "sha256": "4919cfb14a73cd64fcef67b107613970cf1659a09aa675dba31314f373bc7204"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/gcc/testsuite/gcc.dg/vect/tsvc/license.txt",
+      "bytes": 1738,
+      "sha256": "0bf700c6654f3e72308035d7ebb60abcc486e673ee8a72d19101f80812288f1c"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/include/COPYING",
+      "bytes": 18002,
+      "sha256": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/include/COPYING3",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libcody/LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libffi/LICENSE",
+      "bytes": 1132,
+      "sha256": "a61d06e8f7be57928e71e800eb9273b05cb8868c484108afe41e4305bb320dde"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libffi/LICENSE-BUILDTOOLS",
+      "bytes": 18698,
+      "sha256": "e67978cd18816c0cb7d29aaaacde7b7447402c2fb321a051698890a8eaedda94"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libgo/LICENSE",
+      "bytes": 1479,
+      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libgo/go/golang.org/x/mod/LICENSE",
+      "bytes": 1479,
+      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libgo/go/golang.org/x/sync/LICENSE",
+      "bytes": 1479,
+      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libgo/go/golang.org/x/tools/LICENSE",
+      "bytes": 1479,
+      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libgo/go/golang.org/x/xerrors/LICENSE",
+      "bytes": 1479,
+      "sha256": "84d554e7a5d139b7c7b5d6ef0670ae556c4cdcfa354eaad72a1c07c08012c96f"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libiberty/COPYING.LIB",
+      "bytes": 26440,
+      "sha256": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libiberty/copying-lib.texi",
+      "bytes": 26755,
+      "sha256": "bb53eb183a41392d1c216c4a6ccfbf45b18d1b8233320396f34d35e238c3e9d4"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libphobos/libdruntime/LICENSE.txt",
+      "bytes": 1338,
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libphobos/src/LICENSE_1_0.txt",
+      "bytes": 1338,
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libquadmath/COPYING.LIB",
+      "bytes": 26440,
+      "sha256": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libsanitizer/LICENSE.TXT",
+      "bytes": 4506,
+      "sha256": "74c2b24539a53c34abddb559266d89cb653b0198cd2faf9c04763d3223db7f6d"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libstdc++-v3/doc/html/manual/license.html",
+      "bytes": 8433,
+      "sha256": "2906eca1abfe0c78daea99197a6eb130603c2dac4aa8cd7863526ea52cd3f030"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/libstdc++-v3/include/pstl/LICENSE.txt",
+      "bytes": 16700,
+      "sha256": "0ca8cbe9219a841f9bc8fbb1f8ecdf5e39b1b0e23ee10fb6b0c090d8987dd1eb"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz",
+      "nestedArchiveSha256": "50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2",
+      "member": "gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/zlib/contrib/dotzlib/LICENSE_1_0.txt",
+      "bytes": 1359,
+      "sha256": "36266a8fd073568394cb81cdb2b124f7fdae2c64c1a7ed09db34b4d22efa2951"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gm2-20220506.tar.xz",
+      "nestedArchiveSha256": "d184441d2cad952f2cf3a8fa18174cedfa154133274dd5f8025a0fe55a68c1df",
+      "member": "gcc-12-12.2.0/gm2-20220506.tar.xz/gm2/gcc/m2/COPYING.FDL",
+      "bytes": 20397,
+      "sha256": "3a30b682339e57bea48a0f8e2eda4db987467f8de31d9dd602f5bc56975cae73"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gm2-20220506.tar.xz",
+      "nestedArchiveSha256": "d184441d2cad952f2cf3a8fa18174cedfa154133274dd5f8025a0fe55a68c1df",
+      "member": "gcc-12-12.2.0/gm2-20220506.tar.xz/gm2/gcc/m2/COPYING.RUNTIME",
+      "bytes": 3329,
+      "sha256": "0e1355c3acaa921b2f3bccad89a1bf1f1edb2cec437827ededaabd52adf85008"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gm2-20220506.tar.xz",
+      "nestedArchiveSha256": "d184441d2cad952f2cf3a8fa18174cedfa154133274dd5f8025a0fe55a68c1df",
+      "member": "gcc-12-12.2.0/gm2-20220506.tar.xz/gm2/gcc/m2/COPYING3",
+      "bytes": 35148,
+      "sha256": "0ae0485a5bd37a63e63603596417e4eb0e653334fa6c7f932ca3a0e85d4af227"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gm2-20220506.tar.xz",
+      "nestedArchiveSha256": "d184441d2cad952f2cf3a8fa18174cedfa154133274dd5f8025a0fe55a68c1df",
+      "member": "gcc-12-12.2.0/gm2-20220506.tar.xz/gm2/gcc/m2/COPYING3.LIB",
+      "bytes": 7639,
+      "sha256": "a853c2ffec17057872340eee242ae4d96cbf2b520ae27d903e1b2fef1a5f9d1c"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gm2-20220506.tar.xz",
+      "nestedArchiveSha256": "d184441d2cad952f2cf3a8fa18174cedfa154133274dd5f8025a0fe55a68c1df",
+      "member": "gcc-12-12.2.0/gm2-20220506.tar.xz/gm2/gcc/m2/images/LICENSE.IMG",
+      "bytes": 835,
+      "sha256": "a09161b2b8936bcdd8222842c60b885d22c4c323e42be443d9055324484aa783"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/gm2-20220506.tar.xz",
+      "nestedArchiveSha256": "d184441d2cad952f2cf3a8fa18174cedfa154133274dd5f8025a0fe55a68c1df",
+      "member": "gcc-12-12.2.0/gm2-20220506.tar.xz/gm2/gcc/m2/www/tools/texi2tr/html/license.tpl",
+      "bytes": 2076,
+      "sha256": "c664f6ede97900cc6513a56e7cacf4abcd3e6bc39d77cd3bf70c874a2f1a219d"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
       "nestedArchive": "gcc-12-12.2.0/newlib-4.1.0.tar.xz",
       "nestedArchiveSha256": "0dc9b1ff82a16da39500f36e931fb85e30c5aeaa0467531209737043655eae9a",
       "member": "gcc-12-12.2.0/newlib-4.1.0.tar.xz/newlib-4.1.0/COPYING",
@@ -2141,6 +2371,38 @@
       "member": "gcc-12-12.2.0/newlib-4.1.0.tar.xz/newlib-4.1.0/COPYING3.LIB",
       "bytes": 7639,
       "sha256": "a853c2ffec17057872340eee242ae4d96cbf2b520ae27d903e1b2fef1a5f9d1c"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/newlib-4.1.0.tar.xz",
+      "nestedArchiveSha256": "0dc9b1ff82a16da39500f36e931fb85e30c5aeaa0467531209737043655eae9a",
+      "member": "gcc-12-12.2.0/newlib-4.1.0.tar.xz/newlib-4.1.0/include/COPYING",
+      "bytes": 18002,
+      "sha256": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/newlib-4.1.0.tar.xz",
+      "nestedArchiveSha256": "0dc9b1ff82a16da39500f36e931fb85e30c5aeaa0467531209737043655eae9a",
+      "member": "gcc-12-12.2.0/newlib-4.1.0.tar.xz/newlib-4.1.0/include/COPYING3",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/newlib-4.1.0.tar.xz",
+      "nestedArchiveSha256": "0dc9b1ff82a16da39500f36e931fb85e30c5aeaa0467531209737043655eae9a",
+      "member": "gcc-12-12.2.0/newlib-4.1.0.tar.xz/newlib-4.1.0/newlib/libc/posix/COPYRIGHT",
+      "bytes": 2657,
+      "sha256": "b4f217294d6910b752eb4d85c1bf1540c475911efaf4b6f86227149d2bc69efe"
+    },
+    {
+      "archive": "gcc-12_12.2.0.orig.tar.gz",
+      "nestedArchive": "gcc-12-12.2.0/newlib-4.1.0.tar.xz",
+      "nestedArchiveSha256": "0dc9b1ff82a16da39500f36e931fb85e30c5aeaa0467531209737043655eae9a",
+      "member": "gcc-12-12.2.0/newlib-4.1.0.tar.xz/newlib-4.1.0/newlib/libc/sys/linux/linuxthreads/LICENSE",
+      "bytes": 26809,
+      "sha256": "68abe9bfe674135fff539fb4d49a9252fa443f4643dc1da665c07f7e50b490a0"
     }
   ],
   "consumers": [
@@ -2149,7 +2411,7 @@
       "records": ["scripts/producer-qualification/node-original.v1.json"],
       "filesystem": "pinned image only; the recipe installs no packages",
       "runRetained": false,
-      "basis": "recipe compilerDefaultLookups gcc/g++ with CC and CXX unset, and the profile tools[] pins of the resolved drivers, cc1, cc1plus and collect2",
+      "basis": "the recipe builds with the default gcc and g++ lookups (compilerDefaultLookups, CC and CXX unset); the run is not retained, so only the drivers the recipe invokes count as executed. The profile tools[] pins of cc1, cc1plus, collect2, as and ld are a hash inventory, not an observed execution, and stay candidates",
       "executedEntryPoints": [
         {
           "invocation": "/usr/bin/gcc",
@@ -2187,6 +2449,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -2220,6 +2484,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2272,6 +2538,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -2305,6 +2573,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2320,7 +2590,9 @@
               }
             }
           ]
-        },
+        }
+      ],
+      "candidateEntryPoints": [
         {
           "invocation": "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
           "symlinkHops": [],
@@ -2336,6 +2608,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -2369,6 +2643,8 @@
             {
               "name": "libisl.so.23",
               "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
+              "bytes": 2139864,
+              "sha256": "85beaad37a1febcb00691b2a3c56f9854e51a573f396d344421e8f50eaef4dd6",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2396,6 +2672,8 @@
             {
               "name": "libmpc.so.3",
               "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
+              "bytes": 135064,
+              "sha256": "3c29c97b6a92f167f001bfdc16f5589d05fd7aa0c5a93afcd6b34a23df3cbe61",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2423,6 +2701,8 @@
             {
               "name": "libmpfr.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
+              "bytes": 762256,
+              "sha256": "699a9c255a6509956ce5c642b6fb4a6dc70a670f8eba8a0925cfdc26fc9069fa",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2450,6 +2730,8 @@
             {
               "name": "libgmp.so.10",
               "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
+              "bytes": 529216,
+              "sha256": "7376c9af0afd6e7698a64ee19de3c8a0199418664974384c70435a51c7ff7f3f",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2477,6 +2759,8 @@
             {
               "name": "libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "bytes": 121280,
+              "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2504,6 +2788,8 @@
             {
               "name": "libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "bytes": 763816,
+              "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2531,6 +2817,8 @@
             {
               "name": "libm.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+              "bytes": 911904,
+              "sha256": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2548,6 +2836,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2579,6 +2869,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -2612,6 +2904,8 @@
             {
               "name": "libisl.so.23",
               "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
+              "bytes": 2139864,
+              "sha256": "85beaad37a1febcb00691b2a3c56f9854e51a573f396d344421e8f50eaef4dd6",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2639,6 +2933,8 @@
             {
               "name": "libmpc.so.3",
               "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
+              "bytes": 135064,
+              "sha256": "3c29c97b6a92f167f001bfdc16f5589d05fd7aa0c5a93afcd6b34a23df3cbe61",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2666,6 +2962,8 @@
             {
               "name": "libmpfr.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
+              "bytes": 762256,
+              "sha256": "699a9c255a6509956ce5c642b6fb4a6dc70a670f8eba8a0925cfdc26fc9069fa",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2693,6 +2991,8 @@
             {
               "name": "libgmp.so.10",
               "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
+              "bytes": 529216,
+              "sha256": "7376c9af0afd6e7698a64ee19de3c8a0199418664974384c70435a51c7ff7f3f",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2720,6 +3020,8 @@
             {
               "name": "libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "bytes": 121280,
+              "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2747,6 +3049,8 @@
             {
               "name": "libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "bytes": 763816,
+              "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2774,6 +3078,8 @@
             {
               "name": "libm.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+              "bytes": 911904,
+              "sha256": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2791,6 +3097,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2822,6 +3130,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -2855,6 +3165,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2897,6 +3209,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -2930,6 +3244,8 @@
             {
               "name": "libbfd-2.40-system.so",
               "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
+              "bytes": 1514448,
+              "sha256": "109ef121497fd13456fd834a7a5472dd88b05e66f22633e2775b98bbb71bbf3b",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2947,6 +3263,8 @@
             {
               "name": "libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "bytes": 121280,
+              "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -2974,6 +3292,8 @@
             {
               "name": "libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "bytes": 763816,
+              "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3001,6 +3321,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3018,6 +3340,8 @@
             {
               "name": "libsframe.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
+              "bytes": 102912,
+              "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3080,6 +3404,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -3113,6 +3439,8 @@
             {
               "name": "libbfd-2.40-system.so",
               "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
+              "bytes": 1514448,
+              "sha256": "109ef121497fd13456fd834a7a5472dd88b05e66f22633e2775b98bbb71bbf3b",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3130,6 +3458,8 @@
             {
               "name": "libctf.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0.0.0",
+              "bytes": 220192,
+              "sha256": "89eb5bafb2e44bb2dec5dc0cbbc16c541d7747769ee4fa549519bc27025e3dd0",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3157,6 +3487,8 @@
             {
               "name": "libjansson.so.4",
               "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0",
+              "bytes": 59784,
+              "sha256": "122182d4815ee2941f7eeaf64826be4195f0eadc0c30f17e0db7a71d33c14dcd",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3184,6 +3516,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3201,6 +3535,8 @@
             {
               "name": "libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "bytes": 121280,
+              "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3228,6 +3564,8 @@
             {
               "name": "libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "bytes": 763816,
+              "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3255,6 +3593,8 @@
             {
               "name": "libsframe.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
+              "bytes": 102912,
+              "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3282,7 +3622,6 @@
           ]
         }
       ],
-      "candidateEntryPoints": [],
       "sourceBuiltInputs": [],
       "transactionPackages": []
     },
@@ -3294,7 +3633,7 @@
       ],
       "filesystem": "pinned image only; the recipe installs no packages",
       "runRetained": true,
-      "basis": "stage supported-c-bootstrap sets CC=gcc for make.bash; the worker imageTools list names gcc, cc1, collect2, as, ld and the loader",
+      "basis": "stage supported-c-bootstrap sets CC=gcc for make.bash, which invokes the driver; the worker imageTools list of cc1, collect2, as and ld is an inventory, not an observed execution, and stays a candidate",
       "executedEntryPoints": [
         {
           "invocation": "/usr/bin/gcc",
@@ -3332,6 +3671,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -3365,6 +3706,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3380,7 +3723,9 @@
               }
             }
           ]
-        },
+        }
+      ],
+      "candidateEntryPoints": [
         {
           "invocation": "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
           "symlinkHops": [],
@@ -3396,6 +3741,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -3429,6 +3776,8 @@
             {
               "name": "libisl.so.23",
               "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
+              "bytes": 2139864,
+              "sha256": "85beaad37a1febcb00691b2a3c56f9854e51a573f396d344421e8f50eaef4dd6",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3456,6 +3805,8 @@
             {
               "name": "libmpc.so.3",
               "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
+              "bytes": 135064,
+              "sha256": "3c29c97b6a92f167f001bfdc16f5589d05fd7aa0c5a93afcd6b34a23df3cbe61",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3483,6 +3834,8 @@
             {
               "name": "libmpfr.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
+              "bytes": 762256,
+              "sha256": "699a9c255a6509956ce5c642b6fb4a6dc70a670f8eba8a0925cfdc26fc9069fa",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3510,6 +3863,8 @@
             {
               "name": "libgmp.so.10",
               "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
+              "bytes": 529216,
+              "sha256": "7376c9af0afd6e7698a64ee19de3c8a0199418664974384c70435a51c7ff7f3f",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3537,6 +3892,8 @@
             {
               "name": "libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "bytes": 121280,
+              "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3564,6 +3921,8 @@
             {
               "name": "libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "bytes": 763816,
+              "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3591,6 +3950,8 @@
             {
               "name": "libm.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+              "bytes": 911904,
+              "sha256": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3608,6 +3969,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3639,6 +4002,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -3672,6 +4037,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3714,6 +4081,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -3747,6 +4116,8 @@
             {
               "name": "libbfd-2.40-system.so",
               "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
+              "bytes": 1514448,
+              "sha256": "109ef121497fd13456fd834a7a5472dd88b05e66f22633e2775b98bbb71bbf3b",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3764,6 +4135,8 @@
             {
               "name": "libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "bytes": 121280,
+              "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3791,6 +4164,8 @@
             {
               "name": "libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "bytes": 763816,
+              "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3818,6 +4193,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3835,6 +4212,8 @@
             {
               "name": "libsframe.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
+              "bytes": 102912,
+              "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3897,6 +4276,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -3930,6 +4311,8 @@
             {
               "name": "libbfd-2.40-system.so",
               "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
+              "bytes": 1514448,
+              "sha256": "109ef121497fd13456fd834a7a5472dd88b05e66f22633e2775b98bbb71bbf3b",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3947,6 +4330,8 @@
             {
               "name": "libctf.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0.0.0",
+              "bytes": 220192,
+              "sha256": "89eb5bafb2e44bb2dec5dc0cbbc16c541d7747769ee4fa549519bc27025e3dd0",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -3974,6 +4359,8 @@
             {
               "name": "libjansson.so.4",
               "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0",
+              "bytes": 59784,
+              "sha256": "122182d4815ee2941f7eeaf64826be4195f0eadc0c30f17e0db7a71d33c14dcd",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -4001,6 +4388,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -4018,6 +4407,8 @@
             {
               "name": "libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
+              "bytes": 121280,
+              "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -4045,6 +4436,8 @@
             {
               "name": "libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
+              "bytes": 763816,
+              "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -4072,6 +4465,8 @@
             {
               "name": "libsframe.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
+              "bytes": 102912,
+              "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -4099,7 +4494,6 @@
           ]
         }
       ],
-      "candidateEntryPoints": [],
       "sourceBuiltInputs": [],
       "transactionPackages": []
     },
@@ -4235,6 +4629,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -4268,6 +4664,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -4361,6 +4759,8 @@
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+              "bytes": 215000,
+              "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
               "symlinkHops": [
                 {
                   "path": "/lib64",
@@ -4394,6 +4794,8 @@
             {
               "name": "libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+              "bytes": 1926232,
+              "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
               "symlinkHops": [
                 {
                   "path": "/lib",
@@ -4427,16 +4829,15 @@
         "ocaml-fiat-follow-up"
       ],
       "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
         "/usr/bin/x86_64-linux-gnu-g++-12",
-        "/usr/bin/x86_64-linux-gnu-gcc-12",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/collect2",
-        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
+        "/usr/bin/x86_64-linux-gnu-gcc-12"
       ],
       "linkname": "usr/lib",
+      "archiveComparison": {
+        "performed": false,
+        "obligationOf": "child producer",
+        "reason": "A file from another source package is not attested under A04; its archive comparison belongs to its own producer."
+      },
       "producerRecord": null,
       "producerBinding": "not owned by any package; dpkg alternatives registration recorded where present"
     },
@@ -4451,34 +4852,17 @@
         "ocaml-fiat-follow-up"
       ],
       "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
         "/usr/bin/x86_64-linux-gnu-g++-12",
-        "/usr/bin/x86_64-linux-gnu-gcc-12",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/collect2"
+        "/usr/bin/x86_64-linux-gnu-gcc-12"
       ],
       "linkname": "usr/lib64",
+      "archiveComparison": {
+        "performed": false,
+        "obligationOf": "child producer",
+        "reason": "A file from another source package is not attested under A04; its archive comparison belongs to its own producer."
+      },
       "producerRecord": null,
       "producerBinding": "not owned by any package; dpkg alternatives registration recorded where present"
-    },
-    {
-      "path": "/usr/bin/as",
-      "type": "symlink",
-      "kind": "symlink-on-executed-path",
-      "owner": {
-        "package": "binutils",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/bin/as"],
-      "linkname": "x86_64-linux-gnu-as",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
     },
     {
       "path": "/usr/bin/g++",
@@ -4494,6 +4878,11 @@
       "consumers": ["node-22.16.0-original-build"],
       "via": ["/usr/bin/g++"],
       "linkname": "g++-12",
+      "archiveComparison": {
+        "performed": false,
+        "obligationOf": "child producer",
+        "reason": "A file from another source package is not attested under A04; its archive comparison belongs to its own producer."
+      },
       "producerRecord": null,
       "producerBinding": "no producer record for this source and version in the repository"
     },
@@ -4515,78 +4904,13 @@
       ],
       "via": ["/usr/bin/gcc"],
       "linkname": "gcc-12",
+      "archiveComparison": {
+        "performed": false,
+        "obligationOf": "child producer",
+        "reason": "A file from another source package is not attested under A04; its archive comparison belongs to its own producer."
+      },
       "producerRecord": null,
       "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/bin/ld",
-      "type": "symlink",
-      "kind": "symlink-on-executed-path",
-      "owner": {
-        "package": "binutils",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/bin/ld"],
-      "linkname": "x86_64-linux-gnu-ld",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/bin/x86_64-linux-gnu-as",
-      "type": "file",
-      "kind": "executed",
-      "owner": {
-        "package": "binutils-x86-64-linux-gnu",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/bin/as"],
-      "bytes": 918952,
-      "sha256": "41fe4f5a03389ea5cf7c92d6753fa1ecc69b45b12534fd8713c53bba0e2d7e17",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/bin/x86_64-linux-gnu-ld",
-      "type": "symlink",
-      "kind": "symlink-on-executed-path",
-      "owner": {
-        "package": "binutils-x86-64-linux-gnu",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/bin/ld"],
-      "linkname": "x86_64-linux-gnu-ld.bfd",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/bin/x86_64-linux-gnu-ld.bfd",
-      "type": "file",
-      "kind": "executed",
-      "owner": {
-        "package": "binutils-x86-64-linux-gnu",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/bin/ld"],
-      "bytes": 1336592,
-      "sha256": "f6d71a1bcd45764550a42dfaa179bc43b63ee879ec6f875bfd39fca013515da7",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
     },
     {
       "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
@@ -4605,38 +4929,17 @@
         "ocaml-fiat-follow-up"
       ],
       "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
         "/usr/bin/x86_64-linux-gnu-g++-12",
-        "/usr/bin/x86_64-linux-gnu-gcc-12",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/collect2"
+        "/usr/bin/x86_64-linux-gnu-gcc-12"
       ],
       "bytes": 215000,
       "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
-      "producerRecord": "docs/measurements/glibc-u13-original-producer-2026-11-17.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libbinutils",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
+      "archiveComparison": {
+        "performed": false,
+        "obligationOf": "child producer",
+        "reason": "A file from another source package is not attested under A04; its archive comparison belongs to its own producer."
       },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd"
-      ],
-      "bytes": 1514448,
-      "sha256": "109ef121497fd13456fd834a7a5472dd88b05e66f22633e2775b98bbb71bbf3b",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
+      "producerRecord": "docs/measurements/glibc-u13-original-producer-2026-11-17.json",
       "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
     },
     {
@@ -4656,398 +4959,18 @@
         "ocaml-fiat-follow-up"
       ],
       "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
         "/usr/bin/x86_64-linux-gnu-g++-12",
-        "/usr/bin/x86_64-linux-gnu-gcc-12",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/collect2"
+        "/usr/bin/x86_64-linux-gnu-gcc-12"
       ],
       "bytes": 1926232,
       "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+      "archiveComparison": {
+        "performed": false,
+        "obligationOf": "child producer",
+        "reason": "A file from another source package is not attested under A04; its archive comparison belongs to its own producer."
+      },
       "producerRecord": "docs/measurements/glibc-u13-original-producer-2026-11-17.json",
       "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0",
-      "type": "symlink",
-      "kind": "symlink-on-loaded-path",
-      "owner": {
-        "package": "libctf0",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/bin/x86_64-linux-gnu-ld.bfd"],
-      "linkname": "libctf.so.0.0.0",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0.0.0",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libctf0",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/bin/x86_64-linux-gnu-ld.bfd"],
-      "bytes": 220192,
-      "sha256": "89eb5bafb2e44bb2dec5dc0cbbc16c541d7747769ee4fa549519bc27025e3dd0",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10",
-      "type": "symlink",
-      "kind": "symlink-on-loaded-path",
-      "owner": {
-        "package": "libgmp10",
-        "architecture": "amd64",
-        "version": "2:6.2.1+dfsg1-1.1",
-        "source": "gmp",
-        "sourceVersion": "2:6.2.1+dfsg1-1.1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
-      ],
-      "linkname": "libgmp.so.10.4.1",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libgmp10",
-        "architecture": "amd64",
-        "version": "2:6.2.1+dfsg1-1.1",
-        "source": "gmp",
-        "sourceVersion": "2:6.2.1+dfsg1-1.1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
-      ],
-      "bytes": 529216,
-      "sha256": "7376c9af0afd6e7698a64ee19de3c8a0199418664974384c70435a51c7ff7f3f",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23",
-      "type": "symlink",
-      "kind": "symlink-on-loaded-path",
-      "owner": {
-        "package": "libisl23",
-        "architecture": "amd64",
-        "version": "0.25-1.1",
-        "source": "isl",
-        "sourceVersion": "0.25-1.1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
-      ],
-      "linkname": "libisl.so.23.2.0",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libisl23",
-        "architecture": "amd64",
-        "version": "0.25-1.1",
-        "source": "isl",
-        "sourceVersion": "0.25-1.1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
-      ],
-      "bytes": 2139864,
-      "sha256": "85beaad37a1febcb00691b2a3c56f9854e51a573f396d344421e8f50eaef4dd6",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4",
-      "type": "symlink",
-      "kind": "symlink-on-loaded-path",
-      "owner": {
-        "package": "libjansson4",
-        "architecture": "amd64",
-        "version": "2.14-2",
-        "source": "jansson",
-        "sourceVersion": "2.14-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/bin/x86_64-linux-gnu-ld.bfd"],
-      "linkname": "libjansson.so.4.14.0",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libjansson4",
-        "architecture": "amd64",
-        "version": "2.14-2",
-        "source": "jansson",
-        "sourceVersion": "2.14-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/bin/x86_64-linux-gnu-ld.bfd"],
-      "bytes": 59784,
-      "sha256": "122182d4815ee2941f7eeaf64826be4195f0eadc0c30f17e0db7a71d33c14dcd",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libc6",
-        "architecture": "amd64",
-        "version": "2.36-9+deb12u13",
-        "source": "glibc",
-        "sourceVersion": "2.36-9+deb12u13"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
-      ],
-      "bytes": 911904,
-      "sha256": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
-      "producerRecord": "docs/measurements/glibc-u13-original-producer-2026-11-17.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3",
-      "type": "symlink",
-      "kind": "symlink-on-loaded-path",
-      "owner": {
-        "package": "libmpc3",
-        "architecture": "amd64",
-        "version": "1.3.1-1",
-        "source": "mpclib3",
-        "sourceVersion": "1.3.1-1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
-      ],
-      "linkname": "libmpc.so.3.3.1",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libmpc3",
-        "architecture": "amd64",
-        "version": "1.3.1-1",
-        "source": "mpclib3",
-        "sourceVersion": "1.3.1-1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
-      ],
-      "bytes": 135064,
-      "sha256": "3c29c97b6a92f167f001bfdc16f5589d05fd7aa0c5a93afcd6b34a23df3cbe61",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6",
-      "type": "symlink",
-      "kind": "symlink-on-loaded-path",
-      "owner": {
-        "package": "libmpfr6",
-        "architecture": "amd64",
-        "version": "4.2.0-1",
-        "source": "mpfr4",
-        "sourceVersion": "4.2.0-1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
-      ],
-      "linkname": "libmpfr.so.6.2.0",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libmpfr6",
-        "architecture": "amd64",
-        "version": "4.2.0-1",
-        "source": "mpfr4",
-        "sourceVersion": "4.2.0-1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus"
-      ],
-      "bytes": 762256,
-      "sha256": "699a9c255a6509956ce5c642b6fb4a6dc70a670f8eba8a0925cfdc26fc9069fa",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0",
-      "type": "symlink",
-      "kind": "symlink-on-loaded-path",
-      "owner": {
-        "package": "libbinutils",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"],
-      "linkname": "libsframe.so.0.0.0",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libbinutils",
-        "architecture": "amd64",
-        "version": "2.40-2",
-        "source": "binutils",
-        "sourceVersion": "2.40-2"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": ["/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"],
-      "bytes": 102912,
-      "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
-      "producerRecord": "docs/measurements/binutils-original-producer-2026-11-16.json",
-      "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libz.so.1",
-      "type": "symlink",
-      "kind": "symlink-on-loaded-path",
-      "owner": {
-        "package": "zlib1g",
-        "architecture": "amd64",
-        "version": "1:1.2.13.dfsg-1",
-        "source": "zlib",
-        "sourceVersion": "1:1.2.13.dfsg-1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
-      ],
-      "linkname": "libz.so.1.2.13",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "zlib1g",
-        "architecture": "amd64",
-        "version": "1:1.2.13.dfsg-1",
-        "source": "zlib",
-        "sourceVersion": "1:1.2.13.dfsg-1"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
-      ],
-      "bytes": 121280,
-      "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1",
-      "type": "symlink",
-      "kind": "symlink-on-loaded-path",
-      "owner": {
-        "package": "libzstd1",
-        "architecture": "amd64",
-        "version": "1.5.4+dfsg2-5",
-        "source": "libzstd",
-        "sourceVersion": "1.5.4+dfsg2-5"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
-      ],
-      "linkname": "libzstd.so.1.5.4",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
-    },
-    {
-      "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
-      "type": "file",
-      "kind": "loaded",
-      "owner": {
-        "package": "libzstd1",
-        "architecture": "amd64",
-        "version": "1.5.4+dfsg2-5",
-        "source": "libzstd",
-        "sourceVersion": "1.5.4+dfsg2-5"
-      },
-      "consumers": ["go-c-root-bootstrap", "node-22.16.0-original-build"],
-      "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-        "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so"
-      ],
-      "bytes": 763816,
-      "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
-      "producerRecord": null,
-      "producerBinding": "no producer record for this source and version in the repository"
     },
     {
       "path": "/usr/lib64/ld-linux-x86-64.so.2",
@@ -5066,15 +4989,15 @@
         "ocaml-fiat-follow-up"
       ],
       "via": [
-        "/usr/bin/x86_64-linux-gnu-as",
         "/usr/bin/x86_64-linux-gnu-g++-12",
-        "/usr/bin/x86_64-linux-gnu-gcc-12",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/cc1plus",
-        "/usr/lib/gcc/x86_64-linux-gnu/12/collect2"
+        "/usr/bin/x86_64-linux-gnu-gcc-12"
       ],
       "linkname": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "archiveComparison": {
+        "performed": false,
+        "obligationOf": "child producer",
+        "reason": "A file from another source package is not attested under A04; its archive comparison belongs to its own producer."
+      },
       "producerRecord": "docs/measurements/glibc-u13-original-producer-2026-11-17.json",
       "producerBinding": "same source and version as that producer record; byte equality with its output is not claimed"
     }
@@ -5093,7 +5016,7 @@
     {
       "consumer": "node-22.16.0-original-build",
       "input": "driver-subprograms",
-      "reason": "Programs and plugins the driver ran beyond the pinned tools (lto-wrapper, liblto_plugin.so) are not recorded."
+      "reason": "Which programs and plugins the drivers ran (cc1, cc1plus, collect2, as, ld, lto-wrapper, liblto_plugin.so) is not observed; the profile only hashes some of them."
     },
     {
       "consumer": "go-c-root-bootstrap",
@@ -5108,7 +5031,7 @@
     {
       "consumer": "go-c-root-bootstrap",
       "input": "driver-subprograms",
-      "reason": "lto-wrapper and liblto_plugin.so use is not recorded."
+      "reason": "Which programs the driver ran (cc1, collect2, as, ld, lto-wrapper, liblto_plugin.so) is not observed; the worker only inventories some of them."
     },
     {
       "consumer": "binutils-2.40-2-debian-build",
@@ -5199,6 +5122,16 @@
       "consumer": "web-tree-sitter-host-cargo-xtask",
       "input": "linked-objects",
       "reason": "No retained record lists the startup objects and libraries the linker selected."
+    },
+    {
+      "consumer": "source",
+      "input": "source-notice-reconciliation",
+      "reason": "Notice files in the source are enumerated by name; license text embedded in source file headers is not reconciled against them or against debian/copyright."
+    },
+    {
+      "consumer": "image",
+      "input": "package:cpp-12",
+      "reason": "Installed in a consumer filesystem and authenticated here, but no retained record establishes whether a consumer read or linked its files."
     },
     {
       "consumer": "glibc-2.36-9+deb12u13-debian-build, glibc-2.36-9+deb12u14-debian-build",
@@ -5388,14 +5321,15 @@
       "state": "verified"
     },
     "consumedFilesByteIdenticalAndSymlinksResolved": {
-      "state": "verified"
+      "state": "verified",
+      "scope": "gcc-12-owned files reached by recipe-invoked entry points; child-edge files are compared by their own producers, not here."
     },
     "sourceArchivesMatchDescriptorBeforeRead": {
       "state": "verified"
     },
     "completeNoticesOfSelectedPackagesAndSource": {
       "state": "not-verified",
-      "reason": "Notices are extracted for every package authenticated here, but the selected package set is incomplete while consumer inputs remain unresolved."
+      "reason": "Package notices are extracted for every archive authenticated here, but the selected package set is incomplete, and source notices are enumerated by file name only, not reconciled with license headers inside source files."
     },
     "consumerInventoryResolved": {
       "state": "not-verified",

@@ -11,8 +11,9 @@ and the verifier is
 
 **Outcome: A04 stays open.** The signed indexes, the archive key identities,
 the source package, the notices of every authenticated archive, and every
-consumed file the retained records name are all verified. The record still
-lists 59 unresolved inputs, and A02 is still open, so `a04Closed` is `false`.
+gcc-12 file reached by a recipe-invoked compiler driver are all verified. The
+record still lists 61 unresolved inputs, and A02 is still open, so `a04Closed`
+is `false`.
 `classification: "publisher-attested"` names the path this producer is on.
 `classificationAttained` equals `a04Closed`, so the attestation is not yet
 attained. The record claims no source build, reproduction or historical byte
@@ -51,20 +52,30 @@ equality, and `gateAComplete` is `false`.
 4. **Consumers.** The exported image layers are verified from the manifest
    digest through the config to each layer `diff_id`, then merged with whiteouts
    applied. Ownership comes from `/var/lib/dpkg/status` and `info/*.list`, read
-   as data. Each named entry point is resolved through its symlinks. Its loader
-   and `DT_NEEDED` closure, including the library symlinks on the way, are read
-   from the ELF files. Each gcc-12-owned file is compared with its member in the
-   authenticated `.deb`. For each of the 17 gcc-12 packages installed in the
-   image, the archive members and the dpkg list must agree in both directions,
+   as data. Each layer is streamed to a scratch file rather than held in
+   memory. An entry point counts as executed only when a recipe invokes it.
+   Tools a profile merely hashes or lists, such as the Node profile's `cc1`,
+   `cc1plus`, `collect2`, `as` and `ld` pins, are resolved and recorded as
+   candidates without creating a consumer edge. Each executed entry point is
+   resolved through its symlinks, and its loader and `DT_NEEDED` closure,
+   including the library symlinks on the way, are read from the ELF files. Each
+   gcc-12-owned file is compared with its member in the authenticated `.deb`.
+   The 17 gcc-12 packages installed in the image are pinned as an inventory. For
+   each, the archive members and the dpkg list must agree in both directions,
    and every regular file and symlink is compared.
    The only absent paths are those removed by the slim base image's
    `path-exclude` rules, and that dpkg configuration is recorded.
 5. **Notices.** For each package, `copyright` is read from its archive, following
    `/usr/share/doc/<package>` links to `gcc-12-base`, whose archive is
    authenticated the same way. From the source, the record takes
-   `debian/copyright`, `debian/copyright.in` and every top-level upstream `COPYING*` file from the
-   nested tarballs in the `orig` archive. These include `COPYING.RUNTIME` and
-   `COPYING3`. Notice texts are recorded by size and hash.
+   `debian/copyright` and `debian/copyright.in`. It also takes every file named
+   `COPYING*`, `COPYRIGHT*`, `LICENSE*`, `LICENCE*` or `NOTICE*`, at any depth,
+   in the nested gcc, newlib and gm2 tarballs of the `orig` archive. That is 48
+   upstream files, including `COPYING.RUNTIME`, `COPYING3`,
+   `libsanitizer/LICENSE.TXT`, `libffi/LICENSE` and
+   `libstdc++-v3/include/pstl/LICENSE.txt`. License text inside source file
+   headers is not reconciled with them, and that gap is an unresolved input.
+   Notice texts are recorded by size and hash.
 
 ## Trust boundary
 
@@ -76,50 +87,77 @@ container is not a sandbox. No package is installed, no maintainer script
 runs, and no GCC or project code executes. Ownership is derived without running
 the image.
 
-`check-record` is data-only and runs in ordinary validation. It re-checks stanza
-hashes and fields, the index lines and URLs, the key identities and subkey
-relations, the image identity, the source checksums, the notice link chains and
-the byte-match outcomes. It reconciles the fixed consumer list with its entry
-points, consumed files, child edges and unresolved inputs in both directions,
-and derives the closure flag from them. With `--repository`, it also binds the
-record to the pins it reuses: the C producer catalog and its captured notices,
-the image manifest layers, the glibc transaction, and the Node profile tool
-hashes, which must match the consumed files. It refuses a record produced by a
-different verifier revision.
+`check-record` is data-only and runs in ordinary validation. It re-checks:
+
+- stanza hashes and fields, and the index lines and URLs;
+- the key identities and subkey relations, and the image identity;
+- the source checksums, the notice link chains and the byte-match outcomes;
+- the package inventory against the pinned image and transaction lists, with
+  each package's role and outcomes.
+
+It reconciles the fixed consumer list and its references with the entry points,
+consumed files, child edges and unresolved inputs. That covers file identities,
+owners and link targets, in both directions. It derives the closure flag from
+the result.
+
+With `--repository`, it also binds the record to the pins it reuses:
+
+- the C producer catalog and its captured notices;
+- the image manifest layers and the config's ordered `diff_id`s;
+- the independently retained bookworm Packages binding;
+- the glibc transaction;
+- the Node profile tool hashes, which must match the image files.
+
+It refuses a record produced by a different verifier revision, and `verify`
+runs the same repository check before it writes.
+
+No independent copy of the Sources binding exists in the repository. Without
+the InRelease, ordinary validation can check that binding only for internal
+consistency. `--in-release FILE` re-derives both index bindings from the
+hash-pinned InRelease itself.
 
 ```sh
 python3 -I scripts/producer-qualification/gcc12-attestation.py acquire --operator-trust-execution --image-archive IMAGE.tar --output NEW_DIRECTORY
 python3 -I scripts/producer-qualification/gcc12-attestation.py verify --operator-trust-execution --image-archive IMAGE.tar --downloads NEW_DIRECTORY --scratch NEW_SCRATCH --record NEW_RECORD.json --repository .
-python3 -I scripts/producer-qualification/gcc12-attestation.py check-record scripts/producer-qualification/gcc12-publisher-attestation.v1.json --repository .
+python3 -I scripts/producer-qualification/gcc12-attestation.py check-record scripts/producer-qualification/gcc12-publisher-attestation.v1.json --repository . [--in-release NEW_DIRECTORY/InRelease]
 ```
 
 `IMAGE.tar` is `docker save` of the pinned image by digest.
 
 ## Selection and edges
 
-- **Selected packages** (they own a consumed file): `gcc-12` (driver,
-  `gcc-12` link, `collect2`), `cpp-12` (`cc1`) and `g++-12` (driver, `g++-12`
-  link, `cc1plus`). Each consumed file is byte-identical to its archive member,
-  and the five Node profile tool pins match the image. The consumer edges come
-  from the Node, Go and OCaml/Fiat consumers.
-- **Child edges** for other producers: the `gcc`/`g++` links (`gcc-defaults`),
-  `as`/`ld` and their libraries (`binutils` 2.40-2), the loader, `libc` and
-  `libm` (`glibc` 2.36-9+deb12u13), and `isl`, `mpclib3`, `mpfr4`, `gmp`,
-  `zlib` and `libzstd`, with their library symlinks. The unowned `/lib` and
-  `/lib64` merged-usr aliases are also recorded. Binding to the binutils and
-  glibc-u13 producer records is by source and version only.
-- **Candidate only:** the web-tree-sitter build's `cc` lookup is resolved
-  through `/etc/alternatives/cc` to the gcc-12 driver. It creates no consumer
-  edge, because no retained record observed which linker cargo ran.
+- **Selected packages** (they own a file reached by a recipe-invoked driver):
+  - `gcc-12`: the driver and the `gcc-12` link. Consumers: Node (default `gcc`
+    lookup), Go C-root (`CC=gcc`) and OCaml/Fiat (`gcc --version`).
+  - `g++-12`: the driver and the `g++-12` link. Consumer: Node (default `g++`
+    lookup).
+
+  Each consumed file is byte-identical to its archive member.
+
+- **Child edges** for other producers: the `gcc` and `g++` links
+  (`gcc-defaults`), and the loader and `libc` (`glibc` 2.36-9+deb12u13), plus
+  the unowned `/lib` and `/lib64` merged-usr aliases. A04 does not compare
+  these files with their archives; each edge records that this belongs to its
+  own producer. The glibc edge binds to the glibc-u13 producer record by source
+  and version only.
+- **Candidates only:**
+  - The Node and Go profiles' `cc1`, `cc1plus`, `collect2`, `as` and `ld`. The
+    five Node tool pins match these image files.
+  - The web-tree-sitter build's `cc`, which resolves through
+    `/etc/alternatives/cc` to the gcc-12 driver.
+
+  They create no consumer edge, because no retained record observed which of
+  them ran.
+
 - **Source-built inputs** of the OCaml/Fiat consumer (`/work/install/bin/ocamlc`,
   `ocamlopt`, `/work/gmp-install/lib`) are bound to their own follow-up records.
 
 ## What stays unresolved
 
 No retained record establishes the GCC headers any consumer read, or the
-startup objects and libraries any linker selected. No record lists driver
-subprograms beyond the named tools, such as `lto-wrapper` or
-`liblto_plugin.so`. The gaps per consumer:
+startup objects and libraries any linker selected. No record shows which
+programs the drivers ran: `cc1`, `cc1plus`, `collect2`, `as`, `ld`,
+`lto-wrapper` or `liblto_plugin.so`. The gaps per consumer:
 
 - **binutils, glibc and glibc-u13 builds:** the executed compiler itself is not
   named. These builds run `debian/rules`, and the logs are retained only as
@@ -129,9 +167,15 @@ subprograms beyond the named tools, such as `lto-wrapper` or
   `cc` stays a candidate. The `/usr/local` overlay is retained only as a
   manifest hash.
 
-Thirteen installed gcc-12 packages are authenticated and fully compared but not
-consumed according to any record, among them `libgcc-12-dev`, `libstdc++-12-dev`,
-`libgcc-s1` and `libstdc++6`. So are the 22 multilib packages of the glibc
-transaction. Each is listed as unresolved rather than dropped. Closing A04
-needs retained per-consumer evidence of headers read and objects linked, for
-example dependency files or linker traces. A02 must also close.
+Fourteen gcc-12 packages installed in the image are authenticated and fully
+compared with the image, but no record establishes that any consumer used
+them. Among them are `cpp-12`, `libgcc-12-dev`, `libstdc++-12-dev`,
+`libgcc-s1` and `libstdc++6`. The 22 multilib packages of the glibc
+transaction are authenticated against their signed stanzas only. The files
+that transaction installed were not retained, so they are not compared. Each
+of these packages is listed as unresolved rather than dropped. So is the
+reconciliation of source notices with license headers.
+
+Closing A04 needs retained per-consumer evidence of the programs run, the
+headers read and the objects linked, for example dependency files or execution
+and linker traces. A02 must also close.
