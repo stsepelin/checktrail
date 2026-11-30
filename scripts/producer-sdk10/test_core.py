@@ -439,8 +439,17 @@ class Controls(unittest.TestCase):
     self.assertIn(make_workflow.LAUNCHER+' '+row['sha256']+' ',text);self.assertNotIn(hashlib.sha256(swapped).hexdigest(),text)
  def job_socket(self):
   import socket
-  path=pathlib.Path(tempfile.mkdtemp(prefix='ct-sock-',dir='/tmp'))/'docker.sock';server=socket.socket(socket.AF_UNIX);server.bind(str(path))
+  # Cleanups run last-in first-out: the socket closes, then its directory goes.
+  folder=tempfile.TemporaryDirectory(prefix='ct-sock-',dir='/tmp');self.addCleanup(folder.cleanup)
+  path=pathlib.Path(folder.name)/'docker.sock';server=socket.socket(socket.AF_UNIX);server.bind(str(path))
   self.addCleanup(server.close);return path
+ def test_job_socket_fixtures_leave_nothing_behind(self):
+  import test_integration,test_target_pause_controls
+  for label,make in [('core',lambda case:Controls.job_socket(case)),('integration',test_integration.job_docker_socket),('pause',test_target_pause_controls.job_docker_socket)]:
+   with self.subTest(fixture=label):
+    case=unittest.TestCase();before=set(pathlib.Path('/tmp').glob('ct-sock-*'))
+    make(case);made=set(pathlib.Path('/tmp').glob('ct-sock-*'))-before;self.assertEqual(len(made),1)
+    case.doCleanups();self.assertFalse(next(iter(made)).exists())
  def test_exclusive_daemon_requires_a_hosted_runner_the_job_local_client_and_its_socket(self):
   hosted={'RUNNER_ENVIRONMENT':'github-hosted'};socket_path=self.job_socket();regular=self.root/'not-a-socket-6620';regular.write_bytes(b'')
   for label,env,path in [('self-hosted runner',{'RUNNER_ENVIRONMENT':'self-hosted'},socket_path),('no runner environment',{},socket_path),('remote daemon',{**hosted,'DOCKER_HOST':'tcp://shared-daemon-6620:2376'},socket_path),('other context',{**hosted,'DOCKER_CONTEXT':'shared-6620'},socket_path),('no job socket',hosted,self.root/'absent-6620.sock'),('socket path is a file',hosted,regular)]:

@@ -28,7 +28,9 @@ _patch_object=_patch_object_factory.object
 def job_docker_socket(case):
     """Stand in for the hosted runner's job-local Docker socket for this test."""
     import socket as _socket, tempfile as _tempfile
-    folder = _tempfile.mkdtemp(prefix='ct-sock-', dir='/tmp'); path = folder + '/docker.sock'
+    # Cleanups run last-in first-out: the socket closes, then its directory goes.
+    folder = _tempfile.TemporaryDirectory(prefix='ct-sock-', dir='/tmp'); case.addCleanup(folder.cleanup)
+    path = folder.name + '/docker.sock'
     server = _socket.socket(_socket.AF_UNIX); server.bind(path); case.addCleanup(server.close)
     patcher = _patch_object(common, 'JOB_DOCKER_SOCKET', path); patcher.start(); case.addCleanup(patcher.stop)
 

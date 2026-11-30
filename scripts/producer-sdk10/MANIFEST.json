@@ -86,9 +86,9 @@
       "sha256": "c39741004113f5a777f49ede5875c3f374bfc4d1e374a336b4982a20bbb0f504"
     },
     {
-      "bytes": 60063,
+      "bytes": 60778,
       "path": "test_core.py",
-      "sha256": "171040d2dbf3dc4072270ee8c8a608f250680ea67d449494cf05bcd7e5f74386"
+      "sha256": "81b912a05725c9879bdf9db4430179d03b734012338fdfcffbc58a449073ff85"
     },
     {
       "bytes": 54454,
@@ -96,9 +96,9 @@
       "sha256": "a37fcea8fd1dfafebc61279f40d9b74e7d3546d8a9762e609fa088340e2d7ef2"
     },
     {
-      "bytes": 29659,
+      "bytes": 29793,
       "path": "test_integration.py",
-      "sha256": "a5dc3c54c29403bcd57f05507718b543269dd60f72f59188b760a011e28a7471"
+      "sha256": "02ba6088da2a148f3c31e8773e1d903cc6860b6190bfc1f6e5948f7ec9d6f9e6"
     },
     {
       "bytes": 7723,
@@ -196,9 +196,9 @@
       "sha256": "41998071c7f98dd082dcc249b7400b953b3ec332b3c61c78187f6c86f20f66f3"
     },
     {
-      "bytes": 75495,
+      "bytes": 75629,
       "path": "test_target_pause_controls.py",
-      "sha256": "91276af31b46078ac2e5396f2407d6bf346b15801861456842c073b0a0afa389"
+      "sha256": "11771cb41333c58f4f04046934b071c03f07c2d1822e19fc6cafa5e3db9da774"
     },
     {
       "bytes": 3492,
