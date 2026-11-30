@@ -314,7 +314,8 @@ as proof for a newer revision. Passing PR checks does not establish an original
 GCC producer build. Gate A no longer waits on this run: GCC 12 closes as a
 publisher-attested producer under the
 [closure plan's producer budget revision](GATE-A-CLOSURE-PLAN.md#2a-producer-budget-revision-2026-11-24),
-and this workflow remains diagnostic.
+and this workflow remains diagnostic. The attestation evidence and its open
+inputs are described in [GCC12-PUBLISHER-ATTESTATION.md](GCC12-PUBLISHER-ATTESTATION.md).
 
 Startup, live observation, export and replay all bind an explicit closed profile
 name to the frozen source/version/catalog.
