@@ -79,6 +79,17 @@ def bundle_json(path,maximum=64*1024**2):
 def safe_relative(name):
  need(type(name) is str and name and not name.startswith('/') and '\\' not in name and '\0' not in name,'relative member path')
  need(all(x not in ['','.','..'] for x in name.split('/')) and len(name.encode())<=4096,'member path boundary');return name
+def require_exclusive_hosted_daemon():
+ """Refuse unless the Docker daemon belongs to this job alone.
+
+ Owned image and container cleanup relies on no other client using the
+ daemon: Docker has no conditional untag or delete. A GitHub-hosted runner
+ is a fresh VM for one job, and no SDK10 container is given the Docker
+ socket, so only this job's own steps reach the daemon. A self-hosted runner
+ or a client pointed at another daemon breaks that.
+ """
+ need(os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted','GitHub-hosted runner with a daemon exclusive to this job')
+ need(not os.environ.get('DOCKER_HOST') and not os.environ.get('DOCKER_CONTEXT'),'Docker client bound to the job-local daemon')
 def context(nonce,run=None,head=None):
  need(re.fullmatch('[a-z0-9-]{8,40}',nonce) is not None,'exact bounded operator nonce')
  run=int(run if run is not None else os.environ.get('GITHUB_RUN_ID','0'));head=head or os.environ.get('GITHUB_SHA','')

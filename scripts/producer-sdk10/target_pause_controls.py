@@ -15,7 +15,7 @@ import sys
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from unittest.mock import patch
-from common import bundle_bytes, context, digest, encoded, freeze, hash_file, need, owned_labels, read_json
+from common import bundle_bytes, context, digest, encoded, freeze, hash_file, need, owned_labels, read_json, require_exclusive_hosted_daemon
 from driver import Controller, HERE, manifest_check, prove_image
 from owned_image import cleanup_image_inputs
 from producer_adapter import ProducerAPI
@@ -174,6 +174,7 @@ def run(root, nonce, pin):
     profile = manifest_check(pin)
     need(sys.platform == 'linux' and os.environ.get('RUNNER_OS') == 'Linux' and os.environ.get('RUNNER_ARCH') == 'X64', 'standard Linux X64 first-party target controls')
     need(os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and os.environ.get('GITHUB_REPOSITORY') == profile['repository'] and os.environ.get('GITHUB_RUN_ATTEMPT') == '1', 'single selected manual diagnostic')
+    require_exclusive_hosted_daemon()
     ctx = context(nonce); need(not root.exists(), 'fresh owned target-control namespace'); root.mkdir(mode=0o700)
     for name in ['control', 'protected', 'evidence', 'inputs']: (root / name).mkdir(mode=0o700)
     # Only this inert-controls coordination directory permits the exact runner

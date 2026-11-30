@@ -1,4 +1,4 @@
-import contextlib,gzip,hashlib,io,json,os,pathlib,subprocess,sys,tarfile,tempfile,time,unittest
+import contextlib,gzip,hashlib,io,json,os,pathlib,re,subprocess,sys,tarfile,tempfile,time,unittest
 from unittest.mock import patch
 sys.dont_write_bytecode=True
 ROOT=pathlib.Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT))
@@ -437,6 +437,31 @@ class Controls(unittest.TestCase):
    with self.subTest(workflow=workflow):
     text=(checkout/workflow).read_text()
     self.assertIn(make_workflow.LAUNCHER+' '+row['sha256']+' ',text);self.assertNotIn(hashlib.sha256(swapped).hexdigest(),text)
+ def test_exclusive_daemon_requires_a_hosted_runner_and_the_job_local_docker_client(self):
+  hosted={'RUNNER_ENVIRONMENT':'github-hosted'}
+  for label,env in [('self-hosted runner',{'RUNNER_ENVIRONMENT':'self-hosted'}),('no runner environment',{}),('remote daemon',{**hosted,'DOCKER_HOST':'tcp://shared-daemon-6620:2376'}),('other context',{**hosted,'DOCKER_CONTEXT':'shared-6620'})]:
+   with self.subTest(label=label),patch.dict(os.environ,env,clear=True),self.assertRaises(common.Refusal):common.require_exclusive_hosted_daemon()
+  with patch.dict(os.environ,hosted,clear=True):self.assertIsNone(common.require_exclusive_hosted_daemon())
+ def test_every_dispatched_entry_requires_the_exclusive_daemon_right_after_its_dispatch_check(self):
+  for name in ['driver.py','target_pause_controls.py','target_protected_controls.py']:
+   with self.subTest(entry=name):
+    text=common.bundle_bytes(ROOT/name).decode()
+    dispatch=text.index("GITHUB_RUN_ATTEMPT");line_end=text.index('\n',dispatch);following=text[dispatch:text.index('\n',line_end+1)]
+    self.assertIn('require_exclusive_hosted_daemon()',following)
+ def test_no_first_party_source_gives_a_container_the_docker_daemon(self):
+  import make_workflow
+  # A container that reaches the daemon would be another client on it.
+  forbidden=['docker.sock','/var/run/docker','--privileged','DOCKER_HOST','--pid=host',"'--pid','host'","'--pid', 'host'"]
+  for name in make_workflow.FILES:
+   if not name.endswith('.py') or name.startswith('test_'):continue
+   text=common.bundle_bytes(ROOT/name).decode()
+   with self.subTest(source=name):self.assertEqual([x for x in forbidden if x in text and not (name=='common.py' and x=='DOCKER_HOST')],[])
+ def test_every_generated_workflow_job_runs_on_a_github_hosted_label(self):
+  checkout,_,_,_=self.generated()
+  for workflow in ['pause.yml','ORIGINAL-NATIVE-UNGRANTED.yml']:
+   with self.subTest(workflow=workflow):
+    labels=[x.split(':',1)[1].strip() for x in (checkout/workflow).read_text().splitlines() if x.strip().startswith('runs-on:')]
+    self.assertTrue(labels);self.assertTrue(all(re.fullmatch(r'ubuntu-[0-9]+\.[0-9]+',x) for x in labels),labels)
  def test_every_generated_first_party_step_enters_through_the_pinned_verifier(self):
   import make_workflow
   _,folder,generated,boot=self.generated()

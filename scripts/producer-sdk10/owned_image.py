@@ -190,11 +190,11 @@ def cleanup_image_inputs(c, deadline):
         now = c.inspect('image', alias)
         need(type(now) is dict and now.get('Id') == image_id, 'owned alias names the admitted image immediately before its untag')
         freeze(marker, encoded({'context': c.ctx, 'kind': 'alias-untag', 'deleteTarget': alias, 'admittedImageID': image_id, 'baselineSHA256': baseline_pin}))
-        # Docker has no conditional untag: another client could still move this
-        # alias between the inspection above and the command below. The name is
-        # unique to this run and owned by it, so only misuse rebinds it, and a
-        # Deleted line in the response then shows content was removed through
-        # it; that is recorded and no credit is given.
+        # Docker has no conditional untag, so this relies on the daemon being
+        # exclusive to the job (common.require_exclusive_hosted_daemon): no
+        # other client can move this per-run alias between the inspection above
+        # and the command below. A Deleted line in the response would still
+        # show content was removed through it; that is recorded with no credit.
         command = None; path = None; command_error = None
         try:command, path = c.docker(['image', 'rm', '--no-prune', alias], seconds=min(30, max(.001, deadline - time.monotonic())), check=False)
         except BaseException as error:command_error = type(error).__name__
