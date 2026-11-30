@@ -173,6 +173,35 @@ synthetic controls in ordinary validation, is an A03 deliverable that is still
 open; no Gate A item waits on a run of them. Every other single-job carrier, such as the
 Go C-root bootstrap, stays on its existing acceptance path.
 
+**GCC 12 selection for A04.** No selected profile names GCC 12 binary packages,
+so this revision fixes the selection by consumption. The selected packages are
+the Debian bookworm `amd64` packages, built from the `gcc-12` 12.2.0-14+deb12u1
+source, that own a GCC 12 file a selected consumer executes or links from the
+pinned producer image `docker.io/coqorg/coq@sha256:1f69b9224f068d408e6be7a3f536f67395d00c3497b97bdb99ee2d2c4c91954c`.
+The consumers are those that run with that image's compiler: the Node 22.16.0
+original build, the Go C-root bootstrap, the binutils, glibc and glibc-u13
+Debian builds, and the OCaml/Fiat follow-up. File ownership is read from the
+image's package database as data; nothing in the image runs to derive it. The
+A04 evidence record pins each selected package with its size, SHA-256 and the
+image files it owns. A consumed file owned by a package from another source,
+such as the `gcc` driver link from `gcc-defaults`, is recorded as a separate
+child edge for its own producer rather than attested under A04. The 27 `gcc-12`
+archives already pinned as build dependencies of the withdrawn self-build stay
+build-dependency evidence and are not the selection.
+
+A04 then closes only when all of the following are verified:
+
+- the bookworm `main/binary-amd64/Packages` and `main/source/Sources` indexes,
+  bound by hash in the same signed `InRelease`;
+- that `InRelease` checked with the image's `debian-archive-keyring.gpg`, with
+  the exact expected signing and primary key fingerprints asserted, not just
+  recorded;
+- every selected `.deb` and the `.dsc` checked against their signed index
+  stanzas: package, version, architecture, filename, size and SHA-256;
+- the complete notices of every selected package, following its `doc` links,
+  and of the corresponding source, including upstream `COPYING.RUNTIME` (the
+  GCC runtime library exception).
+
 ## 3. Ordered work ledger
 
 These IDs are the fixed execution queue. They are work packages, not equal-sized
