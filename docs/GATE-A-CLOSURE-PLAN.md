@@ -180,13 +180,17 @@ source, that supplied a GCC 12 file a selected consumer executed or linked. The
 consumers are those that run with the compiler of the pinned producer image
 `docker.io/coqorg/coq@sha256:1f69b9224f068d408e6be7a3f536f67395d00c3497b97bdb99ee2d2c4c91954c`:
 the Node 22.16.0 original build, the Go C-root bootstrap, the binutils, glibc
-and glibc-u13 Debian builds, and the OCaml/Fiat follow-up. The selection is
-derived as follows, and an input that cannot be resolved this way leaves A04
-open rather than being dropped:
+and glibc-u13 Debian builds, the OCaml/Fiat follow-up, and the web-tree-sitter
+runtime's host `cargo xtask` build, which links a native executable with the
+image's `cc` before the WASM step. The consumer inventory is every retained
+record that pins this image and runs its compiler; a consumer found later is
+added, not skipped. The selection is derived as follows, and an input that
+cannot be resolved this way leaves A04 open rather than being dropped:
 
 - **Consumed inputs.** For each consumer, its recipe or a retained build record
   establishes the files it executed and linked, including startup objects and
-  libraries the linker selected, not only the named tools.
+  libraries the linker selected, and the GCC-owned headers the compiler read,
+  not only the named tools.
 - **Filesystem.** Ownership is resolved against the filesystem the consumer
   actually used: the pinned image plus that consumer's pinned package
   transaction, such as the glibc builds' `apt-get build-dep` installs. A
@@ -196,7 +200,10 @@ open rather than being dropped:
   reading the package database as data; nothing in the image runs to derive
   it. A file owned by a package from another source, such as the `gcc` driver
   link from `gcc-defaults`, is recorded as a separate child edge for its own
-  producer rather than attested under A04.
+  producer rather than attested under A04. A consumed input that no package
+  owns because it was built from source, such as the OCaml/Fiat consumer's
+  `/work/install/bin/ocamlc` and `/work/gmp-install/lib`, is bound to its own
+  producer record instead.
 
 A04 then closes only when all of the following are verified:
 
@@ -207,17 +214,20 @@ A04 then closes only when all of the following are verified:
   recorded;
 - every selected `.deb` and the `.dsc` checked against their signed index
   stanzas: package, version, architecture, filename, size and SHA-256;
-- every consumed regular file byte-identical to its member in the
-  authenticated `.deb`, and every symlink on the consumed path resolving to
+- every package-supplied consumed regular file byte-identical to its member in
+  the authenticated `.deb`, and every symlink on the consumed path resolving to
   the expected target, so a file replaced after installation is not attested
   by its package (existing consumer pins, such as the Node profile's resolved
   driver hash, are reused);
 - each source archive listed by the authenticated `.dsc`, including the
   `orig` and `debian` tarballs, matching that descriptor's size and SHA-256
   before any recipe or notice is read from it;
-- the complete notices of every selected package, following its `doc` links,
-  and of the corresponding source, including upstream `COPYING.RUNTIME` (the
-  GCC runtime library exception).
+- the complete notices of every selected package and of the corresponding
+  source, including upstream `COPYING.RUNTIME` (the GCC runtime library
+  exception). A notice reached through a `doc` link, such as `libgcc-s1`'s link
+  to `gcc-12-base`, is read from the target package's archive, and that
+  archive passes the same signed-index check even when it supplies no consumed
+  file.
 
 ## 3. Ordered work ledger
 
