@@ -5,8 +5,18 @@ from unittest import mock
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import common,driver,git_ack
 
+from unittest.mock import patch as _patch_object_factory
+_patch_object=_patch_object_factory.object
+
+def job_docker_socket(case):
+    """Stand in for the hosted runner's job-local Docker socket for this test."""
+    import socket as _socket, tempfile as _tempfile
+    folder = _tempfile.mkdtemp(prefix='ct-sock-', dir='/tmp'); path = folder + '/docker.sock'
+    server = _socket.socket(_socket.AF_UNIX); server.bind(path); case.addCleanup(server.close)
+    patcher = _patch_object(common, 'JOB_DOCKER_SOCKET', path); patcher.start(); case.addCleanup(patcher.stop)
+
 class IntegrationControls(unittest.TestCase):
- def setUp(self):self.temp=tempfile.TemporaryDirectory(prefix='sdk10-integration-synthetic-');self.root=Path(self.temp.name);self.ctx={'run':123,'attempt':1,'head':'a'*40,'nonce':'synthetic-test'}
+ def setUp(self):job_docker_socket(self);self.temp=tempfile.TemporaryDirectory(prefix='sdk10-integration-synthetic-');self.root=Path(self.temp.name);self.ctx={'run':123,'attempt':1,'head':'a'*40,'nonce':'synthetic-test'}
  def tearDown(self):self.temp.cleanup()
  def native(self,label='original-build',limit=32,body=b'synthetic output',prior=b'',cleanup=None,caps=None,terminal_caps=None,on_start=None,receipt_change=None,live_poll=None,deadline_seconds=60,owned_abort=False):
   bundle=self.root/'bundle';bundle.mkdir(mode=0o755);bundle.chmod(0o755)

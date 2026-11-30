@@ -437,11 +437,32 @@ class Controls(unittest.TestCase):
    with self.subTest(workflow=workflow):
     text=(checkout/workflow).read_text()
     self.assertIn(make_workflow.LAUNCHER+' '+row['sha256']+' ',text);self.assertNotIn(hashlib.sha256(swapped).hexdigest(),text)
- def test_exclusive_daemon_requires_a_hosted_runner_and_the_job_local_docker_client(self):
-  hosted={'RUNNER_ENVIRONMENT':'github-hosted'}
-  for label,env in [('self-hosted runner',{'RUNNER_ENVIRONMENT':'self-hosted'}),('no runner environment',{}),('remote daemon',{**hosted,'DOCKER_HOST':'tcp://shared-daemon-6620:2376'}),('other context',{**hosted,'DOCKER_CONTEXT':'shared-6620'})]:
-   with self.subTest(label=label),patch.dict(os.environ,env,clear=True),self.assertRaises(common.Refusal):common.require_exclusive_hosted_daemon()
-  with patch.dict(os.environ,hosted,clear=True):self.assertIsNone(common.require_exclusive_hosted_daemon())
+ def job_socket(self):
+  import socket
+  path=pathlib.Path(tempfile.mkdtemp(prefix='ct-sock-',dir='/tmp'))/'docker.sock';server=socket.socket(socket.AF_UNIX);server.bind(str(path))
+  self.addCleanup(server.close);return path
+ def test_exclusive_daemon_requires_a_hosted_runner_the_job_local_client_and_its_socket(self):
+  hosted={'RUNNER_ENVIRONMENT':'github-hosted'};socket_path=self.job_socket();regular=self.root/'not-a-socket-6620';regular.write_bytes(b'')
+  for label,env,path in [('self-hosted runner',{'RUNNER_ENVIRONMENT':'self-hosted'},socket_path),('no runner environment',{},socket_path),('remote daemon',{**hosted,'DOCKER_HOST':'tcp://shared-daemon-6620:2376'},socket_path),('other context',{**hosted,'DOCKER_CONTEXT':'shared-6620'},socket_path),('no job socket',hosted,self.root/'absent-6620.sock'),('socket path is a file',hosted,regular)]:
+   with self.subTest(label=label),patch.dict(os.environ,env,clear=True),patch.object(common,'JOB_DOCKER_SOCKET',str(path)),self.assertRaises(common.Refusal):common.require_exclusive_hosted_daemon()
+  with patch.dict(os.environ,hosted,clear=True),patch.object(common,'JOB_DOCKER_SOCKET',str(socket_path)):self.assertIsNone(common.require_exclusive_hosted_daemon())
+ def test_docker_children_are_bound_to_the_job_socket_despite_a_saved_context(self):
+  # A saved non-default CLI context would otherwise send the command to its daemon.
+  tools=self.root/'tools-6620';tools.mkdir();config=self.root/'docker-config-6620';config.mkdir()
+  (config/'config.json').write_text(json.dumps({'currentContext':'shared-daemon-6620'}))
+  fake=tools/'docker';fake.write_text('#!/bin/sh\nprintf "%s|%s" "${DOCKER_HOST-unset}" "${DOCKER_CONTEXT-unset}"\n');fake.chmod(0o755)
+  env={'PATH':str(tools)+os.pathsep+'/usr/bin:/bin','DOCKER_CONFIG':str(config),'DOCKER_CONTEXT':'shared-daemon-6620'}
+  row,out=common.process([str(fake),'info'],self.root/'docker-info-6620',time.monotonic()+10,environment=env)
+  self.assertEqual(row['exitCode'],0,row);self.assertEqual(out.read_text() if hasattr(out,'read_text') else pathlib.Path(out).read_text(),'unix://'+common.JOB_DOCKER_SOCKET+'|unset')
+  row,out=common.process(['/bin/sh','-c','printf "%s" "${DOCKER_HOST-unset}"'],self.root/'not-docker-6620',time.monotonic()+10,environment=env)
+  self.assertEqual(pathlib.Path(out).read_text() if not hasattr(out,'read_text') else out.read_text(),'unset')
+ def test_every_direct_docker_spawn_carries_the_job_socket_binding(self):
+  import make_workflow
+  for name in make_workflow.FILES:
+   if not name.endswith('.py') or name.startswith('test_'):continue
+   for line in common.bundle_bytes(ROOT/name).decode().splitlines():
+    if 'Popen([' in line and "'docker'" in line:
+     with self.subTest(source=name):self.assertIn('env=docker_environment(',line)
  def test_every_dispatched_entry_requires_the_exclusive_daemon_right_after_its_dispatch_check(self):
   for name in ['driver.py','target_pause_controls.py','target_protected_controls.py']:
    with self.subTest(entry=name):
@@ -455,7 +476,10 @@ class Controls(unittest.TestCase):
   for name in make_workflow.FILES:
    if not name.endswith('.py') or name.startswith('test_'):continue
    text=common.bundle_bytes(ROOT/name).decode()
-   with self.subTest(source=name):self.assertEqual([x for x in forbidden if x in text and not (name=='common.py' and x=='DOCKER_HOST')],[])
+   # common.py binds the docker client to the job socket; that is the client side, not a container argument.
+   with self.subTest(source=name):self.assertEqual([x for x in forbidden if x in text and name!='common.py'],[])
+  self.assertEqual([n for n in make_workflow.FILES if n.endswith('.py') and not n.startswith('test_') and n!='common.py' and 'JOB_DOCKER_SOCKET =' in common.bundle_bytes(ROOT/n).decode()],[])
+  container_args=common.bundle_bytes(ROOT/'driver.py').decode();self.assertNotIn('docker.sock',container_args);self.assertNotIn('JOB_DOCKER_SOCKET',container_args)
  def test_every_generated_workflow_job_runs_on_a_github_hosted_label(self):
   checkout,_,_,_=self.generated()
   for workflow in ['pause.yml','ORIGINAL-NATIVE-UNGRANTED.yml']:

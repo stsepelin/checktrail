@@ -79,6 +79,15 @@ def bundle_json(path,maximum=64*1024**2):
 def safe_relative(name):
  need(type(name) is str and name and not name.startswith('/') and '\\' not in name and '\0' not in name,'relative member path')
  need(all(x not in ['','.','..'] for x in name.split('/')) and len(name.encode())<=4096,'member path boundary');return name
+JOB_DOCKER_SOCKET='/var/run/docker.sock'
+def docker_environment(environment):
+ """Bind a docker client to the job-local daemon.
+
+ DOCKER_HOST takes precedence over any saved CLI context, so a context the
+ runner image or an earlier step selected cannot redirect SDK10 Docker
+ commands to another daemon.
+ """
+ env=dict(environment);env['DOCKER_HOST']='unix://'+JOB_DOCKER_SOCKET;env.pop('DOCKER_CONTEXT',None);return env
 def require_exclusive_hosted_daemon():
  """Refuse unless the Docker daemon belongs to this job alone.
 
@@ -90,6 +99,9 @@ def require_exclusive_hosted_daemon():
  """
  need(os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted','GitHub-hosted runner with a daemon exclusive to this job')
  need(not os.environ.get('DOCKER_HOST') and not os.environ.get('DOCKER_CONTEXT'),'Docker client bound to the job-local daemon')
+ try:socket_mode=os.stat(JOB_DOCKER_SOCKET).st_mode
+ except OSError:socket_mode=0
+ need(stat.S_ISSOCK(socket_mode),'job-local Docker daemon socket present')
 def context(nonce,run=None,head=None):
  need(re.fullmatch('[a-z0-9-]{8,40}',nonce) is not None,'exact bounded operator nonce')
  run=int(run if run is not None else os.environ.get('GITHUB_RUN_ID','0'));head=head or os.environ.get('GITHUB_SHA','')
@@ -121,6 +133,7 @@ def process(argv,out,deadline,cap=2*1024**2,environment=None,stdin=None):
   freeze(out.with_suffix('.receipt.json'),encoded(row));raise Refusal(row['reason'])
  with stdout.open('xb') as so,stderr.open('xb') as se:
   env=dict(os.environ) if environment is None else dict(environment);env.pop('GH_DEBUG',None);env.pop('DEBUG',None)
+  if os.path.basename(argv[0])=='docker':env=docker_environment(env)
   try:
    if stdin is not None:source=tempfile.TemporaryFile();source.write(stdin);source.seek(0)
    need(time.monotonic()<deadline,'owned command deadline expired before start')

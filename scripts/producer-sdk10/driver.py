@@ -307,7 +307,7 @@ class Controller:
   # inspected for terminal credit or copied from.
   producer_id=producer_binding['id'];api=ProducerAPI(self,name)
   with stdout.open('xb') as so,stderr.open('xb') as se,observed.open('x') as observations:
-   child=subprocess.Popen(['docker','start','-a',producer_id],stdout=so,stderr=se,start_new_session=True)
+   child=subprocess.Popen(['docker','start','-a',producer_id],stdout=so,stderr=se,start_new_session=True,env=docker_environment(os.environ))
    try:
     while child.poll() is None:
      now=time.monotonic()

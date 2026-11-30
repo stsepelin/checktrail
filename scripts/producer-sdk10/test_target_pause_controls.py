@@ -22,8 +22,19 @@ import meter
 
 GOOD = {'exitCode': 0, 'reason': None, 'ownedChildStarted': True, 'ownedChildReaped': True}
 
+from unittest.mock import patch as _patch_object_factory
+_patch_object=_patch_object_factory.object
+
+def job_docker_socket(case):
+    """Stand in for the hosted runner's job-local Docker socket for this test."""
+    import socket as _socket, tempfile as _tempfile
+    folder = _tempfile.mkdtemp(prefix='ct-sock-', dir='/tmp'); path = folder + '/docker.sock'
+    server = _socket.socket(_socket.AF_UNIX); server.bind(path); case.addCleanup(server.close)
+    patcher = _patch_object(common, 'JOB_DOCKER_SOCKET', path); patcher.start(); case.addCleanup(patcher.stop)
+
 class Target(unittest.TestCase):
     def setUp(self):
+        job_docker_socket(self)
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / 'control').mkdir(); (self.root / 'evidence').mkdir()
