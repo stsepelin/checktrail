@@ -190,11 +190,12 @@ function sourcePackets(
     throw Error("Judging source inventory is incomplete");
   return packets;
 }
-function slotBook(
-  input: ReturnType<typeof loadSealedReviewEvaluationCaptureArchive>["input"],
+/** The private book's slots in assignment order; each judge ID is keyed by the book salt. */
+export function reviewEvaluationJudgingSlots(
+  declaration: unknown,
   salt: string,
 ) {
-  return reviewEvaluationCaptureAssignments(input.declaration).map((a) => ({
+  return reviewEvaluationCaptureAssignments(declaration).map((a) => ({
     caseId: a.caseId,
     repetition: a.repetition,
     role: a.role,
@@ -205,6 +206,18 @@ function slotBook(
         32,
       ),
   }));
+}
+/**
+ * Compares rows by their salted blind ID. Assignment order is case, repetition,
+ * then role, so any output listing judge IDs or their reviews is sorted with
+ * this instead: without the private salt, a position reveals none of them.
+ * Only the private judging book maps an ID back to its role.
+ */
+export function byReviewEvaluationBlindId(
+  a: { blindId: string },
+  b: { blindId: string },
+) {
+  return a.blindId < b.blindId ? -1 : a.blindId > b.blindId ? 1 : 0;
 }
 function loadBook(
   projectRoot: string,
@@ -226,7 +239,10 @@ function loadBook(
     book.procedureSha256 !==
       captured.input.declaration.protocol.procedures
         .independentJudgmentSha256 ||
-    !isDeepStrictEqual(book.slots, slotBook(captured.input, book.salt))
+    !isDeepStrictEqual(
+      book.slots,
+      reviewEvaluationJudgingSlots(captured.input.declaration, book.salt),
+    )
   )
     throw Error("Judging book bindings disagree");
   const sources = sourcePackets(book, captured.input);
@@ -336,7 +352,10 @@ export function prepareReviewEvaluationJudging(
       sources,
       slots: [],
     });
-    book.slots = slotBook(captured.input, book.salt);
+    book.slots = reviewEvaluationJudgingSlots(
+      captured.input.declaration,
+      book.salt,
+    );
     const prepared = {
       root,
       book,
@@ -352,7 +371,9 @@ export function prepareReviewEvaluationJudging(
       schemaVersion: 1 as const,
       bookSha256: sha(bytes),
       plannedJudgments: book.slots.length,
-      blindIds: book.slots.map((s) => s.blindId),
+      blindIds: [...book.slots]
+        .sort(byReviewEvaluationBlindId)
+        .map((s) => s.blindId),
       sourceIncluded: false as const,
       inferenceInvoked: false as const,
       gateAClosed: false as const,

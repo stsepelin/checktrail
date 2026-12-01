@@ -123,11 +123,17 @@ if(JSON.stringify(observed)!==JSON.stringify([false,true,true]))process.exitCode
 }
 test("independent-evaluation-protocol broken acceptance", async (t) => {
   const f = await matchingFixture(t, { source: broken });
+  // Prepared judge IDs are listed in salted order, so the first case's ID
+  // comes from the private book.
+  const book = JSON.parse(
+      await readFile(path.join(f.store, "judging.book.json"), "utf8"),
+    ) as { slots: { caseId: string; blindId: string }[] },
+    first = f.input.declaration.cohort.cases[0]!.id;
   const packet = judgePacket(
     f.project,
     f.store,
     f.book.bookSha256,
-    f.book.blindIds[0]!,
+    book.slots.find((s) => s.caseId === first)!.blindId,
     true,
   );
   const native = await witness(t, packet.source.files[0]!.content);
