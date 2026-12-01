@@ -47,8 +47,9 @@ equality, and `gateAComplete` is `false`.
    `20260711T103542Z`, where the pinned `InRelease` was first seen. Bytes from
    either place must match the same signed pin, and a mismatch is refused
    rather than retried elsewhere. The record names the archive URL and, as
-   `acquiredFrom`, the URL actually used. `check-record` accepts only these
-   two places.
+   `acquiredFrom`, which of the two was requested. Redirects are followed, so
+   that is not necessarily the host that served the bytes. `check-record`
+   accepts only these two places.
 3. **Archives.** Each `.deb` must match its signed `Packages` stanza: package,
    version, architecture, filename, size and SHA-256. Its control file must
    agree with the stanza. A stanza is hashed as its bytes plus one newline,
@@ -121,7 +122,7 @@ owners and link targets, in both directions. It also checks that:
   transaction installs it;
 - the source notices match the per-component manifest;
 - every claimed absence is excluded by rules derived again from the recorded
-  dpkg configuration text;
+  dpkg configuration text, whose files and hashes are pinned in the verifier;
 - notices are reported verified only while no notice or package-selection gap
   is open.
 
@@ -132,7 +133,8 @@ With `--repository`, it also binds the record to the pins it reuses:
 - the C producer catalog and its captured notices;
 - the image manifest layers and the config's ordered `diff_id`s;
 - the independently retained bookworm Packages binding;
-- the glibc transaction;
+- each glibc consumer's transaction, against that consumer's own C producer
+  profile;
 - the Node profile tool hashes, including `as`, `ld` and the loader. They must
   match the image files that the record's entry points and loaded libraries
   resolve to;

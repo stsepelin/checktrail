@@ -20,6 +20,7 @@ import datetime
 import fnmatch
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import lzma
@@ -163,7 +164,8 @@ CHILD_PRODUCER_RECORDS = {
 REFERENCED_RECORD_IDENTITIES = {
     'scripts/producer-qualification/node-original.v1.json': {
         ('profile',): 'fresh-original-node2216-official-source-archive-build', ('image',): IMAGE,
-        ('compilerEnvironment', 'CC'): 'unset', ('compilerEnvironment', 'CXX'): 'unset'},
+        ('compilerEnvironment', 'CC'): 'unset', ('compilerEnvironment', 'CXX'): 'unset',
+        ('compilerDefaultLookups',): [{'name': 'gcc', 'role': 'tool-gcc'}, {'name': 'g++', 'role': 'tool-gxx'}]},
     'scripts/producer-qualification/go-bootstrap.v1.json': {
         ('profile',): 'original-go-c-root-source-chain-v1', ('profiles', 0, 'id'): 'supported-c-bootstrap',
         ('profiles', 0, 'image'): IMAGE, ('profiles', 0, 'environment', 'CC'): 'gcc'},
@@ -186,6 +188,16 @@ REFERENCED_RECORD_IDENTITIES = {
         ('observedImage', 'configDigest'): 'sha256:' + IMAGE_CONFIG_SHA256},
     'docs/measurements/artifact-identities-2026-10-21/provider-fiat-wrapper-source-rebuilds.json': {
         ('supportingOcamlLibrarySourceBuildFollowUp', 'pinnedImagePackageSourceMetadata', 'image'): IMAGE},
+    'docs/measurements/artifact-identities-2026-10-21/provider-fiat-wrapper-source-rebuilds.json#ocamlCompilerSourceBuildFollowUp': {
+        ('ocamlCompilerSourceBuildFollowUp', 'frozenBuildRecipe', 'selectedImage'): IMAGE,
+        ('ocamlCompilerSourceBuildFollowUp', 'frozenBuildRecipe', 'sourceArchiveSha256'): '83683ddad54bd23773591a9f757e702fa5cfa2ea1b124d8fe75a73729e592bfe',
+        ('ocamlCompilerSourceBuildFollowUp', 'nativeBuildObservation', 'state'): 'completed',
+        ('ocamlCompilerSourceBuildFollowUp', 'nativeBuildObservation', 'recipeSha256'): 'aa2d05b200d6252c332a190f37982fa950a71aabbd6bbfb5f92b89994f1aa7bd'},
+    'docs/measurements/artifact-identities-2026-10-21/provider-fiat-wrapper-source-rebuilds.json#supportingOcamlLibrarySourceBuildFollowUp': {
+        ('supportingOcamlLibrarySourceBuildFollowUp', 'frozenMainLibrarySourceBuildRecipe', 'image'): IMAGE,
+        ('supportingOcamlLibrarySourceBuildFollowUp', 'frozenMainLibrarySourceBuildRecipe', 'driverSha256'): 'cfc3754f46f8fb2e8eef3b1694582f293b1f601116bfa48e24abef98a95c1b85',
+        ('supportingOcamlLibrarySourceBuildFollowUp', 'originalGmpSourceAcquisition', 'sourcePackage'): 'gmp',
+        ('supportingOcamlLibrarySourceBuildFollowUp', 'originalGmpSourceAcquisition', 'sourceVersion'): '2:6.2.1+dfsg1-1.1'},
     'scripts/producer-qualification/web-runtime-acquisition.v1.json': {
         ('baseImage',): IMAGE, ('sourceCommit',): '10eb5ac119eec9cb4267a8e035066473983f5f3a'},
     'docs/measurements/web-runtime-original-builds-2026-11-16.json': {
@@ -196,6 +208,12 @@ REFERENCED_RECORD_IDENTITIES = {
 PROGRAM_INTERPRETER = '/lib64/ld-linux-x86-64.so.2'
 REQUIRED_LOADED = (PROGRAM_INTERPRETER, 'libc.so.6')
 LOADER_SOURCE = 'glibc'
+# The pinned image's dpkg configuration, in dpkg's reading order. Claimed
+# absences are explained only by rules read from text with these identities.
+DPKG_PATH_FILTER_FILES = (
+    {'path': '/etc/dpkg/dpkg.cfg.d/docker', 'bytes': 3753, 'sha256': '48815b77988c5a60794a3dc78f17e5daee9876947ced4ccd423003511351295a'},
+    {'path': '/etc/dpkg/dpkg.cfg.d/docker-apt-speedup', 'bytes': 259, 'sha256': 'ab3af717d57cbbea36555833dc1ae031fa46750b879199ec579ee00be9aa0124'},
+)
 # Node profile tool pins compared with the image files this record resolved.
 NODE_PIN_ROLES = ('tool-gcc', 'tool-gxx', 'tool-cc1', 'tool-cc1plus', 'tool-collect2', 'tool-as', 'tool-ld', 'tool-loader')
 VERIFIER_PATH = 'scripts/producer-qualification/gcc12-attestation.py'
@@ -967,7 +985,7 @@ REQUIREMENTS = (
 
 
 def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, transaction_packages=GLIBC_TRANSACTION_GCC12,
-                 notice_manifest=None):
+                 notice_manifest=None, path_filter_files=DPKG_PATH_FILTER_FILES):
     """Structural, data-only re-check of a committed evidence record."""
     consumers = CONSUMERS if consumers is None else consumers
     notice_manifest = COMPONENT_NOTICE_MANIFEST if notice_manifest is None else notice_manifest
@@ -989,7 +1007,7 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
     status = image.get('dpkgStatus') or {}
     require(status.get('path') == '/var/lib/dpkg/status' and status.get('bytes', 0) > 0 and re.fullmatch(r'[0-9a-f]{64}', status.get('sha256', '')) is not None,
             'Image dpkg status identity is missing')
-    excluded = check_path_filter(image.get('dpkgPathFilter') or {})
+    excluded = check_path_filter(image.get('dpkgPathFilter') or {}, path_filter_files)
 
     keyring = record['archiveKeyring']
     require(keyring['sha256'] != DEVELOPER_KEYRING_SHA256, 'Developer keyring is not the archive keyring')
@@ -1229,11 +1247,11 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
         for item in package['consumedFiles']:
             shape = ({'type': 'symlink', 'linkname': item['linkname']} if item['type'] == 'symlink'
                      else {'type': 'file', 'bytes': item['bytes'], 'sha256': item['imageSha256']})
-            files[item['physicalPath']] = {'shape': shape, 'owner': package['package']}
+            files[item['physicalPath']] = {'shape': shape, 'owner': {key: package[key] for key in ('package', 'source', 'version')}}
     for edge in record['childEdges']:
         shape = ({'type': 'symlink', 'linkname': edge.get('linkname')} if edge['type'] == 'symlink'
                  else {'type': edge['type'], 'bytes': edge.get('bytes'), 'sha256': edge.get('sha256')})
-        edges_by_path[edge['path']] = {'shape': shape, 'owner': edge['owner'] and edge['owner']['package']}
+        edges_by_path[edge['path']] = {'shape': shape, 'owner': edge['owner'] and {key: edge['owner'].get(key) for key in ('package', 'source', 'version')}}
     transactions = {}
     for row, expected in zip(rows, consumers):
         require([entry['invocation'] for entry in row['executedEntryPoints']] == list(expected['entryPoints']), 'Executed entry points differ for ' + row['id'])
@@ -1261,14 +1279,21 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
                 attested_file = owner is not None and owner['source'] == SOURCE_PACKAGE
                 (attested if attested_file else children).add((path, row['id']))
                 found = files.get(path) if attested_file else edges_by_path.get(path)
-                require(found is not None and found['shape'] == shape and found['owner'] == (owner and owner['package']),
+                require(found is not None and found['shape'] == shape and found['owner'] == (owner and {key: owner.get(key) for key in ('package', 'source', 'version')}),
                         'Entry point identity differs from its %s at %s' % ('consumed file' if attested_file else 'child edge', path))
     consumed = {(item['physicalPath'], consumer) for package in record['packages'] for item in package['consumedFiles'] for consumer in item['consumers']}
     require(consumed == attested, 'Consumed gcc-12 files differ from the consumer entry points that reach them')
     edges = {(edge['path'], consumer) for edge in record['childEdges'] for consumer in edge['consumers']}
     require(edges == children, 'Child edges differ from the consumer entry points that reach them')
     require(set(transactions) == set(transaction_packages), 'Consumer transactions differ from the pinned transaction inventory')
-    package_inputs = {row['input'][len('package:'):]: row['consumer'] for row in unresolved if row['input'].startswith('package:')}
+    package_inputs = {}
+    for row in unresolved:
+        if row['input'].startswith('package:'):
+            name = row['input'][len('package:'):]
+            require(name not in package_inputs, 'Package has more than one unresolved input: ' + name)
+            package_inputs[name] = row['consumer']
+    require(set(package_inputs) <= {package['package'] for package in record['packages']},
+            'Unresolved input names a package outside the record: ' + ', '.join(sorted(set(package_inputs) - {package['package'] for package in record['packages']})))
     for package in record['packages']:
         if package['role'] == 'consumer-transaction-consumption-unresolved':
             expected_edges = sorted(transactions.get(package['package'], []))
@@ -1301,10 +1326,12 @@ def check_package_row(row):
     require(row.get('acquiredFrom') in archive_urls(row['filename']), row['package'] + ' was acquired from neither the archive nor its pinned snapshot')
 
 
-def check_path_filter(recorded):
+def check_path_filter(recorded, pinned_files):
     """Rules re-derived from the recorded dpkg configuration texts; returns the exclusion predicate."""
     files = recorded.get('files')
     require(files, 'Image dpkg path filter configuration is not recorded')
+    require([{key: row.get(key) for key in ('path', 'bytes', 'sha256')} for row in files] == list(pinned_files),
+            'dpkg path filter files differ from the pinned image configuration')
     for row in files:
         require(row['path'].startswith('/etc/dpkg/dpkg.cfg.d/') and '/' not in row['path'][len('/etc/dpkg/dpkg.cfg.d/'):],
                 'dpkg path filter file is outside dpkg.cfg.d: ' + row['path'])
@@ -1326,6 +1353,8 @@ def check_source_notices(rows, manifest):
     debian = SOURCE_PACKAGE + '_' + SOURCE_VERSION + '.debian.tar.xz'
     groups = {}
     for row in rows:
+        require(type(row.get('bytes')) is int and row['bytes'] >= 0 and re.fullmatch(r'[0-9a-f]{64}', str(row.get('sha256'))) is not None,
+                'Source notice without a byte identity: ' + str(row.get('member')))
         if row['archive'] == debian:
             require('nestedArchive' not in row and row['member'] in DEBIAN_NOTICES, 'Unexpected debian notice row ' + row['member'])
             continue
@@ -1369,17 +1398,19 @@ def fetch(url, target, limit):
 
 
 def fetch_pinned(relative, target, limit, pin):
-    """First of the archive and its pinned snapshot that serves ``relative``; returns its bytes and URL.
+    """First of the archive and its pinned snapshot that serves ``relative``; returns its bytes and the requested URL.
 
-    Only an unavailable URL moves on to the snapshot. Bytes that differ from
-    the pin are refused, not replaced by another copy.
+    Only a failed transfer moves on to the snapshot. Bytes that differ from
+    the pin are refused, not replaced by another copy. Redirects are followed
+    (snapshot.debian.org answers with one), so the URL returned is the one
+    requested, not necessarily the one that served the bytes.
     """
     failures = []
     for url in archive_urls(relative):
         try:
             data = download(url, limit)
-        except urllib.error.URLError as error:
-            failures.append('%s (%s)' % (url, getattr(error, 'code', None) or error.reason))
+        except (OSError, http.client.HTTPException) as error:
+            failures.append('%s (%s)' % (url, getattr(error, 'code', None) or getattr(error, 'reason', None) or error))
             continue
         require(identity(data) == pin, '%s from %s differs from its signed pin' % (relative, url))
         with open(target, 'xb') as handle:
@@ -1832,15 +1863,7 @@ def cross_check(record, root):
     for notice in record['sourceNotices']:
         if notice['member'] in captured:
             require((captured[notice['member']]['bytes'], captured[notice['member']]['sha256']) == (notice['bytes'], notice['sha256']), notice['member'] + ' differs from the captured notice')
-    glibc = {(row['package'], row['version'], row['architecture']): row for row in catalog['profiles']['glibc']['files'] if 'package' in row}
-    matched = 0
-    for row in record['packages']:
-        pin = glibc.get((row['package'], row['version'], row['architecture']))
-        if pin is None:
-            continue
-        matched += 1
-        require((pin['bytes'], pin['sha256'], pin['packageRecordSha256']) == (row['bytes'], row['sha256'], row['stanzaSha256']), row['package'] + ' differs from the glibc transaction pin')
-    require(matched == len(GLIBC_TRANSACTION_GCC12), 'Not every glibc transaction gcc-12 package is in the record')
+    check_transaction_pins(record, catalog)
     tools = {pin['role']: pin for pin in json.loads((root / 'scripts/producer-qualification/node-original.v1.json').read_text())['tools']}
     check_node_pins(record, tools)
     retained = [row for row in json.loads((root / 'scripts/producer-qualification/binutils.v1.json').read_text())['inputOrigins']['aptIndexes']
@@ -1872,8 +1895,7 @@ def cross_check(record, root):
         for name in consumer['records']:
             check_referenced_record(root, name)
         for item in consumer['sourceBuiltInputs']:
-            path, key = item['producerRecord'].split('#', 1)
-            require(key in json.loads((root / path).read_text()), 'Missing source-built producer record ' + item['producerRecord'])
+            check_referenced_record(root, item['producerRecord'])
     return True
 
 
@@ -1905,6 +1927,25 @@ def check_referenced_record(root, reference, identities=None):
     for field, expected in identities[reference].items():
         require(field_at(document, field) == expected, 'Referenced record %s differs from its identity at %s' % (reference, '.'.join(map(str, field))))
     return document
+
+
+def check_transaction_pins(record, catalog):
+    """Each transaction consumer's own C producer profile pins exactly its gcc-12 packages, as recorded."""
+    rows = {row['package']: row for row in record['packages']}
+    prefix = 'scripts/producer-qualification/c-producer-profiles.v1.json#profiles.'
+    for consumer in record['consumers']:
+        if not consumer.get('transactionPackages'):
+            continue
+        profiles = [name[len(prefix):] for name in consumer['records'] if name.startswith(prefix)]
+        require(len(profiles) == 1, 'Transaction consumer is not bound to one C producer profile: ' + consumer['id'])
+        pins = {row['package']: row for row in catalog['profiles'][profiles[0]]['files']
+                if row.get('version') == SOURCE_VERSION and row.get('architecture') == ARCHITECTURE}
+        require(sorted(pins) == sorted(consumer['transactionPackages']),
+                'Transaction packages of %s differ from its profile %s' % (consumer['id'], profiles[0]))
+        for name, pin in sorted(pins.items()):
+            row = rows.get(name)
+            require(row is not None and (pin['bytes'], pin['sha256'], pin['packageRecordSha256']) == (row['bytes'], row['sha256'], row['stanzaSha256']),
+                    '%s differs from the transaction pin of profile %s' % (name, profiles[0]))
 
 
 def check_producer_names(document, owner, reference):
