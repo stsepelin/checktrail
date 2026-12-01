@@ -5,7 +5,10 @@ For the separate opt-in C#/F#/VB SDK build profile, see [DOTNET-BUILD.md](DOTNET
 `dotnet.csharp` compiles all inventoried `.cs` files in a project as one explicitly
 configured assembly. It requires one project-root `.csproj` marker, a prepared
 .NET SDK 10.0.401, Roslyn 5.9.0 from that SDK, and the .NET 10.0.12 runtime and
-reference pack. This profile has native evidence on arm64 Linux.
+reference pack. This profile has native evidence on arm64 Linux. The Gate A
+publisher-attestation evidence for SDK 10.0.401 and its open inputs are
+described in
+[DOTNET-SDK10-PUBLISHER-ATTESTATION.md](DOTNET-SDK10-PUBLISHER-ATTESTATION.md).
 
 The project-root `checktrail.dotnet.json` declares the complete supported
 configuration. For example:
