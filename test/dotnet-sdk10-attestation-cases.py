@@ -80,6 +80,14 @@ for platform, layers in LAYERS.items():
 SIGNATURE_DIGEST = '7' * 64
 
 
+EXPIRATION = '2027-02-08T16:26:03.6514661+00:00'
+VERIFIED_AT = '2026-12-01T11:13:37Z'
+
+
+def cms_transport(url, name):
+    return {'url': url.rsplit('/', 1)[0] + '/' + name + '.20261110162603.p7s', 'httpStatus': 200, 'bytes': 10395, 'sha256': '5' * 64}
+
+
 def metadata_rows():
     rows = []
     for name, url in m.METADATA:
@@ -89,12 +97,12 @@ def metadata_rows():
                                 'facts': {'createdAt': '2026-03-25T10:35:03Z', 'issuerKeyId': FPR[-16:]}, 'signaturePredatesRelease': True}
             row['gpgv'] = badsig()
             row['result'] = 'BADSIG'
-            row['variantsTried'] = [{'variant': 'bom-added', 'sha256': '9' * 64, 'result': 'BADSIG'}]
+            row['variantsTried'] = [{'variant': variant, 'sha256': '9' * 64, 'result': 'BADSIG'} for variant in m.BADSIG_VARIANTS]
         else:
             row['signature'] = {'url': url + '.sig', 'httpStatus': 404}
             row['result'] = 'missing'
         if name.endswith('.json') and not name.startswith('github'):
-            row['cmsSignature'] = {'file': name + '.20261110162603.p7s', 'transport': {'httpStatus': 200}, 'detached': True,
+            row['cmsSignature'] = {'file': name + '.20261110162603.p7s', 'expiration': EXPIRATION, 'transport': cms_transport(url, name), 'detached': True,
                                    'openssl': {'result': 'UNTRUSTED', 'exitCode': 4}, 'signatureVerified': False, 'certificateChainVerified': False}
         rows.append(row)
     return rows
@@ -149,7 +157,8 @@ def valid_record():
         },
         'binary': {'status': 'blocked', 'publisherSignatureVerified': False, 'verifiedBy': None,
                    'reason': m.CMS_BLOCK_REASON + ' ' + m.BINARY_BLOCK_REASON,
-                   'cmsTrust': {'trustRoot': dict(m.CMS_TRUST_ROOT), 'signer': dict(m.CMS_SIGNER), 'purpose': 'codesign', 'systemTrustStoreUsed': False},
+                   'cmsTrust': {'trustRoot': dict(m.CMS_TRUST_ROOT), 'signer': dict(m.CMS_SIGNER), 'purpose': 'codesign', 'systemTrustStoreUsed': False,
+                                'verifiedAt': VERIFIED_AT},
                    'openpgp': {'status': 'blocked', 'reason': m.BINARY_BLOCK_REASON,
                                'upstreamIssue': {'url': m.UPSTREAM_ISSUE, 'state': 'open', 'commentedByThisProject': False}},
                    'archives': archive_rows(), 'metadata': metadata_rows()},
@@ -157,6 +166,7 @@ def valid_record():
                        'pinSets': [{'name': name, 'path': value['path'], 'pins': value['count'], 'pinsSha256': '3' * 64, 'matched': value['count'],
                                     'missing': [], 'differing': []} for name, value in sorted(m.PIN_SETS.items())],
                        'images': {'index': m.IMAGE_INDEX, 'repository': m.IMAGE_REPOSITORY, 'dockerfiles': list(m.IMAGE_DOCKERFILES),
+                                  'nonSdkDockerfiles': list(m.IMAGE_NON_SDK_DOCKERFILES),
                                   'variants': [{'platform': platform, 'manifest': value['manifest'], 'config': value['config'], 'rid': value['rid'],
                                                 'layers': copy.deepcopy(LAYERS[platform]), 'identical': FILES,
                                                 'differing': [], 'absentFromImage': 0, 'archiveMembersCompared': FILES, 'imageOnly': []}
@@ -211,8 +221,9 @@ SIGNER = m.CMS_SIGNER['certificateSha256']
 INTERMEDIATE = '%064x' % 0x137
 
 
-def verified_cms(name):
-    return {'file': name + '.20261110162603.p7s', 'transport': {'httpStatus': 200}, 'detached': True, 'signedAttributesPresent': False,
+def verified_cms(name, url):
+    return {'file': name + '.20261110162603.p7s', 'expiration': EXPIRATION, 'transport': cms_transport(url, name), 'detached': True,
+            'signedAttributesPresent': False, 'timestampVerified': False,
             'openssl': {'result': 'VERIFIED', 'exitCode': 0, 'signerCertificateSha256': SIGNER, 'embeddedCertificateSha256': sorted([SIGNER, INTERMEDIATE])},
             'purpose': 'codesign', 'trustRootCertificateSha256': m.CMS_TRUST_ROOT['certificateSha256'], 'revocationChecked': False,
             'controls': {'changedContent': {'result': 'BAD_SIGNATURE', 'exitCode': 4}, 'embeddedCertificatesAsAnchor': {'result': 'UNTRUSTED', 'exitCode': 4},
@@ -224,7 +235,7 @@ def cms_verify(record, names=('release.json', 'releases.json')):
     """The observed shape: CMS signatures of the listing metadata verify and cover both archives."""
     for row in record['binary']['metadata']:
         if row['name'] in names:
-            row['cmsSignature'] = verified_cms(row['name'])
+            row['cmsSignature'] = verified_cms(row['name'], row['file']['url'])
     for row in record['binary']['archives']:
         row['coveredBy'] = sorted(name for name in names if name in m.LISTING_FORMATS and row['listedSha512Matches'][name])
     return claim_binary(record, 'cms-release-metadata')
@@ -349,6 +360,80 @@ class RecordControls(unittest.TestCase):
         record['binary']['archives'][1]['listedSha512Matches']['release.json'] = False
         self.refused(cms_verify(record, names=('release.json',)), 'no verifying signature by the pinned key covers')
 
+    def test_cms_signed_metadata_not_downloaded(self):
+        record = cms_verify(valid_record())
+        row = [row for row in record['binary']['metadata'] if row['name'] == 'release.json'][0]
+        row['file'] = {'url': row['file']['url'], 'httpStatus': 404}
+        self.refused(record, 'CMS-signed metadata content was not downloaded')
+
+    def test_cms_signature_from_another_location(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['transport']['url'] = 'https://example.invalid/release.json.20261110162603.p7s'
+        self.refused(record, 'not a downloaded detached signature named by its metadata')
+
+    def test_cms_signature_without_its_identity(self):
+        record = cms_verify(valid_record())
+        del self.cms_row(record)['transport']['sha256']
+        self.refused(record, 'not a downloaded detached signature named by its metadata')
+
+    def test_cms_metadata_expired_when_verified(self):
+        record = cms_verify(valid_record())
+        record['binary']['cmsTrust']['verifiedAt'] = '2027-02-08T16:26:04Z'
+        self.refused(record, 'had expired when verified')
+
+    def test_cms_metadata_verified_one_second_before_expiry_is_accepted(self):
+        record = cms_verify(valid_record())
+        record['binary']['cmsTrust']['verifiedAt'] = '2027-02-08T16:26:02Z'
+        self.assertEqual(m.check_record(record)['binaryStatus'], 'verified')
+
+    def test_cms_control_without_an_exit_code(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['controls']['changedContent']['exitCode'] = None
+        self.refused(record, 'control changedContent was not refused')
+
+    def test_cms_revocation_claimed_checked(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['revocationChecked'] = True
+        self.refused(record, 'checks neither revocation nor the timestamp token')
+
+    def test_cms_timestamp_claimed_verified(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record, 'releases.json')['timestampVerified'] = True
+        self.refused(record, 'checks neither revocation nor the timestamp token')
+
+    def test_one_archive_covered_keeps_the_binary_half_blocked(self):
+        record = valid_record()
+        record['binary']['archives'][1]['listedSha512Matches']['release.json'] = False
+        for row in record['binary']['metadata']:
+            if row['name'] == 'release.json':
+                row['cmsSignature'] = verified_cms('release.json', row['file']['url'])
+        record['binary']['archives'][0]['coveredBy'] = ['release.json']
+        record['binary']['archives'][0]['publisherSignatureVerified'] = True
+        self.assertEqual(m.check_record(record)['binaryStatus'], 'blocked')
+
+    def test_blocked_binary_half_while_every_archive_is_covered(self):
+        record = cms_verify(valid_record())
+        binary = record['binary']
+        binary.update(publisherSignatureVerified=False, status='blocked', verifiedBy=None, reason=m.CMS_BLOCK_REASON + ' ' + m.BINARY_BLOCK_REASON)
+        record['requirements']['publisherSignatureOverSelectedArchivesWithPinnedKey'] = {'state': 'not-verified', 'reason': 'synthetic'}
+        record['unresolvedInputs'].insert(0, {'id': 'binary-publisher-signature', 'reason': 'synthetic'})
+        self.refused(record, 'Binary signature state differs from its archives')
+
+    def test_archive_flag_differing_from_its_coverage(self):
+        record = cms_verify(valid_record())
+        record['binary']['archives'][0]['publisherSignatureVerified'] = False
+        self.refused(record, 'signature state differs from its coverage')
+
+    def test_encoding_controls_dropped(self):
+        record = valid_record()
+        record['binary']['metadata'][0]['variantsTried'] = []
+        self.refused(record, 'encoding controls differ from the recorded set')
+
+    def test_archive_pin_requirement_reported_open(self):
+        record = valid_record()
+        record['requirements']['selectedArchivesPinnedBySizeAndSha256'] = {'state': 'not-verified', 'reason': 'synthetic'}
+        self.refused(record, 'selectedArchivesPinnedBySizeAndSha256 state differs')
+
     def test_unknown_cms_outcome(self):
         record = valid_record()
         self.cms_row(record)['openssl']['result'] = 'MAYBE'
@@ -392,7 +477,7 @@ class RecordControls(unittest.TestCase):
     def test_one_archive_left_unsigned_in_a_verified_binary_half(self):
         record = claim_binary(sign_metadata(valid_record()))
         record['binary']['archives'][0]['publisherSignatureVerified'] = False
-        self.refused(record, 'signature state differs from the binary half')
+        self.refused(record, 'signature state differs from its coverage')
 
     def test_blocked_binary_without_its_unresolved_input(self):
         record = valid_record()
@@ -1420,6 +1505,9 @@ class RepositoryControls(unittest.TestCase):
         self.put(m.PIN_SETS['fsharp-context-core']['path'], b'assert.deepEqual(runtime.fsharpCore, {\n  bytes: 4706600,\n  sha256: "' + b'd' * 64 + b'",\n});\n')
         for path in m.IMAGE_DOCKERFILES:
             self.put(path, ('FROM docker.io/library/node@sha256:%s AS node\nFROM %s@%s\n' % ('e' * 64, m.IMAGE_REPOSITORY, m.IMAGE_INDEX)).encode())
+        for path in m.IMAGE_NON_SDK_DOCKERFILES:
+            self.put(path, ('FROM %s@%s AS git\nFROM docker.io/library/ruby@sha256:%s\nCOPY --from=git /usr/bin/git /usr/bin/git\n'
+                            % (m.IMAGE_REPOSITORY, m.IMAGE_INDEX, 'e' * 64)).encode())
         pins = m.repository_pin_sets(self.root)
         for row in self.record['components']['pinSets']:
             row['pinsSha256'] = m.canonical_digest(pins[row['name']])
@@ -1506,9 +1594,33 @@ class RepositoryControls(unittest.TestCase):
         self.put(m.PIN_SETS['fsharp-context-core']['path'], b'// no pin\n')
         self.refused('F# context core library pin is missing')
 
-    def test_dockerfile_using_another_image(self):
-        self.edit(m.IMAGE_DOCKERFILES[2], m.IMAGE_INDEX.encode(), b'sha256:' + b'f' * 64)
+    def test_unlisted_dockerfile_using_the_image(self):
+        self.put('scripts/extra-tools.Dockerfile', ('FROM %s@%s\n' % (m.IMAGE_REPOSITORY, m.IMAGE_INDEX)).encode())
+        self.refused('differ from the listed consumers')
+
+    def test_non_sdk_consumer_copying_sdk_files(self):
+        path = m.IMAGE_NON_SDK_DOCKERFILES[0]
+        self.edit(path, b'COPY --from=git /usr/bin/git /usr/bin/git', b'COPY --from=git /usr/share/dotnet /usr/share/dotnet')
+        self.refused('copies SDK files but is not listed as an SDK consumer')
+
+    def test_image_consumer_list_without_the_non_sdk_consumer(self):
+        record = self.record
+        record['components']['images']['nonSdkDockerfiles'] = []
+        with self.assertRaisesRegex(m.Refused, 'Image index or consumer list differs'):
+            m.check_record(record)
+
+    def test_unrelated_dockerfile_is_ignored(self):
+        self.put('scripts/other-tools.Dockerfile', b'FROM docker.io/library/alpine@sha256:' + b'a' * 64 + b'\n')
+        self.assertTrue(m.cross_check(self.record, self.root))
+
+    def test_dockerfile_naming_the_image_outside_its_from_line(self):
+        path = m.IMAGE_DOCKERFILES[2]
+        self.put(path, ('# formerly %s@%s\nFROM %s@sha256:%s\n' % (m.IMAGE_REPOSITORY, m.IMAGE_INDEX, m.IMAGE_REPOSITORY, 'f' * 64)).encode())
         self.refused('does not use the pinned SDK image index')
+
+    def test_listed_dockerfile_switched_to_another_image(self):
+        self.edit(m.IMAGE_DOCKERFILES[2], m.IMAGE_INDEX.encode(), b'sha256:' + b'f' * 64)
+        self.refused('differ from the listed consumers')
 
 
 class CommandControls(unittest.TestCase):

@@ -97,6 +97,8 @@ METADATA = (
 )
 # Metadata that lists SDK archive hashes, and the blocked snapshot BINARY_BLOCK_REASON describes.
 LISTING_FORMATS = ('releases.json', 'release.json', 'checksums')
+# Re-encodings tried for each BADSIG metadata file as served (it has LF endings, no BOM, no trailing newline).
+BADSIG_VARIANTS = ('bom-added', 'lf-to-crlf', 'trailing-newline-added')
 BLOCKED_SNAPSHOT = {'releases-index.json': 'BADSIG', 'releases.json': 'BADSIG', 'release.json': 'missing', 'checksums': 'missing',
                     'github-release-asset-release.json': 'missing'}
 UPSTREAM_ISSUE = 'https://github.com/dotnet/core/issues/10730'
@@ -115,8 +117,11 @@ IMAGE_PLATFORMS = {
               'layerChainSha256': '0f049f604f3091b00b5bbbe9bdfe5bcc327f10a2ca7b216715c6570261b91a38'},
 }
 IMAGE_DOTNET_ROOT = 'usr/share/dotnet/'
-IMAGE_DOCKERFILES = ('scripts/dotnet-tools.Dockerfile', 'scripts/fsharp-format-tools.Dockerfile',
-                     'scripts/csharp-context-tools.Dockerfile', 'scripts/fsharp-context-tools.Dockerfile')
+# Every Dockerfile built on the pinned SDK index; cross_check refuses one that is not listed.
+IMAGE_DOCKERFILES = ('scripts/csharp-context-tools.Dockerfile', 'scripts/dotnet-tools.Dockerfile', 'scripts/fsharp-context-tools.Dockerfile',
+                     'scripts/fsharp-format-tools.Dockerfile', 'scripts/vb-context-tools.Dockerfile')
+# Uses the image only as a build stage for OS files (git), never /usr/share/dotnet.
+IMAGE_NON_SDK_DOCKERFILES = ('scripts/ruby-context-tools.Dockerfile',)
 
 # Repository pins of SDK members that consumers read. Each set is re-derived
 # from its source file by check-record --repository.
@@ -421,6 +426,13 @@ def utc_time(text):
     if re.fullmatch(r'\d{12}Z', text):
         return '20%s-%s-%sT%s:%s:%sZ' % (text[0:2], text[2:4], text[4:6], text[6:8], text[8:10], text[10:12])
     return text
+
+
+def metadata_expiration(text):
+    """The signed metadata's own expiration, as an ISO UTC instant comparable with verifiedAt."""
+    found = re.fullmatch(r'(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d+)?(\+00:00|Z)', text or '')
+    require(found is not None, 'CMS metadata expiration is not a UTC timestamp')
+    return found.group(1) + 'Z'
 
 
 def cms_structure(raw):
@@ -918,7 +930,9 @@ def gpgv_version():
 def openssl_version(openssl):
     result = subprocess.run([openssl, 'version'], capture_output=True, timeout=60, env=openssl_environment(None))
     version = result.stdout.decode('utf-8', 'replace').strip()
-    require(result.returncode == 0 and re.match(r'OpenSSL [3-9]\.', version) is not None, 'openssl 3 or later is required, not ' + version)
+    found = re.match(r'OpenSSL (\d+)\.(\d+)\.', version)
+    require(result.returncode == 0 and found is not None and (int(found.group(1)), int(found.group(2))) >= (3, 2),
+            'OpenSSL 3.2 or later (for the codesign purpose) is required, not ' + version)
     return version
 
 
@@ -1091,6 +1105,7 @@ def verify(arguments):
             'CMS trust root differs from its pin')
     anchor = scratch / 'cms-trust-root.pem'
     anchor.write_text(pem_of(root_raw))
+    verified_at = now()
 
     # Source half.
     release = json.loads(body_path('githubRelease').read_text())
@@ -1188,6 +1203,9 @@ def verify(arguments):
                 signature_path = body_path('metadataCms:' + name)
                 row['cmsSignature'].update(cms_structure(signature_path.read_bytes()))
                 row['cmsSignature'].update(cms_evidence(openssl, scratch, name, signature_path, path, anchor))
+                if verified_at >= metadata_expiration(cms['expiration']):
+                    row['cmsSignature']['signatureVerified'] = row['cmsSignature']['certificateChainVerified'] = False
+                    row['cmsSignature']['expiredAtVerification'] = True
             else:
                 row['cmsSignature'].update({'signatureVerified': False, 'certificateChainVerified': False})
         metadata.append(row)
@@ -1235,7 +1253,7 @@ def verify(arguments):
         'verifiedBy': 'cms-release-metadata' if verified else None,
         'reason': None if verified else CMS_BLOCK_REASON + ' ' + BINARY_BLOCK_REASON,
         'cmsTrust': {'trustRoot': dict(CMS_TRUST_ROOT), 'signer': dict(CMS_SIGNER), 'purpose': CMS_PURPOSE, 'opensslVersion': openssl_v,
-                     'systemTrustStoreUsed': False, 'verifiedAt': now(),
+                     'systemTrustStoreUsed': False, 'verifiedAt': verified_at,
                      'meaning': 'openssl cms -verify -binary over the exact bytes served, trusting only the pinned root; the signer '
                                 'certificate is pinned and must carry the code-signing purpose. Validity is checked at verifiedAt; '
                                 'revocation and the RFC 3161 timestamp token are not checked.'},
@@ -1278,7 +1296,8 @@ def verify(arguments):
         comparison = compare_image(view, archive_entries[spec['rid']])
         images.append(dict(comparison, platform=platform, manifest=spec['manifest'], config=manifest['config']['digest'], rid=spec['rid'],
                            layers=layers, environment=environment))
-    components['images'] = {'index': IMAGE_INDEX, 'repository': IMAGE_REPOSITORY, 'dockerfiles': list(IMAGE_DOCKERFILES), 'variants': images}
+    components['images'] = {'index': IMAGE_INDEX, 'repository': IMAGE_REPOSITORY, 'dockerfiles': list(IMAGE_DOCKERFILES),
+                            'nonSdkDockerfiles': list(IMAGE_NON_SDK_DOCKERFILES), 'variants': images}
 
     # Notices: every notice-named member of each archive against the source release.
     notices = {'sourceNoticeFiles': len(source_notices), 'sourceNoticeFilesSha256': canonical_digest(sorted([name, sha256(body)] for name, body in source_notices.items())),
@@ -1487,6 +1506,8 @@ def check_record(record):
         require(row['signature']['signaturePredatesRelease'] is (facts['createdAt'] < RELEASE_PUBLISHED_AT), name + ': signature date comparison is inconsistent')
         if row['result'] == 'VALIDSIG':
             require(row['gpgv'].get('createdAt') == facts['createdAt'], name + ': gpgv and the signature packet disagree on the signature time')
+        if row['result'] == 'BADSIG':
+            require(sorted(variant['variant'] for variant in row['variantsTried']) == sorted(BADSIG_VARIANTS), name + ': encoding controls differ from the recorded set')
         for variant in row['variantsTried']:
             require(variant['result'] in GPGV_RESULTS, name + ': variant without a gpgv result')
             require(variant['result'] != 'VALIDSIG', name + ': a re-encoded copy verifies, which this verifier does not evaluate')
@@ -1500,6 +1521,8 @@ def check_record(record):
             continue
         require(isinstance(cms.get('signatureVerified'), bool) and cms['certificateChainVerified'] is cms['signatureVerified'],
                 name + ': CMS verification flags are inconsistent')
+        require(cms.get('revocationChecked', False) is False and cms.get('timestampVerified', False) is False,
+                name + ': this verifier checks neither revocation nor the timestamp token')
         if cms['signatureVerified']:
             outcome = cms.get('openssl') or {}
             require(outcome.get('result') == 'VERIFIED' and outcome.get('exitCode') == 0, name + ': CMS signature claimed verified without an openssl verification')
@@ -1507,10 +1530,19 @@ def check_record(record):
             require(CMS_SIGNER['certificateSha256'] in outcome.get('embeddedCertificateSha256', []), name + ': CMS signer is not among the signature certificates')
             require(cms['trustRootCertificateSha256'] == CMS_TRUST_ROOT['certificateSha256'] and cms['purpose'] == CMS_PURPOSE,
                     name + ': CMS was verified under another root or purpose')
-            require(cms.get('detached') is True and cms.get('transport', {}).get('httpStatus') == 200, name + ': CMS signature is not a downloaded detached signature')
+            transport = cms.get('transport', {})
+            digest = re.compile(r'[0-9a-f]{64}')
+            require(cms.get('detached') is True and transport.get('httpStatus') == 200 and transport.get('bytes', 0) > 0
+                    and digest.fullmatch(str(transport.get('sha256'))) is not None
+                    and transport.get('url') == row['file']['url'].rsplit('/', 1)[0] + '/' + str(cms.get('file')),
+                    name + ': CMS signature is not a downloaded detached signature named by its metadata')
+            require(row['file'].get('httpStatus') == 200 and row['file'].get('bytes', 0) > 0 and digest.fullmatch(str(row['file'].get('sha256'))) is not None,
+                    name + ': CMS-signed metadata content was not downloaded')
+            require(trust.get('verifiedAt', '') < metadata_expiration(cms.get('expiration')), name + ': CMS-signed metadata had expired when verified')
             for control, expected in CMS_CONTROLS.items():
                 found = cms['controls'][control]
-                require(found['result'] == expected and found['exitCode'] != 0, name + ': CMS control %s was not refused as %s' % (control, expected))
+                require(found['result'] == expected and isinstance(found['exitCode'], int) and not isinstance(found['exitCode'], bool) and found['exitCode'] != 0,
+                        name + ': CMS control %s was not refused as %s' % (control, expected))
             cms_verified.add(name)
         elif 'openssl' in cms:
             require(cms['openssl']['result'] in CMS_RESULTS, name + ': unknown CMS outcome')
@@ -1528,7 +1560,8 @@ def check_record(record):
     require(binary['verifiedBy'] == (None if not verified else 'cms-release-metadata' if cms_signed else 'openpgp-release-metadata'),
             'Binary half names another verifying route')
     for row in archives.values():
-        require(row['publisherSignatureVerified'] is verified, row['rid'] + ' signature state differs from the binary half')
+        require(row['publisherSignatureVerified'] is (bool(row['coveredBy']) or openpgp_signed), row['rid'] + ' signature state differs from its coverage')
+    require(verified is all(row['publisherSignatureVerified'] for row in archives.values()), 'Binary signature state differs from its archives')
     require(binary['status'] == ('verified' if verified else 'blocked'), 'Binary status differs from its signature evidence')
     openpgp = binary['openpgp']
     require(openpgp['status'] == ('verified' if openpgp_signed else 'blocked'), 'OpenPGP route status differs from its evidence')
@@ -1551,7 +1584,8 @@ def check_record(record):
         require(row['matched'] + len(row['missing']) + len(row['differing']) == row['pins'], name + ' pin outcome counts are inconsistent')
         components_ok = components_ok and row['matched'] == row['pins']
     images = components['images']
-    require(images['index'] == IMAGE_INDEX and images['dockerfiles'] == list(IMAGE_DOCKERFILES), 'Image index or consumer list differs')
+    require(images['index'] == IMAGE_INDEX and images['dockerfiles'] == list(IMAGE_DOCKERFILES)
+            and images.get('nonSdkDockerfiles') == list(IMAGE_NON_SDK_DOCKERFILES), 'Image index or consumer list differs')
     variants = {row['platform']: row for row in images['variants']}
     require(sorted(variants) == sorted(IMAGE_PLATFORMS) and len(variants) == len(images['variants']), 'Image variant set differs')
     for platform, row in variants.items():
@@ -1593,6 +1627,7 @@ def check_record(record):
     for name, value in requirements.items():
         require(value['state'] in ('verified', 'not-verified') and (value['state'] == 'verified' or value.get('reason')), 'Requirement %s lacks a state or reason' % name)
     expect = {
+        'selectedArchivesPinnedBySizeAndSha256': True,
         'publisherSignatureOverSelectedArchivesWithPinnedKey': verified,
         'sourceReleaseSignedWithPinnedKeyAndEqualToPinnedCommit': source_equal(source),
         'buildRecipeReference': recipe_ok,
@@ -1653,9 +1688,14 @@ def cross_check(record, root):
     pin_sets = repository_pin_sets(root)
     for row in record['components']['pinSets']:
         require(row['pinsSha256'] == canonical_digest(pin_sets[row['name']]), row['name'] + ' pins differ from the repository source')
-    for path in IMAGE_DOCKERFILES:
+    users = sorted('scripts/' + path.name for path in (root / 'scripts').glob('*.Dockerfile') if IMAGE_INDEX in path.read_text())
+    require(users == sorted(IMAGE_DOCKERFILES + IMAGE_NON_SDK_DOCKERFILES), 'Dockerfiles using the pinned SDK image index differ from the listed consumers')
+    for path in IMAGE_DOCKERFILES + IMAGE_NON_SDK_DOCKERFILES:
         text = (root / path).read_text()
-        require(re.search(r'^FROM ' + re.escape(IMAGE_REPOSITORY + '@' + IMAGE_INDEX) + r'\s*$', text, re.M) is not None, path + ' does not use the pinned SDK image index')
+        require(re.search(r'^FROM ' + re.escape(IMAGE_REPOSITORY + '@' + IMAGE_INDEX) + r'(\s+AS\s+\S+)?\s*$', text, re.M) is not None,
+                path + ' does not use the pinned SDK image index')
+    for path in IMAGE_NON_SDK_DOCKERFILES:
+        require('/usr/share/dotnet' not in (root / path).read_text(), path + ' copies SDK files but is not listed as an SDK consumer')
     return True
 
 
@@ -1673,7 +1713,7 @@ def main(argv):
     commands.choices['verify'].add_argument('--scratch', required=True)
     commands.choices['verify'].add_argument('--record', required=True)
     commands.choices['verify'].add_argument('--repository', required=True)
-    commands.choices['verify'].add_argument('--openssl', default='openssl', help='OpenSSL 3 or later; LibreSSL is refused')
+    commands.choices['verify'].add_argument('--openssl', default='openssl', help='OpenSSL 3.2 or later; LibreSSL is refused')
     arguments = parser.parse_args(argv)
     try:
         if arguments.command == 'check-record':

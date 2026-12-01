@@ -75,7 +75,8 @@ equality, and `gateAComplete` is `false`.
    file and the `.sha512` files are unsigned, so they are transport
    cross-checks only.
 
-6. **amd64 identity.** All four .NET consumer Dockerfiles use
+6. **amd64 identity.** The five .NET consumer Dockerfiles (.NET tools, C#
+   context, F# context, F# format and Visual Basic context) use
    `mcr.microsoft.com/dotnet/sdk@sha256:3cc3bbbb…`. Its index names the amd64
    manifest `ea518e19…` and the arm64 manifest `f85daf49…`. Each layer is
    checked against its digest and its config `diff_id`. The layers are then
@@ -117,9 +118,13 @@ equality, and `gateAComplete` is `false`.
    is covered by two verifying publisher signatures. `releases-index.json`
    verifies too, but lists no archive hash.
 
+   The metadata carries its own signed `expiration` (2027-02-08 16:26 UTC). A
+   signature verified at or after it does not count, so a re-run after that
+   date stays blocked unless the publisher re-signs. Certificate validity is
+   checked at the time of verification.
+
    Not checked: certificate revocation, and the timestamp token's own
-   signature. Validity is checked at the time of verification, so a re-run
-   after 2027-02-15 fails unless the publisher re-signs.
+   signature.
 
 ## OpenPGP route (blocked)
 
@@ -179,9 +184,9 @@ release, and A02 closed.
 `--operator-trust-execution`. Project data and MCP tool arguments cannot grant
 this. `gpgv` and `openssl` are the only programs run. `gpgv` gets a new empty
 home directory and a keyring holding only the dearmored release key. `openssl`
-(3 or later; LibreSSL is refused) gets an empty configuration and the pinned
-root as its only CA file. No `dotnet`, build script or
-project code runs, and nothing is extracted to disk. Archives and image layers
+(3.2 or later, for the `codesign` purpose; LibreSSL is refused) gets an empty
+configuration and the pinned root as its only CA file. No `dotnet`, build
+script or project code runs, and nothing is extracted to disk. Archives and image layers
 are streamed and read as data. This is not described as a sandbox.
 
 Notice reconciliation compares each notice-named archive member with the 93
@@ -243,7 +248,10 @@ With `--repository`, it also binds the record to:
 - the SDK 10 producer profile;
 - the retained arm64 archive selection and its notice copies;
 - the current pin sets;
-- the consumer Dockerfiles.
+- the consumer Dockerfiles. Every `scripts/*.Dockerfile` that names the
+  pinned index must be listed. The Ruby context Dockerfile uses the image
+  only as a build stage for `git` and must copy nothing from
+  `/usr/share/dotnet`.
 
 It also refuses a record produced by a different verifier revision. `verify`
 also refuses to run from a copy that differs from the repository's verifier.

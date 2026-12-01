@@ -10,8 +10,8 @@
   "historicalByteEqualityClaimed": false,
   "observedAt": "2026-12-01T11:12:41Z",
   "verifier": {
-    "bytes": 99235,
-    "sha256": "f22d4e56af530a35abe6b549d4025d42e33c1d0eec3803068ba46d38c3868d0d",
+    "bytes": 102651,
+    "sha256": "39a86339c6648276224f5972ef8f15ff0dad81ab16ffec6f266a7a9b17dfa4a6",
     "path": "scripts/producer-qualification/dotnet-sdk10-attestation.py"
   },
   "operatorExecution": {
@@ -208,7 +208,7 @@
       "purpose": "codesign",
       "opensslVersion": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)",
       "systemTrustStoreUsed": false,
-      "verifiedAt": "2026-12-01T11:15:07Z",
+      "verifiedAt": "2026-12-01T11:26:42Z",
       "meaning": "openssl cms -verify -binary over the exact bytes served, trusting only the pinned root; the signer certificate is pinned and must carry the code-signing purpose. Validity is checked at verifiedAt; revocation and the RFC 3161 timestamp token are not checked."
     },
     "openpgp": {
@@ -686,11 +686,13 @@
       "index": "sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
       "repository": "mcr.microsoft.com/dotnet/sdk",
       "dockerfiles": [
-        "scripts/dotnet-tools.Dockerfile",
-        "scripts/fsharp-format-tools.Dockerfile",
         "scripts/csharp-context-tools.Dockerfile",
-        "scripts/fsharp-context-tools.Dockerfile"
+        "scripts/dotnet-tools.Dockerfile",
+        "scripts/fsharp-context-tools.Dockerfile",
+        "scripts/fsharp-format-tools.Dockerfile",
+        "scripts/vb-context-tools.Dockerfile"
       ],
+      "nonSdkDockerfiles": ["scripts/ruby-context-tools.Dockerfile"],
       "variants": [
         {
           "archiveMembersCompared": 4907,
