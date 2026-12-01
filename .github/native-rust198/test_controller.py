@@ -116,6 +116,23 @@ class ControlTests(unittest.TestCase):
   def clock():calls[0]+=1;return 0 if calls[0]<4 else 601
   with self.assertRaisesRegex(ValueError,'deadline'):R.retain_private({'dist':self.root},self.root/'late.tar',{'captureBytes':2*1024**2,'captureFiles':5},{'allBuildUidProcessesStopped':True},clock)
   self.assertFalse((self.root/'late.tar').exists())
+ def readback_variant(self,name,raw,rows):
+  file=self.root/name;file.write_bytes(raw);file.chmod(0o400);return R.readback_private(file,rows,len(raw))
+ def test_retention_readback_requires_tar_end_marker_and_only_record_padding(self):
+  # The 12007-byte body spans past the first 10240-byte record, so the archive
+  # tarfile writes carries real zero padding beyond its two end blocks.
+  root=self.root/'outputs';root.mkdir();(root/'large').write_bytes(bytes((7*i+3)%251 for i in range(12007)));(root/'small').write_bytes(b'small 7319')
+  result=R.retain_private({'dist':root},self.root/'out.tar',{'captureBytes':2*1024**2,'captureFiles':2},{'allBuildUidProcessesStopped':True});rows=result['members'];raw=(self.root/'out.tar').read_bytes()
+  end=512+12288+512+512;self.assertEqual((20480,2,True),(len(raw),result['membersVerified'],result['allMemberBodiesRehashed']));self.assertFalse(any(raw[end:]))
+  self.assertEqual(2,self.readback_variant('exact-end.tar',raw[:end+1024],rows)['membersVerified'])
+  broken={'members-only':raw[:end],'one-end-block':raw[:end+512],'short-end-marker':raw[:end+1023],'short-record':raw[:-512],'extra-zero-record':raw+bytes(10240),'garbage-after-record':raw+b'\x5a'*512,'nonzero-end-marker':raw[:end+700]+b'\x5a'+raw[end+701:],'nonzero-padding':raw[:-1]+b'\x5a','garbage-first-end-block':raw[:end]+b'\x5a'*512+raw[end+512:],'nonzero-exact-end-marker':raw[:end+1023]+b'\x5a','garbage-after-end-marker':raw[:end+1024]+b'\x5a'*512+raw[end+1536:]}
+  for name,body in broken.items():
+   with self.subTest(name=name),self.assertRaisesRegex(ValueError,'TAR end marker/record padding'):self.readback_variant(name+'.tar',body,rows)
+ def test_retention_readback_refuses_one_member_cut_after_its_padded_body(self):
+  root=self.root/'outputs';root.mkdir();(root/'only').write_bytes(b'only member 7319 '*41)
+  result=R.retain_private({'dist':root},self.root/'out.tar',{'captureBytes':2*1024**2,'captureFiles':1},{'allBuildUidProcessesStopped':True});raw=(self.root/'out.tar').read_bytes();end=512+1024
+  self.assertEqual((10240,697),(len(raw),result['members'][0]['bytes']));self.assertEqual(1,self.readback_variant('exact-end.tar',raw[:end+1024],result['members'])['membersVerified'])
+  with self.assertRaisesRegex(ValueError,'TAR end marker/record padding'):self.readback_variant('cut.tar',raw[:end],result['members'])
  def test_native_rejects_unknown_network_before_process_probe(self):
   with mock.patch.object(N,'ps_rows',side_effect=AssertionError('unqualified host cannot invoke ps')):
    with self.assertRaisesRegex(ValueError,'network'):N.Native(self.root,{'buildUid':99})
