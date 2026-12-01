@@ -47,10 +47,16 @@ export function runGccMain05Group(t: TestContext, group: keyof typeof groups) {
       maxBuffer: 1024 * 1024,
     },
   );
-  const failureOutput = JSON.stringify({
-    stdoutTail: result.stdout?.slice(-4096),
-    stderrTail: result.stderr?.slice(-8192),
-  });
+  // Lead with the first failing case: CI evidence keeps only the start of an
+  // assertion message, and the counter receipt alone does not name the case.
+  const failureStart = result.stderr?.search(/\n(?:FAIL|ERROR):/u) ?? -1;
+  const failureOutput =
+    failureStart >= 0
+      ? result.stderr.slice(failureStart, failureStart + 8192)
+      : JSON.stringify({
+          stdoutTail: result.stdout?.slice(-4096),
+          stderrTail: result.stderr?.slice(-8192),
+        });
   assert.equal(result.error, undefined, failureOutput);
   assert.equal(result.signal, null, failureOutput);
   assert.equal(result.status, 0, failureOutput);
