@@ -110,6 +110,13 @@ export const reviewEvaluationJudgmentResponseSchema = z.strictObject({
     )
     .max(32),
 });
+/**
+ * Marks a judging book whose judge IDs were only ever listed in keyed-ID order.
+ * Books without it may have had their IDs printed in role order, which would
+ * decode the role-blind matching packets, so they are refused rather than
+ * replayed.
+ */
+const packetOrder = "keyed-id-v1" as const;
 const bookSchema = z.strictObject({
   schemaVersion: z.literal(1),
   profile: z.literal("independent-external-review-judging-v1"),
@@ -117,6 +124,7 @@ const bookSchema = z.strictObject({
   protocolSha256: digest,
   procedureSha256: digest,
   salt: digest,
+  packetOrder: z.literal(packetOrder),
   sources: z
     .array(
       z.strictObject({
@@ -228,7 +236,10 @@ function loadBook(
     bytes = readPrivate(path.join(root, "judging.book.json"), MAX_BOOK);
   if (sha(bytes) !== digest.parse(expectedBookSha256))
     throw Error("Judging book identity changed");
-  const book = bookSchema.parse(decode(bytes)),
+  const value = decode(bytes) as { packetOrder?: unknown } | null;
+  if (value?.packetOrder !== packetOrder)
+    throw Error("Judging book predates keyed judge-ID packet order");
+  const book = bookSchema.parse(value),
     captured = loadSealedReviewEvaluationCaptureArchive(
       projectRoot,
       storageRoot,
@@ -349,6 +360,7 @@ export function prepareReviewEvaluationJudging(
         captured.input.declaration.protocol.procedures
           .independentJudgmentSha256,
       salt: randomBytes(32).toString("hex"),
+      packetOrder,
       sources,
       slots: [],
     });

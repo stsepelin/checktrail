@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { encodeReviewEvaluationArtifact } from "../src/review-evaluation-artifacts.js";
 import type { ReviewEvaluationCaptureInput } from "../src/review-evaluation-captures.js";
 import {
@@ -11,6 +13,8 @@ import {
   reviewEvaluationJudgmentPacket,
 } from "../src/review-evaluation-judging.js";
 import {
+  inspectSealedReviewEvaluationMappings,
+  prepareReviewEvaluationMatching,
   reviewEvaluationMatchingPacket,
   scoreReviewEvaluationArtifacts,
   sealReviewEvaluationMappings,
@@ -342,4 +346,104 @@ test("sealed scoring recovers each review's role from the private book whatever 
   assert.ok(Math.abs(baseline.a.materialDefectRecall.value! - 1 / 3) < 1e-12);
   assert.ok(Math.abs(reference.a.materialDefectRecall.value! - 2 / 3) < 1e-12);
   assert.equal(baseline.b.materialDefectRecall.value, 1);
+});
+
+test("judgments sealed under a judging book without keyed packet order cannot be matched or scored", async (t) => {
+  const f = await matchingFixture(t),
+    sealed = sealReviewEvaluationMappings(
+      f.project,
+      f.store,
+      f.matching.bookSha256,
+      await Promise.all(f.matching.blindIds.map((id) => f.mappingResponse(id))),
+    );
+  const file = (name: string) => path.join(f.store, name),
+    names = [
+      "judging.book.json",
+      "judgments.sealed.json",
+      "matching.book.json",
+      "mappings.sealed.json",
+    ],
+    original = new Map<string, Buffer>();
+  for (const name of names) original.set(name, await readFile(file(name)));
+  const parsed = (name: string) =>
+    JSON.parse(original.get(name)!.toString("utf8")) as Record<string, unknown>;
+  const rewrite = async (name: string, value: unknown) => {
+    const bytes = encodeReviewEvaluationArtifact(value);
+    await writeFile(file(name), bytes, { mode: 0o600 });
+    return sha(bytes);
+  };
+  const book = parsed("judging.book.json");
+  assert.equal(book.packetOrder, "keyed-id-v1");
+  const score = (id: string) =>
+    scoreReviewEvaluationArtifacts(f.project, f.store, id);
+  assert.equal(score(sealed.mappingsSha256).scoringBindingsComplete, true);
+  // Each variant rewrites the whole digest chain, as earlier code would have
+  // written it, so only the judging book's order marker differs.
+  const { packetOrder: _, ...legacy } = book;
+  void _;
+  for (const variant of [legacy, { ...book, packetOrder: "assignment-v0" }]) {
+    const judgingSha = await rewrite("judging.book.json", variant),
+      judgmentsSha = await rewrite("judgments.sealed.json", {
+        ...parsed("judgments.sealed.json"),
+        bookSha256: judgingSha,
+      }),
+      matchingSha = await rewrite("matching.book.json", {
+        ...parsed("matching.book.json"),
+        judgmentsSha256: judgmentsSha,
+      }),
+      mappingsSha = await rewrite("mappings.sealed.json", {
+        ...parsed("mappings.sealed.json"),
+        bookSha256: matchingSha,
+      });
+    assert.throws(() => score(mappingsSha), /packet order/);
+    assert.throws(
+      () =>
+        inspectSealedReviewEvaluationMappings(f.project, f.store, mappingsSha),
+      /packet order/,
+    );
+    assert.throws(
+      () =>
+        reviewEvaluationMatchingPacket(
+          f.project,
+          f.store,
+          matchingSha,
+          f.matching.blindIds[0]!,
+          true,
+        ),
+      /packet order/,
+    );
+    const cli = spawnSync(
+      process.execPath,
+      [
+        fileURLToPath(
+          new URL("../../scripts/evaluation-matching.mjs", import.meta.url),
+        ),
+        "score",
+        f.project,
+        f.store,
+        mappingsSha,
+      ],
+      { encoding: "utf8", timeout: 30000 },
+    );
+    assert.equal(cli.status, 1);
+    assert.equal(cli.stdout, "");
+    await rm(file("matching.book.json"));
+    assert.throws(
+      () =>
+        prepareReviewEvaluationMatching(
+          f.project,
+          f.store,
+          judgmentsSha,
+          f.inventory.inventorySha256,
+        ),
+      /packet order/,
+    );
+    assert.equal(
+      (await readdir(f.store)).includes("matching.book.json"),
+      false,
+    );
+  }
+  for (const name of names)
+    await writeFile(file(name), original.get(name)!, { mode: 0o600 });
+  assert.equal(score(sealed.mappingsSha256).scoringBindingsComplete, true);
 });
