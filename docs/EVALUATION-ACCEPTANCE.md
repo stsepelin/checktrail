@@ -83,11 +83,12 @@ starts a model, review host or project command.
 Steps that take input read strict UTF-8 JSON from stdin, bounded to 1 MiB for
 the protocol check and 4 MiB otherwise. Each writes one JSON line to stdout.
 Exit 0 means success and that the completeness flags named below hold, 2 means
-valid but incomplete input whose report lists counts and issue codes, and 1
-means invalid arguments or input, an exceeded bound, a changed pinned digest or
-unavailable private storage. On exit 1 stdout is empty and stderr is one fixed sentence
-without input values, paths or identities. Reports carry digests, counts, issue
-codes and explicitly false unverified claims.
+valid but incomplete input whose report still prints, and 1 means invalid
+arguments or input, an exceeded bound, a changed pinned digest or unavailable
+private storage. On exit 1 stdout is empty and stderr is one fixed sentence
+without input values, paths or identities. Reports carry digests, counts and
+explicitly false unverified claims; the declaration and metadata checks also
+list issue codes.
 
 In protocol order:
 
@@ -124,10 +125,10 @@ balanced schedule and case and cluster identifiers are omitted. Exit 0 requires
 
 `check-evaluation-metering.mjs` takes no arguments. Stdin is `{ declaration,
 expectedProtocolSha256, metering }` up to 4 MiB, with at most 1536 slots and
-16 attempts per slot. Exit 0 requires `measurementAccountingComplete`. Output aggregates
-statuses, measurement sources, totals and unknown values per role; it omits case
-and session identifiers, attempt record hashes and the collector configuration
-hash.
+16 attempts per slot. Exit 0 requires `measurementAccountingComplete`. Output
+aggregates statuses, measurement sources, totals and unknown values per role; it
+omits case and session identifiers, attempt record hashes and the collector
+configuration hash.
 
 `check-evaluation-captures.mjs` takes no arguments. Stdin is the metering input
 plus `captures`, up to 4 MiB. Exit 0 requires `captureInventoryComplete`,
@@ -143,9 +144,10 @@ The judging and matching scripts take `COMMAND PROJECT STORE DIGEST`, where
 operator-owned 0700 directory and every file read must be an operator-owned
 0600 regular file with a single link that stays unchanged while it is read.
 Windows requires a current private ACL observation. Inspection refuses wrong
-permissions and does not repair them. Each step writes its record once; a
-second `prepare`, `seal` or `freeze` into the same directory exits 1. Response
-files are read from `blobs/SHA256.blob`.
+permissions and does not repair them. Each step writes its record once,
+including an incomplete `seal` that exits 2; a second `prepare`, `seal` or
+`freeze` into the same directory exits 1. Response files are read from
+`blobs/SHA256.blob`.
 
 | Step                           | Record                       |
 | ------------------------------ | ---------------------------- |
@@ -207,7 +209,10 @@ counts.
 `prepare` binds the sealed judgments and frozen inventory and prints
 `bookSha256` with one `matching-` identifier per selected case. `packet` prints
 that case's source, label and defect inventory and every review's retained
-claims by `judge-` identifier, without role or probability.
+claims by `judge-` identifier, without a role field or probabilities. Reviews
+are listed in assignment order, baseline, verifier and reference for each
+repetition, so their position reveals the role; the matching packet is not
+role-blind.
 
 `seal` reads up to 512 submissions and prints counts and `mappingsSha256`;
 `inspect` replays it. Both exit 0 only when every mapping is accepted with no
@@ -230,21 +235,24 @@ inputs, compiled engine and Node executable digests must not change. It uses
 only repository fixtures, reads no operator storage and removes its temporary
 directory.
 
-| Option        | Profile                            | Cases |
-| ------------- | ---------------------------------- | ----- |
-| none          | `evaluation-protocol-declarations` | 15    |
-| `--metering`  | `evaluation-protocol-metering`     | 12    |
-| `--captures`  | `evaluation-capture-declarations`  | 12    |
-| `--artifacts` | `evaluation-physical-captures`     | 13    |
-| `--judging`   | `evaluation-independent-judging`   | 14    |
-| `--matching`  | `evaluation-common-matching`       | 15    |
-| `--whole`     | `independent-evaluation-protocol`  | 9     |
+| Option        | Profile                            |
+| ------------- | ---------------------------------- |
+| none          | `evaluation-protocol-declarations` |
+| `--metering`  | `evaluation-protocol-metering`     |
+| `--captures`  | `evaluation-capture-declarations`  |
+| `--artifacts` | `evaluation-physical-captures`     |
+| `--judging`   | `evaluation-independent-judging`   |
+| `--matching`  | `evaluation-common-matching`       |
+| `--whole`     | `independent-evaluation-protocol`  |
 
-It requires a build and installed development dependencies. Exit 0 prints one
-receipt with the profile, runtime, tarball, harness, compiled engine and
-production lock digests, the test ledger and false Gate A and inference claims.
-Any other argument or failed check exits 1 with an unfiltered assertion on
-stderr; there is no exit 2. The protocol, capture, artifact, judging, matching
-and whole-profile source tests call it, and the full CI lane runs
-`--metering`. Under `verify-evaluation-runtime.mjs SLOT`, `--whole` also
-records installed runtime evidence.
+The manifest defines each profile's cases. The harness requires a build,
+installed development dependencies and an npm cache holding the production
+dependencies in the lockfile, because the consumer install runs offline. Exit 0
+prints one receipt with the profile, runtime, tarball, harness, compiled engine
+and production lock digests, the test ledger and false Gate A and inference
+claims. Any other argument, failed installation or failed check exits 1 with an
+unfiltered npm error or assertion on stderr; there is no exit 2. The protocol,
+capture, artifact, judging, matching and whole-profile source tests call it,
+and the full CI lane runs `--metering`. When the runtime verifier
+`verify-evaluation-runtime.mjs` runs, `--whole` also records installed runtime
+evidence.
