@@ -235,7 +235,7 @@ class RunnerSignals(unittest.TestCase):
   self.assertEqual('RunnerTermination',record['deferredTermination']['type'])
  def test_first_runner_signal_during_receipt_persistence_revokes_phase_success(self):
   # A passing phase; the first SIGTERM is delivered while its receipt is being written.
-  work=self.root/'during-receipt';(work/'capture').mkdir(parents=True);real_atomic=C.N.atomic_json;writes=[];error=None;guard=None;value=None
+  work=self.root/'during-receipt';(work/'capture').mkdir(parents=True);real_atomic=C.N.atomic_json;writes=[];error=None;guard=None;value=None;after_run=False
   def atomic(path,data,*a,**k):
    writes.append(path.name)
    if path.name=='PHASES.json' and len(writes)==1:os.kill(os.getpid(),signal.SIGTERM)
@@ -250,6 +250,7 @@ class RunnerSignals(unittest.TestCase):
     except BaseException as caught:error=caught
   finally:signal.signal(signal.SIGTERM,previous)
   self.assertEqual([signal.SIGTERM],guard.received);self.assertIsNone(value,'a stopped phase must not return passing credit')
+  self.assertFalse(after_run,'the deferred stop must be raised before native.run returns')
   self.assertIsInstance(error,C.RunnerTermination)
   record=json.loads((work/'capture/PHASES.json').read_bytes())[0]
   self.assertEqual(0,record['exitCode']);self.assertFalse(record['success']);self.assertEqual('RunnerTermination',record['deferredTermination']['type']);self.assert_settled(record)
