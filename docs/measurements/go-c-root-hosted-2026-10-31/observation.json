@@ -1,0 +1,439 @@
+{
+  "schemaVersion": 1,
+  "scope": "hosted-go-c-root-source-chain-observation-preservation",
+  "recordedOn": "2026-12-01",
+  "why": "The run's 1-day artifact expired and the repository held no record of this hosted observation. The receipt survives only in the job log, which GitHub deletes under its log retention policy. This aggregate record binds the observation by hash; the full receipt and job log are detailed records and are retained outside Git (plan section 3).",
+  "source": {
+    "repository": "stsepelin/checktrail",
+    "workflowName": "Original Go C-root source chain observation",
+    "workflowFile": ".github/workflows/upstream-go-bootstrap.yml",
+    "workflowFileSha256AtRun": "f4b3711a61aea0405c1a8924bc3868b09ae2f077e878812c118e7fe2a17e3729",
+    "runId": 41169132974,
+    "runUrl": "https://github.com/stsepelin/checktrail/actions/runs/41169132974",
+    "runAttempt": 1,
+    "jobId": 124443077288,
+    "jobName": "original-go-bootstrap-observation",
+    "event": "push",
+    "headSha": "0ef52d40d40a4bcbb8437538ecf1aa9c0467686e",
+    "conclusion": "success",
+    "jobStartedAt": "2026-10-31T04:34:38Z",
+    "jobCompletedAt": "2026-10-31T04:57:18Z",
+    "singleJob": true
+  },
+  "jobLog": {
+    "sha256": "c59e1ce897274f1183fefb9ca9c840c447faf97f863ac7af2786ca50eb8007be",
+    "bytes": 883607,
+    "retrievedOn": "2026-12-01",
+    "retainedInRepository": false,
+    "receiptLineTimestamp": "2026-10-31T04:57:14.6213217Z",
+    "retainedOutsideGit": true
+  },
+  "receipt": {
+    "extraction": "The single job-log line containing the final receipt, with its leading timestamp and the separating space removed; no trailing newline.",
+    "sha256": "be92a9de5a95a827d8feaf83e9b7241681f625b8f469d202cb142961d7f294d5",
+    "bytes": 851918,
+    "gzipSha256": "725ac99d12ea67d20b0065969d45b0224c0923d74ab07b38195f7b89ffdf46b8",
+    "gzipBytes": 60652,
+    "gzip": "gzip -n -9 equivalent (mtime 0, no name); the gzip identity is recorded for the retained copy",
+    "retainedInRepository": false,
+    "retainedOutsideGit": true
+  },
+  "artifact": {
+    "name": "original-go-bootstrap-41169132974-1",
+    "id": 13030528427,
+    "sha256": "1f64b49c0e07c4678c38a154501219b36a02e7c04c5faa53fcad0ee51251d6c9",
+    "bytes": 213188851,
+    "retentionDays": 1,
+    "availableOn2026-12-01": false
+  },
+  "profile": "original-go-c-root-source-chain-v1",
+  "catalogSha256": "1ef7849aa70199aa50c7182f1fff7ea754b344ad1d9a0f8efc816f129d33a18b",
+  "catalogFile": "scripts/producer-qualification/go-bootstrap.v1.json",
+  "chainAttempt": "b0722fea-52ca-439b-b1a1-2bf277dc2040",
+  "host": {
+    "platform": "linux",
+    "architecture": "x64",
+    "kernelMachine": "x86_64",
+    "release": "7.0.0-1017-azure"
+  },
+  "limits": {
+    "observationSeconds": 16200,
+    "hostedJobMinutes": 360,
+    "workBytes": 17179869184
+  },
+  "state": "completed-current-source-observation",
+  "buildExecuted": true,
+  "stages": [
+    {
+      "stage": "supported-c-bootstrap",
+      "originalCommands": [
+        {
+          "label": "supported-c-bootstrap:build",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "supported-c-bootstrap:built-version",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        }
+      ],
+      "historicalRegularOutputComparison": "match",
+      "historicalBootstrapRegularInputsMatched": null,
+      "freshNativeUpstreamSourceAncestryComplete": true,
+      "exactHistoricalPrivateInputReplay": false,
+      "sdkSeal": {
+        "fullManifestSha256": "08ff5b6a379f1bde24d7498c18b65c9a336663c8fa8a3fd43634a3ba9b808600",
+        "regularManifestSha256": "a74eb40b9953624c4c9263a4fcf044ac454a74c84631114330f0c122c4fd5eab",
+        "regularFiles": 4577,
+        "regularBytes": 138471850,
+        "symlinks": 0,
+        "entries": 5067
+      },
+      "predecessor": null
+    },
+    {
+      "stage": "go1.17.2",
+      "originalCommands": [
+        {
+          "label": "go1.17.2:bootstrap-preflight",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.17.2:build-compiler-and-sdk",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.17.2:built-version",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.17.2:built-sdk-config",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        }
+      ],
+      "historicalRegularOutputComparison": "match",
+      "historicalBootstrapRegularInputsMatched": true,
+      "freshNativeUpstreamSourceAncestryComplete": true,
+      "exactHistoricalPrivateInputReplay": false,
+      "sdkSeal": {
+        "fullManifestSha256": "ab2a7f4bfbed919ec60ee524d77f45a6ccd7f9c3774de1690d79c8c7766295ae",
+        "regularManifestSha256": "ef16edafba595658dc3ce0e8f6171a9d8684966a4efc7f145afa0b85ad21537d",
+        "regularFiles": 10618,
+        "regularBytes": 452598668,
+        "symlinks": 0,
+        "entries": 11853
+      },
+      "predecessor": "supported-c-bootstrap"
+    },
+    {
+      "stage": "go1.17.13",
+      "originalCommands": [
+        {
+          "label": "go1.17.13:bootstrap-preflight",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.17.13:build-compiler-and-sdk",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.17.13:built-version",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.17.13:built-sdk-config",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        }
+      ],
+      "historicalRegularOutputComparison": "match",
+      "historicalBootstrapRegularInputsMatched": true,
+      "freshNativeUpstreamSourceAncestryComplete": true,
+      "exactHistoricalPrivateInputReplay": false,
+      "sdkSeal": {
+        "fullManifestSha256": "f60507598128b24e85278e493224449f5f058c19b62f2bc2b8ede748b6ec5ceb",
+        "regularManifestSha256": "1ce1861848b62f5d91b6d55c03af00c1bca4b8150c72cf80933be4beb00b34fb",
+        "regularFiles": 10644,
+        "regularBytes": 453051423,
+        "symlinks": 0,
+        "entries": 11885
+      },
+      "predecessor": "supported-c-bootstrap"
+    },
+    {
+      "stage": "go1.20.14",
+      "originalCommands": [
+        {
+          "label": "go1.20.14:bootstrap-preflight",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.20.14:build-compiler-and-sdk",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.20.14:built-version",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.20.14:built-sdk-config",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        }
+      ],
+      "historicalRegularOutputComparison": "match",
+      "historicalBootstrapRegularInputsMatched": true,
+      "freshNativeUpstreamSourceAncestryComplete": true,
+      "exactHistoricalPrivateInputReplay": false,
+      "sdkSeal": {
+        "fullManifestSha256": "b12108c0b608b564e7c657320b10f60ef7fd0298b1b58d52feb60bb594f10b0b",
+        "regularManifestSha256": "6199b9eea79272c1aabd687b03b2d5764d43772903a3403797535640e2c96fe9",
+        "regularFiles": 12032,
+        "regularBytes": 246824495,
+        "symlinks": 0,
+        "entries": 13349
+      },
+      "predecessor": "go1.17.13"
+    },
+    {
+      "stage": "go1.22.12",
+      "originalCommands": [
+        {
+          "label": "go1.22.12:bootstrap-preflight",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.22.12:build-compiler-and-sdk",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.22.12:built-version",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.22.12:built-sdk-config",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        }
+      ],
+      "historicalRegularOutputComparison": "match",
+      "historicalBootstrapRegularInputsMatched": true,
+      "freshNativeUpstreamSourceAncestryComplete": true,
+      "exactHistoricalPrivateInputReplay": false,
+      "sdkSeal": {
+        "fullManifestSha256": "b289bc6238203c7162c13b8bbc3da8fc569a7edf7d2e6da44141accf5796e82c",
+        "regularManifestSha256": "77aa15615ccbb67f67077b9c39951522f25944705ada5cbfe59c6dc0e3470cd8",
+        "regularFiles": 12902,
+        "regularBytes": 227316335,
+        "symlinks": 0,
+        "entries": 14311
+      },
+      "predecessor": "go1.20.14"
+    },
+    {
+      "stage": "go1.24.13",
+      "originalCommands": [
+        {
+          "label": "go1.24.13:bootstrap-preflight",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.24.13:build-compiler-and-sdk",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.24.13:built-version",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.24.13:built-sdk-config",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        }
+      ],
+      "historicalRegularOutputComparison": "match",
+      "historicalBootstrapRegularInputsMatched": true,
+      "freshNativeUpstreamSourceAncestryComplete": true,
+      "exactHistoricalPrivateInputReplay": false,
+      "sdkSeal": {
+        "fullManifestSha256": "e7b923a72b8c451ab09d17d10ea4c7b13b20a7e0a50c9766289babcf0637bf71",
+        "regularManifestSha256": "8af7893f62f9c5b1f1822242eb4dc49a5354265da9edfb610ab6f2fc66e3993f",
+        "regularFiles": 14181,
+        "regularBytes": 259079833,
+        "symlinks": 0,
+        "entries": 15740
+      },
+      "predecessor": "go1.22.12"
+    },
+    {
+      "stage": "go1.26.8",
+      "originalCommands": [
+        {
+          "label": "go1.26.8:bootstrap-preflight",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.26.8:build-compiler-and-sdk",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.26.8:built-version",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.26.8:built-sdk-config",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        }
+      ],
+      "historicalRegularOutputComparison": "match",
+      "historicalBootstrapRegularInputsMatched": true,
+      "freshNativeUpstreamSourceAncestryComplete": true,
+      "exactHistoricalPrivateInputReplay": false,
+      "sdkSeal": {
+        "fullManifestSha256": "e108876a40d68ac56f2b3f8e34baf962d10053fc8338a99532e40eac0ecc4e14",
+        "regularManifestSha256": "3b05510d2f81c2419eba05e45e1fd0df2b04c950097837c683bce9f6590f7d25",
+        "regularFiles": 15036,
+        "regularBytes": 232512887,
+        "symlinks": 0,
+        "entries": 16702
+      },
+      "predecessor": "go1.24.13"
+    },
+    {
+      "stage": "go1.27.1",
+      "originalCommands": [
+        {
+          "label": "go1.27.1:bootstrap-preflight",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.27.1:build-compiler-and-sdk",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.27.1:built-version",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        },
+        {
+          "label": "go1.27.1:built-sdk-config",
+          "exitCode": 0,
+          "signal": null,
+          "originalAssertionsSatisfied": true,
+          "ownedContainerAbsent": true
+        }
+      ],
+      "historicalRegularOutputComparison": "match",
+      "historicalBootstrapRegularInputsMatched": true,
+      "freshNativeUpstreamSourceAncestryComplete": true,
+      "exactHistoricalPrivateInputReplay": false,
+      "sdkSeal": {
+        "fullManifestSha256": "55820575708bd7a17d88ac5eaffca938ecfae85e4e6ed5772864741e1c7b6788",
+        "regularManifestSha256": "dd9660302763dd8154b875ba7338963d61cfce257bf3e64f7ebc998e8af95daf",
+        "regularFiles": 15639,
+        "regularBytes": 243910740,
+        "symlinks": 0,
+        "entries": 17352
+      },
+      "predecessor": "go1.24.13"
+    }
+  ],
+  "originalCommandCount": 30,
+  "allOriginalCommandsExitedZero": true,
+  "ownedClientsAndContainersCleaned": true,
+  "retentionState": "completed",
+  "retentionError": null,
+  "storageError": null,
+  "sourceFilesPatched": false,
+  "originalRuntimeSuitesExecuted": false,
+  "scopeLimits": {
+    "exactHistoricalPrivateInputReplay": false,
+    "fullCompilerSdkBootstrapClosureVerified": false,
+    "completeOriginalNoticeClosureVerified": false,
+    "gateAComplete": false,
+    "stageSdkPayloadsRetained": false,
+    "compilerEdge": "CC=gcc in the pinned coqorg/coq image; the GCC 12 producer is A04 and stays open",
+    "workflowChangedSinceRun": true
+  }
+}
