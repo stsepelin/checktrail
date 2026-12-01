@@ -271,7 +271,10 @@ Its exact common defect mappings preserve unique recall, duplicate precision
 accounting and whole incident clusters. They remain unverified operator inputs;
 summary projections recompute all metrics and withhold retained identities. It
 cannot grant model/source/execution permissions or promote a quality gate; see
-[REVIEW-MULTI-SCORING.md](REVIEW-MULTI-SCORING.md).
+[REVIEW-MULTI-SCORING.md](REVIEW-MULTI-SCORING.md). Sealed three-role scoring
+applies the evaluation protocol's declared thresholds and non-inferiority margins
+to those projections; its pass/fail/inconclusive verdicts keep `qualityAssessed`
+false (see [EVALUATION-ACCEPTANCE.md](EVALUATION-ACCEPTANCE.md#declared-thresholds)).
 
 The opt-in [Kotlin detekt profile](DETEKT.md) copies selected physical source bytes
 and the pinned analyzer into owned temporary storage. An original native listener

@@ -88,6 +88,26 @@ function unverified(s: ReturnType<typeof score>) {
     "privateIdentitiesIncluded",
   ] as const)
     assert.equal(s[field], false, field);
+  assert.equal(s.thresholds.qualityAssessed, false);
+  assert.equal(s.thresholds.protocolSha256, s.protocolSha256);
+}
+function thresholds(
+  s: ReturnType<typeof score>,
+  passing: string[],
+  reasons: string[],
+) {
+  for (const which of ["baseline", "reference"] as const) {
+    const c = s.thresholds.comparisons[which];
+    assert.equal(c.outcome, "inconclusive", which);
+    assert.deepEqual(c.reasons, reasons, which);
+    assert.deepEqual(
+      c.criteria
+        .filter((x) => x.outcome === "pass")
+        .map((x) => x.arm + ":" + x.metric),
+      passing,
+      which,
+    );
+  }
 }
 async function witness(t: TestContext, source: string) {
   const root = await fixture(t, { "src/decision.mjs": source });
@@ -149,6 +169,21 @@ test("independent-evaluation-protocol broken acceptance", async (t) => {
     assert.equal(a.arms.b.materialDefectRecall.value, 1);
     assert.equal(a.arms.b.supportedClaimPrecision.value, 1);
   }
+  thresholds(
+    scored,
+    [
+      "verifier:completedCoverage",
+      "comparator:completedCoverage",
+      "verifier:supportedClaimPrecision",
+      "verifier:materialDefectRecall",
+    ],
+    [
+      "verifier:falseAlarmRate:undefined-point",
+      "verifier:nearMissFalseAlarmRate:undefined-point",
+      "paired:materialDefectRecall:degenerate",
+      "paired:supportedClaimPrecision:degenerate",
+    ],
+  );
   unverified(scored);
 });
 test("independent-evaluation-protocol fixed acceptance", async (t) => {
@@ -177,6 +212,21 @@ test("independent-evaluation-protocol fixed acceptance", async (t) => {
     assert.equal(a.arms.b.falseAlarmRate.value, 0);
     assert.equal(a.arms.b.completedCoverage.value, 1);
   }
+  thresholds(
+    scored,
+    [
+      "verifier:completedCoverage",
+      "comparator:completedCoverage",
+      "verifier:falseAlarmRate",
+    ],
+    [
+      "verifier:supportedClaimPrecision:undefined-point",
+      "verifier:materialDefectRecall:undefined-point",
+      "verifier:nearMissFalseAlarmRate:undefined-point",
+      "paired:materialDefectRecall:undefined-point",
+      "paired:supportedClaimPrecision:undefined-point",
+    ],
+  );
   unverified(scored);
 });
 test("independent-evaluation-protocol near-miss acceptance", async (t) => {
@@ -203,6 +253,21 @@ test("independent-evaluation-protocol near-miss acceptance", async (t) => {
     assert.equal(a.arms.b.nearMissFalseAlarmRate.value, 0);
     assert.equal(a.arms.b.completedCoverage.value, 1);
   }
+  thresholds(
+    scored,
+    [
+      "verifier:completedCoverage",
+      "comparator:completedCoverage",
+      "verifier:nearMissFalseAlarmRate",
+    ],
+    [
+      "verifier:supportedClaimPrecision:undefined-point",
+      "verifier:materialDefectRecall:undefined-point",
+      "verifier:falseAlarmRate:undefined-point",
+      "paired:materialDefectRecall:undefined-point",
+      "paired:supportedClaimPrecision:undefined-point",
+    ],
+  );
   unverified(scored);
 });
 test("independent-evaluation-protocol prerequisite acceptance", async (t) => {

@@ -24,6 +24,7 @@ import {
   projectMultiClaimReviewScoring,
   type ReviewMultiReport,
 } from "./review-multi-scoring.js";
+import { assessReviewEvaluationThresholds } from "./review-evaluation-thresholds.js";
 const { storage, readPrivate, writeNew, decode, sha } = privateFiles;
 const digest = z.string().regex(/^[a-f0-9]{64}$/),
   caseId = z.string().regex(/^case-[a-f0-9]{32}$/),
@@ -788,6 +789,14 @@ export function scoreReviewEvaluationArtifacts(
           labels,
           observations: { a: observations("reference"), b: verifier },
         }),
+      },
+      scoringBindingsComplete =
+        loaded.judged.report.judgmentsResolved &&
+        mapped.report.mappingsComplete &&
+        loaded.inventory.cases.every((c) => c.label !== "unresolved"),
+      comparisons = {
+        baseline: projectMultiClaimReviewScoring(scores.baseline, false),
+        reference: projectMultiClaimReviewScoring(scores.reference, false),
       };
     return {
       schemaVersion: 1 as const,
@@ -796,17 +805,16 @@ export function scoreReviewEvaluationArtifacts(
       inventorySha256: loaded.book.inventorySha256,
       judgmentsSha256: loaded.book.judgmentsSha256,
       mappingsSha256: expectedMappingsSha256,
-      scoringBindingsComplete:
-        loaded.judged.report.judgmentsResolved &&
-        mapped.report.mappingsComplete &&
-        loaded.inventory.cases.every((c) => c.label !== "unresolved"),
+      scoringBindingsComplete,
       measurementAccountingComplete:
         loaded.judged.loaded.captured.report.measurementAccountingComplete,
       accounting: { judgments: loaded.judged.report, mappings: mapped.report },
-      comparisons: {
-        baseline: projectMultiClaimReviewScoring(scores.baseline, false),
-        reference: projectMultiClaimReviewScoring(scores.reference, false),
-      },
+      comparisons,
+      thresholds: assessReviewEvaluationThresholds(declaration.protocol, {
+        protocolSha256: loaded.book.protocolSha256,
+        scoringBindingsComplete,
+        comparisons,
+      }),
       probabilitySource: "sealed-reviewer-declared-uncalibrated" as const,
       labelSource:
         "frozen-operator-supplied-unverified-common-defects" as const,

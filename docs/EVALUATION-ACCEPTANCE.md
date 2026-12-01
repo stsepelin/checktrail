@@ -13,6 +13,43 @@ through stdin. Private identities and configuration bytes remain in operator
 storage; public protocol declarations retain opaque identities and digests.
 The comparison baseline is plain Codex/Claude review with repository instructions.
 
+## Declared thresholds
+
+Paired scoring also applies the protocol's `scoring.thresholds`
+(`declared-threshold-noninferiority-v1`). The pure assessor reads no artifacts.
+It refuses a protocol without every declared threshold, and refuses thresholds
+whose protocol digest differs from the scored protocol, so thresholds changed
+after scoring cannot be applied. Paired scores computed under a different
+confidence level or resample count are also refused.
+
+Each comparison (baseline and reference, each against the verifier) returns
+`pass`, `fail` or `inconclusive` with its reasons and every criterion:
+
+- Minimum supported-claim precision and material-defect recall, and maximum
+  valid and near-miss false-alarm rates, apply to the verifier's point estimate.
+  No per-arm confidence bound is computed for these.
+- Recall and precision non-inferiority use the paired verifier-minus-comparator
+  interval. The lower bound of the two-sided interval at the declared confidence
+  level is a one-sided bound at `(1 + confidenceLevel) / 2`. The criterion passes
+  when that lower bound is at or above `-margin` and fails only when the whole
+  interval lies below `-margin`. An interval spanning `-margin` is inconclusive.
+  An interval straddling zero inside the margin passes non-inferiority; it does
+  not show superiority.
+- Thresholds are inclusive: a minimum means at least and a maximum means at
+  most, so an interval bound exactly at the margin passes. A value within `1e-9`
+  of a threshold counts as at it, absorbing binary rounding such as `49/50 - 1`
+  evaluating to `-0.020000000000000018`.
+
+A comparison is inconclusive, whatever its other criteria say, when scoring
+bindings are incomplete, its clusters fall below `minimumClusters`, or either
+arm's completed coverage is below `minimumCompletedCoverage` or unknown. With
+those satisfied, any failing criterion makes the comparison fail. Otherwise an
+undefined point, an unavailable or degenerate interval, or an interval spanning
+the margin makes it inconclusive; only then does it pass. The verdict describes
+the supplied, unverified labels and judgments: `qualityAssessed`,
+`labelsVerified` and `claimTruthVerified` stay `false`. Thresholds apply to the
+pooled cohort; no severity strata or weights are applied.
+
 The whole synthetic profile covers broken, repaired and valid adjacent programs,
 prerequisite refusal, source freshness, empty evidence, privacy and lifecycle
 controls. Source and fresh offline installation each require every callback to

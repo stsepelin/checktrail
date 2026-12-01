@@ -425,6 +425,16 @@ export type {
   ReviewEvaluationMappingsReport,
   ReviewEvaluationArtifactScores,
 } from "./review-evaluation-matching.js";
+export {
+  reviewEvaluationThresholdsSchema,
+  assessReviewEvaluationThresholds,
+  REVIEW_EVALUATION_THRESHOLD_TOLERANCE,
+} from "./review-evaluation-thresholds.js";
+export type {
+  ReviewEvaluationThresholdAssessment,
+  ReviewEvaluationThresholdComparison,
+  ReviewEvaluationThresholdCriterion,
+} from "./review-evaluation-thresholds.js";
 
 export {
   inspectReviewFindings,
