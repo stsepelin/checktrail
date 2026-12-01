@@ -12,7 +12,8 @@ independent mapping and paired scoring. Judging preparation lists judge IDs,
 and each matching packet lists its reviews, sorted by those salted IDs rather
 than by case, repetition or role. Without the private book salt a position
 reveals none of them; scoring recovers roles from the private judging book.
-Each judge receives only its own packet. Operator scripts accept bounded input
+A judge packet holds one review; delivering each packet to a separate judge
+session is the operator's responsibility. Operator scripts accept bounded input
 through stdin. Private identities and configuration bytes remain in operator
 storage; public protocol declarations retain opaque identities and digests.
 The comparison baseline is plain Codex/Claude review with repository instructions.
