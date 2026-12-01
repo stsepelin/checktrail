@@ -8,17 +8,18 @@
   "sourceBuildClaimed": false,
   "reproductionClaimed": false,
   "historicalByteEqualityClaimed": false,
-  "observedAt": "2026-12-01T10:01:02Z",
+  "observedAt": "2026-12-01T11:12:41Z",
   "verifier": {
-    "bytes": 88341,
-    "sha256": "2b034408fd9befcaad53274b7dfea9cf7a4716b10adabfddb97e59fac476cb58",
+    "bytes": 99235,
+    "sha256": "f22d4e56af530a35abe6b549d4025d42e33c1d0eec3803068ba46d38c3868d0d",
     "path": "scripts/producer-qualification/dotnet-sdk10-attestation.py"
   },
   "operatorExecution": {
     "trust": "explicit --operator-trust-execution CLI step",
-    "programsRun": ["gpgv"],
+    "programsRun": ["gpgv", "openssl"],
     "gpgvVersion": "gpgv (GnuPG) 2.5.24",
     "gpgvHome": "new empty directory; keyring is the dearmored release key only",
+    "opensslTrust": "pinned root as the only CA file; no CA path, no CA store, empty configuration",
     "dotnetOrProjectCodeExecuted": false,
     "buildScriptsRun": false,
     "archivesExtractedToDisk": false,
@@ -189,17 +190,39 @@
     }
   },
   "binary": {
-    "status": "blocked",
-    "publisherSignatureVerified": false,
-    "reason": "No verifying OpenPGP signature by the pinned .NET release key covers the SDK archives: the archives have no .sig or .asc, the per-release release.json and the checksum file have no .sig, and the .sig files of releases-index.json and releases.json, created before the 10.0.401 release, do not verify (BADSIG) against the files served.",
-    "upstreamIssue": {
-      "url": "https://github.com/dotnet/core/issues/10730",
-      "title": "Release metadata signatures (releases.json.sig, releases-index.json.sig) do not verify against the served files",
-      "state": "open",
-      "createdAt": "2026-11-30T15:03:00Z",
-      "updatedAt": "2026-11-30T15:03:00Z",
-      "observedAt": "2026-12-01T10:01:02Z",
-      "commentedByThisProject": false
+    "status": "verified",
+    "publisherSignatureVerified": true,
+    "verifiedBy": "cms-release-metadata",
+    "reason": null,
+    "cmsTrust": {
+      "trustRoot": {
+        "url": "https://cacerts.digicert.com/DigiCertTrustedRootG4.crt",
+        "bytes": 1428,
+        "certificateSha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
+        "subject": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4"
+      },
+      "signer": {
+        "certificateSha256": "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81",
+        "subject": "C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, OU=.NET Release, CN=Microsoft Corporation"
+      },
+      "purpose": "codesign",
+      "opensslVersion": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)",
+      "systemTrustStoreUsed": false,
+      "verifiedAt": "2026-12-01T11:15:07Z",
+      "meaning": "openssl cms -verify -binary over the exact bytes served, trusting only the pinned root; the signer certificate is pinned and must carry the code-signing purpose. Validity is checked at verifiedAt; revocation and the RFC 3161 timestamp token are not checked."
+    },
+    "openpgp": {
+      "status": "blocked",
+      "reason": "No verifying OpenPGP signature by the pinned .NET release key covers the SDK archives: the archives have no .sig or .asc, the per-release release.json and the checksum file have no .sig, and the .sig files of releases-index.json and releases.json, created before the 10.0.401 release, do not verify (BADSIG) against the files served.",
+      "upstreamIssue": {
+        "url": "https://github.com/dotnet/core/issues/10730",
+        "title": "Release metadata signatures (releases.json.sig, releases-index.json.sig) do not verify against the served files",
+        "state": "open",
+        "createdAt": "2026-11-30T15:03:00Z",
+        "updatedAt": "2026-11-30T15:03:00Z",
+        "observedAt": "2026-12-01T11:12:41Z",
+        "commentedByThisProject": false
+      }
     },
     "archives": [
       {
@@ -232,7 +255,8 @@
           "release.json": true,
           "checksums": true
         },
-        "publisherSignatureVerified": false,
+        "coveredBy": ["release.json", "releases.json"],
+        "publisherSignatureVerified": true,
         "summary": {
           "entries": 5630,
           "byType": {
@@ -272,7 +296,8 @@
           "release.json": true,
           "checksums": true
         },
-        "publisherSignatureVerified": false,
+        "coveredBy": ["release.json", "releases.json"],
+        "publisherSignatureVerified": true,
         "summary": {
           "entries": 5630,
           "byType": {
@@ -345,6 +370,8 @@
             "sha256": "148cb90d0345056748f091bbd5befb7dfc21e1491aad524834ee8b876d04fddb",
             "lastModified": "Tue, 10 Nov 2026 16:31:22 GMT"
           },
+          "detached": true,
+          "signedAttributesPresent": false,
           "certificates": [
             {
               "sha256": "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
@@ -359,34 +386,38 @@
                 "DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"
               ],
               "subjectCommonNames": ["Microsoft Corporation"]
-            },
-            {
-              "sha256": "33846b545a49c9be4903c60e01713c1bd4e4ef31ea65cd95d69e62794f30b941",
-              "issuerCommonNames": ["DigiCert Assured ID Root CA"],
-              "subjectCommonNames": ["DigiCert Trusted Root G4"]
-            },
-            {
-              "sha256": "ca0b1554ecd901ea19dcad8749e9f2648c8d6dfcea1add9d2c2109415bb82ccd",
-              "issuerCommonNames": ["DigiCert Trusted Root G4"],
-              "subjectCommonNames": [
-                "DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1"
-              ]
-            },
-            {
-              "sha256": "2da09da7f4131f9fe72db6c5e6e9c9656755af043f1ea742cc0d2120e141ebfc",
-              "issuerCommonNames": [
-                "DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1"
-              ],
-              "subjectCommonNames": [
-                "DigiCert SHA256 RSA4096 Timestamp Responder 2026 1"
-              ]
             }
           ],
-          "signingTime": "2026-11-10T16:31:06Z",
-          "messageDigestAlgorithm": "sha256",
-          "messageDigestMatchesServedFile": false,
-          "signatureVerified": false,
-          "certificateChainVerified": false
+          "timestampSigningTime": "2026-11-10T16:31:06Z",
+          "timestampVerified": false,
+          "openssl": {
+            "result": "VERIFIED",
+            "exitCode": 0,
+            "signerCertificateSha256": "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81",
+            "embeddedCertificateSha256": [
+              "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+              "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81"
+            ]
+          },
+          "purpose": "codesign",
+          "trustRootCertificateSha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
+          "revocationChecked": false,
+          "controls": {
+            "changedContent": {
+              "result": "BAD_SIGNATURE",
+              "exitCode": 4
+            },
+            "embeddedCertificatesAsAnchor": {
+              "result": "UNTRUSTED",
+              "exitCode": 4
+            },
+            "smimePurpose": {
+              "result": "WRONG_PURPOSE",
+              "exitCode": 4
+            }
+          },
+          "signatureVerified": true,
+          "certificateChainVerified": true
         }
       },
       {
@@ -450,6 +481,8 @@
             "sha256": "a4a338ab9858854c72e2977e3224153ef4f2b2a8dc1bbf2a48b7d64fdf3a7d4d",
             "lastModified": "Tue, 10 Nov 2026 16:31:23 GMT"
           },
+          "detached": true,
+          "signedAttributesPresent": false,
           "certificates": [
             {
               "sha256": "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
@@ -464,34 +497,38 @@
                 "DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"
               ],
               "subjectCommonNames": ["Microsoft Corporation"]
-            },
-            {
-              "sha256": "33846b545a49c9be4903c60e01713c1bd4e4ef31ea65cd95d69e62794f30b941",
-              "issuerCommonNames": ["DigiCert Assured ID Root CA"],
-              "subjectCommonNames": ["DigiCert Trusted Root G4"]
-            },
-            {
-              "sha256": "ca0b1554ecd901ea19dcad8749e9f2648c8d6dfcea1add9d2c2109415bb82ccd",
-              "issuerCommonNames": ["DigiCert Trusted Root G4"],
-              "subjectCommonNames": [
-                "DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1"
-              ]
-            },
-            {
-              "sha256": "2da09da7f4131f9fe72db6c5e6e9c9656755af043f1ea742cc0d2120e141ebfc",
-              "issuerCommonNames": [
-                "DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1"
-              ],
-              "subjectCommonNames": [
-                "DigiCert SHA256 RSA4096 Timestamp Responder 2026 1"
-              ]
             }
           ],
-          "signingTime": "2026-11-10T16:31:06Z",
-          "messageDigestAlgorithm": "sha256",
-          "messageDigestMatchesServedFile": false,
-          "signatureVerified": false,
-          "certificateChainVerified": false
+          "timestampSigningTime": "2026-11-10T16:31:06Z",
+          "timestampVerified": false,
+          "openssl": {
+            "result": "VERIFIED",
+            "exitCode": 0,
+            "signerCertificateSha256": "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81",
+            "embeddedCertificateSha256": [
+              "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+              "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81"
+            ]
+          },
+          "purpose": "codesign",
+          "trustRootCertificateSha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
+          "revocationChecked": false,
+          "controls": {
+            "changedContent": {
+              "result": "BAD_SIGNATURE",
+              "exitCode": 4
+            },
+            "embeddedCertificatesAsAnchor": {
+              "result": "UNTRUSTED",
+              "exitCode": 4
+            },
+            "smimePurpose": {
+              "result": "WRONG_PURPOSE",
+              "exitCode": 4
+            }
+          },
+          "signatureVerified": true,
+          "certificateChainVerified": true
         }
       },
       {
@@ -520,6 +557,8 @@
             "sha256": "6fb901052d36e14bc53294b7d405a0f74f6db5406e0a015ec3260a09151a993b",
             "lastModified": "Tue, 10 Nov 2026 16:31:23 GMT"
           },
+          "detached": true,
+          "signedAttributesPresent": false,
           "certificates": [
             {
               "sha256": "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
@@ -534,34 +573,38 @@
                 "DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"
               ],
               "subjectCommonNames": ["Microsoft Corporation"]
-            },
-            {
-              "sha256": "33846b545a49c9be4903c60e01713c1bd4e4ef31ea65cd95d69e62794f30b941",
-              "issuerCommonNames": ["DigiCert Assured ID Root CA"],
-              "subjectCommonNames": ["DigiCert Trusted Root G4"]
-            },
-            {
-              "sha256": "ca0b1554ecd901ea19dcad8749e9f2648c8d6dfcea1add9d2c2109415bb82ccd",
-              "issuerCommonNames": ["DigiCert Trusted Root G4"],
-              "subjectCommonNames": [
-                "DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1"
-              ]
-            },
-            {
-              "sha256": "2da09da7f4131f9fe72db6c5e6e9c9656755af043f1ea742cc0d2120e141ebfc",
-              "issuerCommonNames": [
-                "DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1"
-              ],
-              "subjectCommonNames": [
-                "DigiCert SHA256 RSA4096 Timestamp Responder 2026 1"
-              ]
             }
           ],
-          "signingTime": "2026-11-10T16:31:07Z",
-          "messageDigestAlgorithm": "sha256",
-          "messageDigestMatchesServedFile": false,
-          "signatureVerified": false,
-          "certificateChainVerified": false
+          "timestampSigningTime": "2026-11-10T16:31:07Z",
+          "timestampVerified": false,
+          "openssl": {
+            "result": "VERIFIED",
+            "exitCode": 0,
+            "signerCertificateSha256": "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81",
+            "embeddedCertificateSha256": [
+              "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+              "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81"
+            ]
+          },
+          "purpose": "codesign",
+          "trustRootCertificateSha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
+          "revocationChecked": false,
+          "controls": {
+            "changedContent": {
+              "result": "BAD_SIGNATURE",
+              "exitCode": 4
+            },
+            "embeddedCertificatesAsAnchor": {
+              "result": "UNTRUSTED",
+              "exitCode": 4
+            },
+            "smimePurpose": {
+              "result": "WRONG_PURPOSE",
+              "exitCode": 4
+            }
+          },
+          "signatureVerified": true,
+          "certificateChainVerified": true
         }
       },
       {
@@ -1186,15 +1229,6 @@
   },
   "unresolvedInputs": [
     {
-      "id": "binary-publisher-signature",
-      "upstreamIssue": "https://github.com/dotnet/core/issues/10730",
-      "reason": "No verifying OpenPGP signature by the pinned .NET release key covers the SDK archives: the archives have no .sig or .asc, the per-release release.json and the checksum file have no .sig, and the .sig files of releases-index.json and releases.json, created before the 10.0.401 release, do not verify (BADSIG) against the files served."
-    },
-    {
-      "id": "binary-cms-signature-route",
-      "reason": "The release metadata names detached CMS (PKCS#7) signatures from a Microsoft Corporation code-signing certificate. This gpgv-only verifier records them as data and does not verify them; their message digest does not equal the digest of the served file, so the signed content is not identified, and the verifying tool and pinned signer or trust root are an operator decision."
-    },
-    {
       "id": "notice:linux-musl-arm64:ThirdPartyNotices.txt",
       "reason": "10 of 60 notice sections have no identical section, and no contained body text, in the notice files of the signed source release."
     },
@@ -1221,8 +1255,8 @@
       "state": "verified"
     },
     "publisherSignatureOverSelectedArchivesWithPinnedKey": {
-      "state": "not-verified",
-      "reason": "No verifying OpenPGP signature by the pinned .NET release key covers the SDK archives: the archives have no .sig or .asc, the per-release release.json and the checksum file have no .sig, and the .sig files of releases-index.json and releases.json, created before the 10.0.401 release, do not verify (BADSIG) against the files served. Reported upstream: https://github.com/dotnet/core/issues/10730."
+      "state": "verified",
+      "route": "CMS signatures of release.json and releases.json by the pinned .NET Release signer under the pinned DigiCert Trusted Root G4, each listing the SHA-512 of the selected archives it covers."
     },
     "sourceReleaseSignedWithPinnedKeyAndEqualToPinnedCommit": {
       "state": "verified"

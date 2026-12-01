@@ -93,9 +93,9 @@ def metadata_rows():
         else:
             row['signature'] = {'url': url + '.sig', 'httpStatus': 404}
             row['result'] = 'missing'
-        if name == 'release.json':
-            row['cmsSignature'] = {'file': 'release.json.20261110162603.p7s', 'signingTime': '2026-11-10T16:31:07Z',
-                                   'messageDigestMatchesServedFile': False, 'signatureVerified': False, 'certificateChainVerified': False}
+        if name.endswith('.json') and not name.startswith('github'):
+            row['cmsSignature'] = {'file': name + '.20261110162603.p7s', 'transport': {'httpStatus': 200}, 'detached': True,
+                                   'openssl': {'result': 'UNTRUSTED', 'exitCode': 4}, 'signatureVerified': False, 'certificateChainVerified': False}
         rows.append(row)
     return rows
 
@@ -107,6 +107,7 @@ def archive_rows():
         rows.append({'url': url, 'rid': rid, 'role': m.SDK_ROLES[rid], 'bytes': pin['bytes'], 'sha256': pin['sha256'], 'sha512': pin['sha512'],
                      'signatureProbes': [{'url': url + '.sig', 'httpStatus': 404}, {'url': url + '.asc', 'httpStatus': 404}],
                      'listedSha512Matches': {'releases.json': True, 'release.json': True, 'checksums': True}, 'publisherSignatureVerified': False,
+                     'coveredBy': [],
                      'summary': copy.deepcopy(pin['summary'])})
     return rows
 
@@ -128,7 +129,7 @@ def valid_record():
         'classificationMeaning': 'synthetic', 'classificationAttained': False, 'sourceBuildClaimed': False, 'reproductionClaimed': False,
         'historicalByteEqualityClaimed': False, 'observedAt': '2026-12-01T00:00:00Z',
         'verifier': {'path': m.VERIFIER_PATH, 'bytes': 1, 'sha256': '0' * 64},
-        'operatorExecution': {'trust': 'synthetic', 'programsRun': ['gpgv'], 'dotnetOrProjectCodeExecuted': False, 'buildScriptsRun': False,
+        'operatorExecution': {'trust': 'synthetic', 'programsRun': ['gpgv', 'openssl'], 'dotnetOrProjectCodeExecuted': False, 'buildScriptsRun': False,
                               'archivesExtractedToDisk': False, 'describedAsSandboxed': False},
         'releaseKey': {'url': m.RELEASE_KEY['url'], 'file': dict(m.RELEASE_KEY_FILE), 'primaryFingerprint': FPR, 'signingKeyId': FPR[-16:],
                        'keys': [{'primaryFingerprint': FPR, 'userIds': ['synthetic'], 'subkeyFingerprints': []}], 'fingerprintAsserted': True},
@@ -146,8 +147,11 @@ def valid_record():
             'recipe': {'members': [dict(row) for row in m.RECIPE_PINS], 'operatorProfile': m.SOURCE_PROFILE_PATH,
                        'buildArgv': argv, 'buildArgvSha256': m.canonical_digest(argv), 'executed': False},
         },
-        'binary': {'status': 'blocked', 'publisherSignatureVerified': False, 'reason': m.BINARY_BLOCK_REASON,
-                   'upstreamIssue': {'url': m.UPSTREAM_ISSUE, 'state': 'open', 'commentedByThisProject': False},
+        'binary': {'status': 'blocked', 'publisherSignatureVerified': False, 'verifiedBy': None,
+                   'reason': m.CMS_BLOCK_REASON + ' ' + m.BINARY_BLOCK_REASON,
+                   'cmsTrust': {'trustRoot': dict(m.CMS_TRUST_ROOT), 'signer': dict(m.CMS_SIGNER), 'purpose': 'codesign', 'systemTrustStoreUsed': False},
+                   'openpgp': {'status': 'blocked', 'reason': m.BINARY_BLOCK_REASON,
+                               'upstreamIssue': {'url': m.UPSTREAM_ISSUE, 'state': 'open', 'commentedByThisProject': False}},
                    'archives': archive_rows(), 'metadata': metadata_rows()},
         'components': {'archive': 'linux-musl-arm64',
                        'pinSets': [{'name': name, 'path': value['path'], 'pins': value['count'], 'pinsSha256': '3' * 64, 'matched': value['count'],
@@ -159,8 +163,7 @@ def valid_record():
                                                for platform, value in sorted(m.IMAGE_PLATFORMS.items())]}},
         'notices': {'sourceRootNotices': [{'member': name, 'bytes': 1, 'sha256': 'c' * 64} for name in m.SOURCE_ROOT_NOTICES],
                     'archives': [{'rid': rid, 'members': notice_members()} for rid in m.SDK_ARCHIVES]},
-        'unresolvedInputs': [{'id': 'binary-publisher-signature', 'upstreamIssue': m.UPSTREAM_ISSUE, 'reason': 'synthetic'},
-                             {'id': 'binary-cms-signature-route', 'reason': 'synthetic'}]
+        'unresolvedInputs': [{'id': 'binary-publisher-signature', 'upstreamIssue': m.UPSTREAM_ISSUE, 'reason': 'synthetic'}]
                             + [{'id': 'notice:%s:ThirdPartyNotices.txt' % rid, 'reason': 'synthetic'} for rid in m.SDK_ARCHIVES]
                             + [{'id': 'a02', 'reason': 'synthetic'}],
         'publisherAttestations': [],
@@ -189,22 +192,47 @@ def sign_metadata(record, created='2026-11-10T16:31:06Z'):
     return record
 
 
-def claim_binary(record):
+def claim_binary(record, route='openpgp-release-metadata'):
     binary = record['binary']
     binary['publisherSignatureVerified'] = True
     binary['status'] = 'verified'
+    binary['verifiedBy'] = route
+    binary['reason'] = None
+    if route == 'openpgp-release-metadata':
+        binary['openpgp']['status'] = 'verified'
     for row in binary['archives']:
         row['publisherSignatureVerified'] = True
     record['requirements']['publisherSignatureOverSelectedArchivesWithPinnedKey'] = {'state': 'verified'}
-    record['unresolvedInputs'] = [row for row in record['unresolvedInputs'] if row['id'] not in ('binary-publisher-signature', 'binary-cms-signature-route')]
+    record['unresolvedInputs'] = [row for row in record['unresolvedInputs'] if row['id'] != 'binary-publisher-signature']
     return record
+
+
+SIGNER = m.CMS_SIGNER['certificateSha256']
+INTERMEDIATE = '%064x' % 0x137
+
+
+def verified_cms(name):
+    return {'file': name + '.20261110162603.p7s', 'transport': {'httpStatus': 200}, 'detached': True, 'signedAttributesPresent': False,
+            'openssl': {'result': 'VERIFIED', 'exitCode': 0, 'signerCertificateSha256': SIGNER, 'embeddedCertificateSha256': sorted([SIGNER, INTERMEDIATE])},
+            'purpose': 'codesign', 'trustRootCertificateSha256': m.CMS_TRUST_ROOT['certificateSha256'], 'revocationChecked': False,
+            'controls': {'changedContent': {'result': 'BAD_SIGNATURE', 'exitCode': 4}, 'embeddedCertificatesAsAnchor': {'result': 'UNTRUSTED', 'exitCode': 4},
+                         'smimePurpose': {'result': 'WRONG_PURPOSE', 'exitCode': 4}},
+            'signatureVerified': True, 'certificateChainVerified': True}
+
+
+def cms_verify(record, names=('release.json', 'releases.json')):
+    """The observed shape: CMS signatures of the listing metadata verify and cover both archives."""
+    for row in record['binary']['metadata']:
+        if row['name'] in names:
+            row['cmsSignature'] = verified_cms(row['name'])
+    for row in record['binary']['archives']:
+        row['coveredBy'] = sorted(name for name in names if name in m.LISTING_FORMATS and row['listedSha512Matches'][name])
+    return claim_binary(record, 'cms-release-metadata')
 
 
 def resolve(record):
     """Every requirement met except A02, which this profile cannot evidence."""
-    claim_binary(sign_metadata(record))
-    for row in record['binary']['metadata']:
-        row.pop('cmsSignature', None)
+    cms_verify(record)
     for archive in record['notices']['archives']:
         archive['members'][1] = {'member': 'ThirdPartyNotices.txt', 'bytes': 4099, 'sha256': 'b' * 64,
                                  'relation': 'text-identical-after-line-ending-normalisation', 'sourceMembers': ['THIRD-PARTY-NOTICES.txt']}
@@ -221,7 +249,7 @@ class RecordControls(unittest.TestCase):
 
     def test_valid_blocked_record_is_accepted_and_stays_open(self):
         summary = m.check_record(valid_record())
-        self.assertEqual((summary['a05Closed'], summary['binaryStatus'], summary['unresolved']), (False, 'blocked', 5))
+        self.assertEqual((summary['a05Closed'], summary['binaryStatus'], summary['unresolved']), (False, 'blocked', 4))
 
     def test_record_resolved_except_a02_stays_open(self):
         summary = m.check_record(resolve(valid_record()))
@@ -234,11 +262,107 @@ class RecordControls(unittest.TestCase):
         record['a05Closed'] = record['classificationAttained'] = True
         self.refused(record, 'A02 closure is not evidenced')
 
-    def test_cms_observations_kept_beside_a_verified_binary_half(self):
-        record = resolve(valid_record())
-        record['binary']['metadata'] = metadata_rows()
-        sign_metadata(record)
-        self.assertEqual(m.check_record(record)['unresolved'], 1)
+    def test_cms_verified_record_is_accepted_and_stays_open(self):
+        summary = m.check_record(cms_verify(valid_record()))
+        self.assertEqual((summary['a05Closed'], summary['binaryStatus'], summary['unresolved']), (False, 'verified', 3))
+
+    def test_one_verified_listing_signature_covers_the_archives(self):
+        summary = m.check_record(cms_verify(valid_record(), names=('release.json',)))
+        self.assertEqual(summary['binaryStatus'], 'verified')
+
+    def test_openpgp_route_verified_beside_failing_cms_is_accepted(self):
+        self.assertEqual(m.check_record(claim_binary(sign_metadata(valid_record())))['binaryStatus'], 'verified')
+
+    def cms_row(self, record, name='release.json'):
+        return [row for row in record['binary']['metadata'] if row['name'] == name][0]['cmsSignature']
+
+    def test_cms_signed_by_another_signer(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['openssl']['signerCertificateSha256'] = INTERMEDIATE
+        self.refused(record, 'release.json: CMS signer differs from the pinned signer')
+
+    def test_cms_signer_not_among_the_signature_certificates(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['openssl']['embeddedCertificateSha256'] = [INTERMEDIATE]
+        self.refused(record, 'not among the signature certificates')
+
+    def test_cms_verified_under_another_root(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['trustRootCertificateSha256'] = 'f' * 64
+        self.refused(record, 'another root or purpose')
+
+    def test_cms_verified_for_another_purpose(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record, 'releases.json')['purpose'] = 'any'
+        self.refused(record, 'another root or purpose')
+
+    def test_cms_trust_pin_changed(self):
+        record = cms_verify(valid_record())
+        record['binary']['cmsTrust']['trustRoot']['certificateSha256'] = 'f' * 64
+        self.refused(record, 'CMS trust root, signer or purpose differs')
+
+    def test_cms_system_store_used(self):
+        record = cms_verify(valid_record())
+        record['binary']['cmsTrust']['systemTrustStoreUsed'] = True
+        self.refused(record, 'CMS trust root, signer or purpose differs')
+
+    def test_cms_changed_content_accepted(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['controls']['changedContent'] = {'result': 'VERIFIED', 'exitCode': 0}
+        self.refused(record, 'control changedContent was not refused')
+
+    def test_cms_embedded_certificates_trusted_as_anchor(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['controls']['embeddedCertificatesAsAnchor'] = {'result': 'VERIFIED', 'exitCode': 0}
+        self.refused(record, 'control embeddedCertificatesAsAnchor was not refused')
+
+    def test_cms_purpose_not_enforced(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['controls']['smimePurpose'] = {'result': 'BAD_SIGNATURE', 'exitCode': 4}
+        self.refused(record, 'control smimePurpose was not refused')
+
+    def test_cms_claimed_verified_without_openssl_verification(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['openssl'] = {'result': 'BAD_SIGNATURE', 'exitCode': 4}
+        self.refused(record, 'without an openssl verification')
+
+    def test_cms_flags_inconsistent(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['certificateChainVerified'] = False
+        self.refused(record, 'CMS verification flags are inconsistent')
+
+    def test_cms_not_a_detached_downloaded_signature(self):
+        record = cms_verify(valid_record())
+        self.cms_row(record)['detached'] = False
+        self.refused(record, 'not a downloaded detached signature')
+
+    def test_cms_coverage_claimed_by_an_unverified_signature(self):
+        record = cms_verify(valid_record(), names=('release.json',))
+        record['binary']['archives'][0]['coveredBy'] = ['release.json', 'releases.json']
+        self.refused(record, 'CMS coverage differs from the verified listing signatures')
+
+    def test_cms_signed_index_lists_no_archive(self):
+        self.refused(cms_verify(valid_record(), names=('releases-index.json',)), 'no verifying signature by the pinned key covers')
+
+    def test_cms_listing_that_omits_one_archive(self):
+        record = valid_record()
+        record['binary']['archives'][1]['listedSha512Matches']['release.json'] = False
+        self.refused(cms_verify(record, names=('release.json',)), 'no verifying signature by the pinned key covers')
+
+    def test_unknown_cms_outcome(self):
+        record = valid_record()
+        self.cms_row(record)['openssl']['result'] = 'MAYBE'
+        self.refused(record, 'unknown CMS outcome')
+
+    def test_verified_binary_naming_another_route(self):
+        record = cms_verify(valid_record())
+        record['binary']['verifiedBy'] = 'openpgp-release-metadata'
+        self.refused(record, 'names another verifying route')
+
+    def test_openpgp_route_claimed_verified_while_badsig(self):
+        record = cms_verify(valid_record())
+        record['binary']['openpgp']['status'] = 'verified'
+        self.refused(record, 'OpenPGP route status differs')
 
     def test_binary_claimed_verified_while_metadata_is_badsig(self):
         self.refused(claim_binary(valid_record()), 'no verifying signature by the pinned key covers')
@@ -277,7 +401,7 @@ class RecordControls(unittest.TestCase):
 
     def test_blocked_binary_naming_another_upstream_issue(self):
         record = valid_record()
-        record['binary']['upstreamIssue']['url'] = 'https://github.com/dotnet/core/issues/10731'
+        record['binary']['openpgp']['upstreamIssue']['url'] = 'https://github.com/dotnet/core/issues/10731'
         self.refused(record, 'lacks its upstream report')
 
     def test_changed_release_key_fingerprint(self):
@@ -420,16 +544,6 @@ class RecordControls(unittest.TestCase):
         record['binary']['metadata'][0]['signature']['signaturePredatesRelease'] = False
         self.refused(record, 'signature date comparison is inconsistent')
 
-    def test_cms_signature_claimed_verified(self):
-        record = valid_record()
-        record['binary']['metadata'][2]['cmsSignature']['signatureVerified'] = True
-        self.refused(record, 'does not evaluate CMS signatures')
-
-    def test_cms_signature_without_its_unresolved_input(self):
-        record = valid_record()
-        record['unresolvedInputs'] = [row for row in record['unresolvedInputs'] if row['id'] != 'binary-cms-signature-route']
-        self.refused(record, 'Unevaluated CMS signatures are not an unresolved input')
-
     def test_a05_closed_while_gaps_are_open(self):
         record = valid_record()
         record['a05Closed'] = record['classificationAttained'] = True
@@ -529,13 +643,13 @@ class RecordControls(unittest.TestCase):
 
     def test_operator_execution_running_dotnet(self):
         record = valid_record()
-        record['operatorExecution']['programsRun'] = ['gpgv', 'dotnet']
-        self.refused(record, 'claims more than gpgv')
+        record['operatorExecution']['programsRun'] = ['gpgv', 'openssl', 'dotnet']
+        self.refused(record, 'claims more than gpgv and openssl')
 
     def test_operator_execution_described_as_sandboxed(self):
         record = valid_record()
         record['operatorExecution']['describedAsSandboxed'] = True
-        self.refused(record, 'claims more than gpgv')
+        self.refused(record, 'claims more than gpgv and openssl')
 
     def test_notices_reported_reconciled_with_a_section_unmatched(self):
         record = valid_record()
@@ -835,6 +949,11 @@ class RecordControls(unittest.TestCase):
     def test_blocked_reason_text_changed(self):
         record = valid_record()
         record['binary']['reason'] = 'Signatures are fine.'
+        self.refused(record, 'Blocked reason differs from the observed signature outcomes')
+
+    def test_openpgp_reason_text_changed(self):
+        record = cms_verify(valid_record())
+        record['binary']['openpgp']['reason'] = 'Signatures are fine.'
         self.refused(record, 'Blocked reason differs from the observed signature outcomes')
 
     def test_requirement_without_a_reason(self):
@@ -1198,36 +1317,73 @@ def certificate(issuer, subject):
     return der(0x30, tbs + der(0x30, der(0x06, b'\x2a\x03')) + der(0x03, b'\x00\x01'))
 
 
-def cms(digest, inner_digest=b'\x00' * 32):
+def cms(signed_attributes=False, timestamp=b'261110163107Z', signers=1, detached=True):
+    """A synthetic SignedData: certificates, one signer, an optional timestamp token in the unsigned attributes."""
     attribute = lambda oid, value: der(0x30, der(0x06, bytes.fromhex(oid)) + der(0x31, value))
-    signed = der(0xA0, attribute('2a864886f70d010904', der(0x04, digest)) + attribute('2a864886f70d010905', der(0x17, b'261110163107Z')))
-    token = der(0xA1, attribute('2a864886f70d010904', der(0x04, inner_digest)))
-    signer = der(0x30, der(0x02, b'\x01') + signed + der(0x04, b'\x99') + token)
-    body = der(0x30, der(0x02, b'\x01') + der(0xA0, certificate('Synthetic Root 137', 'Synthetic Signer 137')) + der(0x31, signer))
+    token = der(0xA1, attribute('2a864886f70d010905', der(0x17, timestamp)) + attribute('2a864886f70d010904', der(0x04, b'\x11' * 32)))
+    signed = der(0xA0, attribute('2a864886f70d010904', der(0x04, b'\x22' * 32))) if signed_attributes else b''
+    signer = der(0x30, der(0x02, b'\x01') + der(0x30, der(0x02, b'\x07')) + der(0x30, der(0x06, b'\x2a\x05')) + signed
+                 + der(0x30, der(0x06, b'\x2a\x06')) + der(0x04, b'\x99') + token)
+    encapsulated = der(0x30, der(0x06, bytes.fromhex('2a864886f70d010701')) + (b'' if detached else der(0xA0, der(0x04, b'137'))))
+    body = der(0x30, der(0x02, b'\x01') + der(0x31, der(0x30, der(0x06, b'\x2a\x05'))) + encapsulated
+               + der(0xA0, certificate('Synthetic Root 137', 'Synthetic Signer 137')) + der(0x31, signer * signers))
     return der(0x30, der(0x06, bytes.fromhex('2a864886f70d010702')) + der(0xA0, body))
 
 
 class CmsControls(unittest.TestCase):
-    def test_outer_message_digest_matching_the_served_file(self):
-        data = b'{"synthetic": 137}\n'
-        facts = m.cms_facts(cms(hashlib.sha256(data).digest()), data)
-        self.assertTrue(facts['messageDigestMatchesServedFile'])
-        self.assertEqual((facts['signingTime'], facts['signatureVerified'], facts['certificateChainVerified']), ('2026-11-10T16:31:07Z', False, False))
+    def test_structure_of_a_signature_without_signed_attributes(self):
+        facts = m.cms_structure(cms())
+        self.assertEqual((facts['detached'], facts['signedAttributesPresent'], facts['timestampSigningTime'], facts['timestampVerified']),
+                         (True, False, '2026-11-10T16:31:07Z', False))
         self.assertEqual((facts['certificates'][0]['issuerCommonNames'], facts['certificates'][0]['subjectCommonNames']),
                          (['Synthetic Root 137'], ['Synthetic Signer 137']))
 
-    def test_timestamp_token_digest_is_not_taken_for_the_signer_digest(self):
-        data = b'{"synthetic": 137}\n'
-        facts = m.cms_facts(cms(b'\x11' * 32, inner_digest=hashlib.sha256(data).digest()), data)
-        self.assertFalse(facts['messageDigestMatchesServedFile'])
+    def test_structure_reports_signed_attributes_and_encapsulated_content(self):
+        facts = m.cms_structure(cms(signed_attributes=True, detached=False))
+        self.assertEqual((facts['detached'], facts['signedAttributesPresent']), (False, True))
+
+    def test_two_signers_are_refused(self):
+        with self.assertRaisesRegex(m.Refused, 'exactly one signer'):
+            m.cms_structure(cms(signers=2))
+
+    def test_not_signed_data_is_refused(self):
+        with self.assertRaisesRegex(m.Refused, 'is not SignedData'):
+            m.cms_structure(der(0x30, der(0x06, bytes.fromhex('2a864886f70d010701')) + der(0xA0, der(0x30, b''))))
 
     def test_truncated_der_is_refused(self):
         with self.assertRaisesRegex(m.Refused, 'Truncated DER element'):
-            m.cms_facts(cms(b'\x11' * 32)[:-5], b'')
+            m.cms_structure(cms()[:-5])
 
-    def test_cms_without_a_message_digest_is_refused(self):
-        with self.assertRaisesRegex(m.Refused, 'no message digest'):
-            m.cms_facts(der(0x30, der(0x06, b'\x2a\x03')), b'')
+    def test_certificates_carried_by_the_signature_are_read_as_data(self):
+        directory = tempfile.mkdtemp()
+        try:
+            path = write(directory, 'x.p7s', cms())
+            found = m.pem_certificates_from_cms(path)
+        finally:
+            shutil.rmtree(directory)
+        self.assertEqual(found, [certificate('Synthetic Root 137', 'Synthetic Signer 137')])
+        self.assertEqual(m.pem_certificates(m.pem_of(found[0]) + m.pem_of(b'137')), [found[0], b'137'])
+
+    def test_openssl_outcomes_are_classified(self):
+        cases = [(0, 'CMS Verification successful\n', 'VERIFIED'),
+                 (4, 'CMS Verification failure\nerror:02000068:rsa routines:ossl_rsa_verify:bad signature\n', 'BAD_SIGNATURE'),
+                 (4, 'CMS Verification failure\nVerify error: unable to get issuer certificate\n', 'UNTRUSTED'),
+                 (4, 'Verify error: unable to get local issuer certificate\n', 'UNTRUSTED'),
+                 (4, 'Verify error: unsuitable certificate purpose\n', 'WRONG_PURPOSE')]
+        for code, text, expected in cases:
+            self.assertEqual(m.classify_openssl_cms(code, text), expected, text)
+
+    def test_success_text_with_a_nonzero_exit_is_refused(self):
+        with self.assertRaisesRegex(m.Refused, 'not recognised'):
+            m.classify_openssl_cms(1, 'CMS Verification successful\n')
+
+    def test_exit_zero_without_success_text_is_refused(self):
+        with self.assertRaisesRegex(m.Refused, 'not recognised'):
+            m.classify_openssl_cms(0, '')
+
+    def test_bad_signature_text_with_exit_zero_is_not_a_failure_or_success(self):
+        with self.assertRaisesRegex(m.Refused, 'not recognised'):
+            m.classify_openssl_cms(0, 'bad signature\n')
 
 
 class RepositoryControls(unittest.TestCase):

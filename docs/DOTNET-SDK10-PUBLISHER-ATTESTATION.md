@@ -9,16 +9,23 @@ The record is
 and the verifier is
 [dotnet-sdk10-attestation.py](../scripts/producer-qualification/dotnet-sdk10-attestation.py).
 
-**Outcome: A05 stays open.** The source half is verified: the `dotnet/dotnet`
-`v10.0.401` source release is signed by the pinned .NET release key, and it is
-identical to the commit archive the repository already pins. The SDK archives
-consumers use are pinned, and every repository pin of an SDK file matches them.
-The binary half is **blocked**, because no publisher signature by the pinned
-release key covers the SDK archives (reported upstream as
+**Outcome: A05 stays open.** Both halves of the publisher attestation are
+verified:
+
+- **Source.** The `dotnet/dotnet` `v10.0.401` source release is signed by the
+  pinned .NET release key, and it is identical to the commit archive the
+  repository already pins.
+- **Binary.** The SDK archives consumers use are pinned, and every repository
+  pin of an SDK file matches them. The publisher's CMS signatures of
+  `release.json` and `releases.json` verify over the exact bytes served, with
+  the signer certificate and the trust root pinned, and both files list the
+  SHA-512 of each selected archive.
+
+The OpenPGP route for the binaries stays broken (reported upstream as
 [dotnet/core#10730](https://github.com/dotnet/core/issues/10730), open with no
-replies when observed). Some archive notices are not reconciled with the
-source, and A02 is still open. The record lists 7 unresolved inputs, so
-`a05Closed` is `false`.
+replies when observed), but the CMS route does not depend on it. Some archive
+notices are not reconciled with the source, and A02 is still open. The record
+lists 5 unresolved inputs, so `a05Closed` is `false`.
 
 `classification: "publisher-attested"` names the path this producer is on.
 `classificationAttained` equals `a05Closed`, so the attestation is not yet
@@ -64,7 +71,8 @@ equality, and `gateAComplete` is `false`.
 
    The SHA-512 values listed by `releases.json`, `release.json`, the
    `10.0.12-sha.txt` checksum file and the per-archive `.sha512` files all
-   match. None of these sources is authenticated, so they are transport
+   match. Only the two JSON listings are authenticated (step 8). The checksum
+   file and the `.sha512` files are unsigned, so they are transport
    cross-checks only.
 
 6. **amd64 identity.** All four .NET consumer Dockerfiles use
@@ -82,8 +90,38 @@ equality, and `gateAComplete` is `false`.
    - the 368 runtime and compiler files in `src/fsharp-format-pins.ts`;
    - the F# context's `sdk/10.0.401/FSharp/FSharp.Core.dll`;
    - the three NuGet verifier and trust-root files from the Fantomas record.
+8. **Binary half, through CMS.** `releases-index.json`, `releases.json` and
+   `release.json` each name a detached CMS (PKCS#7) signature
+   (`*.20261110162603.p7s`). `openssl cms -verify -binary` checks each one over
+   the exact bytes served:
+   - The only trust anchor is the pinned DigiCert Trusted Root G4 (certificate
+     SHA-256 `552f7bdc…`, fetched from `cacerts.digicert.com`). There is no
+     CA path, no system store and no configuration file.
+   - The `codesign` purpose is required.
+   - The signer must be the pinned certificate
+     `OU=.NET Release, CN=Microsoft Corporation` (SHA-256 `da5e0590…`, valid
+     2026-02-16 to 2027-02-15), issued by
+     `DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1`.
 
-## What is blocked
+   All three verify (exit 0). Three controls must each be refused for their
+   own reason:
+   - one changed content byte gives a bad signature;
+   - the signature's embedded certificates used as the only anchor give
+     "unable to get issuer certificate";
+   - the `smimesign` purpose gives "unsuitable certificate purpose".
+
+   The signer has no signed attributes, so the signature covers the content
+   digest directly. The only `messageDigest` in each file belongs to its
+   RFC 3161 timestamp token (2026-11-10 16:31 UTC). `release.json` and
+   `releases.json` list the SHA-512 of both selected archives, so each archive
+   is covered by two verifying publisher signatures. `releases-index.json`
+   verifies too, but lists no archive hash.
+
+   Not checked: certificate revocation, and the timestamp token's own
+   signature. Validity is checked at the time of verification, so a re-run
+   after 2027-02-15 fails unless the publisher re-signs.
+
+## OpenPGP route (blocked)
 
 No OpenPGP signature by the pinned key covers either SDK archive:
 
@@ -105,21 +143,12 @@ added, LF to CRLF, trailing newline added) also give `BADSIG`. The record
 keeps each outcome with gpgv's exit code and the signature's own creation time
 and issuer, read as packet data.
 
-The three metadata JSON files also name detached CMS (PKCS#7) signatures
-(`*.20261110162603.p7s`, signing time 2026-11-10 16:31 UTC, expiring
-2027-02-08). Their certificates name a `Microsoft Corporation` signer under
-`DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1`. The verifier
-records them as data only. Their `messageDigest` attribute does not equal the
-SHA-256 of the served file, so the bytes they sign are not identified. Using
-them would also need a decision on the verifying tool and on the pinned signer
-or trust root. They are recorded as an unresolved route, not as a
-verification.
+This route is recorded beside the CMS route; it is not needed for the binary
+half. The record still pins the blocked snapshot, so a change in any of these
+outcomes makes `verify` refuse until the verifier is extended.
 
 ## What stays unresolved
 
-- `binary-publisher-signature`: the blocked binary half above
-  ([dotnet/core#10730](https://github.com/dotnet/core/issues/10730)).
-- `binary-cms-signature-route`: the unevaluated CMS signatures.
 - Notices, for each archive:
   - `ThirdPartyNotices.txt` (77436 bytes, identical in both archives) has 60
     sections, counting its opening text. 46 are identical to a section of a
@@ -141,16 +170,17 @@ verification.
 
 - `a02`: A05 closure depends on A02, which is open.
 
-Closing A05 needs a publisher signature that verifies over the selected
-archives or over metadata listing them, the remaining notice sections traced
-to the source release, and A02 closed.
+Closing A05 needs the remaining notice sections traced to the source
+release, and A02 closed.
 
 ## Method and trust boundary
 
 `acquire` and `verify` run only as explicit operator steps with
 `--operator-trust-execution`. Project data and MCP tool arguments cannot grant
-this. `gpgv` is the only program run. It gets a new empty home directory and a
-keyring holding only the dearmored release key. No `dotnet`, build script or
+this. `gpgv` and `openssl` are the only programs run. `gpgv` gets a new empty
+home directory and a keyring holding only the dearmored release key. `openssl`
+(3 or later; LibreSSL is refused) gets an empty configuration and the pinned
+root as its only CA file. No `dotnet`, build script or
 project code runs, and nothing is extracted to disk. Archives and image layers
 are streamed and read as data. This is not described as a sandbox.
 
@@ -177,12 +207,21 @@ access. It re-checks:
 - the gpgv outcomes and their exit codes, and the mutation control;
 - that the signature time gpgv reports equals the hashed creation time in
   the signature packet;
-- that a binary half marked verified is covered by a `VALIDSIG` from the
-  pinned key that was made after the release, on metadata of a format that
-  lists archive hashes (`releases.json`, `release.json` or the checksum file),
-  listing every selected archive;
-- that a blocked binary half matches the snapshot its reason describes, and
-  that no re-encoded metadata copy verifies;
+- that a binary half marked verified is covered, for every selected archive,
+  by a verified signature on metadata of a format that lists archive hashes
+  (`releases.json`, `release.json` or the checksum file). That is either a
+  CMS signature or an OpenPGP `VALIDSIG` from the pinned key made after the
+  release.
+- for a CMS signature marked verified:
+  - openssl's exit 0;
+  - the pinned signer among the signature's own certificates;
+  - the pinned root and the `codesign` purpose;
+  - a detached, downloaded signature;
+  - each of the three controls refused for its expected reason;
+- that each archive's coverage list is exactly the verified listing
+  signatures, and that the verifying route is named correctly;
+- that the OpenPGP route matches the blocked snapshot its reason describes,
+  and that no re-encoded metadata copy verifies;
 - that no archive signature is published that it does not evaluate;
 - the pin, image and notice outcome counts, and that each image comparison
   covers every member of its archive, whose inventory is pinned;
@@ -192,11 +231,13 @@ It derives each requirement's state and the closure flag from that evidence.
 This profile holds no A02 closure evidence, so a record that reports A02
 closed is refused.
 
-`verify` records only the blocked snapshot. If any signature outcome
-changes, or a re-encoded metadata copy verifies, or an archive signature is
-published, it refuses to write a record until the verifier is extended for
-that observation. Redirect locations
-are kept without their query strings, which carry short-lived signed grants.
+For the OpenPGP route, `verify` records only the blocked snapshot. If any
+OpenPGP outcome changes, or a re-encoded metadata copy verifies, or an archive
+signature is published, it refuses to write a record until the verifier is
+extended for that observation. CMS outcomes are recorded as observed; a CMS
+signature that fails, or that has another signer, leaves the binary half
+blocked. Redirect locations are kept without their query strings, which carry
+short-lived signed grants.
 With `--repository`, it also binds the record to:
 
 - the SDK 10 producer profile;
@@ -209,7 +250,7 @@ also refuses to run from a copy that differs from the repository's verifier.
 
 ```sh
 python3 -I scripts/producer-qualification/dotnet-sdk10-attestation.py acquire --operator-trust-execution --output NEW_DIRECTORY
-python3 -I scripts/producer-qualification/dotnet-sdk10-attestation.py verify --operator-trust-execution --downloads NEW_DIRECTORY --scratch NEW_SCRATCH --record NEW_RECORD.json --repository .
+python3 -I scripts/producer-qualification/dotnet-sdk10-attestation.py verify --operator-trust-execution --downloads NEW_DIRECTORY --scratch NEW_SCRATCH --record NEW_RECORD.json --repository . --openssl PATH_TO_OPENSSL_3
 python3 -I scripts/producer-qualification/dotnet-sdk10-attestation.py check-record scripts/producer-qualification/dotnet-sdk10-publisher-attestation.v1.json --repository .
 ```
 

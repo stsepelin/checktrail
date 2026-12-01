@@ -33,7 +33,7 @@ test(
       { cwd: root, timeout: 60000, maxBuffer: 65536 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 186 tests/u);
+    assert.match(result.stderr, /Ran 211 tests/u);
     assert.match(result.stderr, /\nOK\s*$/u);
   },
 );
@@ -58,7 +58,7 @@ test(
     );
     const summary = JSON.parse(result.stdout) as Record<string, unknown>;
     assert.equal(summary.a05Closed, false);
-    assert.equal(summary.binaryStatus, "blocked");
+    assert.equal(summary.binaryStatus, "verified");
     assert.equal(summary.repositoryCrossCheck, true);
     assert.ok((summary.unresolved as number) > 0);
     const value = JSON.parse(await readFile(record, "utf8")) as Record<

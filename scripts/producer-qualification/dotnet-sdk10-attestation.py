@@ -8,13 +8,14 @@ Three subcommands:
 * ``acquire`` downloads the publisher's release key, the ``dotnet/dotnet``
   source archives and signature, the SDK archives, the release metadata and
   its signatures, and the pinned SDK image layers.
-* ``verify`` runs ``gpgv`` on the downloaded signatures and reads every
-  archive and image layer as data.
+* ``verify`` runs ``gpgv`` on the OpenPGP signatures and ``openssl cms`` on
+  the CMS signatures of the release metadata, against a pinned trust root
+  only, and reads every archive and image layer as data.
 
 ``acquire`` and ``verify`` require ``--operator-trust-execution``. Nothing in
 this module runs ``dotnet``, a build script or any project code, and nothing
-is extracted to disk; ``gpgv`` is the only program run, and it is not
-described as a sandbox.
+is extracted to disk; ``gpgv`` and ``openssl`` are the only programs run, and
+they are not described as a sandbox.
 """
 import argparse
 import base64
@@ -160,10 +161,25 @@ BINARY_BLOCK_REASON = ('No verifying OpenPGP signature by the pinned .NET releas
                        'have no .sig or .asc, the per-release release.json and the checksum file have no .sig, and the '
                        '.sig files of releases-index.json and releases.json, created before the 10.0.401 release, do not '
                        'verify (BADSIG) against the files served.')
-CMS_ROUTE_REASON = ('The release metadata names detached CMS (PKCS#7) signatures from a Microsoft Corporation code-signing '
-                    'certificate. This gpgv-only verifier records them as data and does not verify them; their message '
-                    'digest does not equal the digest of the served file, so the signed content is not identified, and the '
-                    'verifying tool and pinned signer or trust root are an operator decision.')
+CMS_BLOCK_REASON = ('No CMS signature of release metadata that lists the SDK archive hashes verifies with the pinned '
+                    'signer certificate under the pinned trust root.')
+
+# The CMS route: detached signatures named by the release metadata, verified
+# by openssl against this root only (never a system store), with the signer
+# certificate pinned and the code-signing purpose required.
+CMS_TRUST_ROOT = {
+    'url': 'https://cacerts.digicert.com/DigiCertTrustedRootG4.crt',
+    'bytes': 1428,
+    'certificateSha256': '552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988',
+    'subject': 'C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4',
+}
+CMS_SIGNER = {
+    'certificateSha256': 'da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81',
+    'subject': 'C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, OU=.NET Release, CN=Microsoft Corporation',
+}
+CMS_PURPOSE = 'codesign'
+CMS_RESULTS = ('VERIFIED', 'BAD_SIGNATURE', 'UNTRUSTED', 'WRONG_PURPOSE')
+CMS_CONTROLS = {'changedContent': 'BAD_SIGNATURE', 'embeddedCertificatesAsAnchor': 'UNTRUSTED', 'smimePurpose': 'WRONG_PURPOSE'}
 
 
 class Refused(Exception):
@@ -343,9 +359,7 @@ GPGV_RESULTS = ('VALIDSIG', 'BADSIG', 'ERRSIG')
 
 CMS_FILE = re.compile(r'^[A-Za-z0-9._-]+\.p7s$')
 OID_COMMON_NAME = bytes.fromhex('550403')
-OID_MESSAGE_DIGEST = bytes.fromhex('2a864886f70d010904')
 OID_SIGNING_TIME = bytes.fromhex('2a864886f70d010905')
-DIGESTS = {32: 'sha256', 48: 'sha384', 64: 'sha512'}
 
 
 def cms_reference(name, raw):
@@ -400,34 +414,71 @@ def common_names(name_node):
     return found
 
 
-def cms_facts(raw, signed):
-    """Certificates, signing time and message digest of a detached CMS signature, read as data.
+OID_SIGNED_DATA = bytes.fromhex('2a864886f70d010702')
 
-    Nothing here checks the signature value or a certificate chain: the
-    message digest comparison only shows which bytes the signer meant.
+
+def utc_time(text):
+    if re.fullmatch(r'\d{12}Z', text):
+        return '20%s-%s-%sT%s:%s:%sZ' % (text[0:2], text[2:4], text[4:6], text[6:8], text[8:10], text[10:12])
+    return text
+
+
+def cms_structure(raw):
+    """Shape of a detached CMS signature, read as data; the signature itself is checked by openssl.
+
+    The outer SignerInfo may carry no signed attributes, in which case the
+    signature covers the content digest directly and any ``messageDigest``
+    in the file belongs to the RFC 3161 timestamp token, not to the content.
     """
     nodes = der_nodes(raw)
-    certificates, digest, signing_time = [], None, None
-    for node in der_walk(nodes):
-        kids = node['children']
-        if (node['tag'] == 0x30 and len(kids) == 3 and kids[0]['tag'] == 0x30 and kids[2]['tag'] == 0x03
-                and kids[0]['children'] and kids[0]['children'][0]['tag'] == 0xA0):
-            tbs = [child for child in kids[0]['children'] if child['tag'] == 0x30]
-            certificates.append({'sha256': sha256(node['raw']), 'issuerCommonNames': common_names(tbs[1]) if len(tbs) > 3 else [],
+    require(len(nodes) == 1 and nodes[0]['tag'] == 0x30, 'CMS signature is not one ContentInfo')
+    info = nodes[0]['children']
+    require(len(info) == 2 and info[0]['tag'] == 0x06 and info[0]['value'] == OID_SIGNED_DATA and info[1]['tag'] == 0xA0,
+            'CMS signature is not SignedData')
+    signed_data = info[1]['children'][0]['children']
+    encapsulated = signed_data[2]['children']
+    signer_infos = signed_data[-1]
+    require(signer_infos['tag'] == 0x31 and len(signer_infos['children']) == 1, 'CMS signature must have exactly one signer')
+    signer = signer_infos['children'][0]['children']
+    certificates = []
+    for block in [node for node in signed_data if node['tag'] == 0xA0]:
+        for certificate in block['children']:
+            tbs = [child for child in certificate['children'][0]['children'] if child['tag'] == 0x30]
+            certificates.append({'sha256': sha256(certificate['raw']), 'issuerCommonNames': common_names(tbs[1]) if len(tbs) > 3 else [],
                                  'subjectCommonNames': common_names(tbs[3]) if len(tbs) > 3 else []})
-        if node['tag'] == 0x30 and len(kids) == 2 and kids[0]['tag'] == 0x06 and kids[1]['tag'] == 0x31 and kids[1]['children']:
-            # Pre-order: the signer's own attributes precede those of its timestamp token.
-            if kids[0]['value'] == OID_MESSAGE_DIGEST and digest is None:
-                digest = kids[1]['children'][0]['value']
-            elif kids[0]['value'] == OID_SIGNING_TIME and signing_time is None:
-                signing_time = kids[1]['children'][0]['value'].decode('ascii', 'replace')
-    require(digest is not None and len(digest) in DIGESTS, 'CMS signature has no message digest attribute')
-    algorithm = DIGESTS[len(digest)]
-    if signing_time is not None and re.fullmatch(r'\d{12}Z', signing_time):
-        signing_time = '20%s-%s-%sT%s:%s:%sZ' % (signing_time[0:2], signing_time[2:4], signing_time[4:6], signing_time[6:8], signing_time[8:10], signing_time[10:12])
-    return {'certificates': certificates, 'signingTime': signing_time, 'messageDigestAlgorithm': algorithm,
-            'messageDigestMatchesServedFile': hashlib.new(algorithm, signed).digest() == digest,
-            'signatureVerified': False, 'certificateChainVerified': False}
+    timestamp_time = None
+    for node in signer:
+        if node['tag'] == 0xA1:
+            for item in der_walk([node]):
+                kids = item['children']
+                if (item['tag'] == 0x30 and len(kids) == 2 and kids[0]['tag'] == 0x06 and kids[0]['value'] == OID_SIGNING_TIME
+                        and kids[1]['children'] and timestamp_time is None):
+                    timestamp_time = utc_time(kids[1]['children'][0]['value'].decode('ascii', 'replace'))
+    return {'detached': len(encapsulated) == 1, 'signedAttributesPresent': any(node['tag'] == 0xA0 for node in signer),
+            'certificates': certificates, 'timestampSigningTime': timestamp_time, 'timestampVerified': False}
+
+
+def classify_openssl_cms(returncode, stderr):
+    """openssl cms -verify outcome; anything unrecognised refuses rather than passing."""
+    if returncode == 0 and 'Verification successful' in stderr:
+        return 'VERIFIED'
+    if returncode != 0 and ('bad signature' in stderr or 'digest failure' in stderr or 'content verify error' in stderr):
+        return 'BAD_SIGNATURE'
+    if returncode != 0 and ('unable to get issuer certificate' in stderr or 'unable to get local issuer certificate' in stderr):
+        return 'UNTRUSTED'
+    if returncode != 0 and 'unsuitable certificate purpose' in stderr:
+        return 'WRONG_PURPOSE'
+    raise Refused('openssl cms outcome is not recognised: exit %d' % returncode)
+
+
+def pem_certificates(text):
+    return [base64.b64decode(''.join(block.split())) for block in
+            re.findall(r'-----BEGIN CERTIFICATE-----(.*?)-----END CERTIFICATE-----', text, re.S)]
+
+
+def pem_of(der):
+    body = base64.b64encode(der).decode('ascii')
+    return '-----BEGIN CERTIFICATE-----\n' + '\n'.join(body[i:i + 64] for i in range(0, len(body), 64)) + '\n-----END CERTIFICATE-----\n'
 
 
 # ------------------------------------------------------------ tar streams
@@ -724,6 +775,7 @@ def acquire(arguments):
         get('sdk:' + rid, SDK_BASE_URL + name, name, LIMITS['archive'])
         for suffix in ('.sig', '.asc', '.sha512'):
             get('sdk%s:%s' % (suffix, rid), SDK_BASE_URL + name + suffix, name + suffix, LIMITS['metadata'])
+    get('cmsTrustRoot', CMS_TRUST_ROOT['url'], 'cms-trust-root.crt', LIMITS['metadata'])
     registry = 'https://mcr.microsoft.com/v2/dotnet/sdk/'
     get('imageIndex', registry + 'manifests/' + IMAGE_INDEX, 'image-index.json', LIMITS['metadata'], MANIFEST_ACCEPT)
     for platform, spec in sorted(IMAGE_PLATFORMS.items()):
@@ -863,6 +915,74 @@ def gpgv_version():
     return result.stdout.decode('utf-8', 'replace').splitlines()[0]
 
 
+def openssl_version(openssl):
+    result = subprocess.run([openssl, 'version'], capture_output=True, timeout=60, env=openssl_environment(None))
+    version = result.stdout.decode('utf-8', 'replace').strip()
+    require(result.returncode == 0 and re.match(r'OpenSSL [3-9]\.', version) is not None, 'openssl 3 or later is required, not ' + version)
+    return version
+
+
+def openssl_environment(scratch):
+    """No inherited configuration: an empty config file, and only the explicit trust anchor."""
+    environment = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'}
+    if scratch is not None:
+        config = Path(scratch) / 'openssl-empty.cnf'
+        if not config.exists():
+            config.write_text('')
+        environment['OPENSSL_CONF'] = str(config)
+    return environment
+
+
+def run_openssl_cms(openssl, scratch, signature, content, anchor, purpose=CMS_PURPOSE, label='verify'):
+    """openssl cms -verify over exactly the given bytes, trusting only ``anchor``."""
+    signer = Path(scratch) / ('cms-signer-' + label + '.pem')
+    chain = Path(scratch) / ('cms-chain-' + label + '.pem')
+    for path in (signer, chain):
+        if path.exists():
+            path.unlink()
+    command = [openssl, 'cms', '-verify', '-binary', '-inform', 'DER', '-in', str(signature), '-content', str(content),
+               '-CAfile', str(anchor), '-no-CApath', '-no-CAstore', '-purpose', purpose,
+               '-signer', str(signer), '-certsout', str(chain), '-out', os.devnull]
+    result = subprocess.run(command, capture_output=True, timeout=600, env=openssl_environment(scratch))
+    require(len(result.stdout) + len(result.stderr) <= LIMITS['statusOutput'], 'openssl output exceeds its limit')
+    outcome = {'result': classify_openssl_cms(result.returncode, result.stderr.decode('utf-8', 'replace')), 'exitCode': result.returncode}
+    if outcome['result'] == 'VERIFIED':
+        signers = pem_certificates(signer.read_text())
+        require(len(signers) == 1, 'openssl reported other than one signer certificate')
+        outcome['signerCertificateSha256'] = sha256(signers[0])
+        outcome['embeddedCertificateSha256'] = sorted(sha256(der) for der in pem_certificates(chain.read_text()))
+    return outcome
+
+
+def cms_evidence(openssl, scratch, name, signature, content, anchor):
+    """Verification plus three controls that must each be refused for their own reason."""
+    outcome = run_openssl_cms(openssl, scratch, signature, content, anchor, label=name)
+    row = {'openssl': outcome, 'purpose': CMS_PURPOSE, 'trustRootCertificateSha256': CMS_TRUST_ROOT['certificateSha256'],
+           'revocationChecked': False}
+    changed = Path(scratch) / ('cms-changed-' + name)
+    raw = Path(content).read_bytes()
+    changed.write_bytes(raw[:-1] + bytes([raw[-1] ^ 0x01]))
+    embedded = Path(scratch) / ('cms-embedded-' + name + '.pem')
+    embedded.write_text(''.join(pem_of(der) for der in pem_certificates_from_cms(signature)))
+    row['controls'] = {
+        'changedContent': run_openssl_cms(openssl, scratch, signature, changed, anchor, label=name + '-changed'),
+        'embeddedCertificatesAsAnchor': run_openssl_cms(openssl, scratch, signature, content, embedded, label=name + '-embedded'),
+        'smimePurpose': run_openssl_cms(openssl, scratch, signature, content, anchor, purpose='smimesign', label=name + '-smime'),
+    }
+    changed.unlink()
+    verified = (outcome['result'] == 'VERIFIED' and outcome['signerCertificateSha256'] == CMS_SIGNER['certificateSha256']
+                and all(row['controls'][key]['result'] == expected for key, expected in CMS_CONTROLS.items()))
+    row['signatureVerified'] = row['certificateChainVerified'] = verified
+    return row
+
+
+def pem_certificates_from_cms(signature):
+    """The certificates the signature itself carries, read as data, for the anchor control."""
+    nodes = der_nodes(Path(signature).read_bytes())
+    signed_data = nodes[0]['children'][1]['children'][0]['children']
+    return [certificate['raw'] for block in signed_data if block['tag'] == 0xA0 for certificate in block['children']]
+
+
 def run_gpgv(home, keyring, signature, data):
     result = subprocess.run(['gpgv', '--homedir', str(home), '--keyring', str(keyring), '--status-fd', '1', str(signature), str(data)],
                             capture_output=True, timeout=1800)
@@ -964,6 +1084,13 @@ def verify(arguments):
     keyring.write_bytes(key_packets)
     version = gpgv_version()
     running_verifier(repository)
+    openssl = arguments.openssl
+    openssl_v = openssl_version(openssl)
+    root_raw = body_path('cmsTrustRoot').read_bytes()
+    require(len(root_raw) == CMS_TRUST_ROOT['bytes'] and sha256(root_raw) == CMS_TRUST_ROOT['certificateSha256'],
+            'CMS trust root differs from its pin')
+    anchor = scratch / 'cms-trust-root.pem'
+    anchor.write_text(pem_of(root_raw))
 
     # Source half.
     release = json.loads(body_path('githubRelease').read_text())
@@ -1058,7 +1185,11 @@ def verify(arguments):
             cms_row = rows['metadataCms:' + name]
             row['cmsSignature'] = dict(cms, transport=transport('metadataCms:' + name) if cms_row['httpStatus'] == 200 else {'url': cms_row['url'], 'httpStatus': 404})
             if cms_row['httpStatus'] == 200:
-                row['cmsSignature'].update(cms_facts(body_path('metadataCms:' + name).read_bytes(), raw))
+                signature_path = body_path('metadataCms:' + name)
+                row['cmsSignature'].update(cms_structure(signature_path.read_bytes()))
+                row['cmsSignature'].update(cms_evidence(openssl, scratch, name, signature_path, path, anchor))
+            else:
+                row['cmsSignature'].update({'signatureVerified': False, 'certificateChainVerified': False})
         metadata.append(row)
     listed = releases_listing(metadata_files)
     archives, archive_entries, archive_notices = [], {}, {}
@@ -1075,8 +1206,10 @@ def verify(arguments):
         if checksum['httpStatus'] == 200:
             text = body_path('sdk.sha512:' + rid).read_text().split()
             row['unsignedChecksumFile']['matches'] = bool(text) and text[0].lower() == row['sha512']
-        row['listedSha512Matches'] = {name: listed.get(name, {}).get(rid) == row['sha512'] for name in ('releases.json', 'release.json', 'checksums')}
-        row['publisherSignatureVerified'] = False
+        row['listedSha512Matches'] = {name: listed.get(name, {}).get(rid) == row['sha512'] for name in LISTING_FORMATS}
+        row['coveredBy'] = sorted(item['name'] for item in metadata if item['name'] in LISTING_FORMATS
+                                  and (item.get('cmsSignature') or {}).get('signatureVerified') is True and row['listedSha512Matches'][item['name']])
+        row['publisherSignatureVerified'] = bool(row['coveredBy'])
         pax, entries, kept = tar_entries(path, keep=lambda name: is_notice_name(name))
         for name, entry in entries.items():
             if is_notice_name(name) and entry['type'] == 'file' and name not in kept:
@@ -1096,10 +1229,19 @@ def verify(arguments):
             'An archive signature is now published; extend this verifier before recording it')
     issue = json.loads(body_path('upstreamIssue').read_text())
     require(issue['html_url'] == UPSTREAM_ISSUE, 'Upstream issue URL differs')
+    verified = all(row['publisherSignatureVerified'] for row in archives)
     binary = {
-        'status': 'blocked', 'publisherSignatureVerified': False, 'reason': BINARY_BLOCK_REASON,
-        'upstreamIssue': {'url': UPSTREAM_ISSUE, 'title': issue['title'], 'state': issue['state'], 'createdAt': issue['created_at'],
-                          'updatedAt': issue['updated_at'], 'observedAt': acquisition['acquiredAt'], 'commentedByThisProject': False},
+        'status': 'verified' if verified else 'blocked', 'publisherSignatureVerified': verified,
+        'verifiedBy': 'cms-release-metadata' if verified else None,
+        'reason': None if verified else CMS_BLOCK_REASON + ' ' + BINARY_BLOCK_REASON,
+        'cmsTrust': {'trustRoot': dict(CMS_TRUST_ROOT), 'signer': dict(CMS_SIGNER), 'purpose': CMS_PURPOSE, 'opensslVersion': openssl_v,
+                     'systemTrustStoreUsed': False, 'verifiedAt': now(),
+                     'meaning': 'openssl cms -verify -binary over the exact bytes served, trusting only the pinned root; the signer '
+                                'certificate is pinned and must carry the code-signing purpose. Validity is checked at verifiedAt; '
+                                'revocation and the RFC 3161 timestamp token are not checked.'},
+        'openpgp': {'status': 'blocked', 'reason': BINARY_BLOCK_REASON,
+                    'upstreamIssue': {'url': UPSTREAM_ISSUE, 'title': issue['title'], 'state': issue['state'], 'createdAt': issue['created_at'],
+                                      'updatedAt': issue['updated_at'], 'observedAt': acquisition['acquiredAt'], 'commentedByThisProject': False}},
         'archives': archives, 'metadata': metadata,
         'unsignedHashesMeaning': 'SHA-512 values listed by unsigned or unverifiable metadata are transport cross-checks only; '
                                  'a hash not covered by a verifying publisher signature is not a publisher attestation.',
@@ -1161,11 +1303,14 @@ def assemble(source, binary, components, notices, keys, gpgv, observed_at, repos
     unresolved = []
     requirements = {}
     requirements['selectedArchivesPinnedBySizeAndSha256'] = {'state': 'verified'}
-    requirements['publisherSignatureOverSelectedArchivesWithPinnedKey'] = {
-        'state': 'not-verified', 'reason': BINARY_BLOCK_REASON + ' Reported upstream: ' + UPSTREAM_ISSUE + '.'}
-    unresolved.append({'id': 'binary-publisher-signature', 'upstreamIssue': UPSTREAM_ISSUE, 'reason': BINARY_BLOCK_REASON})
-    if any('cmsSignature' in row for row in binary['metadata']) and not binary['publisherSignatureVerified']:
-        unresolved.append({'id': 'binary-cms-signature-route', 'reason': CMS_ROUTE_REASON})
+    if binary['publisherSignatureVerified']:
+        covering = sorted({name for row in binary['archives'] for name in row['coveredBy']})
+        requirements['publisherSignatureOverSelectedArchivesWithPinnedKey'] = {
+            'state': 'verified', 'route': 'CMS signatures of %s by the pinned .NET Release signer under the pinned DigiCert Trusted Root G4, '
+                                          'each listing the SHA-512 of the selected archives it covers.' % ' and '.join(covering)}
+    else:
+        requirements['publisherSignatureOverSelectedArchivesWithPinnedKey'] = {'state': 'not-verified', 'reason': binary['reason']}
+        unresolved.append({'id': 'binary-publisher-signature', 'upstreamIssue': UPSTREAM_ISSUE, 'reason': binary['reason']})
     source_ok = source_equal(source)
     requirements['sourceReleaseSignedWithPinnedKeyAndEqualToPinnedCommit'] = {'state': 'verified'} if source_ok else {
         'state': 'not-verified', 'reason': 'The signed tag archive and the pinned commit archive differ.'}
@@ -1213,8 +1358,9 @@ def assemble(source, binary, components, notices, keys, gpgv, observed_at, repos
         'historicalByteEqualityClaimed': False,
         'observedAt': observed_at,
         'verifier': dict(identity(verifier), path=VERIFIER_PATH),
-        'operatorExecution': {'trust': 'explicit --operator-trust-execution CLI step', 'programsRun': ['gpgv'], 'gpgvVersion': gpgv,
+        'operatorExecution': {'trust': 'explicit --operator-trust-execution CLI step', 'programsRun': ['gpgv', 'openssl'], 'gpgvVersion': gpgv,
                               'gpgvHome': 'new empty directory; keyring is the dearmored release key only',
+                              'opensslTrust': 'pinned root as the only CA file; no CA path, no CA store, empty configuration',
                               'dotnetOrProjectCodeExecuted': False, 'buildScriptsRun': False, 'archivesExtractedToDisk': False,
                               'describedAsSandboxed': False},
         'releaseKey': {'url': RELEASE_KEY['url'], 'file': RELEASE_KEY_FILE, 'primaryFingerprint': RELEASE_KEY['primaryFingerprint'],
@@ -1271,8 +1417,8 @@ def check_record(record):
     require(record.get('gateAComplete') is False, 'This record cannot complete Gate A')
     require(record.get('publisherAttestations') == [], 'Unexpected publisher attestation entries')
     execution = record['operatorExecution']
-    require(execution['programsRun'] == ['gpgv'] and execution['dotnetOrProjectCodeExecuted'] is False and execution['buildScriptsRun'] is False
-            and execution['describedAsSandboxed'] is False, 'Operator execution claims more than gpgv')
+    require(execution['programsRun'] == ['gpgv', 'openssl'] and execution['dotnetOrProjectCodeExecuted'] is False and execution['buildScriptsRun'] is False
+            and execution['describedAsSandboxed'] is False, 'Operator execution claims more than gpgv and openssl')
 
     key = record['releaseKey']
     require(key['url'] == RELEASE_KEY['url'] and key['file'] == RELEASE_KEY_FILE, 'Release key source differs from its pin')
@@ -1344,25 +1490,56 @@ def check_record(record):
         for variant in row['variantsTried']:
             require(variant['result'] in GPGV_RESULTS, name + ': variant without a gpgv result')
             require(variant['result'] != 'VALIDSIG', name + ': a re-encoded copy verifies, which this verifier does not evaluate')
-    cms_rows = [row['cmsSignature'] for row in metadata.values() if 'cmsSignature' in row]
-    for cms in cms_rows:
-        require(cms.get('signatureVerified', False) is False and cms.get('certificateChainVerified', False) is False,
-                'This verifier does not evaluate CMS signatures; a record cannot claim one verified')
+    trust = binary['cmsTrust']
+    require(trust['trustRoot'] == CMS_TRUST_ROOT and trust['signer'] == CMS_SIGNER and trust['purpose'] == CMS_PURPOSE
+            and trust['systemTrustStoreUsed'] is False, 'CMS trust root, signer or purpose differs from its pin')
+    cms_verified = set()
+    for name, row in metadata.items():
+        cms = row.get('cmsSignature')
+        if cms is None:
+            continue
+        require(isinstance(cms.get('signatureVerified'), bool) and cms['certificateChainVerified'] is cms['signatureVerified'],
+                name + ': CMS verification flags are inconsistent')
+        if cms['signatureVerified']:
+            outcome = cms.get('openssl') or {}
+            require(outcome.get('result') == 'VERIFIED' and outcome.get('exitCode') == 0, name + ': CMS signature claimed verified without an openssl verification')
+            require(outcome.get('signerCertificateSha256') == CMS_SIGNER['certificateSha256'], name + ': CMS signer differs from the pinned signer')
+            require(CMS_SIGNER['certificateSha256'] in outcome.get('embeddedCertificateSha256', []), name + ': CMS signer is not among the signature certificates')
+            require(cms['trustRootCertificateSha256'] == CMS_TRUST_ROOT['certificateSha256'] and cms['purpose'] == CMS_PURPOSE,
+                    name + ': CMS was verified under another root or purpose')
+            require(cms.get('detached') is True and cms.get('transport', {}).get('httpStatus') == 200, name + ': CMS signature is not a downloaded detached signature')
+            for control, expected in CMS_CONTROLS.items():
+                found = cms['controls'][control]
+                require(found['result'] == expected and found['exitCode'] != 0, name + ': CMS control %s was not refused as %s' % (control, expected))
+            cms_verified.add(name)
+        elif 'openssl' in cms:
+            require(cms['openssl']['result'] in CMS_RESULTS, name + ': unknown CMS outcome')
     covering = [row for row in metadata.values() if row['result'] == 'VALIDSIG' and pinned_validsig(row['gpgv'])
                 and row['signature']['signaturePredatesRelease'] is False]
-    metadata_signed = bool(covering) and all(any(row['listedSha512Matches'].get(item['name']) is True for item in covering) for row in archives.values())
+    openpgp_signed = bool(covering) and all(any(row['listedSha512Matches'].get(item['name']) is True for item in covering) for row in archives.values())
+    for row in archives.values():
+        expected = sorted(name for name in cms_verified if name in LISTING_FORMATS and row['listedSha512Matches'][name] is True)
+        require(row['coveredBy'] == expected, row['rid'] + ' CMS coverage differs from the verified listing signatures')
+    cms_signed = all(row['coveredBy'] for row in archives.values())
     verified = binary['publisherSignatureVerified']
     require(isinstance(verified, bool), 'publisherSignatureVerified must be a boolean')
-    require(not verified or metadata_signed,
+    require(not verified or openpgp_signed or cms_signed,
             'Binary half claims a publisher signature that no verifying signature by the pinned key covers')
+    require(binary['verifiedBy'] == (None if not verified else 'cms-release-metadata' if cms_signed else 'openpgp-release-metadata'),
+            'Binary half names another verifying route')
     for row in archives.values():
         require(row['publisherSignatureVerified'] is verified, row['rid'] + ' signature state differs from the binary half')
     require(binary['status'] == ('verified' if verified else 'blocked'), 'Binary status differs from its signature evidence')
-    if not verified:
-        require(binary['upstreamIssue']['url'] == UPSTREAM_ISSUE and binary['upstreamIssue']['commentedByThisProject'] is False, 'Blocked binary half lacks its upstream report')
-        require(binary['reason'] == BINARY_BLOCK_REASON and {name: row['result'] for name, row in metadata.items()} == BLOCKED_SNAPSHOT
+    openpgp = binary['openpgp']
+    require(openpgp['status'] == ('verified' if openpgp_signed else 'blocked'), 'OpenPGP route status differs from its evidence')
+    if not openpgp_signed:
+        require(openpgp['upstreamIssue']['url'] == UPSTREAM_ISSUE and openpgp['upstreamIssue']['commentedByThisProject'] is False,
+                'Blocked OpenPGP route lacks its upstream report')
+        require(openpgp['reason'] == BINARY_BLOCK_REASON and {name: row['result'] for name, row in metadata.items()} == BLOCKED_SNAPSHOT
                 and all(row['signature']['signaturePredatesRelease'] for row in metadata.values() if row['result'] == 'BADSIG'),
                 'Blocked reason differs from the observed signature outcomes')
+    if not verified:
+        require(binary['reason'] == CMS_BLOCK_REASON + ' ' + BINARY_BLOCK_REASON, 'Blocked reason differs from the observed signature outcomes')
 
     components = record['components']
     require(components['archive'] == 'linux-musl-arm64', 'Pins are matched against another archive')
@@ -1426,8 +1603,6 @@ def check_record(record):
         require((requirements[name]['state'] == 'verified') is ok, 'Requirement %s state differs from its evidence' % name)
     if not verified:
         require('binary-publisher-signature' in unresolved_ids, 'Blocked binary half is not an unresolved input')
-    if cms_rows and not verified:
-        require('binary-cms-signature-route' in unresolved_ids, 'Unevaluated CMS signatures are not an unresolved input')
     # This profile holds no A02 closure evidence, so it cannot report A02 closed.
     require(requirements['a02DependencyClosed']['state'] == 'not-verified', 'A02 closure is not evidenced by this record')
     require('a02' in unresolved_ids, 'Open A02 dependency is not an unresolved input')
@@ -1435,8 +1610,6 @@ def check_record(record):
     expected_unresolved.add('a02')
     if not verified:
         expected_unresolved.add('binary-publisher-signature')
-        if cms_rows:
-            expected_unresolved.add('binary-cms-signature-route')
     if not source_equal(source):
         expected_unresolved.add('source-archive-equality')
     if not recipe_ok:
@@ -1500,6 +1673,7 @@ def main(argv):
     commands.choices['verify'].add_argument('--scratch', required=True)
     commands.choices['verify'].add_argument('--record', required=True)
     commands.choices['verify'].add_argument('--repository', required=True)
+    commands.choices['verify'].add_argument('--openssl', default='openssl', help='OpenSSL 3 or later; LibreSSL is refused')
     arguments = parser.parse_args(argv)
     try:
         if arguments.command == 'check-record':
