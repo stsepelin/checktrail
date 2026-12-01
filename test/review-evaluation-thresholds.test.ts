@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { inspectReviewEvaluationProtocol } from "../src/review-evaluation-protocol.js";
+import {
+  inspectReviewEvaluationProtocol,
+  reviewEvaluationPairedProtocol,
+  reviewEvaluationPairedTrials,
+} from "../src/review-evaluation-protocol.js";
 import {
   scoreMultiClaimReviewTrials,
   projectMultiClaimReviewScoring,
@@ -18,95 +22,131 @@ import { protocolFixture } from "./review-evaluation-protocol-fixture.js";
 import { matchingFixture } from "./review-evaluation-matching-fixture.js";
 
 type Interval = { lower: number; upper: number };
+type Fraction = {
+  numerator: number;
+  denominator: number;
+  value: number | null;
+};
 type Summary = {
+  protocolDigest: string;
   confidenceLevel: number;
   aggregate: {
     clusters: number;
-    arms: Record<"a" | "b", Record<string, { value: number | null }>>;
+    arms: Record<"a" | "b", Record<string, Fraction>>;
     differences: {
       metric: string;
+      a: Fraction;
+      b: Fraction;
       differenceBMinusA: number | null;
       bootstrap: { state: string; interval: Interval | null };
     }[];
   };
 };
-const claim = (id: string, defectId: string | null) => ({
-  id,
-  family: "types-numeric-semantics" as const,
-  judgement: defectId ? ("supported" as const) : ("refuted" as const),
-  defectId,
-  probability: 0.75,
-});
-/** Four single-case clusters on which both arms are perfect, so only the overrides decide. */
-function summary(): Summary {
-  const trials = ["d1", "d2", "valid", "near"].map((id, i) => ({
-    id,
-    clusterId: "incident-" + (i + 1),
-  }));
-  const review = (id: string) => ({
-    id,
-    status: "completed" as const,
-    claims: id.startsWith("d") ? [claim("c-" + id, "x-" + id)] : [],
-  });
-  const report = scoreMultiClaimReviewTrials({
-    protocol: {
-      schemaVersion: 1,
-      profile: "declared-multi-claim-paired-v1",
-      purpose: "held-out",
-      seed: "b".repeat(64),
-      resamples: 128,
-      confidenceLevel: 0.95,
-      trials,
-    },
-    labels: trials.map(({ id }) =>
-      id.startsWith("d")
-        ? {
-            id,
-            label: "defect",
-            defects: [
-              {
-                id: "x-" + id,
-                family: "types-numeric-semantics",
-                material: true,
-              },
-            ],
-          }
-        : { id, label: id === "valid" ? "valid" : "near-miss", defects: [] },
-    ),
-    observations: {
-      a: trials.map(({ id }) => review(id)),
-      b: trials.map(({ id }) => review(id)),
-    },
-  });
-  return projectMultiClaimReviewScoring(report, false) as unknown as Summary;
-}
-function interval(s: Summary, metric: string, lower: number, upper: number) {
-  const row = s.aggregate.differences.find((d) => d.metric === metric)!;
-  row.bootstrap = { ...row.bootstrap, state: "available" };
-  row.bootstrap.interval = { lower, upper };
-  row.differenceBMinusA = (lower + upper) / 2;
-  return s;
-}
-/** A summary whose paired intervals both straddle zero inside the margin. */
-function passing() {
-  const s = summary();
-  interval(s, "materialDefectRecall", -0.0137, 0.0412);
-  return interval(s, "supportedClaimPrecision", -0.0113, 0.0388);
-}
 const declaration = () => protocolFixture();
 const protocolSha256 =
   inspectReviewEvaluationProtocol(declaration()).protocolSha256;
+function project(
+  protocol: { trials: { id: string; clusterId: string }[] } & Record<
+    string,
+    unknown
+  >,
+  label: (id: string) => "defect" | "valid" | "near-miss",
+) {
+  const ids = protocol.trials.map((t) => t.id);
+  const review = (id: string) => ({
+    id,
+    status: "completed" as const,
+    claims:
+      label(id) === "defect"
+        ? [
+            {
+              id: "claim-" + id,
+              family: "types-numeric-semantics" as const,
+              judgement: "supported" as const,
+              defectId: "defect-" + id,
+              probability: 0.75,
+            },
+          ]
+        : [],
+  });
+  const report = scoreMultiClaimReviewTrials({
+    protocol,
+    labels: ids.map((id) => ({
+      id,
+      label: label(id),
+      defects:
+        label(id) === "defect"
+          ? [
+              {
+                id: "defect-" + id,
+                family: "types-numeric-semantics",
+                material: true,
+              },
+            ]
+          : [],
+    })),
+    observations: { a: ids.map(review), b: ids.map(review) },
+  });
+  return projectMultiClaimReviewScoring(report, false) as unknown as Summary;
+}
+/**
+ * The fixture's declared trials (three single-case clusters, two repetitions):
+ * a defect, a valid and a near-miss case on which both arms are perfect.
+ */
+function summary(): Summary {
+  const trials = reviewEvaluationPairedTrials(declaration());
+  const kinds = ["defect", "valid", "near-miss"] as const;
+  const cases = [...new Set(trials.map((t) => t.caseId))];
+  return project(reviewEvaluationPairedProtocol(declaration()), (id) => {
+    const trial = trials.find((t) => t.id === id)!;
+    return kinds[cases.indexOf(trial.caseId)]!;
+  });
+}
+function interval(s: Summary, metric: string, lower: number, upper: number) {
+  const row = s.aggregate.differences.find((d) => d.metric === metric)!;
+  row.bootstrap = {
+    ...row.bootstrap,
+    state: "available",
+    interval: { lower, upper },
+  };
+  return s;
+}
+/** Sets one arm's counts and every copy of them the summary carries. */
+function fraction(
+  s: Summary,
+  arm: "a" | "b",
+  metric: string,
+  numerator: number,
+  denominator: number,
+) {
+  const value = denominator ? numerator / denominator : null;
+  s.aggregate.arms[arm][metric] = { numerator, denominator, value };
+  const row = s.aggregate.differences.find((d) => d.metric === metric)!;
+  row[arm] = { numerator, denominator, value };
+  row.differenceBMinusA =
+    row.a.value === null || row.b.value === null
+      ? null
+      : row.b.value - row.a.value;
+  return s;
+}
+function passingFrom(s: Summary) {
+  interval(s, "materialDefectRecall", -0.0137, 0.0412);
+  return interval(s, "supportedClaimPrecision", -0.0113, 0.0388);
+}
+/** A summary whose paired intervals both straddle zero inside the margin. */
+const passing = () => passingFrom(summary());
 function run(
   s: Summary,
   options: {
-    protocol?: unknown;
-    scoringBindingsComplete?: boolean;
+    declaration?: unknown;
+    scoringBindingsComplete?: unknown;
     reference?: Summary;
   } = {},
 ) {
-  return assess(options.protocol ?? declaration().protocol, {
+  return assess(options.declaration ?? declaration(), {
     protocolSha256,
-    scoringBindingsComplete: options.scoringBindingsComplete ?? true,
+    scoringBindingsComplete: (options.scoringBindingsComplete ??
+      true) as boolean,
     comparisons: { baseline: s, reference: options.reference ?? passing() },
   });
 }
@@ -200,12 +240,12 @@ test("declared thresholds fail only when the whole paired interval lies beyond t
 
 test("declared thresholds apply inclusive absolute limits to the verifier point estimates", () => {
   const at = passing();
-  at.aggregate.arms.b.supportedClaimPrecision!.value = 19 / 20;
-  at.aggregate.arms.b.falseAlarmRate!.value = 1 / 20;
+  fraction(at, "b", "supportedClaimPrecision", 19, 20);
+  fraction(at, "b", "falseAlarmRate", 1, 20);
   assert.equal(run(at).comparisons.baseline.outcome, "pass");
   const below = passing();
-  below.aggregate.arms.b.supportedClaimPrecision!.value = 15 / 16;
-  below.aggregate.arms.b.nearMissFalseAlarmRate!.value = 1 / 16;
+  fraction(below, "b", "supportedClaimPrecision", 15, 16);
+  fraction(below, "b", "nearMissFalseAlarmRate", 1, 16);
   const r = run(below).comparisons.baseline;
   assert.equal(r.outcome, "fail");
   assert.deepEqual(r.reasons, [
@@ -213,14 +253,14 @@ test("declared thresholds apply inclusive absolute limits to the verifier point 
     "verifier:nearMissFalseAlarmRate:above-maximum",
   ]);
   const comparatorOnly = passing();
-  comparatorOnly.aggregate.arms.a.supportedClaimPrecision!.value = 0.4375;
+  fraction(comparatorOnly, "a", "supportedClaimPrecision", 7, 16);
   assert.equal(run(comparatorOnly).comparisons.baseline.outcome, "pass");
 });
 
 test("declared thresholds return inconclusive for insufficient or unknown coverage even beside a failing metric", () => {
   const short = passing();
-  short.aggregate.arms.b.completedCoverage!.value = 7 / 8;
-  short.aggregate.arms.b.supportedClaimPrecision!.value = 0.3125;
+  fraction(short, "b", "completedCoverage", 7, 8);
+  fraction(short, "b", "supportedClaimPrecision", 5, 16);
   const r = run(short).comparisons.baseline;
   assert.equal(r.outcome, "inconclusive");
   assert.deepEqual(r.reasons, [
@@ -235,12 +275,12 @@ test("declared thresholds return inconclusive for insufficient or unknown covera
     "fail",
   );
   const unknown = passing();
-  unknown.aggregate.arms.a.completedCoverage!.value = null;
+  fraction(unknown, "a", "completedCoverage", 0, 0);
   assert.deepEqual(run(unknown).comparisons.baseline.reasons, [
     "comparator:completedCoverage:undefined-point",
   ]);
   const undefinedMetric = passing();
-  undefinedMetric.aggregate.arms.b.falseAlarmRate!.value = null;
+  fraction(undefinedMetric, "b", "falseAlarmRate", 0, 0);
   assert.deepEqual(run(undefinedMetric).comparisons.baseline.reasons, [
     "verifier:falseAlarmRate:undefined-point",
   ]);
@@ -277,20 +317,21 @@ test("declared thresholds keep unavailable intervals, too few clusters and incom
 });
 
 test("declared thresholds refuse a protocol missing its thresholds", () => {
-  const absent = declaration().protocol as unknown as {
-    scoring: Record<string, unknown>;
-  };
-  delete absent.scoring.thresholds;
+  const absent = declaration();
+  delete (absent.protocol.scoring as Partial<typeof absent.protocol.scoring>)
+    .thresholds;
   assert.throws(
-    () => run(passing(), { protocol: absent }),
+    () => run(passing(), { declaration: absent }),
     /declares no complete thresholds/,
   );
-  const partial = declaration().protocol as unknown as {
-    scoring: { thresholds: Record<string, unknown> };
-  };
-  delete partial.scoring.thresholds.maximumPrecisionNoninferiorityMargin;
+  const partial = declaration();
+  delete (
+    partial.protocol.scoring.thresholds as Partial<
+      typeof partial.protocol.scoring.thresholds
+    >
+  ).maximumPrecisionNoninferiorityMargin;
   assert.throws(
-    () => run(passing(), { protocol: partial }),
+    () => run(passing(), { declaration: partial }),
     /declares no complete thresholds/,
   );
 });
@@ -299,7 +340,7 @@ test("declared thresholds refuse thresholds whose protocol hash differs from the
   const changed = declaration();
   changed.protocol.scoring.thresholds.maximumRecallNoninferiorityMargin = 0.0275;
   assert.throws(
-    () => run(passing(), { protocol: changed.protocol }),
+    () => run(passing(), { declaration: changed }),
     /do not belong to the scored protocol/,
   );
   const mismatched = passing();
@@ -308,6 +349,68 @@ test("declared thresholds refuse thresholds whose protocol hash differs from the
     () => run(passing(), { reference: mismatched }),
     /not computed under this protocol/,
   );
+});
+
+test("declared thresholds refuse paired scores computed over other trials", () => {
+  const paired = reviewEvaluationPairedProtocol(declaration());
+  const foreign = (trials: { id: string; clusterId: string }[]) =>
+    passingFrom(project({ ...paired, trials }, () => "defect"));
+  const extra = foreign([
+    ...paired.trials,
+    { id: "trial-extra-0", clusterId: "cluster-extra" },
+  ]);
+  assert.throws(() => run(extra), /not computed under this protocol/);
+  const regrouped = foreign(
+    paired.trials.map((t) => ({ ...t, clusterId: "cluster-single" })),
+  );
+  assert.throws(
+    () => run(passing(), { reference: regrouped }),
+    /not computed under this protocol/,
+  );
+  const development = project(
+    { ...paired, purpose: "development" },
+    () => "defect",
+  );
+  assert.throws(
+    () => run(passingFrom(development)),
+    /not computed under this protocol/,
+  );
+});
+
+test("declared thresholds refuse summaries whose repeated metrics disagree", () => {
+  // Every copy agrees on an empty denominator reported as a zero rate.
+  const emptyControls = passing(),
+    zero = { numerator: 0, denominator: 0, value: 0 };
+  emptyControls.aggregate.arms.b.falseAlarmRate = zero;
+  emptyControls.aggregate.differences.find(
+    (d) => d.metric === "falseAlarmRate",
+  )!.b = { ...zero };
+  assert.throws(() => run(emptyControls), /does not reconcile/);
+  const pointless = passing();
+  pointless.aggregate.differences.find(
+    (d) => d.metric === "materialDefectRecall",
+  )!.differenceBMinusA = null;
+  assert.throws(() => run(pointless), /does not reconcile/);
+  const copied = passing();
+  copied.aggregate.differences.find(
+    (d) => d.metric === "supportedClaimPrecision",
+  )!.b = { numerator: 17, denominator: 20, value: 0.85 };
+  assert.throws(() => run(copied), /does not reconcile/);
+  const reversed = interval(passing(), "materialDefectRecall", 0.0412, -0.0137);
+  assert.throws(() => run(reversed), /does not reconcile/);
+});
+
+test("declared thresholds require a boolean binding-completeness flag", () => {
+  for (const flag of ["false", 0, null, undefined])
+    assert.throws(
+      () =>
+        assess(declaration(), {
+          protocolSha256,
+          scoringBindingsComplete: flag as unknown as boolean,
+          comparisons: { baseline: passing(), reference: passing() },
+        }),
+      /must be a boolean/,
+    );
 });
 
 test("sealed scoring applies the declared thresholds to the verifier and paired scores", async (t) => {

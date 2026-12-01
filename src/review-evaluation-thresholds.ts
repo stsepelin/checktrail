@@ -1,6 +1,14 @@
 import { createHash } from "node:crypto";
-import { reviewEvaluationProtocolSchema } from "./review-evaluation-protocol.js";
-import { reviewMultiSummarySchema } from "./review-multi-scoring.js";
+import { isDeepStrictEqual } from "node:util";
+import {
+  reviewEvaluationProtocolInputSchema,
+  reviewEvaluationProtocolSchema,
+  reviewEvaluationPairedProtocol,
+} from "./review-evaluation-protocol.js";
+import {
+  reviewMultiProtocolSchema,
+  reviewMultiSummarySchema,
+} from "./review-multi-scoring.js";
 
 /** The declared thresholds; every field is required, so a partial declaration is refused. */
 export const reviewEvaluationThresholdsSchema =
@@ -195,13 +203,41 @@ function compare(
   return { outcome: "pass", reasons: [], criteria };
 }
 
+/** The summary repeats each fraction and difference; a verdict uses only agreeing copies. */
+function reconciles(summary: Summary) {
+  const { arms, differences } = summary.aggregate;
+  for (const row of differences) {
+    const a = arms.a[row.metric],
+      b = arms.b[row.metric];
+    for (const f of [a, b])
+      if (
+        f.numerator > f.denominator ||
+        f.value !== (f.denominator ? f.numerator / f.denominator : null)
+      )
+        return false;
+    const point =
+      a.value === null || b.value === null ? null : b.value - a.value;
+    const { state, interval } = row.bootstrap;
+    if (
+      !isDeepStrictEqual(row.a, a) ||
+      !isDeepStrictEqual(row.b, b) ||
+      row.differenceBMinusA !== point ||
+      (state === "available") !== (interval !== null) ||
+      (state === "available" && point === null) ||
+      (interval !== null && interval.lower > interval.upper)
+    )
+      return false;
+  }
+  return true;
+}
+
 /**
  * Applies the protocol's declared thresholds to projected paired scores without
  * reading artifacts. A pass describes the supplied, unverified labels and
  * judgments only; it is never an assessment of reviewer quality.
  */
 export function assessReviewEvaluationThresholds(
-  protocolValue: unknown,
+  declarationValue: unknown,
   scored: {
     protocolSha256: string;
     scoringBindingsComplete: boolean;
@@ -209,28 +245,51 @@ export function assessReviewEvaluationThresholds(
   },
 ) {
   const declared = reviewEvaluationThresholdsSchema.safeParse(
-    (protocolValue as { scoring?: { thresholds?: unknown } } | null)?.scoring
-      ?.thresholds,
+    (
+      declarationValue as {
+        protocol?: { scoring?: { thresholds?: unknown } };
+      } | null
+    )?.protocol?.scoring?.thresholds,
   );
   if (!declared.success)
     throw new Error("Evaluation protocol declares no complete thresholds");
-  const protocol = reviewEvaluationProtocolSchema.parse(protocolValue);
+  if (typeof scored.scoringBindingsComplete !== "boolean")
+    throw new Error("Scoring binding completeness must be a boolean");
+  const declaration =
+      reviewEvaluationProtocolInputSchema.parse(declarationValue),
+    protocol = reviewEvaluationProtocolSchema.parse(declaration.protocol);
   if (hash(protocol) !== scored.protocolSha256)
     throw new Error(
       "Evaluation thresholds do not belong to the scored protocol",
     );
-  const { thresholds, minimumClusters, confidenceLevel, resamples } =
-    protocol.scoring;
+  const { thresholds, minimumClusters, confidenceLevel } = protocol.scoring;
+  // Both comparisons score the same declared trials, clusters, seed and interval
+  // settings; a summary of any other trial set carries a different digest.
+  // The scorer digests its protocol with trials in code-unit order.
+  const paired = reviewMultiProtocolSchema.parse(
+    reviewEvaluationPairedProtocol(declaration),
+  );
+  const pairedDigest = hash({
+    ...paired,
+    trials: [...paired.trials].sort((a, b) =>
+      a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+    ),
+  });
   const summaries = {
     baseline: reviewMultiSummarySchema.parse(scored.comparisons.baseline),
     reference: reviewMultiSummarySchema.parse(scored.comparisons.reference),
   };
-  for (const summary of Object.values(summaries))
+  for (const summary of Object.values(summaries)) {
     if (
-      summary.confidenceLevel !== confidenceLevel ||
-      summary.resamples !== resamples
+      summary.protocolDigest !== pairedDigest ||
+      summary.purpose !== paired.purpose ||
+      summary.confidenceLevel !== paired.confidenceLevel ||
+      summary.resamples !== paired.resamples
     )
       throw new Error("Paired scores were not computed under this protocol");
+    if (!reconciles(summary))
+      throw new Error("Paired score summary does not reconcile");
+  }
   return {
     schemaVersion: 1 as const,
     profile: "declared-threshold-noninferiority-v1" as const,

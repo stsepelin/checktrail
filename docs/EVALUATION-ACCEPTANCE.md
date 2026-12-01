@@ -19,8 +19,13 @@ Paired scoring also applies the protocol's `scoring.thresholds`
 (`declared-threshold-noninferiority-v1`). The pure assessor reads no artifacts.
 It refuses a protocol without every declared threshold, and refuses thresholds
 whose protocol digest differs from the scored protocol, so thresholds changed
-after scoring cannot be applied. Paired scores computed under a different
-confidence level or resample count are also refused.
+after scoring cannot be applied. Each paired summary must carry the digest of the
+multi-claim protocol derived from the declaration: the selected trials, their
+clusters, seed, purpose, resample count and confidence level. A summary whose
+repeated fractions, paired differences and interval states disagree is refused,
+as is a non-boolean binding-completeness flag. Which summary is the baseline and
+which the reference comparison is not recorded in a summary; the sealed scoring
+path assigns them.
 
 Each comparison (baseline and reference, each against the verifier) returns
 `pass`, `fail` or `inconclusive` with its reasons and every criterion:

@@ -8,6 +8,8 @@ import { reviewScoringObservationSchema } from "./review-scoring.js";
 import {
   inspectReviewEvaluationProtocol,
   reviewEvaluationProtocolInputSchema,
+  reviewEvaluationPairedProtocol,
+  reviewEvaluationPairedTrials,
 } from "./review-evaluation-protocol.js";
 import {
   loadSealedReviewEvaluationJudgments,
@@ -675,24 +677,8 @@ export function scoreReviewEvaluationArtifacts(
         expectedMappingsSha256,
       ),
       { loaded } = mapped,
-      declaration = loaded.judged.loaded.captured.input.declaration,
-      selected = declaration.cohort.cases
-        .filter((c) => c.disposition.status === "selected")
-        .sort((a, b) => a.id.localeCompare(b.id, "en")),
-      clusters = new Map(
-        declaration.protocol.caseClusters.map((c) => [c.caseId, c.clusterId]),
-      );
-    const trials = selected.flatMap((c) =>
-        Array.from(
-          { length: declaration.protocol.scoring.repetitions },
-          (_, repetition) => ({
-            id: "trial-" + c.id.slice(5) + "-" + repetition,
-            caseId: c.id,
-            repetition,
-            clusterId: clusters.get(c.id)!,
-          }),
-        ),
-      ),
+      declaration = loaded.judged.loaded.captured.input.declaration;
+    const trials = reviewEvaluationPairedTrials(declaration),
       labels = trials.map((t) => {
         const c = loaded.inventory.cases.find((c) => c.caseId === t.caseId)!;
         return {
@@ -768,15 +754,7 @@ export function scoreReviewEvaluationArtifacts(
           }),
         };
       });
-    const protocol = {
-      schemaVersion: 1 as const,
-      profile: "declared-multi-claim-paired-v1" as const,
-      purpose: "held-out" as const,
-      seed: declaration.protocol.scoring.seed,
-      resamples: declaration.protocol.scoring.resamples,
-      confidenceLevel: declaration.protocol.scoring.confidenceLevel,
-      trials: trials.map(({ id, clusterId }) => ({ id, clusterId })),
-    };
+    const protocol = reviewEvaluationPairedProtocol(declaration);
     const verifier = observations("verifier"),
       scores = {
         baseline: scoreMultiClaimReviewTrials({
@@ -810,7 +788,7 @@ export function scoreReviewEvaluationArtifacts(
         loaded.judged.loaded.captured.report.measurementAccountingComplete,
       accounting: { judgments: loaded.judged.report, mappings: mapped.report },
       comparisons,
-      thresholds: assessReviewEvaluationThresholds(declaration.protocol, {
+      thresholds: assessReviewEvaluationThresholds(declaration, {
         protocolSha256: loaded.book.protocolSha256,
         scoringBindingsComplete,
         comparisons,
