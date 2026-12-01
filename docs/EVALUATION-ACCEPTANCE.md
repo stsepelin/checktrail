@@ -101,10 +101,17 @@ In protocol order:
    without a script.
 4. `evaluation-matching.mjs freeze` freezes the common-defect inventory
    before any capture is sealed.
-5. Reviews run outside Checktrail. `check-evaluation-metering.mjs` and
-   `check-evaluation-captures.mjs` reconcile their declared metadata.
-6. `sealReviewEvaluationCaptures` retains the physical capture files and returns
-   the `archiveSha256` used by judging.
+5. Reviews run outside Checktrail. Judging can use only a review output that
+   matches `reviewEvaluationReviewOutputSchema` (`independent-review-output-v1`)
+   with citations present in the source; any other output becomes an invalid
+   review without claims. `check-evaluation-metering.mjs` and
+   `check-evaluation-captures.mjs` reconcile the declared metadata.
+6. The operator places every capture record, attempt record, review output and
+   retained stdout/stderr file in `STORE/blobs/SHA256.blob`.
+   `sealReviewEvaluationCaptures` then retains those bytes and returns the
+   `archiveSha256` used by judging. A missing file is recorded as missing in
+   the write-once archive and cannot be added later; a digest alone does not
+   mean `physicalArtifactsVerified` is true.
 7. `evaluation-judgments.mjs` prepares, discloses, seals and replays judgments.
 8. `evaluation-matching.mjs` prepares, discloses, seals and replays mappings,
    then scores.
@@ -175,7 +182,9 @@ node scripts/evaluation-judgments.mjs inspect PROJECT STORE JUDGMENTS_SHA256
 `prepare` reads the sealed capture archive and an array of up to 256
 `{ caseId, base64 }` source packets, one per selected case, each hashing to the
 case's declared content digest. It writes a book with a fresh salt and prints
-`bookSha256` and one `judge-` identifier per case, repetition and role.
+`bookSha256` and one `judge-` identifier per case, repetition and role. The
+identifiers are listed in assignment order, baseline, verifier and reference
+for each repetition, so give a judge only its own packet, never this list.
 
 `packet` prints one anonymous packet: the source, the retained claims without
 probabilities, the review status, fixed instructions and `packetSha256`. It

@@ -19,7 +19,7 @@
     "queueMinutes": "Attempt start to the first executed job's start.",
     "executionMinutes": "First executed job start to the last executed job completion. Later jobs that wait for a runner inside this span are included.",
     "wallMinutes": "Attempt start to the last completion of any job in the attempt.",
-    "maxJobQueueMinutes": "Largest gap between an executed job's creation and its start within the attempt. It does not show whether the job was eligible to run throughout the gap.",
+    "maxJobStartDelayMinutes": "Largest observed delay between an executed job's creation and its start within the attempt. It does not show whether the job was waiting for a runner or on other conditions, and it can precede the execution span when the first job has it.",
     "runnerMinutes": "Sum of executed job durations; not billing data.",
     "cancelledWithoutRunner": "A job concluded cancelled with no assigned runner. It is counted as a runner-availability event, never as an execution. The API records that no runner was assigned, not why the job was cancelled.",
     "cancelledWithoutRunnerWaitMinutes": "Completion minus creation for each such job; null when GitHub reports a completion before the creation time.",
@@ -105,7 +105,7 @@
           "p90": 231.93,
           "maximum": 301
         },
-        "maxJobQueueMinutes": {
+        "maxJobStartDelayMinutes": {
           "n": 16,
           "minimum": 0.07,
           "median": 82.45,
@@ -208,7 +208,7 @@
           "p90": 209.47,
           "maximum": 209.47
         },
-        "maxJobQueueMinutes": {
+        "maxJobStartDelayMinutes": {
           "n": 4,
           "minimum": 85.52,
           "median": 143.11,
@@ -312,7 +312,7 @@
           "p90": 222.3,
           "maximum": 301
         },
-        "maxJobQueueMinutes": {
+        "maxJobStartDelayMinutes": {
           "n": 20,
           "minimum": 0.07,
           "median": 108.05,
@@ -487,7 +487,7 @@
           "queueMinutes": null,
           "executionMinutes": null,
           "wallMinutes": null,
-          "maxJobQueueMinutes": null,
+          "maxJobStartDelayMinutes": null,
           "runnerMinutes": 0,
           "jobs": {
             "listed": 0,
@@ -520,7 +520,7 @@
           "queueMinutes": 0.07,
           "executionMinutes": 0.47,
           "wallMinutes": 0.55,
-          "maxJobQueueMinutes": 0.05,
+          "maxJobStartDelayMinutes": 0.05,
           "runnerMinutes": 0.47,
           "jobs": {
             "listed": 77,
@@ -632,7 +632,7 @@
           "queueMinutes": 0.03,
           "executionMinutes": 108.33,
           "wallMinutes": 108.37,
-          "maxJobQueueMinutes": 81.3,
+          "maxJobStartDelayMinutes": 81.3,
           "runnerMinutes": 1727.08,
           "jobs": {
             "listed": 163,
@@ -656,7 +656,7 @@
           "queueMinutes": 10.13,
           "executionMinutes": 10.23,
           "wallMinutes": 20.37,
-          "maxJobQueueMinutes": 10.05,
+          "maxJobStartDelayMinutes": 10.05,
           "runnerMinutes": 10.18,
           "jobs": {
             "listed": 163,
@@ -680,7 +680,7 @@
           "queueMinutes": 0.15,
           "executionMinutes": 12.93,
           "wallMinutes": 13.08,
-          "maxJobQueueMinutes": 0.07,
+          "maxJobStartDelayMinutes": 0.07,
           "runnerMinutes": 12.9,
           "jobs": {
             "listed": 163,
@@ -715,7 +715,7 @@
           "queueMinutes": 14.55,
           "executionMinutes": 24.53,
           "wallMinutes": 39.08,
-          "maxJobQueueMinutes": 14.5,
+          "maxJobStartDelayMinutes": 14.5,
           "runnerMinutes": 31.45,
           "jobs": {
             "listed": 80,
@@ -750,7 +750,7 @@
           "queueMinutes": null,
           "executionMinutes": null,
           "wallMinutes": 4.35,
-          "maxJobQueueMinutes": null,
+          "maxJobStartDelayMinutes": null,
           "runnerMinutes": 0,
           "jobs": {
             "listed": 77,
@@ -861,7 +861,7 @@
           "queueMinutes": null,
           "executionMinutes": null,
           "wallMinutes": 4.4,
-          "maxJobQueueMinutes": null,
+          "maxJobStartDelayMinutes": null,
           "runnerMinutes": 0,
           "jobs": {
             "listed": 77,
@@ -972,7 +972,7 @@
           "queueMinutes": 32.55,
           "executionMinutes": 26.8,
           "wallMinutes": 59.35,
-          "maxJobQueueMinutes": 32.5,
+          "maxJobStartDelayMinutes": 32.5,
           "runnerMinutes": 32.67,
           "jobs": {
             "listed": 80,
@@ -1007,7 +1007,7 @@
           "queueMinutes": 0.05,
           "executionMinutes": 1.38,
           "wallMinutes": 3.02,
-          "maxJobQueueMinutes": 0.03,
+          "maxJobStartDelayMinutes": 0.03,
           "runnerMinutes": 1.38,
           "jobs": {
             "listed": 85,
@@ -1127,7 +1127,7 @@
           "queueMinutes": 0.12,
           "executionMinutes": 138.42,
           "wallMinutes": 138.53,
-          "maxJobQueueMinutes": 85.52,
+          "maxJobStartDelayMinutes": 85.52,
           "runnerMinutes": 1755.18,
           "jobs": {
             "listed": 163,
@@ -1163,7 +1163,7 @@
           "queueMinutes": 0.05,
           "executionMinutes": 0.3,
           "wallMinutes": 0.37,
-          "maxJobQueueMinutes": 0.03,
+          "maxJobStartDelayMinutes": 0.03,
           "runnerMinutes": 0.3,
           "jobs": {
             "listed": 77,
@@ -1275,7 +1275,7 @@
           "queueMinutes": 24.15,
           "executionMinutes": 1.32,
           "wallMinutes": 94.07,
-          "maxJobQueueMinutes": 24.1,
+          "maxJobStartDelayMinutes": 24.1,
           "runnerMinutes": 1.32,
           "jobs": {
             "listed": 85,
@@ -1383,7 +1383,7 @@
           "queueMinutes": 10.18,
           "executionMinutes": 221.75,
           "wallMinutes": 231.93,
-          "maxJobQueueMinutes": 161.3,
+          "maxJobStartDelayMinutes": 161.3,
           "runnerMinutes": 1750.05,
           "jobs": {
             "listed": 163,
@@ -1407,7 +1407,7 @@
           "queueMinutes": 0.1,
           "executionMinutes": 17.27,
           "wallMinutes": 17.37,
-          "maxJobQueueMinutes": 4.48,
+          "maxJobStartDelayMinutes": 4.48,
           "runnerMinutes": 26.12,
           "jobs": {
             "listed": 163,
@@ -1442,7 +1442,7 @@
           "queueMinutes": null,
           "executionMinutes": null,
           "wallMinutes": 3.23,
-          "maxJobQueueMinutes": null,
+          "maxJobStartDelayMinutes": null,
           "runnerMinutes": 0,
           "jobs": {
             "listed": 77,
@@ -1553,7 +1553,7 @@
           "queueMinutes": null,
           "executionMinutes": null,
           "wallMinutes": 4.13,
-          "maxJobQueueMinutes": null,
+          "maxJobStartDelayMinutes": null,
           "runnerMinutes": 0,
           "jobs": {
             "listed": 77,
@@ -1664,7 +1664,7 @@
           "queueMinutes": 0.03,
           "executionMinutes": 1.1,
           "wallMinutes": 7.17,
-          "maxJobQueueMinutes": 0.02,
+          "maxJobStartDelayMinutes": 0.02,
           "runnerMinutes": 1.1,
           "jobs": {
             "listed": 85,
@@ -1784,7 +1784,7 @@
           "queueMinutes": 0.05,
           "executionMinutes": 300.95,
           "wallMinutes": 301,
-          "maxJobQueueMinutes": 172.82,
+          "maxJobStartDelayMinutes": 172.82,
           "runnerMinutes": 1798.08,
           "jobs": {
             "listed": 163,
@@ -1819,7 +1819,7 @@
           "queueMinutes": 0.08,
           "executionMinutes": 209.38,
           "wallMinutes": 209.47,
-          "maxJobQueueMinutes": 155.63,
+          "maxJobStartDelayMinutes": 155.63,
           "runnerMinutes": 1733.7,
           "jobs": {
             "listed": 163,
@@ -1855,7 +1855,7 @@
           "queueMinutes": null,
           "executionMinutes": null,
           "wallMinutes": null,
-          "maxJobQueueMinutes": null,
+          "maxJobStartDelayMinutes": null,
           "runnerMinutes": 0,
           "jobs": {
             "listed": 0,
@@ -1888,7 +1888,7 @@
           "queueMinutes": 0.05,
           "executionMinutes": 0.47,
           "wallMinutes": 0.53,
-          "maxJobQueueMinutes": 0.03,
+          "maxJobStartDelayMinutes": 0.03,
           "runnerMinutes": 0.47,
           "jobs": {
             "listed": 77,
@@ -2000,7 +2000,7 @@
           "queueMinutes": 0.03,
           "executionMinutes": 222.27,
           "wallMinutes": 222.3,
-          "maxJobQueueMinutes": 182.93,
+          "maxJobStartDelayMinutes": 182.93,
           "runnerMinutes": 1757.37,
           "jobs": {
             "listed": 163,
@@ -2035,7 +2035,7 @@
           "queueMinutes": 0.03,
           "executionMinutes": 150.88,
           "wallMinutes": 150.92,
-          "maxJobQueueMinutes": 77.83,
+          "maxJobStartDelayMinutes": 77.83,
           "runnerMinutes": 637.55,
           "jobs": {
             "listed": 104,
@@ -2070,7 +2070,7 @@
           "queueMinutes": 0.07,
           "executionMinutes": 194.67,
           "wallMinutes": 194.73,
-          "maxJobQueueMinutes": 161.85,
+          "maxJobStartDelayMinutes": 161.85,
           "runnerMinutes": 1750.17,
           "jobs": {
             "listed": 163,
@@ -2105,7 +2105,7 @@
           "queueMinutes": 23.1,
           "executionMinutes": 158.38,
           "wallMinutes": 181.48,
-          "maxJobQueueMinutes": 130.63,
+          "maxJobStartDelayMinutes": 130.63,
           "runnerMinutes": 1826.03,
           "jobs": {
             "listed": 163,
@@ -2141,7 +2141,7 @@
           "queueMinutes": 0.05,
           "executionMinutes": 156.67,
           "wallMinutes": 156.72,
-          "maxJobQueueMinutes": 130.58,
+          "maxJobStartDelayMinutes": 130.58,
           "runnerMinutes": 1829.3,
           "jobs": {
             "listed": 163,
@@ -2177,7 +2177,7 @@
           "queueMinutes": 0.05,
           "executionMinutes": 115.15,
           "wallMinutes": 115.2,
-          "maxJobQueueMinutes": 83.6,
+          "maxJobStartDelayMinutes": 83.6,
           "runnerMinutes": 1850.13,
           "jobs": {
             "listed": 163,
@@ -2212,7 +2212,7 @@
           "queueMinutes": 4.82,
           "executionMinutes": 170.2,
           "wallMinutes": 175.02,
-          "maxJobQueueMinutes": 134.55,
+          "maxJobStartDelayMinutes": 134.55,
           "runnerMinutes": 1831.85,
           "jobs": {
             "listed": 163,
@@ -2247,7 +2247,7 @@
           "queueMinutes": null,
           "executionMinutes": null,
           "wallMinutes": 8.37,
-          "maxJobQueueMinutes": null,
+          "maxJobStartDelayMinutes": null,
           "runnerMinutes": 0,
           "jobs": {
             "listed": 77,
@@ -2358,7 +2358,7 @@
           "queueMinutes": 2.23,
           "executionMinutes": 204.02,
           "wallMinutes": 206.25,
-          "maxJobQueueMinutes": 174.03,
+          "maxJobStartDelayMinutes": 174.03,
           "runnerMinutes": 1819.45,
           "jobs": {
             "listed": 163,
@@ -2394,7 +2394,7 @@
           "queueMinutes": 0.03,
           "executionMinutes": 38.1,
           "wallMinutes": 38.13,
-          "maxJobQueueMinutes": 24.95,
+          "maxJobStartDelayMinutes": 24.95,
           "runnerMinutes": 32.82,
           "jobs": {
             "listed": 80,
@@ -2430,7 +2430,7 @@
           "queueMinutes": 0.05,
           "executionMinutes": 102.18,
           "wallMinutes": 102.23,
-          "maxJobQueueMinutes": 95.02,
+          "maxJobStartDelayMinutes": 95.02,
           "runnerMinutes": 1464.75,
           "jobs": {
             "listed": 163,
@@ -2502,7 +2502,7 @@
           "queueMinutes": 2.17,
           "executionMinutes": 165.15,
           "wallMinutes": 167.32,
-          "maxJobQueueMinutes": 148.63,
+          "maxJobStartDelayMinutes": 148.63,
           "runnerMinutes": 1726.85,
           "jobs": {
             "listed": 163,
@@ -2526,7 +2526,7 @@
           "queueMinutes": 0.08,
           "executionMinutes": 39.38,
           "wallMinutes": 39.47,
-          "maxJobQueueMinutes": 17.68,
+          "maxJobStartDelayMinutes": 17.68,
           "runnerMinutes": 26.4,
           "jobs": {
             "listed": 163,
@@ -2548,7 +2548,7 @@
   "limitations": [
     "Thirty runs over roughly one week of active Gate A integration; most pull requests in the window ran the full job set.",
     "The run mode chosen by the planning job is not read from logs; executed-job counts are the only size signal recorded here.",
-    "Queue time covers only the first job. Later jobs also waited for runners, which is visible in maxJobQueueMinutes and inside executionMinutes.",
+    "Queue time covers only the first job. Later jobs also started after delays, which are visible in maxJobStartDelayMinutes and inside executionMinutes.",
     "Timestamps are GitHub's second-resolution job and attempt times."
   ],
   "ciChangesMade": false,
