@@ -224,9 +224,15 @@ class termination_unwinds:
   return self
  def stopped(self,number,_frame):
   self.received.append(number)
-  if len(self.received)==1:raise RunnerTermination('Operator/runner signal '+str(number))
- def __exit__(self,*_):
+  if len(self.received)>1:return
+  stop=RunnerTermination('Operator/runner signal '+str(number))
+  # Inside owned teardown the phase raises it once its group is gone and its receipt is kept.
+  if N.TEARDOWN['depth']:N.TEARDOWN['deferred']=stop;return
+  raise stop
+ def __exit__(self,kind,*_):
   for number,handler in self.previous.items():signal.signal(number,handler)
+  stop=N.TEARDOWN['deferred'];N.TEARDOWN['deferred']=None
+  if stop is not None and kind is None:raise stop
   return False
 
 def main():

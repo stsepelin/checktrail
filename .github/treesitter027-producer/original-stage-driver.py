@@ -7,7 +7,7 @@ import hashlib,importlib.util,json,os,re,shutil,stat,time
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 PRIMITIVES=HERE/'reused-native-v5'
-for name,expected in [('controller.py','b907e63a73aa573c55f967bbd1d9bb85a9c28f43b2bf033724dd1878ad9bdce7'),('capsule.py','d12ce716bfd076de740769a4db1e67a38bee55a38a93751b15ececf108b7b283')]:
+for name,expected in [('controller.py','7c49607b93a9a5865e1e6238afeb65d50411397ce46632b16ab05c4e41c4ac3d'),('capsule.py','d12ce716bfd076de740769a4db1e67a38bee55a38a93751b15ececf108b7b283')]:
  if hashlib.sha256((PRIMITIVES/name).read_bytes()).hexdigest()!=expected:raise ValueError('Reviewed macOS native primitive differs')
 spec=importlib.util.spec_from_file_location('reviewed_native_mac',PRIMITIVES/'controller.py');N=importlib.util.module_from_spec(spec);spec.loader.exec_module(N)
 CFLAGS='-g -Werror -Wall -Wextra -Wshadow -Wpedantic -Werror=incompatible-pointer-types -Werror=strict-aliasing -Wstrict-aliasing=2'

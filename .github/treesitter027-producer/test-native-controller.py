@@ -1,5 +1,5 @@
 """Synthetic first-party composition controls; no SDK/project execution or GET."""
-import contextlib,hashlib,importlib.util,io,json,os,shutil,signal,stat,struct,sys,tempfile,threading,time,unittest
+import contextlib,hashlib,importlib.util,io,json,os,resource,shutil,signal,stat,struct,sys,tempfile,threading,time,unittest
 from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).resolve().parent
@@ -194,6 +194,45 @@ class RunnerSignals(unittest.TestCase):
   error,record,guard,elapsed,child=self.signalled_phase('import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);time.sleep(8)',[0.5,0.9])
   self.assertIsInstance(error,C.RunnerTermination);self.assertEqual([signal.SIGTERM,signal.SIGTERM],guard.received)
   cleanup=self.assert_settled(record);self.assertIn(int(signal.SIGKILL),[row['signal'] for row in cleanup['signals'] if row.get('sent')]);self.assertEqual(-signal.SIGKILL,child.returncode)
+ def test_first_runner_signal_during_owned_cleanup_is_deferred_until_the_group_is_gone(self):
+  # The phase overruns its deadline; the first SIGTERM is delivered from inside cleanup's first group observation.
+  work=self.root/'during-cleanup';(work/'capture').mkdir(parents=True);spawned=[];original=C.N.subprocess.Popen;real_frame=C.N.owned_group_frame;observed=[]
+  def spawn(*a,**k):
+   p=original(*a,**k)
+   if k.get('start_new_session'):spawned.append(p)
+   return p
+  def frame(pid,timeout=1):
+   observed.append(pid)
+   if len(observed)==1:os.kill(os.getpid(),signal.SIGTERM)
+   return real_frame(pid,timeout=timeout)
+  family="import subprocess,sys,time\nsubprocess.Popen([sys.executable,'-I','-c','import time;time.sleep(30)'])\ntime.sleep(30)\n"
+  def fixture_limits():
+   # This busy ambient UID cannot necessarily fork after NPROC is lowered; test-lifecycle pins the real limits.
+   os.umask(0o022);resource.setrlimit(resource.RLIMIT_NOFILE,(256,256))
+  limits={**C.N.LIMITS,'minimumFreeBytes':0,'logBytes':4096,'sampledRssBytes':1024**3,'wholeSeconds':60};error=None;guard=None
+  previous=signal.signal(signal.SIGTERM,lambda *_:None)
+  try:
+   with patch.dict(C.N.LIMITS,limits),patch.object(C.N,'ps_rows',return_value=[]),patch.object(C.N.subprocess,'Popen',side_effect=spawn),patch.object(C.N,'owned_group_frame',frame),patch.object(C.N,'child_limits',fixture_limits):
+    native=C.N.Native(work,{'buildUid':os.getuid()+1000000,'buildUser':'synthetic-not-used-as-build'})
+    try:
+     with C.termination_unwinds() as guard:native.run('firstparty',[sys.executable,'-I','-c',family],{'PATH':'/usr/bin:/bin'},work,2,as_build=False)
+    except BaseException as caught:error=caught
+   group=spawned[0].pid if spawned else None;group_alive=False
+   if group is not None:
+    try:os.killpg(group,0);group_alive=True
+    except ProcessLookupError:pass
+  finally:
+   signal.signal(signal.SIGTERM,previous)
+   for p in spawned:
+    with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+    if p.returncode is None:p.wait(timeout=5)
+  self.assertEqual(1,len(spawned));self.assertGreaterEqual(len(observed),2)
+  self.assertIsInstance(error,C.RunnerTermination);self.assertEqual([signal.SIGTERM],guard.received)
+  self.assertFalse(group_alive,'phase process group must be gone before the deferred stop is raised')
+  self.assertEqual(-signal.SIGTERM,spawned[0].returncode)
+  record=json.loads((work/'capture/PHASES.json').read_bytes())[0];self.assert_settled(record)
+  self.assertEqual('ValueError',record['primaryFailure']['type']);self.assertEqual('Native phase/whole deadline',record['primaryFailure']['reason'])
+  self.assertEqual('RunnerTermination',record['deferredTermination']['type'])
  def test_runner_termination_is_outside_the_errors_owned_cleanup_absorbs(self):
   # cleanup_owned records and continues past OSError/ValueError/SubprocessError; a runner stop must not be one of them.
   import subprocess
