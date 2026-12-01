@@ -111,3 +111,73 @@ matched-pair controls and setup command from an external harness against a fresh
 offline production install. It requires each named control exactly once without
 skips and binds harness and installed engine bytes before and after execution.
 This remains synthetic setup acceptance, not an observed host comparison.
+
+## Observed client configuration
+
+`inspectReviewArmEffectiveConfiguration(configuration, capture, expectedConfigurationSha256)`
+compares one non-inference client capture with the exact arm configuration
+bytes. The configuration's digest must equal the expected value, normally the
+protocol's `priorWorkflow.configurationSha256` or `verifierConfigurationSha256`.
+`inspectReviewPairEffectiveConfiguration({ pair, captures: { priorWorkflow, verifier } }, expectedProtocolSha256)`
+runs the matched-settings check above and both arm comparisons together.
+
+The capture profile is `non-inference-client-configuration-capture-v1`. The
+development module `scripts/review-client-request-evidence.mjs` assembles it with
+`effectiveConfigurationCapture` from a client's `--version` output
+(`parseClientVersion`), the SHA-256 of the resolved executable bytes
+(`clientExecutableSha256`), the inference-path records from
+`inspectClientRequest`, the `inspectClientEvents` result and the launch memory
+controls (`inspectClientMemoryControls`). A malformed request keeps its slot
+with null fields.
+
+Each report field is `matched`, `mismatched` or `missing`:
+
+| Field              | Compared with                                     | Refused when                                                                                          |
+| ------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `client`           | `host.client`                                     | another client or absent                                                                              |
+| `clientVersion`    | `host.clientVersion`                              | the `--version` text or Claude's initialization version differs, or either is absent                  |
+| `executableSha256` | `host.executableSha256`                           | differs or absent                                                                                     |
+| `requestedModel`   | `host.requestedModel`                             | any request's model, or Claude's initialization model, differs; no request or a malformed request     |
+| `toolInventory`    | `treatment.checktrailEnabled`                     | a baseline request, Claude tool or MCP server names Checktrail; a verifier without it; request drift  |
+| `memory`           | `isolation.sharedHistory`/`sharedOutputs` (false) | saved-memory injection or memory generation is not explicitly disabled at launch, or the field absent |
+
+Every capture field is parsed separately; an absent or malformed field is
+`missing` and refuses the capture rather than taking a default. Codex states
+`runtime: null` explicitly because it emits no initialization event; an omitted
+`runtime` is missing. A Codex control counts as disabled only when the last
+`-c`/`--config` assignment of `memories.use_memories` and
+`memories.generate_memories` is `false`. Claude needs both
+`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `autoMemoryEnabled: false`. These are
+launch-side controls; provider-side retention is not observed.
+
+The arm configuration does not list host tools. Across a pair, the arms'
+request tools, Claude initialization tools and MCP servers must therefore be
+identical once names containing `checktrail` are removed; otherwise the pair
+reports `shared-tool-inventory`. Reports contain digests, field states and issue
+codes, never model names, versions or tool names.
+
+A match is reported as `effectiveConfigurationMatched`.
+`effectiveHostConfigurationVerified` remains false in every report, including
+the matched-settings report above, and `finalCapture` is
+`pending-current-source-acceptance`: only a capture taken from real clients
+against the accepted current source (Gate A item A13) can establish the
+effective configuration, and that capture has not been taken. The regression
+tests use synthetic captures only; no client, model or MCP session is started.
+
+## Codex and Claude protocol set
+
+The plain Codex and Claude comparisons remain separate pairs and protocols.
+`inspectReviewEvaluationProtocolSet({ pairs: [codexPair, claudePair], scoreReporting }, [codexPin, claudePin])`
+checks them as a set. Each pair must pass `inspectReviewEvaluationPair` with its
+own pin, and the baselines must name different clients. Host settings may
+differ. These may not:
+
+- cohort: `cohortDeclarationSha256`, `caseClusters` and the prior workflow's kind and id;
+- `reference`, `implementation`, `budgets` and `scoring`;
+- every procedure digest except `hostIsolationSha256`, which is per client;
+- the arms' task and repository-instruction digests.
+
+`scoreReporting` must be `separate-per-host`; `pooled-across-hosts` is refused
+as `scores-pooled`. The report keeps one protocol digest per host and states
+`scoresPooled: false`. A matching set is a declaration check only: it does not
+observe hosts, run inference, freeze the protocols or close Gate A.

@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { realpath } from "node:fs/promises";
+
 // Development evidence only. Never retain native request prose or credentials.
 export function inspectClientRequest(
   body,
@@ -175,6 +179,115 @@ export function inspectClientEvents(
       kind === "claude"
         ? Array.isArray(start?.mcp_servers) && start.mcp_servers.length === 0
         : null,
+    runtimeModel:
+      kind === "claude" && typeof start?.model === "string"
+        ? start.model
+        : null,
+    runtimeVersion:
+      kind === "claude" && typeof start?.claude_code_version === "string"
+        ? start.claude_code_version
+        : null,
+    runtimeTools:
+      kind === "claude" && Array.isArray(start?.tools)
+        ? start.tools.map((tool) => (typeof tool === "string" ? tool : null))
+        : null,
+    runtimeMcpServers:
+      kind === "claude" && Array.isArray(start?.mcp_servers)
+        ? start.mcp_servers.map((server) =>
+            typeof server === "string"
+              ? server
+              : typeof server?.name === "string"
+                ? server.name
+                : null,
+          )
+        : null,
     modelMetadataFallback,
+  };
+}
+
+// The version text each client prints for `--version`, as the operator pins it.
+export function parseClientVersion(kind, stdout) {
+  if (typeof stdout !== "string") return null;
+  const text = stdout.trim();
+  return kind === "codex"
+    ? text.replace(/^codex-cli /, "")
+    : text.replace(/ \(Claude Code\)$/, "");
+}
+
+// Hash the resolved executable bytes; a PATH lookup is the caller's decision.
+export async function clientExecutableSha256(executable) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(await realpath(executable)))
+    hash.update(chunk);
+  return hash.digest("hex");
+}
+
+/**
+ * Launch-side memory controls handed to the child process. Codex reads the last
+ * `-c`/`--config` assignment of a key; Claude needs both the environment switch
+ * and the explicit setting. An absent control counts as enabled. Provider-side
+ * retention is not observable here.
+ */
+export function inspectClientMemoryControls(kind, args, environment, settings) {
+  if (kind === "codex") {
+    const last = (key) => {
+      let value = null;
+      for (let index = 0; index + 1 < args.length; index++)
+        if (
+          (args[index] === "-c" || args[index] === "--config") &&
+          typeof args[index + 1] === "string" &&
+          args[index + 1].startsWith(key + "=")
+        )
+          value = args[index + 1].slice(key.length + 1).trim();
+      return value;
+    };
+    return {
+      injectionEnabled: last("memories.use_memories") !== "false",
+      generationEnabled: last("memories.generate_memories") !== "false",
+    };
+  }
+  const disabled =
+    environment?.CLAUDE_CODE_DISABLE_AUTO_MEMORY === "1" &&
+    settings?.autoMemoryEnabled === false;
+  return { injectionEnabled: !disabled, generationEnabled: !disabled };
+}
+
+/**
+ * Assemble the capture read by inspectReviewArmEffectiveConfiguration from one
+ * non-inference client run: its `--version` output, executable digest, the
+ * inference-path request records from inspectClientRequest, its
+ * inspectClientEvents result and its launch memory controls. A malformed
+ * request keeps its slot with null fields so the inspector refuses it.
+ */
+export function effectiveConfigurationCapture({
+  kind,
+  versionOutput,
+  executableSha256,
+  requests,
+  events,
+  memory,
+}) {
+  return {
+    schemaVersion: 1,
+    profile: "non-inference-client-configuration-capture-v1",
+    client:
+      kind === "codex" ? "codex" : kind === "claude" ? "claude-code" : null,
+    clientVersion: parseClientVersion(kind, versionOutput),
+    executableSha256,
+    requests: requests.map((record) =>
+      record.malformedRequest
+        ? { model: null, tools: null }
+        : { model: record.model, tools: record.tools },
+    ),
+    runtime:
+      kind === "claude"
+        ? {
+            model: events.runtimeModel,
+            version: events.runtimeVersion,
+            tools: events.runtimeTools,
+            mcpServers: events.runtimeMcpServers,
+          }
+        : null,
+    memory,
   };
 }

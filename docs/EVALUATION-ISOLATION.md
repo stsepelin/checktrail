@@ -196,7 +196,10 @@ so separate worktree paths alone do not establish this boundary. See
 [environment reference](https://code.claude.com/docs/en/env-vars).
 
 Retain the exact client version, configuration bytes, effective initial prompt
-and actual tool inventory for each new configuration. The historical client
+and actual tool inventory for each new configuration. The
+[observed client configuration](EVALUATION-CONFIGURATION.md#observed-client-configuration)
+check compares such a capture, including these memory controls, with the
+declared arm. The historical client
 captures above do not verify later versions or these new settings. Declared
 memory controls do not establish provider-side isolation or independent review
 quality. Renew non-inference capability captures before freezing the comparison;
