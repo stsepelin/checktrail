@@ -126,18 +126,19 @@ export const reviewArmChecktrailToolNames = [
 ] as const;
 const treatmentNames = new Set<string>(reviewArmChecktrailToolNames);
 /**
- * Both clients expose MCP tools as `mcp__<server>__<tool>`. A tool is treatment
- * access when its own name is a Checktrail name or its server is `checktrail`;
- * an MCP server named `checktrail` is treatment access by itself.
+ * Both clients expose MCP tools as `mcp__<server>__<tool>`. Such a tool is
+ * treatment access when its tool part is a Checktrail name or its server is
+ * `checktrail`; any other name must itself be a Checktrail name. An MCP server
+ * named `checktrail` is treatment access by itself.
  */
 const checktrail = (tool: string) => {
   const parts = tool.split("__");
-  return (
-    treatmentNames.has(parts.at(-1)!) ||
-    (parts.length >= 3 &&
-      parts[0] === "mcp" &&
-      parts[1]!.toLowerCase() === "checktrail")
-  );
+  if (parts.length >= 3 && parts[0] === "mcp")
+    return (
+      treatmentNames.has(parts.slice(2).join("__")) ||
+      parts[1]!.toLowerCase() === "checktrail"
+    );
+  return treatmentNames.has(tool);
 };
 const checktrailServer = (server: string) =>
   server.toLowerCase() === "checktrail";

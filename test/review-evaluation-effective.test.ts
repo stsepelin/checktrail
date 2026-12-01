@@ -64,6 +64,7 @@ interface Observation {
   requestTools: string[][];
   malformedRequest: boolean;
   unnamedTool: boolean;
+  extraToolEntries: Record<string, unknown>[];
   extraEvents: Record<string, unknown>[];
   runtimeTools: string[];
   mcpServers: string[];
@@ -92,6 +93,7 @@ function observation(
     requestTools: [[...tools]],
     malformedRequest: false,
     unnamedTool: false,
+    extraToolEntries: [],
     extraEvents: [],
     runtimeTools: [...tools],
     mcpServers: ["eval"],
@@ -119,6 +121,7 @@ function capture(client: HostClient, seen: Observation) {
     tools: [
       ...tools.map((name) => ({ type: "function", name })),
       ...(seen.unnamedTool ? [null] : []),
+      ...seen.extraToolEntries,
     ],
   }));
   // Otherwise exact, but its input is not a list of messages.
@@ -370,7 +373,34 @@ test("effective configuration refuses enabled memory injection or generation", (
       [...codexMemory, "-cmemories.generate_memories=true"],
       ["memory-generation-enabled"],
     ],
-    // An override this parser cannot read is not evidence of a disabled control.
+    // A parent-table assignment replaces both dotted settings.
+    [
+      [
+        ...codexMemory,
+        "-c",
+        "memories={use_memories=true,generate_memories=true}",
+      ],
+      ["memory-generation-enabled", "memory-injection-enabled"],
+    ],
+    // After the terminator an argument is prompt text, not a control.
+    [
+      [
+        "-c",
+        "memories.use_memories=false",
+        "--",
+        "-cmemories.generate_memories=false",
+      ],
+      ["memory-generation-enabled"],
+    ],
+    // An override this parser cannot resolve is not evidence of a disabled control.
+    [
+      [...codexMemory, "-c", 'memories."use_memories"=true'],
+      ["memory-generation-enabled", "memory-injection-enabled"],
+    ],
+    [
+      [...codexMemory, "memories.generate_memories=true"],
+      ["memory-generation-enabled"],
+    ],
     [
       [...codexMemory, "--config", "memories.use_memories =true"],
       ["memory-injection-enabled"],
@@ -683,12 +713,28 @@ test("effective configuration identifies Checktrail by exact tool identifiers an
         ["checktrail-tools-in-baseline"],
         client + " " + tool,
       );
-    // A name that merely mentions the product is an ordinary tool.
-    const mention = arm(client, "priorWorkflow", (seen) => {
-      seen.requestTools[0]!.push("mcp__tools__not_checktrail");
-      seen.runtimeTools.push("mcp__tools__not_checktrail");
-    });
-    assert.equal(mention.report.effectiveConfigurationMatched, true, client);
+    // A name that merely mentions the product, or contains a Checktrail name
+    // after a non-MCP prefix, is an ordinary tool.
+    for (const tool of ["mcp__tools__not_checktrail", "company__review_run"]) {
+      const mention = arm(client, "priorWorkflow", (seen) => {
+        seen.requestTools[0]!.push(tool);
+        seen.runtimeTools.push(tool);
+      });
+      assert.equal(
+        mention.report.effectiveConfigurationMatched,
+        true,
+        client + " " + tool,
+      );
+      refused(
+        arm(client, "verifier", (seen) => {
+          seen.requestTools = [[...gateway, tool]];
+          seen.runtimeTools = [...gateway, tool];
+        }).report,
+        { toolInventory: "mismatched" },
+        ["checktrail-tools-absent"],
+        client + " verifier with only " + tool,
+      );
+    }
     refused(
       arm(client, "verifier", (seen) => {
         seen.requestTools = [[...gateway, "mcp__tools__not_checktrail"]];
@@ -781,15 +827,36 @@ test("effective configuration refuses ambiguous runtime evidence unnamed tools a
     ["client-version-missing", "model-missing", "tools-missing"],
     "inconsistent session ids",
   );
-  for (const client of clients)
-    refused(
-      arm(client, "priorWorkflow", (seen) => {
+  for (const client of clients) {
+    for (const edit of [
+      (seen: Observation) => {
         seen.unnamedTool = true;
-      }).report,
-      { toolInventory: "missing" },
-      ["tools-missing"],
-      client + " unnamed tool",
-    );
+      },
+      (seen: Observation) => {
+        seen.extraToolEntries = [{ type: "function" }];
+      },
+      (seen: Observation) => {
+        seen.extraToolEntries = [
+          {
+            type: "namespace",
+            name: "eval",
+            tools: [{ type: "function", name: "checktrail_validate" }],
+          },
+        ];
+      },
+    ])
+      refused(
+        arm(client, "priorWorkflow", edit).report,
+        { toolInventory: "missing" },
+        ["tools-missing"],
+        client + " unidentified tool entry",
+      );
+    // A built-in is identified by its type; both arms then expose it.
+    const builtIn = arm(client, "priorWorkflow", (seen) => {
+      seen.extraToolEntries = [{ type: "web_search" }];
+    });
+    assert.equal(builtIn.report.effectiveConfigurationMatched, true, client);
+  }
   const codex = arm("codex", "priorWorkflow");
   refused(
     codex.inspect({

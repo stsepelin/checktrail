@@ -151,17 +151,21 @@ initialization event; an omitted `runtime` is missing and a runtime object is
 refused as `runtime-unexpected`. A standalone arm whose role and treatment
 disagree is refused as `configuration-treatment`.
 
-A tool is Checktrail access when its own name (the part after the last `__` of
-an `mcp__server__tool` name) is in `reviewArmChecktrailToolNames`, the gateway's
-`checktrail_plan`/`checktrail_validate` plus every Checktrail MCP tool, or when
+A tool is Checktrail access when its name, or the tool part of an
+`mcp__server__tool` name, is in `reviewArmChecktrailToolNames` (the gateway's
+`checktrail_plan`/`checktrail_validate` plus every Checktrail MCP tool), or when
 its server is `checktrail`. A test fails if the MCP server registers a name
 missing from that list. Other names that merely contain the word are ordinary
 tools.
 
 A Codex control counts as disabled only when the last `-c`/`--config`
 assignment of `memories.use_memories` and `memories.generate_memories` is
-`false`; `-c k=v`, `--config k=v`, `--config=k=v` and `-ck=v` are read in order,
-and any other argument naming the key counts as enabled. Claude needs both
+`false`; `-c k=v`, `--config k=v`, `--config=k=v` and `-ck=v` are read in order
+up to a `--` terminator. Any other assignment under `memories` (a parent table
+such as `memories={...}`, a quoted key), or any other argument naming the key,
+counts as enabled. A request tool needs a
+name unless it is a non-function built-in identified by its type; a namespace or
+other compound entry leaves the inventory missing. Claude needs both
 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `autoMemoryEnabled: false`. These are
 launch-side controls; provider-side retention is not observed.
 
@@ -177,7 +181,9 @@ the matched-settings report above, and `finalCapture` is
 `pending-current-source-acceptance`: only a capture taken from real clients
 against the accepted current source (Gate A item A13) can establish the
 effective configuration, and that capture has not been taken. The regression
-tests use synthetic captures only; no client, model or MCP session is started.
+tests use synthetic captures only; they start no Codex or Claude review session
+and no model inference. One test launches the Checktrail MCP server locally to
+list its tool catalogue against `reviewArmChecktrailToolNames`.
 
 ## Codex and Claude protocol set
 
@@ -187,7 +193,7 @@ checks them as a set. Each pair must pass `inspectReviewEvaluationPair` with its
 own pin, and the baselines must name different clients. Host settings may
 differ. These may not:
 
-- cohort: `cohortDeclarationSha256`, `caseClusters` and the prior workflow's kind and id;
+- cohort: `cohortDeclarationSha256`, the case-to-cluster assignments (in any row order) and the prior workflow's kind and id;
 - `reference`, `implementation`, `budgets` and `scoring`;
 - every procedure digest except `hostIsolationSha256`, which is per client;
 - the arms' task and repository-instruction digests;

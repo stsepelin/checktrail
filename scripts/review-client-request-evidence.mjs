@@ -77,13 +77,23 @@ export function inspectClientRequest(
     tools: validTools
       ? (body.tools ?? []).map((tool) => tool?.name ?? tool?.type ?? "unknown")
       : ["unknown"],
-    // False when any entry lacks a string name or type and became "unknown".
+    // A function needs its own name; only a built-in is identified by its
+    // type. A compound entry (a namespace or nested tool list) hides its
+    // members, so it leaves the inventory unidentified.
     toolsIdentified:
       validTools &&
       (body.tools ?? []).every(
         (tool) =>
-          typeof tool?.name === "string" ||
-          (tool?.name === undefined && typeof tool?.type === "string"),
+          tool !== null &&
+          typeof tool === "object" &&
+          !Array.isArray(tool) &&
+          tool.type !== "namespace" &&
+          !Object.hasOwn(tool, "tools") &&
+          !Object.hasOwn(tool, "functions") &&
+          (typeof tool.name === "string" ||
+            (tool.name === undefined &&
+              typeof tool.type === "string" &&
+              tool.type !== "function")),
       ),
     inputRoles: validInput
       ? input.map((item) => item?.role ?? item?.type ?? "unknown")
@@ -244,6 +254,8 @@ export function inspectClientMemoryControls(kind, args, environment, settings) {
     const assignments = [];
     for (let index = 0; index < args.length; index++) {
       const arg = String(args[index]);
+      // Everything after the terminator is positional, such as the prompt.
+      if (arg === "--") break;
       if ((arg === "-c" || arg === "--config") && index + 1 < args.length)
         assignments.push({ text: String(args[++index]), recognized: true });
       else if (arg.startsWith("--config="))
@@ -252,15 +264,24 @@ export function inspectClientMemoryControls(kind, args, environment, settings) {
         assignments.push({ text: arg.slice(2), recognized: true });
       else assignments.push({ text: arg, recognized: false });
     }
+    // Any other assignment under `memories` (a parent table such as
+    // `memories={...}`, a quoted key) may set the key in a way this parser does
+    // not resolve, as may any other argument naming it.
+    const keys = ["memories.use_memories", "memories.generate_memories"];
     const last = (key) => {
       let value = null;
-      for (const { text, recognized } of assignments)
-        if (recognized && text.trimStart().startsWith(key + "="))
-          value = text
-            .trimStart()
-            .slice(key.length + 1)
-            .trim();
-        else if (text.includes(key)) value = "unrecognized";
+      for (const { text, recognized } of assignments) {
+        const assignment = text.trimStart();
+        const assigned = assignment.split("=", 1)[0].trim();
+        if (recognized && assigned === key)
+          value = assignment.slice(assignment.indexOf("=") + 1).trim();
+        else if (recognized && keys.includes(assigned)) continue;
+        else if (
+          (recognized && assigned.includes("memories")) ||
+          text.includes(key)
+        )
+          value = "unrecognized";
+      }
       return value;
     };
     return {

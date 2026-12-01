@@ -243,9 +243,16 @@ export function inspectReviewEvaluationProtocolSet(
   ];
   const differs = (left: unknown, right: unknown) =>
     !isDeepStrictEqual(left, right);
+  // Protocol inspection keys clusters by case id, so row order is not part of the cohort.
+  const clusters = (protocol: ReviewEvaluationProtocol) =>
+    protocol.caseClusters
+      .map((row) => [row.caseId, row.clusterId])
+      .sort(([left], [right]) =>
+        left! < right! ? -1 : left! > right! ? 1 : 0,
+      );
   if (
     a.cohortDeclarationSha256 !== b.cohortDeclarationSha256 ||
-    differs(a.caseClusters, b.caseClusters) ||
+    differs(clusters(a), clusters(b)) ||
     differs(
       { kind: a.priorWorkflow.kind, id: a.priorWorkflow.id },
       { kind: b.priorWorkflow.kind, id: b.priorWorkflow.id },

@@ -84,6 +84,12 @@ test("protocol set admits one Codex and one Claude protocol with identical share
     "claude host isolation procedure 911",
   );
   assert.deepEqual(isolated.run().issues, []);
+  // Protocol inspection keys clusters by case, so row order is not a difference.
+  const reordered = set();
+  reordered.pairs[1]!.protocol.caseClusters.reverse();
+  const report2 = reordered.run();
+  assert.deepEqual(report2.issues, []);
+  assert.notEqual(report2.protocolSha256[1], report.protocolSha256[1]);
 });
 
 test("protocol set refuses the same host twice", () => {
