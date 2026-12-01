@@ -1,0 +1,1605 @@
+{
+  "schemaVersion": 1,
+  "kind": "ci-wall-time",
+  "date": "2026-12-01",
+  "retrievedAt": "2026-12-01T10:16:04.547Z",
+  "repository": "stsepelin/checktrail",
+  "workflow": {
+    "name": "Verify",
+    "path": ".github/workflows/ci.yml"
+  },
+  "source": "Read-only GitHub REST API GET requests through gh api: the workflow's completed runs, each run attempt and each attempt's jobs. No workflow was dispatched, rerun or cancelled.",
+  "selection": "The 30 most recent completed Verify runs whose event was pull_request or a push to main, in API order at retrievedAt. Scheduled, manual and tag runs are excluded; one scheduled run fell inside the window.",
+  "excludedInsideWindow": {
+    "schedule": 1
+  },
+  "definitions": {
+    "attemptStart": "The attempt's run_started_at. A partial rerun also lists carried-over jobs, which keep their earlier start time; only jobs started (or, without a start, created) at or after the attempt start belong to that attempt.",
+    "executedJob": "A job in the attempt with an assigned runner (runner_id above 0) and a conclusion other than skipped.",
+    "queueMinutes": "Attempt start to the first executed job's start.",
+    "executionMinutes": "First executed job start to the last executed job completion. Later jobs that wait for a runner inside this span are included.",
+    "wallMinutes": "Attempt start to the last completion of any job in the attempt.",
+    "maxJobQueueMinutes": "Largest gap between an executed job's creation and its start within the attempt.",
+    "runnerMinutes": "Sum of executed job durations; not billing data.",
+    "cancelledWithoutRunner": "A job concluded cancelled with no assigned runner. It is counted as a runner-availability event, never as an execution. The API does not record why it was cancelled; in a cancelled attempt this is normally the workflow concurrency group replacing a superseded run.",
+    "finishedAttempts": "Attempts concluding success or failure with at least one executed job. Cancelled attempts are excluded from timing statistics.",
+    "statistics": "Median averages the middle two values for an even count; p90 is nearest-rank."
+  },
+  "objective": {
+    "statement": "Ordinary pull-request CI wall time of 10 to 20 minutes (docs/GATE-A-CLOSURE-PLAN.md).",
+    "met": false,
+    "basis": "No finished first attempt of a pull request completed within 20 minutes (0 of 11; minimum 39.08 minutes). The two finished pull-request attempts at or under 20 minutes were partial reruns of two or three failed jobs."
+  },
+  "summary": {
+    "pr": {
+      "runs": 20,
+      "runConclusions": {
+        "success": 11,
+        "cancelled": 8,
+        "failure": 1
+      },
+      "attempts": 25,
+      "rerunAttempts": 5,
+      "runsWithReruns": 3,
+      "cancelledRunsWithoutExecutedJob": 5,
+      "jobsCancelledWithoutRunner": {
+        "inFinishedAttempts": 4,
+        "finishedAttemptsAffected": 3,
+        "waitBeforeCancellationMinutes": {
+          "n": 4,
+          "minimum": 15.02,
+          "median": 78.2,
+          "p90": 151.02,
+          "maximum": 151.02
+        },
+        "inCancelledAttempts": 671
+      },
+      "finishedFirstAttempts": {
+        "count": 11,
+        "queueMinutes": {
+          "n": 11,
+          "minimum": 0.03,
+          "median": 0.07,
+          "p90": 23.1,
+          "maximum": 32.55
+        },
+        "executionMinutes": {
+          "n": 11,
+          "minimum": 24.53,
+          "median": 158.38,
+          "p90": 222.27,
+          "maximum": 300.95
+        },
+        "wallMinutes": {
+          "n": 11,
+          "minimum": 39.08,
+          "median": 167.32,
+          "p90": 222.3,
+          "maximum": 301
+        },
+        "wallAtMost20Minutes": 0
+      },
+      "finishedAttempts": {
+        "definition": "Attempts concluding success or failure with at least one job executed on a runner.",
+        "count": 16,
+        "successful": 11,
+        "queueMinutes": {
+          "n": 16,
+          "minimum": 0.03,
+          "median": 0.13,
+          "p90": 23.1,
+          "maximum": 32.55
+        },
+        "executionMinutes": {
+          "n": 16,
+          "minimum": 10.23,
+          "median": 133.02,
+          "p90": 222.27,
+          "maximum": 300.95
+        },
+        "wallMinutes": {
+          "n": 16,
+          "minimum": 13.08,
+          "median": 133.06,
+          "p90": 231.93,
+          "maximum": 301
+        },
+        "maxJobQueueMinutes": {
+          "n": 16,
+          "minimum": 0.07,
+          "median": 82.45,
+          "p90": 172.82,
+          "maximum": 182.93
+        },
+        "runnerMinutes": {
+          "n": 16,
+          "minimum": 10.18,
+          "median": 1726.97,
+          "p90": 1831.85,
+          "maximum": 1850.13
+        },
+        "executedJobs": {
+          "n": 16,
+          "minimum": 2,
+          "median": 161.5,
+          "p90": 163,
+          "maximum": 163
+        },
+        "wallAtMost20Minutes": 2
+      },
+      "runSpanMinutesForNonCancelledRuns": {
+        "n": 12,
+        "minimum": 39.08,
+        "median": 178.25,
+        "p90": 343.73,
+        "maximum": 2500.33
+      }
+    },
+    "main": {
+      "runs": 10,
+      "runConclusions": {
+        "cancelled": 6,
+        "failure": 4
+      },
+      "attempts": 10,
+      "rerunAttempts": 0,
+      "runsWithReruns": 0,
+      "cancelledRunsWithoutExecutedJob": 2,
+      "jobsCancelledWithoutRunner": {
+        "inFinishedAttempts": 3,
+        "finishedAttemptsAffected": 1,
+        "waitBeforeCancellationMinutes": {
+          "n": 3,
+          "minimum": 71.25,
+          "median": 81.75,
+          "p90": 84.45,
+          "maximum": 84.45
+        },
+        "inCancelledAttempts": 228
+      },
+      "finishedFirstAttempts": {
+        "count": 4,
+        "queueMinutes": {
+          "n": 4,
+          "minimum": 0.05,
+          "median": 0.1,
+          "p90": 2.23,
+          "maximum": 2.23
+        },
+        "executionMinutes": {
+          "n": 4,
+          "minimum": 138.42,
+          "median": 180.34,
+          "p90": 209.38,
+          "maximum": 209.38
+        },
+        "wallMinutes": {
+          "n": 4,
+          "minimum": 138.53,
+          "median": 181.48,
+          "p90": 209.47,
+          "maximum": 209.47
+        },
+        "wallAtMost20Minutes": 0
+      },
+      "finishedAttempts": {
+        "definition": "Attempts concluding success or failure with at least one job executed on a runner.",
+        "count": 4,
+        "successful": 0,
+        "queueMinutes": {
+          "n": 4,
+          "minimum": 0.05,
+          "median": 0.1,
+          "p90": 2.23,
+          "maximum": 2.23
+        },
+        "executionMinutes": {
+          "n": 4,
+          "minimum": 138.42,
+          "median": 180.34,
+          "p90": 209.38,
+          "maximum": 209.38
+        },
+        "wallMinutes": {
+          "n": 4,
+          "minimum": 138.53,
+          "median": 181.48,
+          "p90": 209.47,
+          "maximum": 209.47
+        },
+        "maxJobQueueMinutes": {
+          "n": 4,
+          "minimum": 85.52,
+          "median": 143.11,
+          "p90": 174.03,
+          "maximum": 174.03
+        },
+        "runnerMinutes": {
+          "n": 4,
+          "minimum": 1733.7,
+          "median": 1787.32,
+          "p90": 1829.3,
+          "maximum": 1829.3
+        },
+        "executedJobs": {
+          "n": 4,
+          "minimum": 160,
+          "median": 163,
+          "p90": 163,
+          "maximum": 163
+        },
+        "wallAtMost20Minutes": 0
+      },
+      "runSpanMinutesForNonCancelledRuns": {
+        "n": 4,
+        "minimum": 138.53,
+        "median": 181.48,
+        "p90": 209.47,
+        "maximum": 209.47
+      }
+    },
+    "all": {
+      "runs": 30,
+      "runConclusions": {
+        "cancelled": 14,
+        "success": 11,
+        "failure": 5
+      },
+      "attempts": 35,
+      "rerunAttempts": 5,
+      "runsWithReruns": 3,
+      "cancelledRunsWithoutExecutedJob": 7,
+      "jobsCancelledWithoutRunner": {
+        "inFinishedAttempts": 7,
+        "finishedAttemptsAffected": 4,
+        "waitBeforeCancellationMinutes": {
+          "n": 7,
+          "minimum": 15.02,
+          "median": 79.55,
+          "p90": 151.02,
+          "maximum": 151.02
+        },
+        "inCancelledAttempts": 899
+      },
+      "finishedFirstAttempts": {
+        "count": 15,
+        "queueMinutes": {
+          "n": 15,
+          "minimum": 0.03,
+          "median": 0.08,
+          "p90": 23.1,
+          "maximum": 32.55
+        },
+        "executionMinutes": {
+          "n": 15,
+          "minimum": 24.53,
+          "median": 158.38,
+          "p90": 222.27,
+          "maximum": 300.95
+        },
+        "wallMinutes": {
+          "n": 15,
+          "minimum": 39.08,
+          "median": 167.32,
+          "p90": 222.3,
+          "maximum": 301
+        },
+        "wallAtMost20Minutes": 0
+      },
+      "finishedAttempts": {
+        "definition": "Attempts concluding success or failure with at least one job executed on a runner.",
+        "count": 20,
+        "successful": 11,
+        "queueMinutes": {
+          "n": 20,
+          "minimum": 0.03,
+          "median": 0.11,
+          "p90": 14.55,
+          "maximum": 32.55
+        },
+        "executionMinutes": {
+          "n": 20,
+          "minimum": 10.23,
+          "median": 153.78,
+          "p90": 221.75,
+          "maximum": 300.95
+        },
+        "wallMinutes": {
+          "n": 20,
+          "minimum": 13.08,
+          "median": 153.82,
+          "p90": 222.3,
+          "maximum": 301
+        },
+        "maxJobQueueMinutes": {
+          "n": 20,
+          "minimum": 0.07,
+          "median": 108.05,
+          "p90": 172.82,
+          "maximum": 182.93
+        },
+        "runnerMinutes": {
+          "n": 20,
+          "minimum": 10.18,
+          "median": 1741.88,
+          "p90": 1829.3,
+          "maximum": 1850.13
+        },
+        "executedJobs": {
+          "n": 20,
+          "minimum": 2,
+          "median": 162.5,
+          "p90": 163,
+          "maximum": 163
+        },
+        "wallAtMost20Minutes": 2
+      },
+      "runSpanMinutesForNonCancelledRuns": {
+        "n": 16,
+        "minimum": 39.08,
+        "median": 178.25,
+        "p90": 343.73,
+        "maximum": 2500.33
+      }
+    }
+  },
+  "cancelledRuns": {
+    "count": 14,
+    "followedByNewerRunForSameEventAndBranch": 14,
+    "secondsFromNewerRunCreationToLastCompletion": {
+      "minimum": 1,
+      "maximum": 32
+    },
+    "reading": "Consistent with the workflow concurrency group cancelling a superseded run; the API does not state the cause."
+  },
+  "runs": [
+    {
+      "runId": 46615568901,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "970d387b742f3ca0c7a47f5127f923101f5920a5",
+      "conclusion": "cancelled",
+      "createdAt": "2026-12-01T09:21:02Z",
+      "attempts": 1,
+      "spanMinutes": null,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-12-01T09:21:02Z",
+          "queueMinutes": null,
+          "executionMinutes": null,
+          "wallMinutes": null,
+          "maxJobQueueMinutes": null,
+          "runnerMinutes": 0,
+          "jobs": {
+            "listed": 0,
+            "carriedOver": 0,
+            "inAttempt": 0,
+            "executed": 0,
+            "executedByConclusion": {},
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46615527633,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "be910a2d187714fb636338d6db29560dbf1f5890",
+      "conclusion": "cancelled",
+      "createdAt": "2026-12-01T09:20:46Z",
+      "attempts": 1,
+      "spanMinutes": 0.55,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-12-01T09:20:46Z",
+          "queueMinutes": 0.07,
+          "executionMinutes": 0.47,
+          "wallMinutes": 0.55,
+          "maxJobQueueMinutes": 0.05,
+          "runnerMinutes": 0.47,
+          "jobs": {
+            "listed": 77,
+            "carriedOver": 0,
+            "inAttempt": 77,
+            "executed": 1,
+            "executedByConclusion": {
+              "cancelled": 1
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 76,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            -0.02, -0.02, -0.02, -0.02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.02, -0.02
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 46457927704,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-a04-evidence",
+      "headSha": "5af5d3392eff517e07ecbb24a7c61148e05e5cca",
+      "conclusion": "success",
+      "createdAt": "2026-11-30T16:06:05Z",
+      "attempts": 3,
+      "spanMinutes": 145.25,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "failure",
+          "startedAt": "2026-11-30T16:06:05Z",
+          "queueMinutes": 0.03,
+          "executionMinutes": 108.33,
+          "wallMinutes": 108.37,
+          "maxJobQueueMinutes": 81.3,
+          "runnerMinutes": 1727.08,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 161,
+            "executedByConclusion": {
+              "success": 160,
+              "failure": 1
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 2,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [79.55, 76.85]
+        },
+        {
+          "attempt": 2,
+          "conclusion": "failure",
+          "startedAt": "2026-11-30T17:55:29Z",
+          "queueMinutes": 10.13,
+          "executionMinutes": 10.23,
+          "wallMinutes": 20.37,
+          "maxJobQueueMinutes": 10.05,
+          "runnerMinutes": 10.18,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 160,
+            "inAttempt": 3,
+            "executed": 2,
+            "executedByConclusion": {
+              "success": 1,
+              "failure": 1
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 1,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [15.02]
+        },
+        {
+          "attempt": 3,
+          "conclusion": "success",
+          "startedAt": "2026-11-30T18:18:15Z",
+          "queueMinutes": 0.15,
+          "executionMinutes": 12.93,
+          "wallMinutes": 13.08,
+          "maxJobQueueMinutes": 0.07,
+          "runnerMinutes": 12.9,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 161,
+            "inAttempt": 2,
+            "executed": 2,
+            "executedByConclusion": {
+              "success": 2
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46442660526,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-a04-selection",
+      "headSha": "b0bc5c3ec23bdac8cb8d94e02b00132532f29cf7",
+      "conclusion": "success",
+      "createdAt": "2026-11-30T14:46:15Z",
+      "attempts": 1,
+      "spanMinutes": 39.08,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "success",
+          "startedAt": "2026-11-30T14:46:15Z",
+          "queueMinutes": 14.55,
+          "executionMinutes": 24.53,
+          "wallMinutes": 39.08,
+          "maxJobQueueMinutes": 14.5,
+          "runnerMinutes": 31.45,
+          "jobs": {
+            "listed": 80,
+            "carriedOver": 0,
+            "inAttempt": 80,
+            "executed": 6,
+            "executedByConclusion": {
+              "success": 6
+            },
+            "skipped": 74,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46441860460,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-a04-selection",
+      "headSha": "28d2be1f430fb2091342d56d4c898272bfedb272",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-30T14:41:57Z",
+      "attempts": 1,
+      "spanMinutes": 4.35,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T14:41:57Z",
+          "queueMinutes": null,
+          "executionMinutes": null,
+          "wallMinutes": 4.35,
+          "maxJobQueueMinutes": null,
+          "runnerMinutes": 0,
+          "jobs": {
+            "listed": 77,
+            "carriedOver": 0,
+            "inAttempt": 77,
+            "executed": 0,
+            "executedByConclusion": {},
+            "skipped": 0,
+            "cancelledWithoutRunner": 77,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            4.28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, 0, -0.02
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 46441050630,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-a04-selection",
+      "headSha": "7d039020012dbdc8fbe837abf11bc8af0559aa05",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-30T14:37:35Z",
+      "attempts": 1,
+      "spanMinutes": 4.4,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T14:37:35Z",
+          "queueMinutes": null,
+          "executionMinutes": null,
+          "wallMinutes": 4.4,
+          "maxJobQueueMinutes": null,
+          "runnerMinutes": 0,
+          "jobs": {
+            "listed": 77,
+            "carriedOver": 0,
+            "inAttempt": 77,
+            "executed": 0,
+            "executedByConclusion": {},
+            "skipped": 0,
+            "cancelledWithoutRunner": 77,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            4.38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, -0.02, 0, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, 0
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 46439068737,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-close-a03",
+      "headSha": "fd842ba13f758e85f2642a877876ced809bbf4b2",
+      "conclusion": "success",
+      "createdAt": "2026-11-30T14:27:01Z",
+      "attempts": 1,
+      "spanMinutes": 59.35,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "success",
+          "startedAt": "2026-11-30T14:27:01Z",
+          "queueMinutes": 32.55,
+          "executionMinutes": 26.8,
+          "wallMinutes": 59.35,
+          "maxJobQueueMinutes": 32.5,
+          "runnerMinutes": 32.67,
+          "jobs": {
+            "listed": 80,
+            "carriedOver": 0,
+            "inAttempt": 80,
+            "executed": 6,
+            "executedByConclusion": {
+              "success": 6
+            },
+            "skipped": 74,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46438523385,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-close-a03",
+      "headSha": "05f2797b31da19249a2a69dc43c9065977dbd32f",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-30T14:24:03Z",
+      "attempts": 1,
+      "spanMinutes": 3.02,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T14:24:03Z",
+          "queueMinutes": 0.05,
+          "executionMinutes": 1.38,
+          "wallMinutes": 3.02,
+          "maxJobQueueMinutes": 0.03,
+          "runnerMinutes": 1.38,
+          "jobs": {
+            "listed": 85,
+            "carriedOver": 0,
+            "inAttempt": 85,
+            "executed": 1,
+            "executedByConclusion": {
+              "success": 1
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 84,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            1.53, 1.53, 1.53, 1.53, 1.53, 1.53, 1.53, 1.53, 1.53, 1.53, 1.53,
+            1.53, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, 0
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 46437922226,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "28e8ff999629079fe9e8ff51693b40e2c2762116",
+      "conclusion": "failure",
+      "createdAt": "2026-11-30T14:20:47Z",
+      "attempts": 1,
+      "spanMinutes": 138.53,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "failure",
+          "startedAt": "2026-11-30T14:20:47Z",
+          "queueMinutes": 0.12,
+          "executionMinutes": 138.42,
+          "wallMinutes": 138.53,
+          "maxJobQueueMinutes": 85.52,
+          "runnerMinutes": 1755.18,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 160,
+            "executedByConclusion": {
+              "success": 159,
+              "failure": 1
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 3,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [71.25, 81.75, 84.45]
+        }
+      ]
+    },
+    {
+      "runId": 46437865851,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "b635dd3a982c039f29146bb677f58f141aa7b501",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-30T14:20:29Z",
+      "attempts": 1,
+      "spanMinutes": 0.37,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T14:20:29Z",
+          "queueMinutes": 0.05,
+          "executionMinutes": 0.3,
+          "wallMinutes": 0.37,
+          "maxJobQueueMinutes": 0.03,
+          "runnerMinutes": 0.3,
+          "jobs": {
+            "listed": 77,
+            "carriedOver": 0,
+            "inAttempt": 77,
+            "executed": 1,
+            "executedByConclusion": {
+              "cancelled": 1
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 76,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, 0, 0, -0.02, -0.02, -0.02,
+            0, -0.02, 0, 0, 0, 0, 0, -0.02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.02, -0.02, -0.02
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 46381885445,
+      "event": "pull_request",
+      "headBranch": "agent/ct-sdk10-image-noforce",
+      "headSha": "044b179860067ab668649a87111343ee864732e4",
+      "conclusion": "success",
+      "createdAt": "2026-11-30T08:27:40Z",
+      "attempts": 3,
+      "spanMinutes": 343.73,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T08:27:40Z",
+          "queueMinutes": 24.15,
+          "executionMinutes": 1.32,
+          "wallMinutes": 94.07,
+          "maxJobQueueMinutes": 24.1,
+          "runnerMinutes": 1.32,
+          "jobs": {
+            "listed": 85,
+            "carriedOver": 0,
+            "inAttempt": 85,
+            "executed": 1,
+            "executedByConclusion": {
+              "success": 1
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 84,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            68.55, 68.55, 68.55, 68.55, 68.55, 68.55, 68.55, 68.55, 68.55,
+            68.55, 68.55, 68.55, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, 0
+          ]
+        },
+        {
+          "attempt": 2,
+          "conclusion": "failure",
+          "startedAt": "2026-11-30T10:01:51Z",
+          "queueMinutes": 10.18,
+          "executionMinutes": 221.75,
+          "wallMinutes": 231.93,
+          "maxJobQueueMinutes": 161.3,
+          "runnerMinutes": 1750.05,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 160,
+              "failure": 3
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        },
+        {
+          "attempt": 3,
+          "conclusion": "success",
+          "startedAt": "2026-11-30T13:54:02Z",
+          "queueMinutes": 0.1,
+          "executionMinutes": 17.27,
+          "wallMinutes": 17.37,
+          "maxJobQueueMinutes": 4.48,
+          "runnerMinutes": 26.12,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 160,
+            "inAttempt": 3,
+            "executed": 3,
+            "executedByConclusion": {
+              "success": 3
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46381423183,
+      "event": "pull_request",
+      "headBranch": "agent/ct-sdk10-image-noforce",
+      "headSha": "4bb62c4c457fb1b2b84811f17c83fe1bc6ece348",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-30T08:24:28Z",
+      "attempts": 1,
+      "spanMinutes": 3.23,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T08:24:28Z",
+          "queueMinutes": null,
+          "executionMinutes": null,
+          "wallMinutes": 3.23,
+          "maxJobQueueMinutes": null,
+          "runnerMinutes": 0,
+          "jobs": {
+            "listed": 77,
+            "carriedOver": 0,
+            "inAttempt": 77,
+            "executed": 0,
+            "executedByConclusion": {},
+            "skipped": 0,
+            "cancelledWithoutRunner": 77,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            3.17, -0.02, -0.02, -0.02, 0, -0.02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.02, -0.02, -0.02
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 46380829753,
+      "event": "pull_request",
+      "headBranch": "agent/ct-sdk10-image-noforce",
+      "headSha": "4979254dde8b9aba580b657825e147efd1a7fa18",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-30T08:20:22Z",
+      "attempts": 1,
+      "spanMinutes": 4.13,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T08:20:22Z",
+          "queueMinutes": null,
+          "executionMinutes": null,
+          "wallMinutes": 4.13,
+          "maxJobQueueMinutes": null,
+          "runnerMinutes": 0,
+          "jobs": {
+            "listed": 77,
+            "carriedOver": 0,
+            "inAttempt": 77,
+            "executed": 0,
+            "executedByConclusion": {},
+            "skipped": 0,
+            "cancelledWithoutRunner": 77,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            4.07, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            0, 0, 0, -0.02, 0, 0, 0, 0, 0, 0, 0, -0.02, 0, -0.02, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 46379807646,
+      "event": "pull_request",
+      "headBranch": "agent/ct-sdk10-image-noforce",
+      "headSha": "85643d0e6116f03bcb8c30d1e3af26529c15f3c9",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-30T08:13:14Z",
+      "attempts": 1,
+      "spanMinutes": 7.17,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T08:13:14Z",
+          "queueMinutes": 0.03,
+          "executionMinutes": 1.1,
+          "wallMinutes": 7.17,
+          "maxJobQueueMinutes": 0.02,
+          "runnerMinutes": 1.1,
+          "jobs": {
+            "listed": 85,
+            "carriedOver": 0,
+            "inAttempt": 85,
+            "executed": 1,
+            "executedByConclusion": {
+              "success": 1
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 84,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, 0, -0.02, 0, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, 0,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, 0, 0, 0, 0, 0, 0, 0, 0, 0
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 46379643239,
+      "event": "pull_request",
+      "headBranch": "dependabot/npm_and_yarn/prettier-3.10.1",
+      "headSha": "5b327dd18aacbcce023bc13568c23d349b8f675c",
+      "conclusion": "success",
+      "createdAt": "2026-11-30T08:12:04Z",
+      "attempts": 1,
+      "spanMinutes": 301,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "success",
+          "startedAt": "2026-11-30T08:12:04Z",
+          "queueMinutes": 0.05,
+          "executionMinutes": 300.95,
+          "wallMinutes": 301,
+          "maxJobQueueMinutes": 172.82,
+          "runnerMinutes": 1798.08,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 163
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46379399639,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "2de0964c7093aa715785511dde3dd00010dc7158",
+      "conclusion": "failure",
+      "createdAt": "2026-11-30T08:10:20Z",
+      "attempts": 1,
+      "spanMinutes": 209.47,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "failure",
+          "startedAt": "2026-11-30T08:10:20Z",
+          "queueMinutes": 0.08,
+          "executionMinutes": 209.38,
+          "wallMinutes": 209.47,
+          "maxJobQueueMinutes": 155.63,
+          "runnerMinutes": 1733.7,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 160,
+              "failure": 3
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46379364628,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "f8b07cb94baa6c633192e8ef7009f61267d7f856",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-30T08:10:06Z",
+      "attempts": 1,
+      "spanMinutes": null,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T08:10:06Z",
+          "queueMinutes": null,
+          "executionMinutes": null,
+          "wallMinutes": null,
+          "maxJobQueueMinutes": null,
+          "runnerMinutes": 0,
+          "jobs": {
+            "listed": 0,
+            "carriedOver": 0,
+            "inAttempt": 0,
+            "executed": 0,
+            "executedByConclusion": {},
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46379328146,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "cc0bd279485e01900b50be249a12911e47efc418",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-30T08:09:51Z",
+      "attempts": 1,
+      "spanMinutes": 0.53,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-30T08:09:51Z",
+          "queueMinutes": 0.05,
+          "executionMinutes": 0.47,
+          "wallMinutes": 0.53,
+          "maxJobQueueMinutes": 0.03,
+          "runnerMinutes": 0.47,
+          "jobs": {
+            "listed": 77,
+            "carriedOver": 0,
+            "inAttempt": 77,
+            "executed": 1,
+            "executedByConclusion": {
+              "cancelled": 1
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 76,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, 0,
+            -0.02, -0.02, -0.02, -0.02, 0, 0, 0, -0.02, -0.02, 0, -0.02, -0.02,
+            -0.02, 0, 0, 0, 0, -0.02, 0, 0, -0.02, -0.02, -0.02, -0.02, 0, 0, 0,
+            0, -0.02, -0.02, -0.02, 0, 0, 0, 0, -0.02, -0.02, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 46330218941,
+      "event": "pull_request",
+      "headBranch": "dependabot/npm_and_yarn/vite-8.4.0",
+      "headSha": "3c76890e3c2846fe8dd9bbaa55d8e26ad399e3d7",
+      "conclusion": "success",
+      "createdAt": "2026-11-30T00:39:39Z",
+      "attempts": 1,
+      "spanMinutes": 222.3,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "success",
+          "startedAt": "2026-11-30T00:39:39Z",
+          "queueMinutes": 0.03,
+          "executionMinutes": 222.27,
+          "wallMinutes": 222.3,
+          "maxJobQueueMinutes": 182.93,
+          "runnerMinutes": 1757.37,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 163
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46330121396,
+      "event": "pull_request",
+      "headBranch": "dependabot/npm_and_yarn/rolldown-1.3.4",
+      "headSha": "bfa36c164ea32e594808d8b9cd1c341bbe808ca0",
+      "conclusion": "success",
+      "createdAt": "2026-11-30T00:38:40Z",
+      "attempts": 1,
+      "spanMinutes": 150.92,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "success",
+          "startedAt": "2026-11-30T00:38:40Z",
+          "queueMinutes": 0.03,
+          "executionMinutes": 150.88,
+          "wallMinutes": 150.92,
+          "maxJobQueueMinutes": 77.83,
+          "runnerMinutes": 637.55,
+          "jobs": {
+            "listed": 104,
+            "carriedOver": 0,
+            "inAttempt": 104,
+            "executed": 52,
+            "executedByConclusion": {
+              "success": 52
+            },
+            "skipped": 52,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 46330109453,
+      "event": "pull_request",
+      "headBranch": "dependabot/npm_and_yarn/types/node-26.6.11",
+      "headSha": "1d91aa571ce9c54a66fe59f35c1d7ee0fba548bc",
+      "conclusion": "success",
+      "createdAt": "2026-11-30T00:38:32Z",
+      "attempts": 1,
+      "spanMinutes": 194.73,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "success",
+          "startedAt": "2026-11-30T00:38:32Z",
+          "queueMinutes": 0.07,
+          "executionMinutes": 194.67,
+          "wallMinutes": 194.73,
+          "maxJobQueueMinutes": 161.85,
+          "runnerMinutes": 1750.17,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 163
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 45869725519,
+      "event": "pull_request",
+      "headBranch": "agent/ct-sdk10-image-noforce",
+      "headSha": "f262c05f830d11331bada8c9db2ea554d09be7ca",
+      "conclusion": "failure",
+      "createdAt": "2026-11-26T17:40:33Z",
+      "attempts": 1,
+      "spanMinutes": 181.48,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "failure",
+          "startedAt": "2026-11-26T17:40:33Z",
+          "queueMinutes": 23.1,
+          "executionMinutes": 158.38,
+          "wallMinutes": 181.48,
+          "maxJobQueueMinutes": 130.63,
+          "runnerMinutes": 1826.03,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 161,
+              "failure": 2
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 45866990488,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "10922e8fc216c39897df88f679f5ebc023551432",
+      "conclusion": "failure",
+      "createdAt": "2026-11-26T17:21:06Z",
+      "attempts": 1,
+      "spanMinutes": 156.72,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "failure",
+          "startedAt": "2026-11-26T17:21:06Z",
+          "queueMinutes": 0.05,
+          "executionMinutes": 156.67,
+          "wallMinutes": 156.72,
+          "maxJobQueueMinutes": 130.58,
+          "runnerMinutes": 1829.3,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 161,
+              "failure": 2
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 45848910348,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-integrate-1119",
+      "headSha": "32ae6f2f58ac59bac109974b0fcac2689c3575ba",
+      "conclusion": "success",
+      "createdAt": "2026-11-26T15:25:14Z",
+      "attempts": 1,
+      "spanMinutes": 115.2,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "success",
+          "startedAt": "2026-11-26T15:25:14Z",
+          "queueMinutes": 0.05,
+          "executionMinutes": 115.15,
+          "wallMinutes": 115.2,
+          "maxJobQueueMinutes": 83.6,
+          "runnerMinutes": 1850.13,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 163
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 45811872984,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-integrate-1119",
+      "headSha": "f38bda171b823c4fd7a9150c9e49c76a991bbec5",
+      "conclusion": "success",
+      "createdAt": "2026-11-26T11:34:51Z",
+      "attempts": 1,
+      "spanMinutes": 175.02,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "success",
+          "startedAt": "2026-11-26T11:34:51Z",
+          "queueMinutes": 4.82,
+          "executionMinutes": 170.2,
+          "wallMinutes": 175.02,
+          "maxJobQueueMinutes": 134.55,
+          "runnerMinutes": 1831.85,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 163
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 45810614911,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-integrate-1119",
+      "headSha": "95d378564d149256991a19824400dca3db0aeab4",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-26T11:26:31Z",
+      "attempts": 1,
+      "spanMinutes": 8.37,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-26T11:26:31Z",
+          "queueMinutes": null,
+          "executionMinutes": null,
+          "wallMinutes": 8.37,
+          "maxJobQueueMinutes": null,
+          "runnerMinutes": 0,
+          "jobs": {
+            "listed": 77,
+            "carriedOver": 0,
+            "inAttempt": 77,
+            "executed": 0,
+            "executedByConclusion": {},
+            "skipped": 0,
+            "cancelledWithoutRunner": 77,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            7.82, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, 0,
+            -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, -0.02, 0, -0.02,
+            -0.02, -0.02, -0.02, 0, -0.02, 0, -0.02, -0.02, 0, -0.02, -0.02,
+            -0.02, 0, 0, -0.02, 0, -0.02, 0, -0.02, 0, -0.02, -0.02, 0, 0, 0, 0,
+            -0.02, -0.02, -0.02, -0.02, -0.02, 0, 0, -0.02, -0.02, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 45801053360,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "880fde6ca35cbc1591ce969f88b42778f10d6d0b",
+      "conclusion": "failure",
+      "createdAt": "2026-11-26T10:24:34Z",
+      "attempts": 1,
+      "spanMinutes": 206.25,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "failure",
+          "startedAt": "2026-11-26T10:24:34Z",
+          "queueMinutes": 2.23,
+          "executionMinutes": 204.02,
+          "wallMinutes": 206.25,
+          "maxJobQueueMinutes": 174.03,
+          "runnerMinutes": 1819.45,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 163,
+            "executedByConclusion": {
+              "success": 161,
+              "failure": 2
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 45795090808,
+      "event": "push-main",
+      "headBranch": "main",
+      "headSha": "be8fd6f791f2ff994349c2b361c72a1d2e7af55b",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-26T09:46:30Z",
+      "attempts": 1,
+      "spanMinutes": 38.13,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-26T09:46:30Z",
+          "queueMinutes": 0.03,
+          "executionMinutes": 38.1,
+          "wallMinutes": 38.13,
+          "maxJobQueueMinutes": 24.95,
+          "runnerMinutes": 32.82,
+          "jobs": {
+            "listed": 80,
+            "carriedOver": 0,
+            "inAttempt": 80,
+            "executed": 6,
+            "executedByConclusion": {
+              "success": 5,
+              "cancelled": 1
+            },
+            "skipped": 74,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    },
+    {
+      "runId": 45794820397,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-integrate-1119",
+      "headSha": "f24a5b75a201a0ba4a4a42f334a737db93e86dde",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-26T09:44:48Z",
+      "attempts": 1,
+      "spanMinutes": 102.23,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "startedAt": "2026-11-26T09:44:48Z",
+          "queueMinutes": 0.05,
+          "executionMinutes": 102.18,
+          "wallMinutes": 102.23,
+          "maxJobQueueMinutes": 95.02,
+          "runnerMinutes": 1464.75,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 129,
+            "executedByConclusion": {
+              "success": 117,
+              "failure": 1,
+              "cancelled": 11
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 34,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [
+            97.1, 97.1, 97.1, 97.1, 97.1, 97.12, 97.1, 97.1, 97.1, 97.1, 97.1,
+            97.1, 97.1, 97.1, 97.1, 97.1, 97.1, 97.1, 97.1, 97.1, 97.1, 97.08,
+            97.08, 97.08, 97.08, 97.08, 97.08, 97.08, 97.08, 97.08, 97.1, 97.08,
+            97.08, -0.02
+          ]
+        }
+      ]
+    },
+    {
+      "runId": 45440526117,
+      "event": "pull_request",
+      "headBranch": "agent/ct-gate-a-case-bindings-1119-r2",
+      "headSha": "dc0a4bfcefce5b43be7e6b0ace860b9445aeac16",
+      "conclusion": "success",
+      "createdAt": "2026-11-24T16:44:00Z",
+      "attempts": 2,
+      "spanMinutes": 2500.33,
+      "attemptTimings": [
+        {
+          "attempt": 1,
+          "conclusion": "failure",
+          "startedAt": "2026-11-24T16:44:00Z",
+          "queueMinutes": 2.17,
+          "executionMinutes": 165.15,
+          "wallMinutes": 167.32,
+          "maxJobQueueMinutes": 148.63,
+          "runnerMinutes": 1726.85,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 0,
+            "inAttempt": 163,
+            "executed": 162,
+            "executedByConclusion": {
+              "success": 160,
+              "failure": 2
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 1,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": [151.02]
+        },
+        {
+          "attempt": 2,
+          "conclusion": "success",
+          "startedAt": "2026-11-26T09:44:52Z",
+          "queueMinutes": 0.08,
+          "executionMinutes": 39.38,
+          "wallMinutes": 39.47,
+          "maxJobQueueMinutes": 17.68,
+          "runnerMinutes": 26.4,
+          "jobs": {
+            "listed": 163,
+            "carriedOver": 160,
+            "inAttempt": 3,
+            "executed": 3,
+            "executedByConclusion": {
+              "success": 3
+            },
+            "skipped": 0,
+            "cancelledWithoutRunner": 0,
+            "otherWithoutRunner": 0
+          },
+          "cancelledWithoutRunnerWaitMinutes": []
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Thirty runs over roughly one week of active Gate A integration; most pull requests in the window ran the full job set.",
+    "The run mode chosen by the planning job is not read from logs; executed-job counts are the only size signal recorded here.",
+    "Queue time covers only the first job. Later jobs also waited for runners, which is visible in maxJobQueueMinutes and inside executionMinutes.",
+    "Timestamps are GitHub's second-resolution job and attempt times."
+  ],
+  "ciChangesMade": false,
+  "gateAComplete": false
+}

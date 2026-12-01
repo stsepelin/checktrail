@@ -71,3 +71,180 @@ checks file-byte binding. Prospective configuration/procedure policy selection
 is privately frozen; effective authenticated host behavior and case-specific
 experiment admission remain separate. Full upstream artifact/build/license
 closure and Gate A remain open.
+
+## Operator scripts
+
+The protocol, capture, metering, judging and matching scripts are repository
+setup tooling. They import the built `dist/src`, so run them from a checkout
+after `npm run build`. They are not in the published package, the installed CLI
+or the MCP tool catalogue, and an MCP argument cannot select their inputs. None
+starts a model, review host or project command.
+
+Steps that take input read strict UTF-8 JSON from stdin, bounded to 1 MiB for
+the protocol check and 4 MiB otherwise. Each writes one JSON line to stdout.
+Exit 0 means success and that the completeness flags named below hold, 2 means
+valid but incomplete input whose report lists counts and issue codes, and 1
+means invalid arguments or input, an exceeded bound, a changed pinned digest or
+unavailable private storage. On exit 1 stdout is empty and stderr is one fixed sentence
+without input values, paths or identities. Reports carry digests, counts, issue
+codes and explicitly false unverified claims.
+
+In protocol order:
+
+1. `check-evaluation-protocol.mjs` checks the `{ protocol, cohort }` declaration
+   and prints the `protocolSha256` that later steps pin.
+2. The [configuration-byte and matched-pair checks](EVALUATION-CONFIGURATION.md)
+   bind the declared configurations.
+3. `initializeReviewEvaluationStorage(projectRoot, storageRoot)` creates the
+   private storage directory. This and capture sealing are library calls
+   without a script.
+4. `evaluation-matching.mjs freeze` freezes the common-defect inventory
+   before any capture is sealed.
+5. Reviews run outside Checktrail. `check-evaluation-metering.mjs` and
+   `check-evaluation-captures.mjs` reconcile their declared metadata.
+6. `sealReviewEvaluationCaptures` retains the physical capture files and returns
+   the `archiveSha256` used by judging.
+7. `evaluation-judgments.mjs` prepares, discloses, seals and replays judgments.
+8. `evaluation-matching.mjs` prepares, discloses, seals and replays mappings,
+   then scores.
+
+### Declaration and metadata checks
+
+```sh
+node scripts/check-evaluation-protocol.mjs [--expected-protocol-sha256 HASH] < declaration.json
+node scripts/check-evaluation-metering.mjs < metering-input.json
+node scripts/check-evaluation-captures.mjs < capture-input.json
+```
+
+`check-evaluation-protocol.mjs` accepts no argument or exactly the pinned digest
+option; stdin is `{ protocol, cohort }` up to 1 MiB with at most 256 cases. It
+prints a projection of the declaration report with counts and issue codes; the
+balanced schedule and case and cluster identifiers are omitted. Exit 0 requires
+`declarationComplete`. A different pinned digest exits 1.
+
+`check-evaluation-metering.mjs` takes no arguments. Stdin is `{ declaration,
+expectedProtocolSha256, metering }` up to 4 MiB, with at most 1536 slots and
+16 attempts per slot. Exit 0 requires `measurementAccountingComplete`. Output aggregates
+statuses, measurement sources, totals and unknown values per role; it omits case
+and session identifiers, attempt record hashes and the collector configuration
+hash.
+
+`check-evaluation-captures.mjs` takes no arguments. Stdin is the metering input
+plus `captures`, up to 4 MiB. Exit 0 requires `captureInventoryComplete`,
+`declaredOutputsComplete` and `measurementAccountingComplete`. It reads no
+captured file, so `physicalArtifactsVerified` stays false. Output contains
+counts per role and the metering report, without case identifiers, capture or
+source archive hashes or session identifiers.
+
+### Private storage
+
+The judging and matching scripts take `COMMAND PROJECT STORE DIGEST`, where
+`STORE` is an absolute directory outside `PROJECT`. On POSIX it must be an
+operator-owned 0700 directory and every file read must be an operator-owned
+0600 regular file with a single link that stays unchanged while it is read.
+Windows requires a current private ACL observation. Inspection refuses wrong
+permissions and does not repair them. Each step writes its record once; a
+second `prepare`, `seal` or `freeze` into the same directory exits 1. Response
+files are read from `blobs/SHA256.blob`.
+
+| Step                           | Record                       |
+| ------------------------------ | ---------------------------- |
+| `sealReviewEvaluationCaptures` | `captures.sealed.json`       |
+| judgments `prepare`            | `judging.book.json`          |
+| judgments `seal`               | `judgments.sealed.json`      |
+| matching `freeze`              | `common-defects.frozen.json` |
+| matching `prepare`             | `matching.book.json`         |
+| matching `seal`                | `mappings.sealed.json`       |
+
+`packet` is the only subcommand that prints source. It requires a literal final
+`--allow-source`; without it the script exits 1 and prints nothing. Other
+subcommands print digests, salted blind identifiers and counts, without source,
+case identifiers, labels, citation quotes or the project and storage paths.
+
+### Independent judgments
+
+```sh
+node scripts/evaluation-judgments.mjs prepare PROJECT STORE ARCHIVE_SHA256 < sources.json
+node scripts/evaluation-judgments.mjs packet PROJECT STORE BOOK_SHA256 JUDGE_ID --allow-source
+node scripts/evaluation-judgments.mjs seal PROJECT STORE BOOK_SHA256 < submissions.json
+node scripts/evaluation-judgments.mjs inspect PROJECT STORE JUDGMENTS_SHA256
+```
+
+`prepare` reads the sealed capture archive and an array of up to 256
+`{ caseId, base64 }` source packets, one per selected case, each hashing to the
+case's declared content digest. It writes a book with a fresh salt and prints
+`bookSha256` and one `judge-` identifier per case, repetition and role.
+
+`packet` prints one anonymous packet: the source, the retained claims without
+probabilities, the review status, fixed instructions and `packetSha256`. It
+omits role, case, repetition, labels, sessions and peer outputs.
+
+`seal` reads up to 1536 `{ blindId, responseSha256 }` submissions, retains each
+response file up to 1 MiB, and prints counts and `judgmentsSha256`. `inspect`
+replays that archive from its retained bytes. Both exit 0 only when every
+planned judgment is accepted, capture evidence is complete, no record is
+foreign and no claim judgment is unresolved; otherwise 2. `prepare` and
+`packet` exit 0 on success.
+
+### Common-defect matching and scoring
+
+```sh
+node scripts/evaluation-matching.mjs freeze PROJECT STORE PROTOCOL_SHA256 < common-defects.json
+node scripts/evaluation-matching.mjs prepare PROJECT STORE JUDGMENTS_SHA256 INVENTORY_SHA256
+node scripts/evaluation-matching.mjs packet PROJECT STORE BOOK_SHA256 MATCHING_ID --allow-source
+node scripts/evaluation-matching.mjs seal PROJECT STORE BOOK_SHA256 < submissions.json
+node scripts/evaluation-matching.mjs inspect PROJECT STORE MAPPINGS_SHA256
+node scripts/evaluation-matching.mjs score PROJECT STORE MAPPINGS_SHA256
+```
+
+`freeze` takes exactly `{ declaration, inventory }`. The declaration must be
+complete under the pinned digest and the inventory must cover exactly the
+selected cases, with defects for each defect label and none otherwise. It
+refuses once `captures.sealed.json` exists; that ordering is a local file
+check, not verified chronology. It prints `inventorySha256` and case and defect
+counts.
+
+`prepare` binds the sealed judgments and frozen inventory and prints
+`bookSha256` with one `matching-` identifier per selected case. `packet` prints
+that case's source, label and defect inventory and every review's retained
+claims by `judge-` identifier, without role or probability.
+
+`seal` reads up to 512 submissions and prints counts and `mappingsSha256`;
+`inspect` replays it. Both exit 0 only when every mapping is accepted with no
+foreign record and the judgments are resolved; otherwise 2. `score` prints
+descriptive baseline-versus-verifier and reference-versus-verifier summaries
+without per-trial input. It exits 0 only when `scoringBindingsComplete` holds,
+meaning resolved judgments, complete mappings and no unresolved label. It
+reports `measurementAccountingComplete` without using it for the exit code.
+`freeze`, `prepare` and `packet` exit 0 on success.
+
+### Installed acceptance harness
+
+`verify-evaluation-protocol-package.mjs` belongs to acceptance, not to a live
+evaluation. It packs the checkout with `npm pack --offline --ignore-scripts`,
+installs the tarball into a fresh temporary consumer offline without lifecycle
+scripts, and runs one required profile from `scripts/required-native-tests.json`
+in a harness outside the installed package, whose `dist/src` links to the
+installed engine. Every listed case must pass once without skips. Harness
+inputs, compiled engine and Node executable digests must not change. It uses
+only repository fixtures, reads no operator storage and removes its temporary
+directory.
+
+| Option        | Profile                            | Cases |
+| ------------- | ---------------------------------- | ----- |
+| none          | `evaluation-protocol-declarations` | 15    |
+| `--metering`  | `evaluation-protocol-metering`     | 12    |
+| `--captures`  | `evaluation-capture-declarations`  | 12    |
+| `--artifacts` | `evaluation-physical-captures`     | 13    |
+| `--judging`   | `evaluation-independent-judging`   | 14    |
+| `--matching`  | `evaluation-common-matching`       | 15    |
+| `--whole`     | `independent-evaluation-protocol`  | 9     |
+
+It requires a build and installed development dependencies. Exit 0 prints one
+receipt with the profile, runtime, tarball, harness, compiled engine and
+production lock digests, the test ledger and false Gate A and inference claims.
+Any other argument or failed check exits 1 with an unfiltered assertion on
+stderr; there is no exit 2. The protocol, capture, artifact, judging, matching
+and whole-profile source tests call it, and the full CI lane runs
+`--metering`. Under `verify-evaluation-runtime.mjs SLOT`, `--whole` also
+records installed runtime evidence.
