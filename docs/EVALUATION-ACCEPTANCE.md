@@ -18,14 +18,17 @@ The comparison baseline is plain Codex/Claude review with repository instruction
 Paired scoring also applies the protocol's `scoring.thresholds`
 (`declared-threshold-noninferiority-v1`). The pure assessor reads no artifacts.
 It refuses a protocol without every declared threshold, and refuses thresholds
-whose protocol digest differs from the scored protocol, so thresholds changed
-after scoring cannot be applied. Each paired summary must carry the digest of the
-multi-claim protocol derived from the declaration: the selected trials, their
-clusters, seed, purpose, resample count and confidence level. A summary whose
-repeated fractions, paired differences and interval states disagree is refused,
-as is a non-boolean binding-completeness flag. Which summary is the baseline and
-which the reference comparison is not recorded in a summary; the sealed scoring
-path assigns them.
+whose protocol digest differs from the supplied scored-protocol digest. Sealed
+scoring takes that digest from the frozen judging book, so thresholds changed
+after scoring cannot be applied there. A standalone caller supplies the digest
+itself; the paired summaries' own digest does not cover thresholds. Each paired
+summary must carry the digest of the multi-claim protocol derived from the
+declaration: the selected trials, their clusters, seed, purpose, resample count
+and confidence level. A summary whose repeated fractions, paired differences and
+interval states disagree is refused, as is a non-boolean binding-completeness
+flag. The assessor trusts the remaining summary counters and the comparison
+roles. Sealed scoring produces both summaries from retained inputs it has just
+recomputed; summaries assembled elsewhere carry no such guarantee.
 
 Each comparison (baseline and reference, each against the verifier) returns
 `pass`, `fail` or `inconclusive` with its reasons and every criterion:
