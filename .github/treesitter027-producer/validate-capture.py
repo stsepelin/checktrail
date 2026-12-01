@@ -7,6 +7,10 @@ def need(c,m):
  if not c:raise ValueError(m)
 def physical(root,relative):
  need(isinstance(relative,str) and relative and not relative.startswith('/') and all(p not in ('','.','..') for p in relative.split('/')),'Capture path unsafe');path=root/relative;s=path.lstat();need(path==path.resolve(strict=True) and stat.S_ISREG(s.st_mode) and s.st_nlink==1,'Physical regular capture required');return path
+def lifecycle_settled(phase):
+ """A null survivor list means observation failed; it is unavailable, not empty."""
+ cleanup=phase.get('ownedProcessCleanup')
+ return phase.get('unreapedBuildUidProcesses')==[] and type(cleanup) is dict and cleanup.get('complete') is True and cleanup.get('leaderReaped') is True and cleanup.get('groupAbsent') is True and cleanup.get('ownershipUnknown') is False
 def validate(root,manifest,run,attempt,head):
  root=root.resolve(strict=True);need(re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[a-f0-9]{40}',head),'Concrete run identity required');index=json.loads(physical(root,'CAPTURE-INDEX.json').read_bytes());need(index['runId']==run and index['attempt']==attempt and index['controllerCommit']==head,'Capture index owner differs');expected=set();total=physical(root,'CAPTURE-INDEX.json').stat().st_size
  for row in index['files']:
@@ -16,7 +20,8 @@ def validate(root,manifest,run,attempt,head):
  if not result['complete']:return {**report,'acceptedOriginalProducerObservation':False,'failure':result['failure']}
  need(result['elapsedSeconds']<C.WHOLE_SECONDS and result['failure'] is None,'Late/failed result cannot complete');phases=result['phases'];names=[p['phase'] for p in phases]
  expected_names=['input-permissions','input-permissions-counterfactual','sdk-runtime-rustc','sdk-runtime-cargo','sdk-runtime-node','sdk-runtime-npm','sdk-npm-cache','original-emsdk-install','original-emsdk-activate','activated-sdk-permissions','activated-sdk-permissions-counterfactual','sdk-runtime-emsdk-node','sdk-runtime-emsdk-python']+[p['id'] for p in C.D.profiles(Path('/source'),Path('/emsdk'))][2:]
- need(names==expected_names and all(p['success'] is True and p['exitCode']==0 and not p['unreapedBuildUidProcesses'] for p in phases),'Original stage completion/order differs')
+ need(names==expected_names and all(p['success'] is True and p['exitCode']==0 for p in phases),'Original stage completion/order differs')
+ need(all(lifecycle_settled(p) for p in phases),'Original stage owned-process lifecycle evidence missing or incomplete')
  for name in ['input-permissions','activated-sdk-permissions']:
   v=json.loads(physical(root,name+'.json').read_bytes());need(v['metadataEndpointMatched'] is True and v['observed']['allSelectedEntriesReadableExecutableAndProtected'] is True and v['observed']['failureCount']==0,'Input permission observation refused')
  ready=json.loads(physical(root,'host-readiness/admission.json').read_bytes());need(ready['allDeclaredHostChecksObserved'] is True and len(ready['checks'])==14 and all(v is True for v in ready['checks'].values()),'Original host readiness refused')

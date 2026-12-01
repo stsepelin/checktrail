@@ -1,5 +1,5 @@
 """Synthetic first-party composition controls; no SDK/project execution or GET."""
-import contextlib,hashlib,importlib.util,io,json,os,shutil,stat,struct,tempfile,unittest
+import contextlib,hashlib,importlib.util,io,json,os,shutil,signal,stat,struct,sys,tempfile,threading,time,unittest
 from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).resolve().parent
@@ -125,16 +125,87 @@ class Tests(unittest.TestCase):
    if file.is_file():file.chmod(0o644)
   spec=importlib.util.spec_from_file_location('capture_whole_success',HERE/'validate-capture.py');V=importlib.util.module_from_spec(spec);spec.loader.exec_module(V)
   names=['input-permissions','input-permissions-counterfactual','sdk-runtime-rustc','sdk-runtime-cargo','sdk-runtime-node','sdk-runtime-npm','sdk-npm-cache','original-emsdk-install','original-emsdk-activate','activated-sdk-permissions','activated-sdk-permissions-counterfactual','sdk-runtime-emsdk-node','sdk-runtime-emsdk-python']+[p['id'] for p in C.D.profiles(Path('/source'),Path('/emsdk'))][2:]
-  result['phases']=[{'phase':n,'success':True,'exitCode':0,'unreapedBuildUidProcesses':[]} for n in names];(capture/'RESULT.json').write_text(json.dumps(result));(capture/'host-readiness').mkdir();(capture/'host-readiness/admission.json').write_text(json.dumps({'allDeclaredHostChecksObserved':True,'checks':{str(i):True for i in range(14)}}))
+  settled={'complete':True,'leaderReaped':True,'groupAbsent':True,'ownershipUnknown':False,'signals':[]}
+  result['phases']=[{'phase':n,'success':True,'exitCode':0,'unreapedBuildUidProcesses':[],'ownedProcessCleanup':dict(settled)} for n in names];(capture/'RESULT.json').write_text(json.dumps(result));(capture/'host-readiness').mkdir();(capture/'host-readiness/admission.json').write_text(json.dumps({'allDeclaredHostChecksObserved':True,'checks':{str(i):True for i in range(14)}}))
   for name in ['input-permissions','activated-sdk-permissions']:(capture/(name+'.json')).write_text(json.dumps({'metadataEndpointMatched':True,'observed':{'allSelectedEntriesReadableExecutableAndProtected':True,'failureCount':0}}))
   (capture/'ORIGINAL-SOURCE-TREES.json').write_text(json.dumps([{'id':r['id'],'observedTree':r['materialization']['sourceGitTree'],'complete':True} for r in MANIFEST['primary'] if r['materialization'].get('sourceGitTree')]))
   (capture/'CURATOR-RESULT.json').write_text(json.dumps({'complete':True,'records':[{'id':r['id'],'sha256':r['sha256'],'bytes':r['bytes']} for r in C.I.validate(MANIFEST)]}));(capture/'EMSDK-INSTALLED-IDENTITIES.json').write_text(json.dumps({'keyFiles':[{**r,'observed':{'bytes':r['bytes'],'sha256':r['sha256']}} for r in MANIFEST['installedSDKKeyFiles']]}))
   def index():
    rows=[{'relativePath':p.relative_to(capture).as_posix(),'bytes':p.stat().st_size,'sha256':C.M.digest(p)} for p in capture.rglob('*') if p.is_file() and p.name!='CAPTURE-INDEX.json'];(capture/'CAPTURE-INDEX.json').write_text(json.dumps({'runId':'1','attempt':'1','controllerCommit':'a'*40,'files':rows}))
-  index();self.assertTrue(V.validate(capture,MANIFEST,'1','1','a'*40)['acceptedOriginalProducerObservation']);result['phases'].pop(3);(capture/'RESULT.json').write_text(json.dumps(result));index()
+  index();self.assertTrue(V.validate(capture,MANIFEST,'1','1','a'*40)['acceptedOriginalProducerObservation'])
+  def write(phases):(capture/'RESULT.json').write_text(json.dumps({**result,'phases':phases}));index()
+  # Near miss: a cleanup that had to signal its own group and then settled is complete evidence.
+  phases=json.loads(json.dumps(result['phases']));phases[9]['ownedProcessCleanup']['signals']=[{'kind':'group','signal':15,'sent':True}];write(phases)
+  self.assertTrue(V.validate(capture,MANIFEST,'1','1','a'*40)['acceptedOriginalProducerObservation'])
+  broken=[('unreapedBuildUidProcesses',None),('unreapedBuildUidProcesses',[{'pid':4242}]),('ownedProcessCleanup',None),('ownedProcessCleanup',{**settled,'complete':False}),('ownedProcessCleanup',{**settled,'leaderReaped':False}),('ownedProcessCleanup',{**settled,'groupAbsent':False}),('ownedProcessCleanup',{**settled,'ownershipUnknown':True}),('ownedProcessCleanup',{k:v for k,v in settled.items() if k!='ownershipUnknown'})]
+  for case,(key,value) in enumerate(broken):
+   phases=json.loads(json.dumps(result['phases']));phases[(5*case+3)%len(phases)][key]=value;write(phases)
+   with self.assertRaisesRegex(ValueError,'lifecycle evidence',msg=str((key,value))):V.validate(capture,MANIFEST,'1','1','a'*40)
+  phases=json.loads(json.dumps(result['phases']));del phases[len(phases)-1]['ownedProcessCleanup'];write(phases)
+  with self.assertRaisesRegex(ValueError,'lifecycle evidence'):V.validate(capture,MANIFEST,'1','1','a'*40)
+  write(result['phases']);result['phases'].pop(3);(capture/'RESULT.json').write_text(json.dumps(result));index()
   with self.assertRaisesRegex(ValueError,'completion/order'):V.validate(capture,MANIFEST,'1','1','a'*40)
  def test_whole_composition_phase_failure_writes_unaccepted_result(self):
   work,result,calls=self.composition('original-cmake-static-build');self.assertFalse(result['complete']);self.assertIn('refusal',result['failure']['reason']);self.assertFalse((work/'capture/outputs').exists());self.assertNotIn('original-rust-cli',[x[0] for x in calls])
  def test_late_zero_is_revoked_in_physical_result(self):
   work,result,calls=self.composition(late=True);self.assertFalse(result['complete']);self.assertEqual(result['failure']['type'],'TimeoutError');self.assertIn('apparent completion',result['failure']['reason'])
+class RunnerSignals(unittest.TestCase):
+ """Real first-party children and real SIGTERM delivery to this controller process."""
+ def setUp(self):self.temp=tempfile.TemporaryDirectory(prefix='tree-runner-signal-');self.root=Path(self.temp.name).resolve()
+ def tearDown(self):self.temp.cleanup()
+ def signalled_phase(self,code,delays):
+  work=self.root/'signalled';(work/'capture').mkdir(parents=True);spawned=[];original=C.N.subprocess.Popen
+  def spawn(*a,**k):
+   # cleanup_owned's own /bin/ps queries also pass through Popen; record only the phase child.
+   p=original(*a,**k)
+   if k.get('start_new_session'):spawned.append(p)
+   return p
+  limits={**C.N.LIMITS,'minimumFreeBytes':0,'logBytes':4096,'sampledRssBytes':1024**3,'wholeSeconds':60}
+  timers=[threading.Timer(d,os.kill,(os.getpid(),signal.SIGTERM)) for d in delays];error=None;guard=None
+  # Without the guard a SIGTERM must not end the test process; the phase then simply runs on.
+  previous=signal.signal(signal.SIGTERM,lambda *_:None)
+  try:
+   with patch.dict(C.N.LIMITS,limits),patch.object(C.N,'ps_rows',return_value=[]),patch.object(C.N.subprocess,'Popen',side_effect=spawn):
+    native=C.N.Native(work,{'buildUid':os.getuid()+1000000,'buildUser':'synthetic-not-used-as-build'});started=time.monotonic()
+    try:
+     with C.termination_unwinds() as guard:
+      for timer in timers:timer.start()
+      native.run('firstparty',[sys.executable,'-I','-c',code],{'PATH':'/usr/bin:/bin'},work,20,as_build=False)
+    except BaseException as caught:error=caught
+    elapsed=time.monotonic()-started
+  finally:
+   for timer in timers:timer.cancel()
+   signal.signal(signal.SIGTERM,previous)
+   for p in spawned:
+    if p.returncode is None:
+     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+     p.wait(timeout=5)
+  self.assertEqual(1,len(spawned))
+  return error,json.loads((work/'capture/PHASES.json').read_bytes())[0],guard,elapsed,spawned[0]
+ def assert_settled(self,record):
+  cleanup=record['ownedProcessCleanup'];self.assertTrue(cleanup['complete']);self.assertTrue(cleanup['leaderReaped']);self.assertTrue(cleanup['groupAbsent']);self.assertFalse(cleanup['ownershipUnknown']);self.assertFalse(record['success'])
+  return cleanup
+ def test_runner_sigterm_unwinds_the_active_phase_through_owned_cleanup(self):
+  error,record,guard,elapsed,child=self.signalled_phase('import time;time.sleep(8)',[0.5])
+  self.assertIsInstance(error,C.RunnerTermination);self.assertLess(elapsed,5);self.assertEqual([signal.SIGTERM],guard.received)
+  self.assertEqual('RunnerTermination',record['primaryFailure']['type']);self.assert_settled(record);self.assertEqual(-signal.SIGTERM,child.returncode)
+ def test_repeated_runner_signal_cannot_abort_owned_cleanup(self):
+  # The child ignores SIGTERM, so cleanup must escalate; the second runner signal lands during that escalation.
+  error,record,guard,elapsed,child=self.signalled_phase('import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);time.sleep(8)',[0.5,0.9])
+  self.assertIsInstance(error,C.RunnerTermination);self.assertEqual([signal.SIGTERM,signal.SIGTERM],guard.received)
+  cleanup=self.assert_settled(record);self.assertIn(int(signal.SIGKILL),[row['signal'] for row in cleanup['signals'] if row.get('sent')]);self.assertEqual(-signal.SIGKILL,child.returncode)
+ def test_runner_termination_is_outside_the_errors_owned_cleanup_absorbs(self):
+  # cleanup_owned records and continues past OSError/ValueError/SubprocessError; a runner stop must not be one of them.
+  import subprocess
+  self.assertTrue(issubclass(C.RunnerTermination,Exception))
+  for absorbed in (OSError,ValueError,subprocess.SubprocessError,C.N.subprocess.TimeoutExpired):self.assertFalse(issubclass(C.RunnerTermination,absorbed),absorbed)
+ def test_observe_entry_point_runs_inside_the_termination_guard(self):
+  manifest=self.root/'manifest.json';manifest.write_text('{}');seen={};before={n:signal.getsignal(n) for n in (signal.SIGTERM,signal.SIGINT)}
+  def observe(value):
+   seen.update({n:signal.getsignal(n) for n in (signal.SIGTERM,signal.SIGINT)});return self.root,{'complete':True,'failure':None}
+  with patch.object(C,'observe',observe),patch.object(C,'need',lambda *_:None),patch.object(sys,'argv',['native-controller.py','observe',str(manifest),'--sha256','0'*64]),contextlib.redirect_stdout(io.StringIO()):
+   self.assertEqual(0,C.main())
+  self.assertEqual({signal.SIGTERM,signal.SIGINT},set(seen))
+  for number,handler in seen.items():self.assertIsInstance(getattr(handler,'__self__',None),C.termination_unwinds,number)
+  self.assertEqual(before,{n:signal.getsignal(n) for n in (signal.SIGTERM,signal.SIGINT)})
 if __name__=='__main__':unittest.main()

@@ -208,12 +208,35 @@ def observe(manifest):
   result={'complete':complete,'sourceCommit':manifest['sourceCommit'],'sourceTree':manifest['sourceTree'],'controllerCommit':env['GITHUB_SHA'],'run':env['GITHUB_RUN_ID'],'attempt':env['GITHUB_RUN_ATTEMPT'],'elapsedSeconds':time.monotonic()-started,'failure':error,'phases':native.receipts if native else [],'upstreamTestsPassedClaimed':False,'fullCompilerSDKSourceBuildLegalOrGateAClosureClaimed':False,'sourceOrSDKInputTreesExported':False};atomic(work/'capture/RESULT.json',result)
  return work,result
 
+class RunnerTermination(Exception):
+ """Not an OSError/ValueError, so owned cleanup's narrow handlers cannot absorb it."""
+
+class termination_unwinds:
+ """Turn the first runner SIGTERM/SIGINT into an exception inside the active phase.
+
+ The workflow calls this entry point, so cancellation must unwind Native.run's
+ owned-process cleanup instead of ending Python around a new-session child.
+ Later signals are counted, not raised: a second one must not abort that cleanup.
+ """
+ def __enter__(self):
+  self.received=[];self.previous={number:signal.getsignal(number) for number in (signal.SIGTERM,signal.SIGINT)}
+  for number in self.previous:signal.signal(number,self.stopped)
+  return self
+ def stopped(self,number,_frame):
+  self.received.append(number)
+  if len(self.received)==1:raise RunnerTermination('Operator/runner signal '+str(number))
+ def __exit__(self,*_):
+  for number,handler in self.previous.items():signal.signal(number,handler)
+  return False
+
 def main():
  parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='mode',required=True);produce=sub.add_parser('observe');produce.add_argument('manifest');produce.add_argument('--sha256',required=True)
  for mode in ['stage-capture','cleanup']:sub.add_parser(mode).add_argument('work')
  args=parser.parse_args()
  if args.mode=='observe':
-  file=Path(args.manifest);need(file==file.resolve(strict=True) and file.stat().st_uid==0 and M.digest(file)==args.sha256,'Frozen root input manifest required');work,result=observe(json.loads(file.read_bytes()));print(json.dumps({'work':str(work),'complete':result['complete'],'failure':result['failure']}));return 0 if result['complete'] else 1
+  with termination_unwinds():
+   file=Path(args.manifest);need(file==file.resolve(strict=True) and file.stat().st_uid==0 and M.digest(file)==args.sha256,'Frozen root input manifest required');work,result=observe(json.loads(file.read_bytes()))
+  print(json.dumps({'work':str(work),'complete':result['complete'],'failure':result['failure']}));return 0 if result['complete'] else 1
  result=stage_capture(Path(args.work),dict(os.environ)) if args.mode=='stage-capture' else N.cleanup(Path(args.work),dict(os.environ))
  if args.mode=='cleanup':result.pop('sdkOrToolInputsDeleted',None);result.update(onlyOwnedInputCopiesDeleted=result.get('deleted',False),stockSDKOrToolInputsDeleted=False)
  print(json.dumps(result));return 0

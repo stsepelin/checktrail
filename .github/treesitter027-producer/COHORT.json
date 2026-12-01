@@ -1,13 +1,13 @@
 [
   {
-    "bytes": 22007,
+    "bytes": 23002,
     "file": "native-controller.py",
-    "sha256": "79c428498902a4072363c71ae69ad58bdbc8f8c32e5e28e6382a3abc69eeddc8"
+    "sha256": "439eb790f734a8fd31616bf9987133ac6af3f5a7aa9db9e58d5c3a64dfe11d67"
   },
   {
     "bytes": 8157,
     "file": "original-stage-driver.py",
-    "sha256": "d44c3db4e42fee7b8cf48eb5dc57d5c83411bb2561248f47f27ab46d06c1fdf0"
+    "sha256": "09b546d332369472c09e89746ad350bd36d9313191944e2320a7ba624702a953"
   },
   {
     "bytes": 8691,
@@ -45,14 +45,14 @@
     "sha256": "13e5c329bcf4d31c226e9ce606c369d0fcb015302fef729d195ccace8d013231"
   },
   {
-    "bytes": 6445,
+    "bytes": 6920,
     "file": "validate-capture.py",
-    "sha256": "44c4a36b8dfb3281fc86c3ffc69ac7aef83b4d2906a21771f0651a1e78187096"
+    "sha256": "c8e398ac9b626f3767d478d7ca8d348c7a8098f6785f854e8b98c3785242464a"
   },
   {
-    "bytes": 18024,
+    "bytes": 24258,
     "file": "test-native-controller.py",
-    "sha256": "f628454aedc2c509a7b7db734c0ff4659af0062ca1586b2b3344a47791ccda0d"
+    "sha256": "ea31690129869cc630eb589b3e0daea5eda5b76cf00b6cb0b5b732cfee802ee4"
   },
   {
     "bytes": 8724,
@@ -60,9 +60,9 @@
     "sha256": "28bac28bdf6d69f3840fd2a84d620441104a7a95ae1ce2f98c1bb5ff1850e5e1"
   },
   {
-    "bytes": 48794,
+    "bytes": 49309,
     "file": "reused-native-v5/controller.py",
-    "sha256": "a246ae789e4db190577f34c70f248afec2059c52d2558de73b5a14ff56d4925f"
+    "sha256": "b907e63a73aa573c55f967bbd1d9bb85a9c28f43b2bf033724dd1878ad9bdce7"
   },
   {
     "bytes": 14580,
@@ -105,9 +105,9 @@
     "sha256": "c094d68619bfbdf0566b4957eb9724ffcc220607210f6f516ed7371a787542cc"
   },
   {
-    "bytes": 22385,
+    "bytes": 24701,
     "file": "test-lifecycle.py",
-    "sha256": "02fee02cb11d2e269d752e357a1e84175228f4e236a9da4facf0ee027da9cbb1"
+    "sha256": "e1d4e94570c23b1db9bba700d1dc3722ca8d4609b067c380af306f86b6117594"
   },
   {
     "bytes": 7786,

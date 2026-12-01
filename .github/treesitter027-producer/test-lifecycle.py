@@ -190,4 +190,32 @@ class LifecycleTests(unittest.TestCase):
    finally:
     if proc.poll() is None:proc.kill();proc.wait(timeout=2)
 
+ def test_native_closed_output_keeps_phase_supervision_until_exit(self):
+  # The streams close at once, then the phase works longer than five seconds within its deadline.
+  record=self.native('import os,time;d=os.open(os.devnull,os.O_WRONLY);os.dup2(d,1);os.dup2(d,2);time.sleep(6.5)',seconds=12)
+  self.assertTrue(record['success']);self.assertEqual(0,record['exitCode']);self.assertGreaterEqual(record['elapsedSeconds'],6.5);self.settled(record)
+ def test_native_closed_output_still_meets_the_phase_deadline(self):
+  record=self.native('import os,time;d=os.open(os.devnull,os.O_WRONLY);os.dup2(d,1);os.dup2(d,2);time.sleep(30)','Native phase/whole deadline',seconds=3)
+  self.assertFalse(record['success']);self.assertLess(record['elapsedSeconds'],10);self.assertEqual('ValueError',record['primaryFailure']['type']);self.settled(record)
+ def test_native_supervision_setup_failure_after_spawn_still_reaps_the_owned_child(self):
+  self.counter+=1;work=self.root/('native-'+str(self.counter));(work/'capture').mkdir(parents=True);spawned=[];original=N.subprocess.Popen
+  def spawn(*a,**k):
+   # cleanup_owned's own /bin/ps queries also pass through Popen; record only the phase child.
+   p=original(*a,**k)
+   if k.get('start_new_session'):spawned.append(p)
+   return p
+  limits={**N.LIMITS,'minimumFreeBytes':0,'logBytes':64,'sampledRssBytes':1024**3,'wholeSeconds':30}
+  try:
+   with mock.patch.dict(N.LIMITS,limits),mock.patch.object(N,'ps_rows',return_value=[]),mock.patch.object(N.subprocess,'Popen',side_effect=spawn),mock.patch.object(N.selectors,'DefaultSelector',side_effect=OSError(24,'synthetic descriptor exhaustion')):
+    instance=N.Native(work,self.host())
+    with self.assertRaisesRegex(OSError,'synthetic descriptor exhaustion'):instance.run('firstparty',firstparty('import time;time.sleep(20)'),{'PATH':'/usr/bin:/bin'},work,5,as_build=False)
+  finally:
+   for p in spawned:
+    if p.returncode is None:
+     try:os.killpg(p.pid,signal.SIGKILL)
+     except (ProcessLookupError,PermissionError):pass
+     p.wait(timeout=5)
+  self.assertEqual(1,len(spawned))
+  record=json.loads((work/'capture/PHASES.json').read_bytes())[0];self.assertEqual('OSError',record['primaryFailure']['type']);self.assertFalse(record['success']);self.settled(record);self.assertEqual(-signal.SIGTERM,spawned[0].returncode)
+
 if __name__=='__main__':unittest.main(verbosity=2)
