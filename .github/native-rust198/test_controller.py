@@ -133,6 +133,14 @@ class ControlTests(unittest.TestCase):
   result=R.retain_private({'dist':root},self.root/'out.tar',{'captureBytes':2*1024**2,'captureFiles':1},{'allBuildUidProcessesStopped':True});raw=(self.root/'out.tar').read_bytes();end=512+1024
   self.assertEqual((10240,697),(len(raw),result['members'][0]['bytes']));self.assertEqual(1,self.readback_variant('exact-end.tar',raw[:end+1024],result['members'])['membersVerified'])
   with self.assertRaisesRegex(ValueError,'TAR end marker/record padding'):self.readback_variant('cut.tar',raw[:end],result['members'])
+ def test_retention_readback_end_marker_on_record_boundary_admits_no_padding(self):
+  # Header, 8704-byte body and the two end blocks fill exactly one record, so
+  # the record-padded and unpadded layouts coincide and no padding is permitted.
+  root=self.root/'outputs';root.mkdir();(root/'boundary').write_bytes(bytes((11*i+5)%241 for i in range(8704)))
+  result=R.retain_private({'dist':root},self.root/'out.tar',{'captureBytes':2*1024**2,'captureFiles':1},{'allBuildUidProcessesStopped':True});raw=(self.root/'out.tar').read_bytes()
+  self.assertEqual((10240,1,True),(len(raw),result['membersVerified'],result['allMemberBodiesRehashed']));self.assertFalse(any(raw[512+8704:]))
+  for name,body in {'extra-zero-record':raw+bytes(10240),'extra-zero-block':raw+bytes(512),'one-end-block':raw[:-512]}.items():
+   with self.subTest(name=name),self.assertRaisesRegex(ValueError,'TAR end marker/record padding'):self.readback_variant(name+'.tar',body,result['members'])
  def test_native_rejects_unknown_network_before_process_probe(self):
   with mock.patch.object(N,'ps_rows',side_effect=AssertionError('unqualified host cannot invoke ps')):
    with self.assertRaisesRegex(ValueError,'network'):N.Native(self.root,{'buildUid':99})
