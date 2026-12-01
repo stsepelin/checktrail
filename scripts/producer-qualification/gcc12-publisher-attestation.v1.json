@@ -8,10 +8,10 @@
   "sourceBuildClaimed": false,
   "reproductionClaimed": false,
   "historicalByteEqualityClaimed": false,
-  "observedAt": "2026-12-01T10:13:31+00:00",
+  "observedAt": "2026-12-01T10:25:43+00:00",
   "verifier": {
-    "bytes": 130406,
-    "sha256": "5914b7a06d0401715a6b45668e0e85ba773adc8a901e6705d2f9ff9f4ca1189d",
+    "bytes": 134134,
+    "sha256": "1f4b23760933e6a95c9fa5333733b1b3c603da33c7b565e3c530694522a0329a",
     "path": "scripts/producer-qualification/gcc12-attestation.py"
   },
   "selectionRule": {
@@ -22,9 +22,7 @@
   },
   "operatorExecution": {
     "trust": "explicit --operator-trust-execution CLI step",
-    "programsRunInContainer": [
-      "/usr/bin/gpgv"
-    ],
+    "programsRunInContainer": ["/usr/bin/gpgv"],
     "image": "docker.io/coqorg/coq@sha256:1f69b9224f068d408e6be7a3f536f67395d00c3497b97bdb99ee2d2c4c91954c",
     "network": "none",
     "rootFilesystemReadonly": true,
@@ -46,9 +44,7 @@
         "userIds": [
           "Debian Archive Automatic Signing Key (12/bookworm) <ftpmaster@debian.org>"
         ],
-        "subkeyFingerprints": [
-          "4CB50190207B4758A3F73A796ED0E7B82643E131"
-        ]
+        "subkeyFingerprints": ["4CB50190207B4758A3F73A796ED0E7B82643E131"]
       },
       {
         "primaryFingerprint": "4D64FEC119C2029067D6E791F8D2585B8783D481",
@@ -62,9 +58,7 @@
         "userIds": [
           "Debian Archive Automatic Signing Key (13/trixie) <ftpmaster@debian.org>"
         ],
-        "subkeyFingerprints": [
-          "B8E5F13176D2A7A75220028078DBA3BC47EF2265"
-        ]
+        "subkeyFingerprints": ["B8E5F13176D2A7A75220028078DBA3BC47EF2265"]
       }
     ]
   },
@@ -360,9 +354,7 @@
       "imageComparison": {
         "regularFiles": 2,
         "symlinks": 2,
-        "absentByDpkgPathExclude": [
-          "/usr/share/lintian/overrides/cpp-12"
-        ],
+        "absentByDpkgPathExclude": ["/usr/share/lintian/overrides/cpp-12"],
         "allPresentByteIdenticalAndTargetsMatch": true
       },
       "consumedFiles": [],
@@ -419,12 +411,8 @@
           "type": "symlink",
           "linkname": "x86_64-linux-gnu-g++-12",
           "targetMatches": true,
-          "consumers": [
-            "node-22.16.0-original-build"
-          ],
-          "use": [
-            "symlink-on-executed-path"
-          ]
+          "consumers": ["node-22.16.0-original-build"],
+          "use": ["symlink-on-executed-path"]
         },
         {
           "path": "/usr/bin/x86_64-linux-gnu-g++-12",
@@ -434,17 +422,11 @@
           "imageSha256": "dd91977c184e327710578363ad93ebb175c3a457b6236b874fd3911b7c055c65",
           "debMemberSha256": "dd91977c184e327710578363ad93ebb175c3a457b6236b874fd3911b7c055c65",
           "byteIdentical": true,
-          "consumers": [
-            "node-22.16.0-original-build"
-          ],
-          "use": [
-            "executed"
-          ]
+          "consumers": ["node-22.16.0-original-build"],
+          "use": ["executed"]
         }
       ],
-      "consumerEdges": [
-        "node-22.16.0-original-build"
-      ],
+      "consumerEdges": ["node-22.16.0-original-build"],
       "notice": {
         "archivePackage": "gcc-12-base",
         "linkChain": [
@@ -556,9 +538,7 @@
             "node-22.16.0-original-build",
             "ocaml-fiat-follow-up"
           ],
-          "use": [
-            "symlink-on-executed-path"
-          ]
+          "use": ["symlink-on-executed-path"]
         },
         {
           "path": "/usr/bin/x86_64-linux-gnu-gcc-12",
@@ -573,9 +553,7 @@
             "node-22.16.0-original-build",
             "ocaml-fiat-follow-up"
           ],
-          "use": [
-            "executed"
-          ]
+          "use": ["executed"]
         }
       ],
       "consumerEdges": [
@@ -1274,9 +1252,7 @@
       "imageComparison": {
         "regularFiles": 1,
         "symlinks": 1,
-        "absentByDpkgPathExclude": [
-          "/usr/share/lintian/overrides/libgcc-s1"
-        ],
+        "absentByDpkgPathExclude": ["/usr/share/lintian/overrides/libgcc-s1"],
         "allPresentByteIdenticalAndTargetsMatch": true
       },
       "consumedFiles": [],
@@ -2499,9 +2475,7 @@
   "consumers": [
     {
       "id": "node-22.16.0-original-build",
-      "records": [
-        "scripts/producer-qualification/node-original.v1.json"
-      ],
+      "records": ["scripts/producer-qualification/node-original.v1.json"],
       "filesystem": "pinned image only; the recipe installs no packages",
       "runRetained": false,
       "basis": "the recipe builds with the default gcc and g++ lookups (compilerDefaultLookups, CC and CXX unset); the run is not retained, so only the drivers the recipe invokes count as executed. The profile tools[] pins of cc1, cc1plus, collect2, as and ld are a hash inventory, not an observed execution, and stay candidates",
@@ -5037,12 +5011,8 @@
         "source": "gcc-defaults",
         "sourceVersion": "1.203"
       },
-      "consumers": [
-        "node-22.16.0-original-build"
-      ],
-      "via": [
-        "/usr/bin/g++"
-      ],
+      "consumers": ["node-22.16.0-original-build"],
+      "via": ["/usr/bin/g++"],
       "linkname": "g++-12",
       "archiveComparison": {
         "performed": false,
@@ -5068,9 +5038,7 @@
         "node-22.16.0-original-build",
         "ocaml-fiat-follow-up"
       ],
-      "via": [
-        "/usr/bin/gcc"
-      ],
+      "via": ["/usr/bin/gcc"],
       "linkname": "gcc-12",
       "archiveComparison": {
         "performed": false,

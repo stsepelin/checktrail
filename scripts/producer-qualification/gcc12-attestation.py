@@ -178,10 +178,10 @@ REFERENCED_RECORD_IDENTITIES = {
         ('selectedProfile',): 'original-debian-binutils-2.40-2-build-v1'},
     'scripts/producer-qualification/c-producer-profiles.v1.json#profiles.glibc': {
         ('profiles', 'glibc', 'profile'): 'original-debian-glibc-2.36-9+deb12u14-build-v1',
-        ('profiles', 'glibc', 'sourcePackage'): 'glibc', ('profiles', 'glibc', 'sourceVersion'): '2.36-9+deb12u14'},
+        ('profiles', 'glibc', 'sourcePackage'): 'glibc', ('profiles', 'glibc', 'sourceVersion'): '2.36-9+deb12u14', ('image',): IMAGE},
     'scripts/producer-qualification/c-producer-profiles.v1.json#profiles.glibc-u13': {
         ('profiles', 'glibc-u13', 'profile'): 'original-debian-glibc-2.36-9+deb12u13-build-v1',
-        ('profiles', 'glibc-u13', 'sourcePackage'): 'glibc', ('profiles', 'glibc-u13', 'sourceVersion'): '2.36-9+deb12u13'},
+        ('profiles', 'glibc-u13', 'sourcePackage'): 'glibc', ('profiles', 'glibc-u13', 'sourceVersion'): '2.36-9+deb12u13', ('image',): IMAGE},
     'docs/measurements/glibc-u13-original-producer-2026-11-17.json': {
         ('selectedProfile',): 'original-debian-glibc-2.36-9+deb12u13-build-v1', ('sourcePackage',): 'glibc',
         ('sourceVersion',): '2.36-9+deb12u13', ('observedImage', 'manifestDigest'): 'sha256:' + IMAGE_MANIFEST_SHA256,
@@ -1064,6 +1064,8 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
                     'Installed package lacks a complete image comparison: ' + name)
             consumed_paths = {item['path'] for item in row['consumedFiles']}
             for path in comparison.get('absentByDpkgPathExclude', []):
+                require(isinstance(path, str) and path.startswith('/') and all(part not in ('', '.', '..') for part in path.split('/')[1:]),
+                        'Claimed absence of %s is not a canonical absolute path: %s' % (name, path))
                 require(excluded(path), 'Claimed absence of %s is not a recorded dpkg path-exclude: %s' % (name, path))
                 require(path not in consumed_paths, 'A consumed file of %s is claimed absent: %s' % (name, path))
         else:
@@ -1080,6 +1082,13 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
 
     check_notice_chains(record['packages'], packages)
 
+    binary_sources = {}
+    for edge in record['childEdges']:
+        owner = edge['owner']
+        if owner is not None:
+            source = (owner['source'], owner.get('sourceVersion'))
+            require(binary_sources.setdefault((owner['package'], owner.get('architecture'), owner.get('version')), source) == source,
+                    'Child edges give the installed package %s %s two source identities' % (owner['package'], owner.get('version')))
     for edge in record['childEdges']:
         owner = edge['owner']
         require(owner is None or owner['source'] != SOURCE_PACKAGE, 'A gcc-12 file is recorded as a child edge instead of being attested')
@@ -1206,7 +1215,39 @@ def recorded_links(record):
     return links
 
 
-def check_entry_chain(entry, links, consumer):
+def follow_links(path, links):
+    """Where ``path`` leads through the symlinks the record states, following every one it meets."""
+    parts, current, budget = [part for part in path.split('/') if part], '', 40
+    while parts:
+        part = parts.pop(0)
+        if part == '.':
+            continue
+        if part == '..':
+            current = current.rsplit('/', 1)[0]
+            continue
+        candidate = current + '/' + part
+        if candidate in links:
+            budget -= 1
+            require(budget >= 0, 'Symlink loop at ' + path)
+            parts = [piece for piece in links[candidate].split('/') if piece] + parts
+            current = '' if links[candidate].startswith('/') else current
+            continue
+        current = candidate
+    return current or '/'
+
+
+def recorded_files(record):
+    """Every regular file the record states is present in the image."""
+    files = {item['physicalPath'] for package in record['packages'] for item in package['consumedFiles'] if item['type'] == 'file'}
+    files |= {edge['path'] for edge in record['childEdges'] if edge['type'] == 'file'}
+    for consumer in record['consumers']:
+        for entry in consumer['executedEntryPoints'] + consumer.get('candidateEntryPoints', []):
+            files.add(entry['resolvedPath'])
+            files |= {library['path'] for library in entry['loadedLibraries']}
+    return files
+
+
+def check_entry_chain(entry, links, consumer, files=frozenset()):
     """The entry point and each loaded library resolve through their own recorded hops to their recorded files."""
     label = '%s for %s' % (entry['invocation'], consumer)
     require(replay_links(entry['invocation'], entry['symlinkHops'], links, label) == entry['resolvedPath'],
@@ -1218,6 +1259,9 @@ def check_entry_chain(entry, links, consumer):
         else:
             require(requested is not None and posix_split(requested) in [(directory, library['name']) for directory in LIBRARY_DIRECTORIES],
                     'Loaded library %s was not looked up in a system library directory' % library['name'])
+            for directory in LIBRARY_DIRECTORIES[:LIBRARY_DIRECTORIES.index(posix_split(requested)[0])]:
+                require(follow_links(posix_join(directory, library['name']), links) not in files,
+                        'Loaded library %s of %s is found in %s before %s' % (library['name'], label, directory, posix_split(requested)[0]))
         require(replay_links(requested, library['symlinkHops'], links, library['name'] + ' of ' + label) == library['path'],
                 'Symlink chain of %s does not reach its loaded path %s' % (library['name'], library['path']))
 
@@ -1243,6 +1287,8 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
     attested, children = set(), set()
     files, edges_by_path = {}, {}
     links = recorded_links(record)
+    present = recorded_files(record)
+    observations = {}
     for package in record['packages']:
         for item in package['consumedFiles']:
             shape = ({'type': 'symlink', 'linkname': item['linkname']} if item['type'] == 'symlink'
@@ -1267,7 +1313,8 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
             if key in expected:
                 require(row.get(key) == expected[key], 'Consumer %s differs from the fixed consumer list for %s' % (key, row['id']))
         for entry in row['executedEntryPoints'] + row.get('candidateEntryPoints', []):
-            check_entry_chain(entry, links, row['id'])
+            check_entry_chain(entry, links, row['id'], present)
+            observations.setdefault(entry['resolvedPath'], []).append((entry, row['id']))
         for entry in row['executedEntryPoints']:
             check_required_loaded(entry, row['id'])
             items = [(hop['physicalPath'], hop['owner'], {'type': 'symlink', 'linkname': hop['linkname']}) for hop in entry['symlinkHops']]
@@ -1304,6 +1351,12 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
         if package['package'] in package_inputs:
             require(package_inputs[package['package']] == (', '.join(expected_edges) or 'image'),
                     'Unresolved input for %s names other consumers than its edges' % package['package'])
+    # Every observation of one executable, executed or candidate, states the same evidence.
+    for path, seen in sorted(observations.items()):
+        first = json.dumps([seen[0][0][key] for key in ('bytes', 'sha256', 'owner', 'loadedLibraries')], sort_keys=True)
+        for entry, consumer in seen[1:]:
+            require(json.dumps([entry[key] for key in ('bytes', 'sha256', 'owner', 'loadedLibraries')], sort_keys=True) == first,
+                    'Observations of %s disagree about its identity, owner or loader closure (%s for %s)' % (path, entry['invocation'], consumer))
 
 
 def check_package_row(row):
@@ -1353,7 +1406,7 @@ def check_source_notices(rows, manifest):
     debian = SOURCE_PACKAGE + '_' + SOURCE_VERSION + '.debian.tar.xz'
     groups = {}
     for row in rows:
-        require(type(row.get('bytes')) is int and row['bytes'] >= 0 and re.fullmatch(r'[0-9a-f]{64}', str(row.get('sha256'))) is not None,
+        require(type(row.get('bytes')) is int and row['bytes'] >= 0 and isinstance(row.get('sha256'), str) and re.fullmatch(r'[0-9a-f]{64}', row['sha256']) is not None,
                 'Source notice without a byte identity: ' + str(row.get('member')))
         if row['archive'] == debian:
             require('nestedArchive' not in row and row['member'] in DEBIAN_NOTICES, 'Unexpected debian notice row ' + row['member'])
@@ -1386,7 +1439,11 @@ def download(url, limit):
     request = urllib.request.Request(url, headers={'User-Agent': 'gcc12-attestation/1'})
     with urllib.request.urlopen(request, timeout=300) as response:
         data = response.read(limit + 1)
+        declared = response.headers.get('Content-Length')
     require(len(data) <= limit, 'Download exceeds its limit: ' + url)
+    if declared is not None and declared.isdigit() and len(data) < int(declared):
+        # The connection closed before the declared body arrived: a failed transfer, not changed bytes.
+        raise http.client.IncompleteRead(data, int(declared) - len(data))
     return data
 
 
@@ -1938,8 +1995,11 @@ def check_transaction_pins(record, catalog):
             continue
         profiles = [name[len(prefix):] for name in consumer['records'] if name.startswith(prefix)]
         require(len(profiles) == 1, 'Transaction consumer is not bound to one C producer profile: ' + consumer['id'])
-        pins = {row['package']: row for row in catalog['profiles'][profiles[0]]['files']
-                if row.get('version') == SOURCE_VERSION and row.get('architecture') == ARCHITECTURE}
+        pins = {}
+        for row in catalog['profiles'][profiles[0]]['files']:
+            if row.get('version') == SOURCE_VERSION and row.get('architecture') == ARCHITECTURE:
+                require(row['package'] not in pins, 'Profile %s pins %s more than once' % (profiles[0], row['package']))
+                pins[row['package']] = row
         require(sorted(pins) == sorted(consumer['transactionPackages']),
                 'Transaction packages of %s differ from its profile %s' % (consumer['id'], profiles[0]))
         for name, pin in sorted(pins.items()):

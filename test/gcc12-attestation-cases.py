@@ -527,6 +527,7 @@ class Record(unittest.TestCase):
         item = record['packages'][0]['consumedFiles'][0]
         item['imageSha256'], item['byteIdentical'] = 'f' * 64, False
         record['consumers'][0]['executedEntryPoints'][0]['sha256'] = 'f' * 64
+        record['consumers'][0]['candidateEntryPoints'][0]['sha256'] = 'f' * 64
         self.refused(record, 'Byte mismatch reported as verified')
 
     def test_tarball_not_matching_descriptor_is_refused(self):
@@ -885,8 +886,11 @@ class Hardening(unittest.TestCase):
 
     def test_loader_closure_in_another_order_is_accepted(self):
         record = valid_record()
-        record['consumers'][0]['executedEntryPoints'][0]['loadedLibraries'].reverse()
+        for entry in record['consumers'][0]['executedEntryPoints'] + record['consumers'][0]['candidateEntryPoints']:
+            entry['loadedLibraries'].reverse()
         self.assertFalse(check(record)['a04Closed'])
+        record['consumers'][0]['candidateEntryPoints'][0]['loadedLibraries'].reverse()
+        self.refused(record, 'Observations of /usr/bin/x86_64-linux-gnu-gcc-12 disagree')
 
     def test_notices_reported_verified_with_an_open_gap_are_refused(self):
         record = valid_record()
@@ -992,11 +996,32 @@ class Hardening(unittest.TestCase):
 
     def test_library_owner_must_match_its_child_edge_owner(self):
         record = valid_record()
-        record['consumers'][0]['executedEntryPoints'][0]['loadedLibraries'][1]['owner'] = dict(LIBC, version='2.36-9+deb12u99')
+        for entry in record['consumers'][0]['executedEntryPoints'] + record['consumers'][0]['candidateEntryPoints']:
+            entry['loadedLibraries'][1]['owner'] = dict(LIBC, version='2.36-9+deb12u99')
         self.refused(record, 'identity differs from its child edge at /usr/lib/x86_64-linux-gnu/libc.so.6')
         record = valid_record()
         record['consumers'][0]['executedEntryPoints'][0]['symlinkHops'][1]['owner'] = dict(GCC12, version='12.2.0-14')
         self.refused(record, 'identity differs from its consumed file at /usr/bin/gcc-12')
+
+    def test_one_installed_package_has_one_source_identity(self):
+        record = valid_record()
+        edge = next(edge for edge in record['childEdges'] if edge['path'] == '/usr/lib/x86_64-linux-gnu/libc.so.6')
+        edge['owner'] = dict(edge['owner'], sourceVersion='2.36-9+deb12u99')
+        edge['producerRecord'] = None
+        self.refused(record, 'Child edges give the installed package libc6 2.36-9\\+deb12u13 two source identities')
+
+    def test_claimed_absence_must_be_a_canonical_path(self):
+        record = valid_record()
+        record['packages'][0]['imageComparison']['absentByDpkgPathExclude'] = ['/usr/share/doc/../../bin/x86_64-linux-gnu-gcc-12']
+        self.refused(record, 'Claimed absence of gcc-12 is not a canonical absolute path')
+        record = valid_record()
+        record['packages'][2]['imageComparison']['absentByDpkgPathExclude'] = ['/usr/share/lintian/overrides//libgcc-s1']
+        self.refused(record, 'Claimed absence of libgcc-s1 is not a canonical absolute path')
+
+    def test_notice_hash_must_be_a_string(self):
+        record = valid_record()
+        next(row for row in record['sourceNotices'] if row['member'] == 'debian/copyright.in')['sha256'] = int('1' * 64)
+        self.refused(record, 'Source notice without a byte identity: debian/copyright.in')
 
     def test_unresolved_package_rows_are_unique_and_known(self):
         record = valid_record()
@@ -1034,8 +1059,9 @@ class Hardening(unittest.TestCase):
 
 
 class Served(object):
-    def __init__(self, body):
+    def __init__(self, body, declared=None):
         self.body = body
+        self.headers = {'Content-Length': str(len(body) if declared is None else declared)}
 
     def __enter__(self):
         return self
@@ -1095,6 +1121,17 @@ class Fallback(unittest.TestCase):
         def urlopen(request, timeout):
             calls.append(request.full_url)
             return Reset(b'') if request.full_url == primary else Served(self.body)
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(m.urllib.request, 'urlopen', urlopen):
+            data, url = m.fetch_pinned(self.relative, Path(directory) / 'archive.deb', 1024, m.identity(self.body))
+        self.assertEqual((data, url, calls), (self.body, snapshot, [primary, snapshot]))
+
+    def test_body_shorter_than_declared_falls_back_to_the_snapshot(self):
+        primary, snapshot = m.ARCHIVE_ROOT + self.relative, m.SNAPSHOT_ARCHIVE_ROOT + self.relative
+        calls = []
+
+        def urlopen(request, timeout):
+            calls.append(request.full_url)
+            return Served(self.body[:9], declared=len(self.body)) if request.full_url == primary else Served(self.body)
         with tempfile.TemporaryDirectory() as directory, mock.patch.object(m.urllib.request, 'urlopen', urlopen):
             data, url = m.fetch_pinned(self.relative, Path(directory) / 'archive.deb', 1024, m.identity(self.body))
         self.assertEqual((data, url, calls), (self.body, snapshot, [primary, snapshot]))
@@ -1212,9 +1249,11 @@ class CommittedRecord(unittest.TestCase):
         self.refused(self.record, 'Symlink chain of /usr/bin/gcc for node-22.16.0-original-build does not reach its resolved path /usr/bin/x86_64-linux-gnu-g\\+\\+-12')
 
     def test_empty_loader_closure_with_its_edges_dropped_is_refused(self):
+        drivers = {entry['resolvedPath'] for row in self.record['consumers'] for entry in row['executedEntryPoints']}
         for row in self.record['consumers']:
-            for entry in row['executedEntryPoints']:
-                entry['loadedLibraries'] = []
+            for entry in row['executedEntryPoints'] + row['candidateEntryPoints']:
+                if entry['resolvedPath'] in drivers:
+                    entry['loadedLibraries'] = []
         self.record['childEdges'] = [edge for edge in self.record['childEdges'] if edge['kind'] == 'symlink-on-executed-path']
         self.refused(self.record, 'lacks loader closure evidence for /lib64/ld-linux-x86-64.so.2')
 
@@ -1238,6 +1277,39 @@ class CommittedRecord(unittest.TestCase):
     def test_changed_identity_of_a_referenced_record_is_refused(self):
         self.changed_repository('docs/measurements/glibc-u13-original-producer-2026-11-17.json', lambda document: document.update(sourceVersion='2.36-9+deb12u99'),
                                 'glibc-u13-original-producer-2026-11-17.json differs from its identity at sourceVersion')
+
+    def test_catalog_naming_another_image_is_refused(self):
+        self.changed_repository('scripts/producer-qualification/c-producer-profiles.v1.json', lambda document: document.update(image='docker.io/library/debian:bookworm'),
+                                'c-producer-profiles.v1.json#profiles.glibc differs from its identity at image')
+
+    def test_duplicate_transaction_pin_is_refused(self):
+        def duplicate(document):
+            files = document['profiles']['glibc-u13']['files']
+            row = next(row for row in files if row.get('package') == 'lib32asan8')
+            files.insert(0, dict(row, sha256='137' + '0' * 61))
+        self.changed_repository('scripts/producer-qualification/c-producer-profiles.v1.json', duplicate, 'Profile glibc-u13 pins lib32asan8 more than once')
+
+    def test_libc_edge_with_another_source_version_is_refused(self):
+        edge = next(edge for edge in self.record['childEdges'] if edge['path'] == '/usr/lib/x86_64-linux-gnu/libc.so.6')
+        edge['owner'] = dict(edge['owner'], sourceVersion='2.36-9+deb12u99')
+        edge['producerRecord'], edge['producerBinding'] = None, 'no producer record for this source and version in the repository'
+        self.refused(self.record, 'Child edges give the installed package libc6 2.36-9\\+deb12u13 two source identities')
+
+    def test_later_library_directory_when_an_earlier_one_resolves_is_refused(self):
+        driver = '/usr/bin/x86_64-linux-gnu-gcc-12'
+        for row in self.record['consumers']:
+            for entry in row['executedEntryPoints'] + row['candidateEntryPoints']:
+                if entry['resolvedPath'] == driver:
+                    library = next(library for library in entry['loadedLibraries'] if library['name'] == 'libc.so.6')
+                    library['requestedPath'], library['symlinkHops'] = '/usr/lib/x86_64-linux-gnu/libc.so.6', []
+        # The loader's own chain still records /lib, so the earlier lookup resolves.
+        self.refused(self.record, 'Loaded library libc.so.6 of /usr/bin/gcc for node-22.16.0-original-build is found in /lib/x86_64-linux-gnu before /usr/lib/x86_64-linux-gnu')
+
+    def test_disagreeing_candidate_observations_are_refused(self):
+        entry = next(entry for entry in self.consumer(self.record, 'node-22.16.0-original-build')['candidateEntryPoints']
+                     if entry['invocation'] == '/usr/lib/gcc/x86_64-linux-gnu/12/cc1')
+        entry['owner'], entry['loadedLibraries'] = None, []
+        self.refused(self.record, 'Observations of /usr/lib/gcc/x86_64-linux-gnu/12/cc1 disagree')
 
     def test_changed_node_default_lookups_are_refused(self):
         self.changed_repository('scripts/producer-qualification/node-original.v1.json', lambda document: document.update(compilerDefaultLookups=[{'name': 'gcc', 'role': 'tool-gcc'}]),

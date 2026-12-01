@@ -46,7 +46,8 @@ equality, and `gateAComplete` is `false`.
    `acquire` falls back to the same path in the snapshot.debian.org archive at
    `20260711T103542Z`, where the pinned `InRelease` was first seen. Bytes from
    either place must match the same signed pin, and a mismatch is refused
-   rather than retried elsewhere. The record names the archive URL and, as
+   rather than retried elsewhere. A transfer that fails, including a body
+   shorter than its declared length, moves on to the snapshot. The record names the archive URL and, as
    `acquiredFrom`, which of the two was requested. Redirects are followed, so
    that is not necessarily the host that served the bytes. `check-record`
    accepts only these two places.
@@ -114,15 +115,21 @@ owners and link targets, in both directions. It also checks that:
 
 - each entry point and each loaded library resolves through its own recorded
   symlink hops to the file it names, without passing over a symlink the record
-  states elsewhere;
+  states elsewhere. A library is looked up in the first system directory where
+  the recorded links and files show it;
+- every observation of one executable, executed or candidate, states the same
+  identity, owner and loader closure;
+- entry-point owners match the consumed file or child edge by package, source
+  and version, and one installed package has one source identity;
 - each executed driver's closure includes the loader and `libc.so.6` from
   glibc;
 - every package row is a `gcc-12` 12.2.0-14+deb12u1 `amd64` binary;
 - each transaction package's consumer edges are the consumers whose
   transaction installs it;
 - the source notices match the per-component manifest;
-- every claimed absence is excluded by rules derived again from the recorded
-  dpkg configuration text, whose files and hashes are pinned in the verifier;
+- every claimed absence is a canonical path excluded by rules derived again
+  from the recorded dpkg configuration text, whose files and hashes are pinned
+  in the verifier;
 - notices are reported verified only while no notice or package-selection gap
   is open.
 
@@ -134,7 +141,7 @@ With `--repository`, it also binds the record to the pins it reuses:
 - the image manifest layers and the config's ordered `diff_id`s;
 - the independently retained bookworm Packages binding;
 - each glibc consumer's transaction, against that consumer's own C producer
-  profile;
+  profile and the catalog's image;
 - the Node profile tool hashes, including `as`, `ld` and the loader. They must
   match the image files that the record's entry points and loaded libraries
   resolve to;
