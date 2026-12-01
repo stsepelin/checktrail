@@ -8,10 +8,10 @@
   "sourceBuildClaimed": false,
   "reproductionClaimed": false,
   "historicalByteEqualityClaimed": false,
-  "observedAt": "2026-11-30T15:55:21+00:00",
+  "observedAt": "2026-12-01T09:59:24+00:00",
   "verifier": {
-    "bytes": 103183,
-    "sha256": "38de1e19fc88058c033490fb7d00ebca89185a1d3ea71d52065fab53b110f44a",
+    "bytes": 126625,
+    "sha256": "d9af0060c98fe31c2c3c085cd9435c82219778663bc36ce48d6c8bd22445261d",
     "path": "scripts/producer-qualification/gcc12-attestation.py"
   },
   "selectionRule": {
@@ -22,7 +22,9 @@
   },
   "operatorExecution": {
     "trust": "explicit --operator-trust-execution CLI step",
-    "programsRunInContainer": ["/usr/bin/gpgv"],
+    "programsRunInContainer": [
+      "/usr/bin/gpgv"
+    ],
     "image": "docker.io/coqorg/coq@sha256:1f69b9224f068d408e6be7a3f536f67395d00c3497b97bdb99ee2d2c4c91954c",
     "network": "none",
     "rootFilesystemReadonly": true,
@@ -44,7 +46,9 @@
         "userIds": [
           "Debian Archive Automatic Signing Key (12/bookworm) <ftpmaster@debian.org>"
         ],
-        "subkeyFingerprints": ["4CB50190207B4758A3F73A796ED0E7B82643E131"]
+        "subkeyFingerprints": [
+          "4CB50190207B4758A3F73A796ED0E7B82643E131"
+        ]
       },
       {
         "primaryFingerprint": "4D64FEC119C2029067D6E791F8D2585B8783D481",
@@ -58,7 +62,9 @@
         "userIds": [
           "Debian Archive Automatic Signing Key (13/trixie) <ftpmaster@debian.org>"
         ],
-        "subkeyFingerprints": ["B8E5F13176D2A7A75220028078DBA3BC47EF2265"]
+        "subkeyFingerprints": [
+          "B8E5F13176D2A7A75220028078DBA3BC47EF2265"
+        ]
       }
     ]
   },
@@ -104,7 +110,8 @@
         "bytes": 8790396,
         "sha256": "9e0b5aabb2465b3d2e7a7fe27f9913846277833f7a2826e7767acccff5b588c5",
         "path": "main/binary-amd64/Packages.xz",
-        "url": "https://deb.debian.org/debian/dists/bookworm/main/binary-amd64/by-hash/SHA256/9e0b5aabb2465b3d2e7a7fe27f9913846277833f7a2826e7767acccff5b588c5"
+        "url": "https://deb.debian.org/debian/dists/bookworm/main/binary-amd64/by-hash/SHA256/9e0b5aabb2465b3d2e7a7fe27f9913846277833f7a2826e7767acccff5b588c5",
+        "acquiredFrom": "https://deb.debian.org/debian/dists/bookworm/main/binary-amd64/by-hash/SHA256/9e0b5aabb2465b3d2e7a7fe27f9913846277833f7a2826e7767acccff5b588c5"
       },
       "canonical": {
         "bytes": 50060337,
@@ -123,7 +130,8 @@
         "bytes": 9491888,
         "sha256": "92d11a035571df011f06f28c61cb9825130ef1d92abb2f2e0525e8674dc44af8",
         "path": "main/source/Sources.xz",
-        "url": "https://deb.debian.org/debian/dists/bookworm/main/source/by-hash/SHA256/92d11a035571df011f06f28c61cb9825130ef1d92abb2f2e0525e8674dc44af8"
+        "url": "https://deb.debian.org/debian/dists/bookworm/main/source/by-hash/SHA256/92d11a035571df011f06f28c61cb9825130ef1d92abb2f2e0525e8674dc44af8",
+        "acquiredFrom": "https://deb.debian.org/debian/dists/bookworm/main/source/by-hash/SHA256/92d11a035571df011f06f28c61cb9825130ef1d92abb2f2e0525e8674dc44af8"
       },
       "canonical": {
         "bytes": 50724597,
@@ -187,12 +195,14 @@
         {
           "path": "/etc/dpkg/dpkg.cfg.d/docker",
           "bytes": 3753,
-          "sha256": "48815b77988c5a60794a3dc78f17e5daee9876947ced4ccd423003511351295a"
+          "sha256": "48815b77988c5a60794a3dc78f17e5daee9876947ced4ccd423003511351295a",
+          "text": "# This is the \"slim\" variant of the Debian base image.\n# Many files which are normally unnecessary in containers are excluded,\n# and this configuration file keeps them that way.\n\n# dpkg -S '/usr/share/doc/*'\n#  adduser apt base-files base-passwd bash bsdutils coreutils dash debconf \n#  debian-archive-keyring debianutils diffutils dpkg e2fsprogs findutils \n#  gcc-12-base:amd64 gpgv grep gzip hostname init-system-helpers libacl1:amd64 \n#  libapt-pkg6.0:amd64 libattr1:amd64 libaudit-common libaudit1:amd64 \n#  libblkid1:amd64 libbz2-1.0:amd64 libc-bin libc6:amd64 libcap-ng0:amd64 \n#  libcap2:amd64 libcom-err2:amd64 libcrypt1:amd64 libdb5.3:amd64 \n#  libdebconfclient0:amd64 libext2fs2:amd64 libffi8:amd64 libgcc-s1:amd64 \n#  libgcrypt20:amd64 libgmp10:amd64 libgnutls30:amd64 libgpg-error0:amd64 \n#  libhogweed6:amd64 libidn2-0:amd64 liblz4-1:amd64 liblzma5:amd64 \n#  libmd0:amd64 libmount1:amd64 libnettle8:amd64 libp11-kit0:amd64 \n#  libpam-modules-bin libpam-modules:amd64 libpam-runtime libpam0g:amd64 \n#  libpcre2-8-0:amd64 libseccomp2:amd64 libselinux1:amd64 libsemanage-common \n#  libsemanage2:amd64 libsepol2:amd64 libsmartcols1:amd64 libss2:amd64 \n#  libstdc++6:amd64 libsystemd0:amd64 libtasn1-6:amd64 libtinfo6:amd64 \n#  libudev1:amd64 libunistring2:amd64 libuuid1:amd64 libxxhash0:amd64 \n#  libzstd1:amd64 login logsave mawk mount ncurses-base ncurses-bin passwd \n#  perl-base sed sysvinit-utils tar tzdata usr-is-merged util-linux \n#  util-linux-extra zlib1g:amd64\npath-exclude /usr/share/doc/*\n\n# dpkg -S '/usr/share/doc/kde/HTML/*/*'\n#  dpkg-query: no path found matching pattern /usr/share/doc/kde/HTML/*/*\npath-exclude /usr/share/doc/kde/HTML/*/*\n\n# dpkg -S '/usr/share/gnome/help/*/*'\n#  dpkg-query: no path found matching pattern /usr/share/gnome/help/*/*\npath-exclude /usr/share/gnome/help/*/*\n\n# dpkg -S '/usr/share/info/*'\n#  coreutils diffutils findutils grep gzip sed\npath-exclude /usr/share/info/*\n\n# dpkg -S '/usr/share/linda/*'\n#  dpkg-query: no path found matching pattern /usr/share/linda/*\npath-exclude /usr/share/linda/*\n\n# dpkg -S '/usr/share/lintian/overrides/*'\n#  apt base-files base-passwd bash bsdutils dash debconf dpkg e2fsprogs \n#  init-system-helpers libacl1:amd64 libattr1:amd64 libblkid1:amd64 libc-bin \n#  libc6:amd64 libdb5.3:amd64 libgcc-s1:amd64 libidn2-0:amd64 libmount1:amd64 \n#  libpam-modules-bin libpam-modules:amd64 libpam-runtime libpam0g:amd64 \n#  libsmartcols1:amd64 login mount ncurses-base passwd perl-base tzdata \n#  util-linux\npath-exclude /usr/share/lintian/overrides/*\n\n# dpkg -S '/usr/share/locale/*'\n#  adduser apt bash coreutils diffutils dpkg findutils grep \n#  libapt-pkg6.0:amd64 libgnutls30:amd64 libidn2-0:amd64 libpam-runtime login \n#  sed tar\npath-exclude /usr/share/locale/*\n\n# dpkg -S '/usr/share/man/*'\n#  adduser apt base-passwd bash bsdutils coreutils dash debconf debianutils \n#  diffutils diversion by dash from diversion by dash to dpkg e2fsprogs \n#  findutils gpgv grep gzip hostname init-system-helpers libaudit-common \n#  libc-bin libpam-modules-bin libpam-modules:amd64 libpam-runtime \n#  libsemanage-common login logsave mawk mount ncurses-bin passwd perl-base \n#  sed sysvinit-utils tar util-linux util-linux-extra\npath-exclude /usr/share/man/*\n\n# dpkg -S '/usr/share/omf/*/*-*.emf'\n#  dpkg-query: no path found matching pattern /usr/share/omf/*/*-*.emf\npath-exclude /usr/share/omf/*/*-*.emf\n\npath-include /usr/share/doc/*/copyright\npath-include /usr/share/doc/kde/HTML/C/*\npath-include /usr/share/gnome/help/*/C/*\npath-include /usr/share/locale/all_languages\npath-include /usr/share/locale/currency/*\npath-include /usr/share/locale/l10n/*\npath-include /usr/share/locale/languages\npath-include /usr/share/locale/locale.alias\npath-include /usr/share/omf/*/*-C.emf\n"
         },
         {
           "path": "/etc/dpkg/dpkg.cfg.d/docker-apt-speedup",
           "bytes": 259,
-          "sha256": "ab3af717d57cbbea36555833dc1ae031fa46750b879199ec579ee00be9aa0124"
+          "sha256": "ab3af717d57cbbea36555833dc1ae031fa46750b879199ec579ee00be9aa0124",
+          "text": "# For most Docker users, package installs happen during \"docker build\", which\n# doesn't survive power loss and gets restarted clean afterwards anyhow, so\n# this minor tweak gives us a nice speedup (much nicer on spinning disks,\n# obviously).\n\nforce-unsafe-io\n"
         }
       ],
       "rules": [
@@ -281,6 +291,20 @@
       "imageMatchesPin": true
     },
     {
+      "role": "tool-as",
+      "canonicalPath": "/usr/bin/x86_64-linux-gnu-as",
+      "bytes": 918952,
+      "sha256": "41fe4f5a03389ea5cf7c92d6753fa1ecc69b45b12534fd8713c53bba0e2d7e17",
+      "imageMatchesPin": true
+    },
+    {
+      "role": "tool-ld",
+      "canonicalPath": "/usr/bin/x86_64-linux-gnu-ld.bfd",
+      "bytes": 1336592,
+      "sha256": "f6d71a1bcd45764550a42dfaa179bc43b63ee879ec6f875bfd39fca013515da7",
+      "imageMatchesPin": true
+    },
+    {
       "role": "tool-cc1",
       "canonicalPath": "/usr/lib/gcc/x86_64-linux-gnu/12/cc1",
       "bytes": 33342568,
@@ -292,6 +316,13 @@
       "canonicalPath": "/usr/lib/gcc/x86_64-linux-gnu/12/collect2",
       "bytes": 639192,
       "sha256": "06c070d6b746da665041ea6f2e7d30faf9ef4e1f87cb9c932f963953e32aeec2",
+      "imageMatchesPin": true
+    },
+    {
+      "role": "tool-loader",
+      "canonicalPath": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "bytes": 215000,
+      "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
       "imageMatchesPin": true
     },
     {
@@ -318,6 +349,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/cpp-12_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/cpp-12_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/cpp-12_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 9767788,
       "sha256": "fedbb98e877adde83c983c6071537ea25ac52b277ac6e4637d85025949ca1454",
       "signedIndex": "main/binary-amd64/Packages",
@@ -328,7 +360,9 @@
       "imageComparison": {
         "regularFiles": 2,
         "symlinks": 2,
-        "absentByDpkgPathExclude": ["/usr/share/lintian/overrides/cpp-12"],
+        "absentByDpkgPathExclude": [
+          "/usr/share/lintian/overrides/cpp-12"
+        ],
         "allPresentByteIdenticalAndTargetsMatch": true
       },
       "consumedFiles": [],
@@ -360,6 +394,7 @@
       "role": "selected",
       "filename": "pool/main/g/gcc-12/g++-12_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/g++-12_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/g++-12_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 10694076,
       "sha256": "68b182badae4ace7d472f1393c559d3532a95a2d70817498b10bb481d2627251",
       "signedIndex": "main/binary-amd64/Packages",
@@ -384,8 +419,12 @@
           "type": "symlink",
           "linkname": "x86_64-linux-gnu-g++-12",
           "targetMatches": true,
-          "consumers": ["node-22.16.0-original-build"],
-          "use": ["symlink-on-executed-path"]
+          "consumers": [
+            "node-22.16.0-original-build"
+          ],
+          "use": [
+            "symlink-on-executed-path"
+          ]
         },
         {
           "path": "/usr/bin/x86_64-linux-gnu-g++-12",
@@ -395,11 +434,17 @@
           "imageSha256": "dd91977c184e327710578363ad93ebb175c3a457b6236b874fd3911b7c055c65",
           "debMemberSha256": "dd91977c184e327710578363ad93ebb175c3a457b6236b874fd3911b7c055c65",
           "byteIdentical": true,
-          "consumers": ["node-22.16.0-original-build"],
-          "use": ["executed"]
+          "consumers": [
+            "node-22.16.0-original-build"
+          ],
+          "use": [
+            "executed"
+          ]
         }
       ],
-      "consumerEdges": ["node-22.16.0-original-build"],
+      "consumerEdges": [
+        "node-22.16.0-original-build"
+      ],
       "notice": {
         "archivePackage": "gcc-12-base",
         "linkChain": [
@@ -427,6 +472,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/g++-12-multilib_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/g++-12-multilib_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/g++-12-multilib_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 1044,
       "sha256": "d7df557e386421f29182458d0beeae9ed9896f8f07780e11b13dc9d401472019",
       "signedIndex": "main/binary-amd64/Packages",
@@ -466,6 +512,7 @@
       "role": "selected",
       "filename": "pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 19268852,
       "sha256": "b46f33cc2ec245e435e043807038cecf4b201ef004800e9dfc1455240360e49d",
       "signedIndex": "main/binary-amd64/Packages",
@@ -509,7 +556,9 @@
             "node-22.16.0-original-build",
             "ocaml-fiat-follow-up"
           ],
-          "use": ["symlink-on-executed-path"]
+          "use": [
+            "symlink-on-executed-path"
+          ]
         },
         {
           "path": "/usr/bin/x86_64-linux-gnu-gcc-12",
@@ -524,7 +573,9 @@
             "node-22.16.0-original-build",
             "ocaml-fiat-follow-up"
           ],
-          "use": ["executed"]
+          "use": [
+            "executed"
+          ]
         }
       ],
       "consumerEdges": [
@@ -559,6 +610,7 @@
       "role": "notice-link-target",
       "filename": "pool/main/g/gcc-12/gcc-12-base_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12-base_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12-base_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 37596,
       "sha256": "1896a2aacf4ad681ff5eacc24a5b0ca4d5d9c9b9c9e4b6de5197bc1e116ea619",
       "signedIndex": "main/binary-amd64/Packages",
@@ -599,6 +651,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/gcc-12-multilib_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12-multilib_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12-multilib_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 1032,
       "sha256": "a8ca3eebaa05b6c82413599a46dc1320afb0646cf024fe291beb02a6d7755932",
       "signedIndex": "main/binary-amd64/Packages",
@@ -638,6 +691,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32asan8_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32asan8_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32asan8_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 2080676,
       "sha256": "71cf5e5c95f8773b5e1b2254a7c5397c6c0693625efd5c8172368405fd868aba",
       "signedIndex": "main/binary-amd64/Packages",
@@ -677,6 +731,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32atomic1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32atomic1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32atomic1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 7732,
       "sha256": "7de7b79a4ae8891a0c0dc2a116d27be878bbb7e3048c1ded5134f8e2c3eda57b",
       "signedIndex": "main/binary-amd64/Packages",
@@ -716,6 +771,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32gcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32gcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32gcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 2269428,
       "sha256": "d0676d8c516226ce533d1ef721a13ecd9a57a97f58264bdb6c843a546d5c9f33",
       "signedIndex": "main/binary-amd64/Packages",
@@ -755,6 +811,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32gcc-s1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32gcc-s1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32gcc-s1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 59728,
       "sha256": "444f5cfe376116b029bcdb768290b8f7b934970f17c4a3ec85a46073413b2588",
       "signedIndex": "main/binary-amd64/Packages",
@@ -794,6 +851,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32gomp1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32gomp1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32gomp1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 120632,
       "sha256": "58fd80ec5ab2f0bac0dbf6d720926c5663f1bf13fb0da3da92da712c7c9c6ee9",
       "signedIndex": "main/binary-amd64/Packages",
@@ -833,6 +891,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32itm1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32itm1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32itm1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 27740,
       "sha256": "40d39d3832aa052517a986926d2de51341cc213985eb7a8a5fcd8f85ff9843e1",
       "signedIndex": "main/binary-amd64/Packages",
@@ -872,6 +931,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32quadmath0_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32quadmath0_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32quadmath0_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 226572,
       "sha256": "bbb234ed2085e43f9504f3dc214b523423691348c49104b91da8cd5cc71f9e64",
       "signedIndex": "main/binary-amd64/Packages",
@@ -911,6 +971,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32stdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32stdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32stdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 881320,
       "sha256": "e1f60acc20cef860413475d2fdf71b22d0dfbf209b0af22bd92b76f3e366ef4e",
       "signedIndex": "main/binary-amd64/Packages",
@@ -950,6 +1011,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32stdc++6_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32stdc++6_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32stdc++6_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 643184,
       "sha256": "166e95ede55760377aeff52aece71d18bd1fc319df1642d6746c5b55ad89dfaa",
       "signedIndex": "main/binary-amd64/Packages",
@@ -989,6 +1051,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/lib32ubsan1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32ubsan1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/lib32ubsan1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 869744,
       "sha256": "4164b3c6e2108e9ce1bed0dbbdbf73fef9dbab21815d4fdd1a5d275720c44ded",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1028,6 +1091,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libasan8_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libasan8_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libasan8_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 2192652,
       "sha256": "e7ac5d797d7d438a130674a8e463530f06aa02ecf919ca054d75eaa2f7849ec7",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1070,6 +1134,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libatomic1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libatomic1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libatomic1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 9376,
       "sha256": "fbd4e154a6b444229ea002cc209df099209c0adc09102e5fd21239a3d2b55e2d",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1112,6 +1177,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libcc1-0_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libcc1-0_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libcc1-0_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 41736,
       "sha256": "4ee6009633003f47de98333ea7f7d8835ec563ae2ac4f30251dbfee04d75d46b",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1154,6 +1220,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libgcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libgcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libgcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 2437204,
       "sha256": "d720259380a84f2ffc6fe516eff5cbe9c8a005138e8d6a5748747ba4b3404a82",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1196,6 +1263,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libgcc-s1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libgcc-s1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libgcc-s1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 49856,
       "sha256": "3016e62cb4b7cd8038822870601f5ed131befe942774d0f745622cc77d8a88f7",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1206,7 +1274,9 @@
       "imageComparison": {
         "regularFiles": 1,
         "symlinks": 1,
-        "absentByDpkgPathExclude": ["/usr/share/lintian/overrides/libgcc-s1"],
+        "absentByDpkgPathExclude": [
+          "/usr/share/lintian/overrides/libgcc-s1"
+        ],
         "allPresentByteIdenticalAndTargetsMatch": true
       },
       "consumedFiles": [],
@@ -1238,6 +1308,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libgomp1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libgomp1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libgomp1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 115772,
       "sha256": "48fec46bda7f5b1638b9e959889bfbc20491247d402d120bb152687eb48143d7",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1280,6 +1351,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libitm1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libitm1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libitm1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 26140,
       "sha256": "0ed5b35dfd1346cccbf065408ec789db6c44c1d0a16ae84533411dea09632979",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1322,6 +1394,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/liblsan0_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/liblsan0_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/liblsan0_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 969300,
       "sha256": "d234ab339c0ba31a4fb44e2334cf5a8d15b87f2c2f9e74fadfaa877f92dcf22a",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1364,6 +1437,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libquadmath0_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libquadmath0_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libquadmath0_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 144616,
       "sha256": "3f0c9a4c730da2fdab001cae596625438598fd2996d29d888feeb4c1cdc9011f",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1406,6 +1480,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libstdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libstdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libstdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 2047292,
       "sha256": "d28def6c23630432b57cb38a4c2fd67a79d4e0484027386ca6e8d6005c3d7a73",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1452,6 +1527,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libstdc++6_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libstdc++6_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libstdc++6_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 612604,
       "sha256": "5cd3171216d4ab0fc911cfe9c35509bf2dd8f47761c43b7f6a4296701551a24d",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1494,6 +1570,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libtsan2_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libtsan2_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libtsan2_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 2196972,
       "sha256": "06906663d644a75a1a836382ecd80b61461129c06f02935ce408b25809f6c958",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1536,6 +1613,7 @@
       "role": "installed-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libubsan1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libubsan1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libubsan1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 883056,
       "sha256": "744f52adf00ffd45d44806b1c7e802a36bd27e479c9bc8457128fde357faa530",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1578,6 +1656,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32asan8_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32asan8_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32asan8_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 2063116,
       "sha256": "ab331e4dcb6e86c6b3480ce3061ce48c56940eec2569a29e90f14fea09fb2639",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1617,6 +1696,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32atomic1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32atomic1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32atomic1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 9288,
       "sha256": "a34b1f6a7ecee695e4855786e72d30ae02639464ac6d0dc814c9ee2f0b50fe46",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1656,6 +1736,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32gcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32gcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32gcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 2042380,
       "sha256": "2c94438e612ec21d174ce28382322c740b0eec6ed42e4c3179a4a5ed341fe168",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1695,6 +1776,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32gcc-s1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32gcc-s1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32gcc-s1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 50116,
       "sha256": "029b032bffcd914c4060ba69eae9af5f3b95df4d7c9dd0a1b94616fa383433ea",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1734,6 +1816,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32gomp1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32gomp1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32gomp1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 116020,
       "sha256": "527ad2755cb1e2bd181d0b5f994f58d1f29e9ae41743af46edf4bb02d96de4c7",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1773,6 +1856,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32itm1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32itm1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32itm1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 26444,
       "sha256": "367375114ff30be6ff2ed9475bae57b19dbdfedee54ceca41527afae1618953a",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1812,6 +1896,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32quadmath0_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32quadmath0_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32quadmath0_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 146688,
       "sha256": "2d2b982a0024a42ca6c0a14cb6b40ee20ded04ea9b22791e15a2c1b18320cb29",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1851,6 +1936,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32stdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32stdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32stdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 819932,
       "sha256": "06be6c43ea38774cde5c28234ea42c6378645b0818049e142b7f483ba3f7e0ce",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1890,6 +1976,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32stdc++6_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32stdc++6_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32stdc++6_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 598712,
       "sha256": "7d15dfc3ce8d8bf04fa92b5de2a2fb8845ed0db06308b1c115190af98ae57628",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1929,6 +2016,7 @@
       "role": "consumer-transaction-consumption-unresolved",
       "filename": "pool/main/g/gcc-12/libx32ubsan1_12.2.0-14+deb12u1_amd64.deb",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32ubsan1_12.2.0-14+deb12u1_amd64.deb",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/libx32ubsan1_12.2.0-14+deb12u1_amd64.deb",
       "bytes": 874400,
       "sha256": "b3994ff85c127b75176e7a5a3326a63ef099cb150823748687ac100a7583754f",
       "signedIndex": "main/binary-amd64/Packages",
@@ -1973,6 +2061,7 @@
       "bytes": 27330,
       "sha256": "3aed0b189189c744dc9f4b74798a51d3e512ea85e492568db788a927c88e20ba",
       "url": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1.dsc",
+      "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1.dsc",
       "authenticatedBy": "signed Sources stanza",
       "developerSignatureRelied": false
     },
@@ -1986,7 +2075,8 @@
           "bytes": 1675204,
           "sha256": "59f7f7763a0c355e3f27ff9e7ac80d06382b29939361a87e7b139226bfe7402e"
         },
-        "matchedBeforeRead": true
+        "matchedBeforeRead": true,
+        "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1.debian.tar.xz"
       },
       {
         "name": "gcc-12_12.2.0.orig.tar.gz",
@@ -1997,7 +2087,8 @@
           "bytes": 87090343,
           "sha256": "b8298be16aeeb96a889c6afed0a8e2241b47452e89cc81fe65ea849d5c740fcb"
         },
-        "matchedBeforeRead": true
+        "matchedBeforeRead": true,
+        "acquiredFrom": "https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0.orig.tar.gz"
       }
     ],
     "recipe": {
@@ -2408,7 +2499,9 @@
   "consumers": [
     {
       "id": "node-22.16.0-original-build",
-      "records": ["scripts/producer-qualification/node-original.v1.json"],
+      "records": [
+        "scripts/producer-qualification/node-original.v1.json"
+      ],
       "filesystem": "pinned image only; the recipe installs no packages",
       "runRetained": false,
       "basis": "the recipe builds with the default gcc and g++ lookups (compilerDefaultLookups, CC and CXX unset); the run is not retained, so only the drivers the recipe invokes count as executed. The profile tools[] pins of cc1, cc1plus, collect2, as and ld are a hash inventory, not an observed execution, and stay candidates",
@@ -2448,6 +2541,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -2483,6 +2577,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -2537,6 +2632,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -2572,6 +2668,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -2607,6 +2704,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -2642,6 +2740,7 @@
             },
             {
               "name": "libisl.so.23",
+              "requestedPath": "/lib/x86_64-linux-gnu/libisl.so.23",
               "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
               "bytes": 2139864,
               "sha256": "85beaad37a1febcb00691b2a3c56f9854e51a573f396d344421e8f50eaef4dd6",
@@ -2671,6 +2770,7 @@
             },
             {
               "name": "libmpc.so.3",
+              "requestedPath": "/lib/x86_64-linux-gnu/libmpc.so.3",
               "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
               "bytes": 135064,
               "sha256": "3c29c97b6a92f167f001bfdc16f5589d05fd7aa0c5a93afcd6b34a23df3cbe61",
@@ -2700,6 +2800,7 @@
             },
             {
               "name": "libmpfr.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libmpfr.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
               "bytes": 762256,
               "sha256": "699a9c255a6509956ce5c642b6fb4a6dc70a670f8eba8a0925cfdc26fc9069fa",
@@ -2729,6 +2830,7 @@
             },
             {
               "name": "libgmp.so.10",
+              "requestedPath": "/lib/x86_64-linux-gnu/libgmp.so.10",
               "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
               "bytes": 529216,
               "sha256": "7376c9af0afd6e7698a64ee19de3c8a0199418664974384c70435a51c7ff7f3f",
@@ -2758,6 +2860,7 @@
             },
             {
               "name": "libz.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
               "bytes": 121280,
               "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
@@ -2787,6 +2890,7 @@
             },
             {
               "name": "libzstd.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
               "bytes": 763816,
               "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
@@ -2816,6 +2920,7 @@
             },
             {
               "name": "libm.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libm.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
               "bytes": 911904,
               "sha256": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
@@ -2835,6 +2940,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -2868,6 +2974,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -2903,6 +3010,7 @@
             },
             {
               "name": "libisl.so.23",
+              "requestedPath": "/lib/x86_64-linux-gnu/libisl.so.23",
               "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
               "bytes": 2139864,
               "sha256": "85beaad37a1febcb00691b2a3c56f9854e51a573f396d344421e8f50eaef4dd6",
@@ -2932,6 +3040,7 @@
             },
             {
               "name": "libmpc.so.3",
+              "requestedPath": "/lib/x86_64-linux-gnu/libmpc.so.3",
               "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
               "bytes": 135064,
               "sha256": "3c29c97b6a92f167f001bfdc16f5589d05fd7aa0c5a93afcd6b34a23df3cbe61",
@@ -2961,6 +3070,7 @@
             },
             {
               "name": "libmpfr.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libmpfr.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
               "bytes": 762256,
               "sha256": "699a9c255a6509956ce5c642b6fb4a6dc70a670f8eba8a0925cfdc26fc9069fa",
@@ -2990,6 +3100,7 @@
             },
             {
               "name": "libgmp.so.10",
+              "requestedPath": "/lib/x86_64-linux-gnu/libgmp.so.10",
               "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
               "bytes": 529216,
               "sha256": "7376c9af0afd6e7698a64ee19de3c8a0199418664974384c70435a51c7ff7f3f",
@@ -3019,6 +3130,7 @@
             },
             {
               "name": "libz.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
               "bytes": 121280,
               "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
@@ -3048,6 +3160,7 @@
             },
             {
               "name": "libzstd.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
               "bytes": 763816,
               "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
@@ -3077,6 +3190,7 @@
             },
             {
               "name": "libm.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libm.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
               "bytes": 911904,
               "sha256": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
@@ -3096,6 +3210,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -3129,6 +3244,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -3164,6 +3280,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -3208,6 +3325,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -3243,6 +3361,7 @@
             },
             {
               "name": "libbfd-2.40-system.so",
+              "requestedPath": "/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
               "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
               "bytes": 1514448,
               "sha256": "109ef121497fd13456fd834a7a5472dd88b05e66f22633e2775b98bbb71bbf3b",
@@ -3262,6 +3381,7 @@
             },
             {
               "name": "libz.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
               "bytes": 121280,
               "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
@@ -3291,6 +3411,7 @@
             },
             {
               "name": "libzstd.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
               "bytes": 763816,
               "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
@@ -3320,6 +3441,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -3339,6 +3461,7 @@
             },
             {
               "name": "libsframe.so.0",
+              "requestedPath": "/lib/x86_64-linux-gnu/libsframe.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
               "bytes": 102912,
               "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
@@ -3403,6 +3526,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -3438,6 +3562,7 @@
             },
             {
               "name": "libbfd-2.40-system.so",
+              "requestedPath": "/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
               "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
               "bytes": 1514448,
               "sha256": "109ef121497fd13456fd834a7a5472dd88b05e66f22633e2775b98bbb71bbf3b",
@@ -3457,6 +3582,7 @@
             },
             {
               "name": "libctf.so.0",
+              "requestedPath": "/lib/x86_64-linux-gnu/libctf.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0.0.0",
               "bytes": 220192,
               "sha256": "89eb5bafb2e44bb2dec5dc0cbbc16c541d7747769ee4fa549519bc27025e3dd0",
@@ -3486,6 +3612,7 @@
             },
             {
               "name": "libjansson.so.4",
+              "requestedPath": "/lib/x86_64-linux-gnu/libjansson.so.4",
               "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0",
               "bytes": 59784,
               "sha256": "122182d4815ee2941f7eeaf64826be4195f0eadc0c30f17e0db7a71d33c14dcd",
@@ -3515,6 +3642,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -3534,6 +3662,7 @@
             },
             {
               "name": "libz.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
               "bytes": 121280,
               "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
@@ -3563,6 +3692,7 @@
             },
             {
               "name": "libzstd.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
               "bytes": 763816,
               "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
@@ -3592,6 +3722,7 @@
             },
             {
               "name": "libsframe.so.0",
+              "requestedPath": "/lib/x86_64-linux-gnu/libsframe.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
               "bytes": 102912,
               "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
@@ -3670,6 +3801,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -3705,6 +3837,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -3740,6 +3873,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -3775,6 +3909,7 @@
             },
             {
               "name": "libisl.so.23",
+              "requestedPath": "/lib/x86_64-linux-gnu/libisl.so.23",
               "path": "/usr/lib/x86_64-linux-gnu/libisl.so.23.2.0",
               "bytes": 2139864,
               "sha256": "85beaad37a1febcb00691b2a3c56f9854e51a573f396d344421e8f50eaef4dd6",
@@ -3804,6 +3939,7 @@
             },
             {
               "name": "libmpc.so.3",
+              "requestedPath": "/lib/x86_64-linux-gnu/libmpc.so.3",
               "path": "/usr/lib/x86_64-linux-gnu/libmpc.so.3.3.1",
               "bytes": 135064,
               "sha256": "3c29c97b6a92f167f001bfdc16f5589d05fd7aa0c5a93afcd6b34a23df3cbe61",
@@ -3833,6 +3969,7 @@
             },
             {
               "name": "libmpfr.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libmpfr.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libmpfr.so.6.2.0",
               "bytes": 762256,
               "sha256": "699a9c255a6509956ce5c642b6fb4a6dc70a670f8eba8a0925cfdc26fc9069fa",
@@ -3862,6 +3999,7 @@
             },
             {
               "name": "libgmp.so.10",
+              "requestedPath": "/lib/x86_64-linux-gnu/libgmp.so.10",
               "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.4.1",
               "bytes": 529216,
               "sha256": "7376c9af0afd6e7698a64ee19de3c8a0199418664974384c70435a51c7ff7f3f",
@@ -3891,6 +4029,7 @@
             },
             {
               "name": "libz.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
               "bytes": 121280,
               "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
@@ -3920,6 +4059,7 @@
             },
             {
               "name": "libzstd.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
               "bytes": 763816,
               "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
@@ -3949,6 +4089,7 @@
             },
             {
               "name": "libm.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libm.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
               "bytes": 911904,
               "sha256": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
@@ -3968,6 +4109,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -4001,6 +4143,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -4036,6 +4179,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -4080,6 +4224,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -4115,6 +4260,7 @@
             },
             {
               "name": "libbfd-2.40-system.so",
+              "requestedPath": "/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
               "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
               "bytes": 1514448,
               "sha256": "109ef121497fd13456fd834a7a5472dd88b05e66f22633e2775b98bbb71bbf3b",
@@ -4134,6 +4280,7 @@
             },
             {
               "name": "libz.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
               "bytes": 121280,
               "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
@@ -4163,6 +4310,7 @@
             },
             {
               "name": "libzstd.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
               "bytes": 763816,
               "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
@@ -4192,6 +4340,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -4211,6 +4360,7 @@
             },
             {
               "name": "libsframe.so.0",
+              "requestedPath": "/lib/x86_64-linux-gnu/libsframe.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
               "bytes": 102912,
               "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
@@ -4275,6 +4425,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -4310,6 +4461,7 @@
             },
             {
               "name": "libbfd-2.40-system.so",
+              "requestedPath": "/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
               "path": "/usr/lib/x86_64-linux-gnu/libbfd-2.40-system.so",
               "bytes": 1514448,
               "sha256": "109ef121497fd13456fd834a7a5472dd88b05e66f22633e2775b98bbb71bbf3b",
@@ -4329,6 +4481,7 @@
             },
             {
               "name": "libctf.so.0",
+              "requestedPath": "/lib/x86_64-linux-gnu/libctf.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libctf.so.0.0.0",
               "bytes": 220192,
               "sha256": "89eb5bafb2e44bb2dec5dc0cbbc16c541d7747769ee4fa549519bc27025e3dd0",
@@ -4358,6 +4511,7 @@
             },
             {
               "name": "libjansson.so.4",
+              "requestedPath": "/lib/x86_64-linux-gnu/libjansson.so.4",
               "path": "/usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0",
               "bytes": 59784,
               "sha256": "122182d4815ee2941f7eeaf64826be4195f0eadc0c30f17e0db7a71d33c14dcd",
@@ -4387,6 +4541,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -4406,6 +4561,7 @@
             },
             {
               "name": "libz.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libz.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.2.13",
               "bytes": 121280,
               "sha256": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
@@ -4435,6 +4591,7 @@
             },
             {
               "name": "libzstd.so.1",
+              "requestedPath": "/lib/x86_64-linux-gnu/libzstd.so.1",
               "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.4",
               "bytes": 763816,
               "sha256": "37412b7ac11063c25a375bdff6f4fdb340362f926cd9c3a55962e8a9c9bc702e",
@@ -4464,6 +4621,7 @@
             },
             {
               "name": "libsframe.so.0",
+              "requestedPath": "/lib/x86_64-linux-gnu/libsframe.so.0",
               "path": "/usr/lib/x86_64-linux-gnu/libsframe.so.0.0.0",
               "bytes": 102912,
               "sha256": "577d5c8c26c5208b699a70e8b027e4426003e4e4beeacfcb8bf94ed32efe7241",
@@ -4628,6 +4786,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -4663,6 +4822,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -4758,6 +4918,7 @@
           "loadedLibraries": [
             {
               "name": "/lib64/ld-linux-x86-64.so.2",
+              "requestedPath": "/lib64/ld-linux-x86-64.so.2",
               "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
               "bytes": 215000,
               "sha256": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
@@ -4793,6 +4954,7 @@
             },
             {
               "name": "libc.so.6",
+              "requestedPath": "/lib/x86_64-linux-gnu/libc.so.6",
               "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
               "bytes": 1926232,
               "sha256": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
@@ -4875,8 +5037,12 @@
         "source": "gcc-defaults",
         "sourceVersion": "1.203"
       },
-      "consumers": ["node-22.16.0-original-build"],
-      "via": ["/usr/bin/g++"],
+      "consumers": [
+        "node-22.16.0-original-build"
+      ],
+      "via": [
+        "/usr/bin/g++"
+      ],
       "linkname": "g++-12",
       "archiveComparison": {
         "performed": false,
@@ -4902,7 +5068,9 @@
         "node-22.16.0-original-build",
         "ocaml-fiat-follow-up"
       ],
-      "via": ["/usr/bin/gcc"],
+      "via": [
+        "/usr/bin/gcc"
+      ],
       "linkname": "gcc-12",
       "archiveComparison": {
         "performed": false,

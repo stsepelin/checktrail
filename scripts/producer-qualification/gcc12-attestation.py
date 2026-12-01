@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
 
 SCHEMA_VERSION = 1
@@ -54,6 +55,10 @@ IN_RELEASE = {
     'date': 'Sat, 11 Jul 2026 10:16:37 UTC',
 }
 INDEXES = ('main/binary-amd64/Packages', 'main/source/Sources')
+# The snapshot in which the pinned InRelease was first seen. It still serves
+# the indexes and pool files that release names after deb.debian.org drops
+# them; every byte fetched from either root is checked against the same pin.
+SNAPSHOT_ARCHIVE_ROOT = 'https://snapshot.debian.org/archive/debian/20260711T103542Z/'
 
 # The archive keyring as shipped in the pinned image, recorded by
 # binutils-apt-index-preparation.v1.json.
@@ -88,6 +93,47 @@ def is_notice_file(path):
     """A file named as a notice anywhere in an upstream tree."""
     return NOTICE_NAME.match(path.rsplit('/', 1)[-1]) is not None
 DEBIAN_NOTICES = ('debian/copyright', 'debian/copyright.in')
+ORIG_ARCHIVE = 'gcc-12_12.2.0.orig.tar.gz'
+
+# Every notice-named file of each upstream component tarball nested in the
+# orig archive. ``listingSha256`` covers ``<sha256>  <bytes>  <member>`` lines
+# sorted by member, so a dropped, added or changed notice fails the check.
+COMPONENT_NOTICE_MANIFEST = {
+    'gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz': {
+        'nestedArchiveSha256': '50c63ff82919323c25fbbb4a9eae259edc974118a0fb30c905190cb782ec11c2',
+        'listingSha256': '6804f9fd7d13183654510b5ea1214bbbdc21f4297680f69c090560dfb1680882',
+        'members': (
+            'gcc-12.2.0/COPYING', 'gcc-12.2.0/COPYING.LIB', 'gcc-12.2.0/COPYING.RUNTIME', 'gcc-12.2.0/COPYING3', 'gcc-12.2.0/COPYING3.LIB',
+            'gcc-12.2.0/gcc/COPYING', 'gcc-12.2.0/gcc/COPYING.LIB', 'gcc-12.2.0/gcc/COPYING3', 'gcc-12.2.0/gcc/COPYING3.LIB',
+            'gcc-12.2.0/gcc/ada/doc/share/copyright.tex', 'gcc-12.2.0/gcc/go/gofrontend/LICENSE', 'gcc-12.2.0/gcc/testsuite/gcc.dg/params/LICENSE',
+            'gcc-12.2.0/gcc/testsuite/gcc.dg/vect/tsvc/license.txt', 'gcc-12.2.0/include/COPYING', 'gcc-12.2.0/include/COPYING3',
+            'gcc-12.2.0/libcody/LICENSE', 'gcc-12.2.0/libffi/LICENSE', 'gcc-12.2.0/libffi/LICENSE-BUILDTOOLS', 'gcc-12.2.0/libgo/LICENSE',
+            'gcc-12.2.0/libgo/go/golang.org/x/mod/LICENSE', 'gcc-12.2.0/libgo/go/golang.org/x/sync/LICENSE',
+            'gcc-12.2.0/libgo/go/golang.org/x/tools/LICENSE', 'gcc-12.2.0/libgo/go/golang.org/x/xerrors/LICENSE',
+            'gcc-12.2.0/libiberty/COPYING.LIB', 'gcc-12.2.0/libiberty/copying-lib.texi', 'gcc-12.2.0/libphobos/libdruntime/LICENSE.txt',
+            'gcc-12.2.0/libphobos/src/LICENSE_1_0.txt', 'gcc-12.2.0/libquadmath/COPYING.LIB', 'gcc-12.2.0/libsanitizer/LICENSE.TXT',
+            'gcc-12.2.0/libstdc++-v3/doc/html/manual/license.html', 'gcc-12.2.0/libstdc++-v3/include/pstl/LICENSE.txt',
+            'gcc-12.2.0/zlib/contrib/dotzlib/LICENSE_1_0.txt',
+        ),
+    },
+    'gcc-12-12.2.0/gm2-20220506.tar.xz': {
+        'nestedArchiveSha256': 'd184441d2cad952f2cf3a8fa18174cedfa154133274dd5f8025a0fe55a68c1df',
+        'listingSha256': '6154b3f5109bce3da938acefd45f73c395bebadb1db2a30ec1a8d621ebfc2de0',
+        'members': (
+            'gm2/gcc/m2/COPYING.FDL', 'gm2/gcc/m2/COPYING.RUNTIME', 'gm2/gcc/m2/COPYING3', 'gm2/gcc/m2/COPYING3.LIB',
+            'gm2/gcc/m2/images/LICENSE.IMG', 'gm2/gcc/m2/www/tools/texi2tr/html/license.tpl',
+        ),
+    },
+    'gcc-12-12.2.0/newlib-4.1.0.tar.xz': {
+        'nestedArchiveSha256': '0dc9b1ff82a16da39500f36e931fb85e30c5aeaa0467531209737043655eae9a',
+        'listingSha256': '6e4ee7d23a3706009e00fc533c15d1716214395789ad2c2f3520abbfe1c47c1c',
+        'members': (
+            'newlib-4.1.0/COPYING', 'newlib-4.1.0/COPYING.LIB', 'newlib-4.1.0/COPYING.LIBGLOSS', 'newlib-4.1.0/COPYING.NEWLIB',
+            'newlib-4.1.0/COPYING3', 'newlib-4.1.0/COPYING3.LIB', 'newlib-4.1.0/include/COPYING', 'newlib-4.1.0/include/COPYING3',
+            'newlib-4.1.0/newlib/libc/posix/COPYRIGHT', 'newlib-4.1.0/newlib/libc/sys/linux/linuxthreads/LICENSE',
+        ),
+    },
+}
 
 # gcc-12 binary packages installed by the glibc and glibc-u13 consumers'
 # pinned build-dep transaction (c-producer-profiles.v1.json); not in the image.
@@ -110,6 +156,48 @@ CHILD_PRODUCER_RECORDS = {
     ('glibc', '2.36-9+deb12u13'): 'docs/measurements/glibc-u13-original-producer-2026-11-17.json',
     ('binutils', '2.40-2'): 'docs/measurements/binutils-original-producer-2026-11-16.json',
 }
+
+# Identity fields each referenced consumer or producer record must still
+# carry: a reference that keeps its file but changes what it describes is
+# refused. Keys are field paths; integers index lists.
+REFERENCED_RECORD_IDENTITIES = {
+    'scripts/producer-qualification/node-original.v1.json': {
+        ('profile',): 'fresh-original-node2216-official-source-archive-build', ('image',): IMAGE,
+        ('compilerEnvironment', 'CC'): 'unset', ('compilerEnvironment', 'CXX'): 'unset'},
+    'scripts/producer-qualification/go-bootstrap.v1.json': {
+        ('profile',): 'original-go-c-root-source-chain-v1', ('profiles', 0, 'id'): 'supported-c-bootstrap',
+        ('profiles', 0, 'image'): IMAGE, ('profiles', 0, 'environment', 'CC'): 'gcc'},
+    'docs/measurements/artifact-identities-2026-10-21/provider-c-root-sdk-and-generator-replays.json': {
+        ('compilerStages', 0, 'id'): 'supported-c-bootstrap', ('compilerStages', 0, 'image'): IMAGE},
+    'scripts/producer-qualification/binutils.v1.json': {
+        ('profile',): 'original-debian-binutils-2.40-2-build-v1', ('image',): IMAGE,
+        ('sourcePackage', 'package'): 'binutils', ('sourcePackage', 'version'): '2.40-2'},
+    'docs/measurements/binutils-original-producer-2026-11-16.json': {
+        ('selectedProfile',): 'original-debian-binutils-2.40-2-build-v1'},
+    'scripts/producer-qualification/c-producer-profiles.v1.json#profiles.glibc': {
+        ('profiles', 'glibc', 'profile'): 'original-debian-glibc-2.36-9+deb12u14-build-v1',
+        ('profiles', 'glibc', 'sourcePackage'): 'glibc', ('profiles', 'glibc', 'sourceVersion'): '2.36-9+deb12u14'},
+    'scripts/producer-qualification/c-producer-profiles.v1.json#profiles.glibc-u13': {
+        ('profiles', 'glibc-u13', 'profile'): 'original-debian-glibc-2.36-9+deb12u13-build-v1',
+        ('profiles', 'glibc-u13', 'sourcePackage'): 'glibc', ('profiles', 'glibc-u13', 'sourceVersion'): '2.36-9+deb12u13'},
+    'docs/measurements/glibc-u13-original-producer-2026-11-17.json': {
+        ('selectedProfile',): 'original-debian-glibc-2.36-9+deb12u13-build-v1', ('sourcePackage',): 'glibc',
+        ('sourceVersion',): '2.36-9+deb12u13', ('observedImage', 'manifestDigest'): 'sha256:' + IMAGE_MANIFEST_SHA256,
+        ('observedImage', 'configDigest'): 'sha256:' + IMAGE_CONFIG_SHA256},
+    'docs/measurements/artifact-identities-2026-10-21/provider-fiat-wrapper-source-rebuilds.json': {
+        ('supportingOcamlLibrarySourceBuildFollowUp', 'pinnedImagePackageSourceMetadata', 'image'): IMAGE},
+    'scripts/producer-qualification/web-runtime-acquisition.v1.json': {
+        ('baseImage',): IMAGE, ('sourceCommit',): '10eb5ac119eec9cb4267a8e035066473983f5f3a'},
+    'docs/measurements/web-runtime-original-builds-2026-11-16.json': {
+        ('upstreamSourceCommit',): '10eb5ac119eec9cb4267a8e035066473983f5f3a'},
+}
+# Every executed driver is dynamically linked: its closure must name the
+# loader and libc, or the child edges for them could be dropped unnoticed.
+PROGRAM_INTERPRETER = '/lib64/ld-linux-x86-64.so.2'
+REQUIRED_LOADED = (PROGRAM_INTERPRETER, 'libc.so.6')
+LOADER_SOURCE = 'glibc'
+# Node profile tool pins compared with the image files this record resolved.
+NODE_PIN_ROLES = ('tool-gcc', 'tool-gxx', 'tool-cc1', 'tool-cc1plus', 'tool-collect2', 'tool-as', 'tool-ld', 'tool-loader')
 VERIFIER_PATH = 'scripts/producer-qualification/gcc12-attestation.py'
 CHILD_ARCHIVE_COMPARISON = {'performed': False, 'obligationOf': 'child producer',
                             'reason': 'A file from another source package is not attested under A04; its archive comparison belongs to its own producer.'}
@@ -226,8 +314,18 @@ def index_binding(release, path, compressed, canonical):
     }
 
 
+def index_relative(path, digest):
+    return 'dists/bookworm/' + path.rsplit('/', 1)[0] + '/by-hash/SHA256/' + digest
+
+
 def index_url(path, digest):
-    return ARCHIVE_ROOT + 'dists/bookworm/' + path.rsplit('/', 1)[0] + '/by-hash/SHA256/' + digest
+    return ARCHIVE_ROOT + index_relative(path, digest)
+
+
+def archive_urls(relative):
+    """Where a file of the pinned release may be fetched from, in order: the archive, then its snapshot."""
+    require(relative and not relative.startswith('/') and '..' not in relative.split('/'), 'Unsafe archive path ' + relative)
+    return (ARCHIVE_ROOT + relative, SNAPSHOT_ARCHIVE_ROOT + relative)
 
 
 def line_for(digest, size, name):
@@ -466,9 +564,15 @@ class ImageView(object):
         self.entries = {}
 
     def apply_layer(self, layer_index, source, keep):
-        """``source`` is a spooled layer tar path, or tar bytes for synthetic layers."""
+        """``source`` is a spooled layer tar path, or tar bytes for synthetic layers.
+
+        Whiteouts and opaque markers hide only entries of lower layers (OCI
+        image spec), wherever they sit in the layer tar: every one of them is
+        applied before any entry of this layer is added.
+        """
         opened = tarfile.open(fileobj=io.BytesIO(source), mode='r:') if isinstance(source, bytes) else tarfile.open(source, mode='r:')
         with opened as archive:
+            additions = []
             for member in archive:
                 path = normalize(member.name)
                 if path is None:
@@ -476,10 +580,11 @@ class ImageView(object):
                 parent, base = posix_split(path)
                 if base == '.wh..wh..opq':
                     self._remove_below(parent, layer_index)
-                    continue
-                if base.startswith('.wh.'):
+                elif base.startswith('.wh.'):
                     self._remove(posix_join(parent, base[4:]), layer_index)
-                    continue
+                else:
+                    additions.append((path, member))
+            for path, member in additions:
                 previous = self.entries.get(path)
                 if previous is not None and previous['type'] == 'directory' and not member.isdir():
                     self._remove_below(path, layer_index)
@@ -861,9 +966,11 @@ REQUIREMENTS = (
 )
 
 
-def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, transaction_packages=GLIBC_TRANSACTION_GCC12):
+def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, transaction_packages=GLIBC_TRANSACTION_GCC12,
+                 notice_manifest=None):
     """Structural, data-only re-check of a committed evidence record."""
     consumers = CONSUMERS if consumers is None else consumers
+    notice_manifest = COMPONENT_NOTICE_MANIFEST if notice_manifest is None else notice_manifest
     require(record.get('schemaVersion') == SCHEMA_VERSION and record.get('profile') == PROFILE, 'Unknown record schema or profile')
     require(record.get('classification') == 'publisher-attested', 'Record classification is not publisher-attested')
     require(record.get('sourceBuildClaimed') is False, 'A publisher-attested record cannot claim a source build')
@@ -882,6 +989,7 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
     status = image.get('dpkgStatus') or {}
     require(status.get('path') == '/var/lib/dpkg/status' and status.get('bytes', 0) > 0 and re.fullmatch(r'[0-9a-f]{64}', status.get('sha256', '')) is not None,
             'Image dpkg status identity is missing')
+    excluded = check_path_filter(image.get('dpkgPathFilter') or {})
 
     keyring = record['archiveKeyring']
     require(keyring['sha256'] != DEVELOPER_KEYRING_SHA256, 'Developer keyring is not the archive keyring')
@@ -910,6 +1018,8 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
                                           line_for(row['compressed']['sha256'], row['compressed']['bytes'], row['path'] + '.xz')],
                 'Index pins differ from the signed InRelease lines')
         require(row['compressed']['url'] == index_url(row['path'], row['compressed']['sha256']), 'Index was not taken from the bookworm main distribution by its hash')
+        require(row['compressed'].get('acquiredFrom') in archive_urls(index_relative(row['path'], row['compressed']['sha256'])),
+                row['path'] + ' was acquired from neither the archive nor its pinned snapshot')
 
     packages = {}
     for row in record['packages']:
@@ -934,6 +1044,10 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
             comparison = row.get('imageComparison') or {}
             require(comparison.get('allPresentByteIdenticalAndTargetsMatch') is True and comparison.get('regularFiles', 0) + comparison.get('symlinks', 0) > 0,
                     'Installed package lacks a complete image comparison: ' + name)
+            consumed_paths = {item['path'] for item in row['consumedFiles']}
+            for path in comparison.get('absentByDpkgPathExclude', []):
+                require(excluded(path), 'Claimed absence of %s is not a recorded dpkg path-exclude: %s' % (name, path))
+                require(path not in consumed_paths, 'A consumed file of %s is claimed absent: %s' % (name, path))
         else:
             require('imageComparison' not in row, 'Package outside the image claims an image comparison: ' + name)
         expected_role = ('selected' if row['consumedFiles'] else 'notice-link-target' if name == 'gcc-12-base'
@@ -969,18 +1083,27 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
     require(sorted(archive['name'] for archive in source['archives']) == sorted(name for name in rows if name != source['dsc']['name']),
             'Not every source archive listed by the descriptor is authenticated')
     require(source['recipe'] == dict(RECIPE_PIN, archive=SOURCE_PACKAGE + '_' + SOURCE_VERSION + '.debian.tar.xz'), 'Recipe reference differs from its pin')
+    for archive in [source['dsc']] + source['archives']:
+        relative = data['Directory'] + '/' + archive['name']
+        require(archive.get('url') == ARCHIVE_ROOT + relative, archive['name'] + ' is not named by its archive pool path')
+        require(archive.get('acquiredFrom') in archive_urls(relative), archive['name'] + ' was acquired from neither the archive nor its pinned snapshot')
 
     notice_members = {(row['archive'], row['member']) for row in record['sourceNotices']}
     for member in DEBIAN_NOTICES:
         require((SOURCE_PACKAGE + '_' + SOURCE_VERSION + '.debian.tar.xz', member) in notice_members, 'Missing source notice ' + member)
     for member in UPSTREAM_REQUIRED_NOTICES + COMPONENT_REQUIRED_NOTICES:
         require(any(m.endswith('-dfsg.tar.xz/gcc-12.2.0/' + member) for a, m in notice_members if a.endswith('.orig.tar.gz')), 'Missing upstream notice ' + member)
-    if record['requirements']['completeNoticesOfSelectedPackagesAndSource']['state'] != 'verified':
+    check_source_notices(record['sourceNotices'], notice_manifest)
+    notices_state = record['requirements']['completeNoticesOfSelectedPackagesAndSource']['state']
+    notice_gaps = [row for row in record['unresolvedInputs'] if row.get('input') == SOURCE_NOTICE_GAP['input'] or str(row.get('input')).startswith('package:')]
+    if notices_state != 'verified':
         require(any(row == SOURCE_NOTICE_GAP for row in record['unresolvedInputs']), 'Source notice reconciliation gap is not retained')
+    require(notices_state != 'verified' or not notice_gaps,
+            'Notices are reported verified while a notice reconciliation gap or an unresolved package selection is open')
 
     for row in unresolved:
         require(row.get('consumer') and row.get('input') and row.get('reason'), 'Unresolved input without consumer, input and reason')
-    check_inventory(record, consumers, unresolved)
+    check_inventory(record, consumers, unresolved, transaction_packages)
     requirements = record['requirements']
     require(sorted(requirements) == sorted(REQUIREMENTS), 'Requirement set differs')
     for name, value in requirements.items():
@@ -1014,13 +1137,94 @@ def check_notice_chains(rows, packages):
         require(len(values) == 1, 'Notice chains disagree about ' + member)
 
 
-def check_inventory(record, consumers, unresolved):
+def replay_links(start, hops, known_links, label):
+    """Resolve ``start`` using only recorded symlinks and return the physical path.
+
+    Each recorded hop must be met in order where resolution reaches it, every
+    hop must be used, and no symlink recorded anywhere else in the record may
+    be passed over. This binds a symlink chain to the file it claims to reach.
+    """
+    parts, current, pending, budget = [part for part in start.split('/') if part], '', list(hops), 40
+    while parts:
+        part = parts.pop(0)
+        if part == '.':
+            continue
+        if part == '..':
+            current = current.rsplit('/', 1)[0]
+            continue
+        candidate = current + '/' + part
+        if pending and pending[0]['path'] == candidate:
+            hop = pending.pop(0)
+            require(known_links.get(candidate) == hop['linkname'], 'Symlink chain of %s disagrees with the record at %s' % (label, candidate))
+            budget -= 1
+            require(budget >= 0, 'Symlink loop in the chain of ' + label)
+            parts = [piece for piece in hop['linkname'].split('/') if piece] + parts
+            current = '' if hop['linkname'].startswith('/') else current
+            continue
+        require(candidate not in known_links, 'Symlink chain of %s passes over the recorded symlink %s' % (label, candidate))
+        current = candidate
+    require(not pending, 'Symlink chain of %s has hops its resolution never reaches' % label)
+    return current or '/'
+
+
+def recorded_links(record):
+    """Every symlink the record states, by physical path; two different targets for one path are refused."""
+    links = {}
+
+    def note(path, linkname):
+        require(links.setdefault(path, linkname) == linkname, 'Record states two targets for the symlink ' + path)
+    for package in record['packages']:
+        for item in package['consumedFiles']:
+            if item['type'] == 'symlink':
+                note(item['physicalPath'], item['linkname'])
+    for edge in record['childEdges']:
+        if edge['type'] == 'symlink':
+            note(edge['path'], edge.get('linkname'))
+    for consumer in record['consumers']:
+        for entry in consumer['executedEntryPoints'] + consumer.get('candidateEntryPoints', []):
+            for hop in entry['symlinkHops'] + [hop for library in entry['loadedLibraries'] for hop in library['symlinkHops']]:
+                require(hop['path'] == hop['physicalPath'], 'Symlink hop is not a physical path: ' + hop['path'])
+                note(hop['path'], hop['linkname'])
+    return links
+
+
+def check_entry_chain(entry, links, consumer):
+    """The entry point and each loaded library resolve through their own recorded hops to their recorded files."""
+    label = '%s for %s' % (entry['invocation'], consumer)
+    require(replay_links(entry['invocation'], entry['symlinkHops'], links, label) == entry['resolvedPath'],
+            'Symlink chain of %s does not reach its resolved path %s' % (label, entry['resolvedPath']))
+    for library in entry['loadedLibraries']:
+        requested = library.get('requestedPath')
+        if library['name'].startswith('/'):
+            require(requested == library['name'], 'Loaded interpreter %s was not looked up at its own path' % library['name'])
+        else:
+            require(requested is not None and posix_split(requested) in [(directory, library['name']) for directory in LIBRARY_DIRECTORIES],
+                    'Loaded library %s was not looked up in a system library directory' % library['name'])
+        require(replay_links(requested, library['symlinkHops'], links, library['name'] + ' of ' + label) == library['path'],
+                'Symlink chain of %s does not reach its loaded path %s' % (library['name'], library['path']))
+
+
+def check_required_loaded(entry, consumer):
+    """A dynamically linked driver cannot have an empty or partial loader closure."""
+    by_name = {}
+    for library in entry['loadedLibraries']:
+        require(library['name'] not in by_name, 'Library %s is loaded twice for %s' % (library['name'], entry['invocation']))
+        by_name[library['name']] = library
+    for name in REQUIRED_LOADED:
+        library = by_name.get(name)
+        require(library is not None, 'Executed %s for %s lacks loader closure evidence for %s' % (entry['invocation'], consumer, name))
+        require(library['owner'] is not None and library['owner']['source'] == LOADER_SOURCE,
+                'Loaded %s for %s is not owned by a %s package' % (name, entry['invocation'], LOADER_SOURCE))
+
+
+def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TRANSACTION_GCC12):
     """Consumers, entry points, consumed files and child edges reconcile in both directions."""
     rows = record['consumers']
     require([row['id'] for row in rows] == [row['id'] for row in consumers], 'Consumer inventory differs from the fixed consumer list')
     reasons = {(row['consumer'], row['input']) for row in unresolved}
     attested, children = set(), set()
     files, edges_by_path = {}, {}
+    links = recorded_links(record)
     for package in record['packages']:
         for item in package['consumedFiles']:
             shape = ({'type': 'symlink', 'linkname': item['linkname']} if item['type'] == 'symlink'
@@ -1030,16 +1234,24 @@ def check_inventory(record, consumers, unresolved):
         shape = ({'type': 'symlink', 'linkname': edge.get('linkname')} if edge['type'] == 'symlink'
                  else {'type': edge['type'], 'bytes': edge.get('bytes'), 'sha256': edge.get('sha256')})
         edges_by_path[edge['path']] = {'shape': shape, 'owner': edge['owner'] and edge['owner']['package']}
+    transactions = {}
     for row, expected in zip(rows, consumers):
         require([entry['invocation'] for entry in row['executedEntryPoints']] == list(expected['entryPoints']), 'Executed entry points differ for ' + row['id'])
         require([entry['invocation'] for entry in row.get('candidateEntryPoints', [])] == list(expected.get('candidateEntryPoints', [])),
                 'Candidate entry points differ for ' + row['id'])
+        require(row.get('transactionPackages', []) == list(expected.get('transactionPackages', [])),
+                'Consumer transaction packages differ from the fixed consumer list for ' + row['id'])
+        for name in row.get('transactionPackages', []):
+            transactions.setdefault(name, []).append(row['id'])
         for key, _ in expected['unresolved']:
             require((row['id'], key) in reasons, 'Missing unresolved input %s for %s' % (key, row['id']))
         for key in ('records', 'sourceBuiltInputs'):
             if key in expected:
                 require(row.get(key) == expected[key], 'Consumer %s differs from the fixed consumer list for %s' % (key, row['id']))
+        for entry in row['executedEntryPoints'] + row.get('candidateEntryPoints', []):
+            check_entry_chain(entry, links, row['id'])
         for entry in row['executedEntryPoints']:
+            check_required_loaded(entry, row['id'])
             items = [(hop['physicalPath'], hop['owner'], {'type': 'symlink', 'linkname': hop['linkname']}) for hop in entry['symlinkHops']]
             items.append((entry['resolvedPath'], entry['owner'], {'type': 'file', 'bytes': entry['bytes'], 'sha256': entry['sha256']}))
             for library in entry['loadedLibraries']:
@@ -1055,6 +1267,18 @@ def check_inventory(record, consumers, unresolved):
     require(consumed == attested, 'Consumed gcc-12 files differ from the consumer entry points that reach them')
     edges = {(edge['path'], consumer) for edge in record['childEdges'] for consumer in edge['consumers']}
     require(edges == children, 'Child edges differ from the consumer entry points that reach them')
+    require(set(transactions) == set(transaction_packages), 'Consumer transactions differ from the pinned transaction inventory')
+    package_inputs = {row['input'][len('package:'):]: row['consumer'] for row in unresolved if row['input'].startswith('package:')}
+    for package in record['packages']:
+        if package['role'] == 'consumer-transaction-consumption-unresolved':
+            expected_edges = sorted(transactions.get(package['package'], []))
+            require(expected_edges, 'Transaction package without a consumer that installs it: ' + package['package'])
+        else:
+            expected_edges = sorted({consumer for item in package['consumedFiles'] for consumer in item['consumers']})
+        require(package['consumerEdges'] == expected_edges, 'Consumer edges of %s differ from its consumed files and transactions' % package['package'])
+        if package['package'] in package_inputs:
+            require(package_inputs[package['package']] == (', '.join(expected_edges) or 'image'),
+                    'Unresolved input for %s names other consumers than its edges' % package['package'])
 
 
 def check_package_row(row):
@@ -1070,6 +1294,53 @@ def check_package_row(row):
     if source == SOURCE_PACKAGE:
         require(row['version'] == SOURCE_VERSION, 'gcc-12 binary is not version ' + SOURCE_VERSION)
     require(row['signedIndex'] == INDEXES[0], 'Package is not bound by the bookworm main Packages index')
+    require((row['source'], row['version'], row['architecture']) == (SOURCE_PACKAGE, SOURCE_VERSION, ARCHITECTURE),
+            'Package row is not a %s %s %s binary: %s' % (SOURCE_PACKAGE, SOURCE_VERSION, ARCHITECTURE, row['package']))
+    _, source_version = source_name(data.get('Source', row['package']))
+    require(source_version in (None, SOURCE_VERSION), 'Stanza names another source version for ' + row['package'])
+    require(row.get('acquiredFrom') in archive_urls(row['filename']), row['package'] + ' was acquired from neither the archive nor its pinned snapshot')
+
+
+def check_path_filter(recorded):
+    """Rules re-derived from the recorded dpkg configuration texts; returns the exclusion predicate."""
+    files = recorded.get('files')
+    require(files, 'Image dpkg path filter configuration is not recorded')
+    for row in files:
+        require(row['path'].startswith('/etc/dpkg/dpkg.cfg.d/') and '/' not in row['path'][len('/etc/dpkg/dpkg.cfg.d/'):],
+                'dpkg path filter file is outside dpkg.cfg.d: ' + row['path'])
+        require(isinstance(row.get('text'), str) and identity(row['text'].encode('utf-8')) == {'bytes': row['bytes'], 'sha256': row['sha256']},
+                'dpkg path filter text differs from its file identity: ' + row['path'])
+    require([row['path'] for row in files] == sorted({row['path'] for row in files}), 'dpkg path filter files are not in dpkg order')
+    excluded, rules = dpkg_path_filter([row['text'] for row in files])
+    require(recorded.get('rules') == rules, 'dpkg path filter rules differ from the recorded configuration')
+    return excluded
+
+
+def notice_listing_sha256(rows, prefix):
+    return sha256(''.join('%s  %d  %s\n' % (row['sha256'], row['bytes'], row['member'][len(prefix):])
+                          for row in sorted(rows, key=lambda row: row['member'])).encode('utf-8'))
+
+
+def check_source_notices(rows, manifest):
+    """The debian notices plus exactly the pinned notices of each upstream component tarball."""
+    debian = SOURCE_PACKAGE + '_' + SOURCE_VERSION + '.debian.tar.xz'
+    groups = {}
+    for row in rows:
+        if row['archive'] == debian:
+            require('nestedArchive' not in row and row['member'] in DEBIAN_NOTICES, 'Unexpected debian notice row ' + row['member'])
+            continue
+        require(row['archive'] == ORIG_ARCHIVE and row.get('nestedArchive') in manifest,
+                'Source notice outside the pinned component manifest: ' + row['member'])
+        groups.setdefault(row['nestedArchive'], []).append(row)
+    require(sorted(row['member'] for row in rows if row['archive'] == debian) == sorted(DEBIAN_NOTICES), 'Debian notices differ from the expected set')
+    for component, expected in sorted(manifest.items()):
+        found = groups.get(component, [])
+        prefix = component + '/'
+        require(all(row['member'].startswith(prefix) for row in found), 'Notice member outside its component ' + component)
+        require(sorted(row['member'][len(prefix):] for row in found) == sorted(expected['members']),
+                'Notices of %s differ from its pinned manifest' % component)
+        require({row['nestedArchiveSha256'] for row in found} == {expected['nestedArchiveSha256']}, 'Component tarball differs from its pin: ' + component)
+        require(notice_listing_sha256(found, prefix) == expected['listingSha256'], 'Notice bytes of %s differ from its pinned manifest' % component)
 
 
 def check_consumed_file(item):
@@ -1082,14 +1353,39 @@ def check_consumed_file(item):
 
 # --------------------------------------------------------- operator steps
 
-def fetch(url, target, limit):
+def download(url, limit):
     request = urllib.request.Request(url, headers={'User-Agent': 'gcc12-attestation/1'})
     with urllib.request.urlopen(request, timeout=300) as response:
         data = response.read(limit + 1)
     require(len(data) <= limit, 'Download exceeds its limit: ' + url)
+    return data
+
+
+def fetch(url, target, limit):
+    data = download(url, limit)
     with open(target, 'xb') as handle:
         handle.write(data)
     return data
+
+
+def fetch_pinned(relative, target, limit, pin):
+    """First of the archive and its pinned snapshot that serves ``relative``; returns its bytes and URL.
+
+    Only an unavailable URL moves on to the snapshot. Bytes that differ from
+    the pin are refused, not replaced by another copy.
+    """
+    failures = []
+    for url in archive_urls(relative):
+        try:
+            data = download(url, limit)
+        except urllib.error.URLError as error:
+            failures.append('%s (%s)' % (url, getattr(error, 'code', None) or error.reason))
+            continue
+        require(identity(data) == pin, '%s from %s differs from its signed pin' % (relative, url))
+        with open(target, 'xb') as handle:
+            handle.write(data)
+        return data, url
+    raise Refused('Neither the archive nor its snapshot served %s: %s' % (relative, '; '.join(failures)))
 
 
 def image_layers(image_archive, spool):
@@ -1146,9 +1442,7 @@ def acquire(arguments):
     manifest = {'indexes': {}, 'archives': {}, 'source': {}}
     for path in INDEXES:
         pin = release['sha256Rows'][path + '.xz']
-        url = index_url(path, pin['sha256'])
-        data = fetch(url, root / (path.replace('/', '_') + '.xz'), LIMITS['index'])
-        require(identity(data) == pin, path + '.xz differs from the InRelease row')
+        _, url = fetch_pinned(index_relative(path, pin['sha256']), root / (path.replace('/', '_') + '.xz'), LIMITS['index'], pin)
         manifest['indexes'][path] = url
     packages_text = lzma.decompress((root / 'main_binary-amd64_Packages.xz').read_bytes()).decode('utf-8')
     sources_text = lzma.decompress((root / 'main_source_Sources.xz').read_bytes()).decode('utf-8')
@@ -1157,17 +1451,14 @@ def acquire(arguments):
     for package in wanted:
         stanza = select_stanza(packages_text, package, SOURCE_VERSION, ARCHITECTURE)
         data = fields(stanza)
-        url = ARCHIVE_ROOT + data['Filename']
-        raw = fetch(url, root / 'archives' / data['Filename'].rsplit('/', 1)[1], LIMITS['archive'])
-        require(identity(raw) == {'bytes': int(data['Size']), 'sha256': data['SHA256']}, package + ' differs from its stanza')
+        _, url = fetch_pinned(data['Filename'], root / 'archives' / data['Filename'].rsplit('/', 1)[1], LIMITS['archive'],
+                              {'bytes': int(data['Size']), 'sha256': data['SHA256']})
         manifest['archives'][package] = url
     source_stanza = select_stanza(sources_text, SOURCE_PACKAGE, SOURCE_VERSION, kind='Package')
     data, rows = source_files(source_stanza)
     (root / 'source').mkdir()
     for name, pin in sorted(rows.items()):
-        url = ARCHIVE_ROOT + data['Directory'] + '/' + name
-        raw = fetch(url, root / 'source' / name, LIMITS['archive'])
-        require(identity(raw) == pin, name + ' differs from its Sources row')
+        _, url = fetch_pinned(data['Directory'] + '/' + name, root / 'source' / name, LIMITS['archive'], pin)
         manifest['source'][name] = url
     with open(root / 'acquisition.json', 'x') as handle:
         json.dump(manifest, handle, indent=2, sort_keys=True)
@@ -1229,8 +1520,9 @@ def verify(arguments):
         compressed = (downloads / (path.replace('/', '_') + '.xz')).read_bytes()
         canonical = bounded_decompress(compressed, lzma.open, LIMITS['index'])
         row = index_binding(release, path, identity(compressed), identity(canonical))
-        require(acquisition['indexes'][path] == index_url(path, row['compressed']['sha256']), path + ' was acquired from another URL')
-        row['compressed']['url'] = acquisition['indexes'][path]
+        require(acquisition['indexes'][path] in archive_urls(index_relative(path, row['compressed']['sha256'])), path + ' was acquired from another URL')
+        row['compressed']['url'] = index_url(path, row['compressed']['sha256'])
+        row['compressed']['acquiredFrom'] = acquisition['indexes'][path]
         index_rows.append(row)
         texts[path] = canonical.decode('utf-8')
 
@@ -1238,7 +1530,8 @@ def verify(arguments):
     owners = owners_by_physical_path(view, installed, lists)
     config_paths = sorted(path for path, row in view.entries.items() if path.startswith('/etc/dpkg/dpkg.cfg.d/') and row['type'] == 'file')
     excluded, path_rules = dpkg_path_filter([view.entries[path]['body'].decode('utf-8') for path in config_paths])
-    meta['dpkgPathFilter'] = {'files': [{'path': path, 'bytes': view.entries[path]['bytes'], 'sha256': view.entries[path]['sha256']} for path in config_paths],
+    meta['dpkgPathFilter'] = {'files': [{'path': path, 'bytes': view.entries[path]['bytes'], 'sha256': view.entries[path]['sha256'],
+                                         'text': view.entries[path]['body'].decode('utf-8')} for path in config_paths],
                               'rules': path_rules}
     consumers, consumed, child_edges, elf_cache = [], {}, {}, {}
 
@@ -1307,11 +1600,11 @@ def verify(arguments):
             requests = [(dynamic['interpreter'], [dynamic['interpreter']])] if dynamic['interpreter'] else []
             requests += [(name, [posix_join(directory, name) for directory in dynamic['runpath'] + list(LIBRARY_DIRECTORIES)]) for name in dynamic['needed']]
             for name, candidates in requests:
-                path, hops = None, []
+                path, hops, requested = None, [], None
                 for candidate in candidates:
                     resolved, candidate_hops = view.resolve(candidate)
                     if resolved in view.entries and view.entries[resolved]['type'] == 'file':
-                        path, hops = resolved, candidate_hops
+                        path, hops, requested = resolved, candidate_hops, candidate
                         break
                 require(path is not None, 'Unresolvable dependency %s of %s' % (name, current))
                 if path in found:
@@ -1319,8 +1612,8 @@ def verify(arguments):
                 found.add(path)
                 chain = hops_of(hops, consumer, current, 'symlink-on-loaded-path', register)
                 owner = note_path(path, consumer, current, 'loaded') if register else owner_of(path)
-                order.append({'name': name, 'path': path, 'bytes': view.entries[path]['bytes'], 'sha256': view.entries[path]['sha256'],
-                              'symlinkHops': chain, 'owner': brief(owner)})
+                order.append({'name': name, 'requestedPath': requested, 'path': path, 'bytes': view.entries[path]['bytes'],
+                              'sha256': view.entries[path]['sha256'], 'symlinkHops': chain, 'owner': brief(owner)})
                 if name != dynamic['interpreter']:
                     queue.append(path)
         return order
@@ -1340,7 +1633,7 @@ def verify(arguments):
     node_pins = json.loads((Path(arguments.repository) / 'scripts/producer-qualification/node-original.v1.json').read_text())['tools']
     node_matches = []
     for pin in node_pins:
-        if pin['role'] in ('tool-gcc', 'tool-gxx', 'tool-cc1', 'tool-cc1plus', 'tool-collect2'):
+        if pin['role'] in NODE_PIN_ROLES:
             physical, _ = view.resolve(pin['invocation'])
             entry = view.entries[physical]
             require(physical == pin['canonicalPath'] and entry['bytes'] == pin['bytes'] and entry['sha256'] == pin['sha256'],
@@ -1371,8 +1664,9 @@ def verify(arguments):
         raw = (downloads / 'archives' / filename.rsplit('/', 1)[1]).read_bytes()
         data, members = verify_binary_against_stanza(stanza, raw, name, SOURCE_VERSION, ARCHITECTURE)
         archives[name] = {'raw': raw, 'members': members}
+        require(acquisition['archives'][name] in archive_urls(filename), name + ' was acquired from another URL')
         row = {'package': name, 'version': SOURCE_VERSION, 'architecture': ARCHITECTURE, 'source': SOURCE_PACKAGE, 'role': role,
-               'filename': filename, 'url': ARCHIVE_ROOT + filename, 'bytes': len(raw), 'sha256': sha256(raw),
+               'filename': filename, 'url': ARCHIVE_ROOT + filename, 'acquiredFrom': acquisition['archives'][name], 'bytes': len(raw), 'sha256': sha256(raw),
                'signedIndex': INDEXES[0], 'stanza': stanza, 'stanzaSha256': stanza_sha256(stanza), 'controlMatchesStanza': True,
                'installedInImage': name in image_gcc}
         if name in image_gcc:
@@ -1410,6 +1704,11 @@ def verify(arguments):
     descriptor_rows = dsc_rows(dsc_raw)
     require({k: v for k, v in rows.items() if k != dsc_name} == descriptor_rows, 'Descriptor and Sources stanza list different archives')
     source_archives, source_notices, recipe = source_evidence(descriptor_rows, lambda name: (downloads / 'source' / name).read_bytes(), acquisition['source'])
+    for archive in source_archives:
+        relative = data['Directory'] + '/' + archive['name']
+        require(archive['url'] in archive_urls(relative), archive['name'] + ' was acquired from another URL')
+        archive['acquiredFrom'], archive['url'] = archive['url'], ARCHIVE_ROOT + relative
+    require(acquisition['source'][dsc_name] in archive_urls(data['Directory'] + '/' + dsc_name), dsc_name + ' was acquired from another URL')
 
     unresolved = [{'consumer': row['id'], 'input': key, 'reason': reason} for row in CONSUMERS for key, reason in row['unresolved']]
     unresolved.append(dict(SOURCE_NOTICE_GAP))
@@ -1457,7 +1756,8 @@ def verify(arguments):
         'packages': package_rows,
         'source': {'package': SOURCE_PACKAGE, 'version': SOURCE_VERSION, 'signedIndex': INDEXES[1], 'sourcesStanza': source_stanza,
                    'sourcesStanzaSha256': stanza_sha256(source_stanza), 'directory': data['Directory'],
-                   'dsc': {'name': dsc_name, 'bytes': len(dsc_raw), 'sha256': sha256(dsc_raw), 'url': acquisition['source'][dsc_name],
+                   'dsc': {'name': dsc_name, 'bytes': len(dsc_raw), 'sha256': sha256(dsc_raw), 'url': ARCHIVE_ROOT + data['Directory'] + '/' + dsc_name,
+                           'acquiredFrom': acquisition['source'][dsc_name],
                            'authenticatedBy': 'signed Sources stanza', 'developerSignatureRelied': False},
                    'archives': source_archives, 'recipe': recipe},
         'sourceNotices': source_notices,
@@ -1542,17 +1842,7 @@ def cross_check(record, root):
         require((pin['bytes'], pin['sha256'], pin['packageRecordSha256']) == (row['bytes'], row['sha256'], row['stanzaSha256']), row['package'] + ' differs from the glibc transaction pin')
     require(matched == len(GLIBC_TRANSACTION_GCC12), 'Not every glibc transaction gcc-12 package is in the record')
     tools = {pin['role']: pin for pin in json.loads((root / 'scripts/producer-qualification/node-original.v1.json').read_text())['tools']}
-    roles = ('tool-gcc', 'tool-gxx', 'tool-cc1', 'tool-cc1plus', 'tool-collect2')
-    require(sorted(row['role'] for row in record['nodeProfilePinsReused']) == sorted(roles), 'Node profile pins are not all reused')
-    observed = {item['physicalPath']: (item['bytes'], item['imageSha256']) for package in record['packages'] for item in package['consumedFiles'] if item['type'] == 'file'}
-    for consumer in record['consumers']:
-        for entry in consumer['executedEntryPoints'] + consumer['candidateEntryPoints']:
-            observed.setdefault(entry['resolvedPath'], (entry['bytes'], entry['sha256']))
-            require(observed[entry['resolvedPath']] == (entry['bytes'], entry['sha256']), 'Image file identity differs between entries at ' + entry['resolvedPath'])
-    for row in record['nodeProfilePinsReused']:
-        pin = tools[row['role']]
-        require((pin['canonicalPath'], pin['bytes'], pin['sha256']) == (row['canonicalPath'], row['bytes'], row['sha256']), row['role'] + ' differs from the Node profile pin')
-        require(observed.get(pin['canonicalPath']) == (pin['bytes'], pin['sha256']), row['role'] + ' pin differs from the image file evidence')
+    check_node_pins(record, tools)
     retained = [row for row in json.loads((root / 'scripts/producer-qualification/binutils.v1.json').read_text())['inputOrigins']['aptIndexes']
                 if row['inReleaseUrl'] == IN_RELEASE['url']]
     require(len(retained) == 1, 'No retained bookworm Packages binding')
@@ -1574,16 +1864,89 @@ def cross_check(record, root):
     require(diff_ids == [row['diffId'] for row in record['image']['layers']], 'Image layer diff IDs differ from the pinned config')
     for edge in record['childEdges']:
         if edge['producerRecord']:
-            require((root / edge['producerRecord']).is_file(), 'Missing child producer record ' + edge['producerRecord'])
+            document = check_referenced_record(root, edge['producerRecord'])
+            check_producer_names(document, edge['owner'], edge['producerRecord'])
     for consumer, expected in zip(record['consumers'], CONSUMERS):
         require(consumer['records'] == expected['records'] and consumer['sourceBuiltInputs'] == expected.get('sourceBuiltInputs', []),
                 'Consumer references differ from the fixed consumer list for ' + consumer['id'])
         for name in consumer['records']:
-            require((root / name.split('#', 1)[0]).is_file(), 'Missing consumer record ' + name)
+            check_referenced_record(root, name)
         for item in consumer['sourceBuiltInputs']:
             path, key = item['producerRecord'].split('#', 1)
             require(key in json.loads((root / path).read_text()), 'Missing source-built producer record ' + item['producerRecord'])
     return True
+
+
+def field_at(document, path):
+    """Value at a field path (keys and list indexes), or a sentinel when any step is missing."""
+    for step in path:
+        if isinstance(step, int):
+            if not isinstance(document, list) or not -len(document) <= step < len(document):
+                return MISSING
+        elif not isinstance(document, dict) or step not in document:
+            return MISSING
+        document = document[step]
+    return document
+
+
+MISSING = object()
+
+
+def check_referenced_record(root, reference, identities=None):
+    """A referenced record exists and still carries the identity fields it is referenced for."""
+    identities = REFERENCED_RECORD_IDENTITIES if identities is None else identities
+    require(reference in identities, 'Referenced record has no pinned identity: ' + reference)
+    path, _, fragment = reference.partition('#')
+    target = Path(root) / path
+    require(target.is_file(), 'Missing referenced record ' + reference)
+    document = json.loads(target.read_text())
+    if fragment:
+        require(field_at(document, tuple(fragment.split('.'))) is not MISSING, 'Referenced record lacks ' + reference)
+    for field, expected in identities[reference].items():
+        require(field_at(document, field) == expected, 'Referenced record %s differs from its identity at %s' % (reference, '.'.join(map(str, field))))
+    return document
+
+
+def check_producer_names(document, owner, reference):
+    """A child producer record names the source and version of the package that owns the edge."""
+    named = False
+    if 'sourcePackage' in document or 'sourceVersion' in document:
+        require((document.get('sourcePackage'), document.get('sourceVersion')) == (owner['source'], owner['sourceVersion']),
+                'Child producer record %s names another source or version' % reference)
+        named = True
+    if 'selectedProfile' in document:
+        require(document['selectedProfile'] == 'original-debian-%s-%s-build-v1' % (owner['source'], owner['sourceVersion']),
+                'Child producer record %s selects another profile' % reference)
+        named = True
+    require(named, 'Child producer record %s names no source and version' % reference)
+
+
+def check_node_pins(record, tools):
+    """Every Node tool pin this record resolves is compared with the image file it resolved, in both places."""
+    require(sorted(row['role'] for row in record['nodeProfilePinsReused']) == sorted(NODE_PIN_ROLES), 'Node profile pins are not all reused')
+    observed, resolved_by = {}, {}
+
+    def note(path, size, digest):
+        observed.setdefault(path, (size, digest))
+        require(observed[path] == (size, digest), 'Image file identity differs between entries at ' + path)
+    for package in record['packages']:
+        for item in package['consumedFiles']:
+            if item['type'] == 'file':
+                note(item['physicalPath'], item['bytes'], item['imageSha256'])
+    for consumer in record['consumers']:
+        for entry in consumer['executedEntryPoints'] + consumer['candidateEntryPoints']:
+            note(entry['resolvedPath'], entry['bytes'], entry['sha256'])
+            resolved_by.setdefault(entry['invocation'], set()).add(entry['resolvedPath'])
+            for library in entry['loadedLibraries']:
+                note(library['path'], library['bytes'], library['sha256'])
+                resolved_by.setdefault(library['requestedPath'], set()).add(library['path'])
+    for row in record['nodeProfilePinsReused']:
+        pin = tools[row['role']]
+        require((pin['canonicalPath'], pin['bytes'], pin['sha256']) == (row['canonicalPath'], row['bytes'], row['sha256']), row['role'] + ' differs from the Node profile pin')
+        require(observed.get(pin['canonicalPath']) == (pin['bytes'], pin['sha256']), row['role'] + ' pin differs from the image file evidence')
+        require(resolved_by.get(pin['invocation'], {pin['canonicalPath']}) == {pin['canonicalPath']},
+                row['role'] + ' invocation resolves to another file than the Node profile pin')
+        require(pin['invocation'] in resolved_by, row['role'] + ' pin is not reached by any entry point or loaded library in the record')
 
 
 def read_image_file(layers, view, physical):

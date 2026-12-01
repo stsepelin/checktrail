@@ -41,7 +41,14 @@ equality, and `gateAComplete` is `false`.
 
 2. **Indexes.** `main/binary-amd64/Packages.xz` and `main/source/Sources.xz` are
    fetched by hash. Both the compressed and decompressed forms must appear in
-   the authenticated `InRelease` `SHA256` list.
+   the authenticated `InRelease` `SHA256` list. The indexes, archives and
+   source files are fetched from `deb.debian.org`. If one is no longer served there,
+   `acquire` falls back to the same path in the snapshot.debian.org archive at
+   `20260711T103542Z`, where the pinned `InRelease` was first seen. Bytes from
+   either place must match the same signed pin, and a mismatch is refused
+   rather than retried elsewhere. The record names the archive URL and, as
+   `acquiredFrom`, the URL actually used. `check-record` accepts only these
+   two places.
 3. **Archives.** Each `.deb` must match its signed `Packages` stanza: package,
    version, architecture, filename, size and SHA-256. Its control file must
    agree with the stanza. A stanza is hashed as its bytes plus one newline,
@@ -51,20 +58,23 @@ equality, and `gateAComplete` is `false`.
    before any member is read.
 4. **Consumers.** The exported image layers are verified from the manifest
    digest through the config to each layer `diff_id`, then merged with whiteouts
-   applied. Ownership comes from `/var/lib/dpkg/status` and `info/*.list`, read
+   applied. A whiteout or opaque marker hides only entries of lower layers,
+   wherever it sits in its layer tar. Ownership comes from `/var/lib/dpkg/status` and `info/*.list`, read
    as data. Each layer is streamed to a scratch file rather than held in
    memory. An entry point counts as executed only when a recipe invokes it.
    Tools a profile merely hashes or lists, such as the Node profile's `cc1`,
    `cc1plus`, `collect2`, `as` and `ld` pins, are resolved and recorded as
    candidates without creating a consumer edge. Each executed entry point is
    resolved through its symlinks, and its loader and `DT_NEEDED` closure,
-   including the library symlinks on the way, are read from the ELF files. Each
+   including the library symlinks on the way, are read from the ELF files.
+   Each loaded library records the path it was looked up at. Each
    gcc-12-owned file is compared with its member in the authenticated `.deb`.
    The 17 gcc-12 packages installed in the image are pinned as an inventory. For
    each, the archive members and the dpkg list must agree in both directions,
    and every regular file and symlink is compared.
    The only absent paths are those removed by the slim base image's
-   `path-exclude` rules, and that dpkg configuration is recorded.
+   `path-exclude` rules. The text of that dpkg configuration is recorded, so
+   the rules can be derived again.
 5. **Notices.** For each package, `copyright` is read from its archive, following
    `/usr/share/doc/<package>` links to `gcc-12-base`, whose archive is
    authenticated the same way. From the source, the record takes
@@ -75,7 +85,9 @@ equality, and `gateAComplete` is `false`.
    `libsanitizer/LICENSE.TXT`, `libffi/LICENSE` and
    `libstdc++-v3/include/pstl/LICENSE.txt`. License text inside source file
    headers is not reconciled with them, and that gap is an unresolved input.
-   Notice texts are recorded by size and hash.
+   Notice texts are recorded by size and hash. The verifier pins, for each of
+   the gcc, newlib and gm2 tarballs, its hash, its notice file names and a hash
+   over their sizes and hashes.
 
 ## Trust boundary
 
@@ -97,8 +109,23 @@ the image.
 
 It reconciles the fixed consumer list and its references with the entry points,
 consumed files, child edges and unresolved inputs. That covers file identities,
-owners and link targets, in both directions. It derives the closure flag from
-the result.
+owners and link targets, in both directions. It also checks that:
+
+- each entry point and each loaded library resolves through its own recorded
+  symlink hops to the file it names, without passing over a symlink the record
+  states elsewhere;
+- each executed driver's closure includes the loader and `libc.so.6` from
+  glibc;
+- every package row is a `gcc-12` 12.2.0-14+deb12u1 `amd64` binary;
+- each transaction package's consumer edges are the consumers whose
+  transaction installs it;
+- the source notices match the per-component manifest;
+- every claimed absence is excluded by rules derived again from the recorded
+  dpkg configuration text;
+- notices are reported verified only while no notice or package-selection gap
+  is open.
+
+It derives the closure flag from the result.
 
 With `--repository`, it also binds the record to the pins it reuses:
 
@@ -106,7 +133,12 @@ With `--repository`, it also binds the record to the pins it reuses:
 - the image manifest layers and the config's ordered `diff_id`s;
 - the independently retained bookworm Packages binding;
 - the glibc transaction;
-- the Node profile tool hashes, which must match the image files.
+- the Node profile tool hashes, including `as`, `ld` and the loader. They must
+  match the image files that the record's entry points and loaded libraries
+  resolve to;
+- each referenced consumer and child producer record's identity fields, such as
+  its profile, image, source package and version. A child producer record must
+  name the source and version of the package that owns the edge.
 
 It refuses a record produced by a different verifier revision, and `verify`
 runs the same repository check before it writes.
@@ -142,7 +174,7 @@ python3 -I scripts/producer-qualification/gcc12-attestation.py check-record scri
   and version only.
 - **Candidates only:**
   - The Node and Go profiles' `cc1`, `cc1plus`, `collect2`, `as` and `ld`. The
-    five Node tool pins match these image files.
+    Node tool pins for these five, and for the loader, match these image files.
   - The web-tree-sitter build's `cc`, which resolves through
     `/etc/alternatives/cc` to the gcc-12 driver.
 
