@@ -27,6 +27,7 @@ import {
   sealReviewEvaluationMappings as seal,
   scoreReviewEvaluationArtifacts as score,
   inspectSealedReviewEvaluationMappings as replay,
+  reviewEvaluationMatchingPacket as matchingPacket,
 } from "../src/review-evaluation-matching.js";
 import {
   sealReviewEvaluationCaptures,
@@ -325,6 +326,34 @@ test("independent-evaluation-protocol empty acceptance", async (t) => {
 test("independent-evaluation-protocol privacy acceptance", async (t) => {
   const f = await matchingFixture(t),
     id = f.book.blindIds[0]!;
+  // Prepared judge IDs and each matching packet's reviews are listed by the
+  // salted IDs alone, never in the role-revealing assignment order.
+  const judgingBook = JSON.parse(
+      await readFile(path.join(f.store, "judging.book.json"), "utf8"),
+    ) as { packetOrder: string; slots: { caseId: string; blindId: string }[] },
+    matchingBook = JSON.parse(
+      await readFile(path.join(f.store, "matching.book.json"), "utf8"),
+    ) as { cases: { caseId: string; blindId: string }[] };
+  assert.equal(judgingBook.packetOrder, "keyed-id-v1");
+  assert.deepEqual(
+    f.book.blindIds,
+    judgingBook.slots.map((s) => s.blindId).sort(),
+  );
+  assert.equal(matchingBook.cases.length, 3);
+  for (const row of matchingBook.cases)
+    assert.deepEqual(
+      matchingPacket(
+        f.project,
+        f.store,
+        f.matching.bookSha256,
+        row.blindId,
+        true,
+      ).reviews.map((r) => r.reviewId),
+      judgingBook.slots
+        .filter((s) => s.caseId === row.caseId)
+        .map((s) => s.blindId)
+        .sort(),
+    );
   assert.throws(
     () => judgePacket(f.project, f.store, f.book.bookSha256, id, false),
     /operator grant/,

@@ -375,7 +375,21 @@ test("judgments sealed under a judging book without keyed packet order cannot be
   const book = parsed("judging.book.json");
   assert.equal(book.packetOrder, "keyed-id-v1");
   const score = (id: string) =>
-    scoreReviewEvaluationArtifacts(f.project, f.store, id);
+      scoreReviewEvaluationArtifacts(f.project, f.store, id),
+    cliScore = (id: string) =>
+      spawnSync(
+        process.execPath,
+        [
+          fileURLToPath(
+            new URL("../../scripts/evaluation-matching.mjs", import.meta.url),
+          ),
+          "score",
+          f.project,
+          f.store,
+          id,
+        ],
+        { encoding: "utf8", timeout: 30000 },
+      );
   assert.equal(score(sealed.mappingsSha256).scoringBindingsComplete, true);
   // Each variant rewrites the whole digest chain, as earlier code would have
   // written it, so only the judging book's order marker differs.
@@ -412,21 +426,13 @@ test("judgments sealed under a judging book without keyed packet order cannot be
         ),
       /packet order/,
     );
-    const cli = spawnSync(
-      process.execPath,
-      [
-        fileURLToPath(
-          new URL("../../scripts/evaluation-matching.mjs", import.meta.url),
-        ),
-        "score",
-        f.project,
-        f.store,
-        mappingsSha,
-      ],
-      { encoding: "utf8", timeout: 30000 },
-    );
+    const cli = cliScore(mappingsSha);
     assert.equal(cli.status, 1);
     assert.equal(cli.stdout, "");
+    assert.equal(
+      cli.stderr,
+      "Independent matching input or artifacts invalid or unavailable\n",
+    );
     await rm(file("matching.book.json"));
     assert.throws(
       () =>
@@ -446,4 +452,7 @@ test("judgments sealed under a judging book without keyed packet order cannot be
   for (const name of names)
     await writeFile(file(name), original.get(name)!, { mode: 0o600 });
   assert.equal(score(sealed.mappingsSha256).scoringBindingsComplete, true);
+  const valid = cliScore(sealed.mappingsSha256);
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(JSON.parse(valid.stdout).scoringBindingsComplete, true);
 });
