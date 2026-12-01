@@ -69,6 +69,8 @@ type Issue =
   | "configuration-binding"
   | "configuration-invalid"
   | "capture-profile"
+  | "configuration-treatment"
+  | "runtime-unexpected"
   | "client-missing"
   | "client-mismatch"
   | "client-version-missing"
@@ -85,8 +87,60 @@ type Issue =
   | "memory-injection-enabled"
   | "memory-generation-enabled";
 
-/** Any model-visible tool or MCP server naming Checktrail is treatment access. */
-const checktrail = (tool: string) => /checktrail/i.test(tool);
+/**
+ * Model-visible names that give an arm Checktrail: the evaluation gateway's two
+ * treatment tools and every tool the Checktrail MCP server can register. The
+ * test suite fails when the server registers a name missing here.
+ */
+export const reviewArmChecktrailToolNames = [
+  "checktrail_plan",
+  "checktrail_validate",
+  "architecture_validation",
+  "contract_validation",
+  "finding_comparison",
+  "import_context",
+  "mutation_experiment",
+  "project_context",
+  "review_benchmark",
+  "review_calibration_apply",
+  "review_calibration_fit",
+  "review_context",
+  "review_findings",
+  "review_guidance",
+  "review_hypotheses",
+  "review_multi_score",
+  "review_paired_score",
+  "review_probe",
+  "review_provenance",
+  "review_receipt",
+  "review_refute",
+  "review_run",
+  "review_score",
+  "review_verify",
+  "review_workflow",
+  "runtime_comparison",
+  "validation_archive_read",
+  "validation_plan",
+  "validation_report",
+  "validation_run",
+] as const;
+const treatmentNames = new Set<string>(reviewArmChecktrailToolNames);
+/**
+ * Both clients expose MCP tools as `mcp__<server>__<tool>`. A tool is treatment
+ * access when its own name is a Checktrail name or its server is `checktrail`;
+ * an MCP server named `checktrail` is treatment access by itself.
+ */
+const checktrail = (tool: string) => {
+  const parts = tool.split("__");
+  return (
+    treatmentNames.has(parts.at(-1)!) ||
+    (parts.length >= 3 &&
+      parts[0] === "mcp" &&
+      parts[1]!.toLowerCase() === "checktrail")
+  );
+};
+const checktrailServer = (server: string) =>
+  server.toLowerCase() === "checktrail";
 const set = (values: readonly string[]) => [...new Set(values)].sort();
 
 function decodeConfiguration(text: string) {
@@ -98,30 +152,78 @@ function decodeConfiguration(text: string) {
   }
 }
 
+/** Parse a value against one schema; anything else is absent. */
+function maybe<T extends z.ZodType>(schema: T, value: unknown) {
+  const parsed = schema.safeParse(value);
+  return parsed.success ? (parsed.data as z.infer<T>) : undefined;
+}
+const plain = (value: unknown): Record<string, unknown> | null =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+const only = (record: Record<string, unknown>, keys: readonly string[]) =>
+  Object.keys(record).every((key) => keys.includes(key));
+
+/**
+ * Each observation is parsed on its own, so one malformed value marks only its
+ * own field missing and the others are still compared.
+ */
 function observe(capture: unknown) {
-  const record =
-    capture !== null && typeof capture === "object" && !Array.isArray(capture)
-      ? (capture as Record<string, unknown>)
-      : {};
-  const field = <K extends keyof typeof captureFields>(key: K) => {
-    if (!Object.hasOwn(record, key)) return undefined;
-    const parsed = captureFields[key].safeParse(record[key]);
-    return parsed.success
-      ? (parsed.data as z.infer<(typeof captureFields)[K]>)
+  const record = plain(capture) ?? {};
+  const field = <K extends keyof typeof captureFields>(
+    key: K,
+  ): z.infer<(typeof captureFields)[K]> | undefined =>
+    Object.hasOwn(record, key)
+      ? (maybe(captureFields[key], record[key]) as
+          z.infer<(typeof captureFields)[K]> | undefined)
       : undefined;
-  };
+  let recognized =
+    record.schemaVersion === 1 &&
+    record.profile === "non-inference-client-configuration-capture-v1" &&
+    only(record, captureKeys);
+  const rawRequests = record.requests;
+  const requests =
+    Array.isArray(rawRequests) &&
+    rawRequests.length >= 1 &&
+    rawRequests.length <= 64
+      ? rawRequests.map((entry) => {
+          const row = plain(entry) ?? {};
+          if (!only(row, ["model", "tools"])) recognized = false;
+          return {
+            model: maybe(name, row.model),
+            tools: maybe(tools, row.tools),
+          };
+        })
+      : undefined;
+  let runtime:
+    | {
+        model: string | undefined;
+        version: string | undefined;
+        tools: string[] | undefined;
+        mcpServers: string[] | undefined;
+      }
+    | null
+    | undefined;
+  if (!Object.hasOwn(record, "runtime")) runtime = undefined;
+  else if (record.runtime === null) runtime = null;
+  else {
+    const row = plain(record.runtime) ?? {};
+    if (!only(row, ["model", "version", "tools", "mcpServers"]))
+      recognized = false;
+    runtime = {
+      model: maybe(name, row.model),
+      version: maybe(name, row.version),
+      tools: maybe(tools, row.tools),
+      mcpServers: maybe(z.array(toolName).max(64), row.mcpServers),
+    };
+  }
   return {
-    recognized:
-      record.schemaVersion === 1 &&
-      record.profile === "non-inference-client-configuration-capture-v1" &&
-      Object.keys(record).every((key) =>
-        (captureKeys as readonly string[]).includes(key),
-      ),
+    recognized,
     client: field("client"),
     clientVersion: field("clientVersion"),
     executableSha256: field("executableSha256"),
-    requests: field("requests"),
-    runtime: field("runtime"),
+    requests,
+    runtime,
     memory: field("memory"),
   };
 }
@@ -148,75 +250,95 @@ function evaluate(
     issues.add(issue);
   };
   if (!observed.recognized) issues.add("capture-profile");
-  // Claude's initialization event repeats version, model and tools; Codex has none.
-  const runtimeRequired =
-    (configuration?.host.client ?? observed.client) === "claude-code";
+  const declared = configuration?.host;
+  // Claude's initialization event repeats version, model and tools; Codex has
+  // none, so a Codex capture must state `runtime: null`.
+  const client = declared?.client ?? observed.client;
   const runtime = observed.runtime;
-  const runtimeMissing =
-    runtime === undefined || (runtimeRequired && runtime === null);
+  const runtimeAbsent =
+    runtime === undefined || (client === "claude-code" && runtime === null);
+  if (client === "codex" && runtime) {
+    for (const field of [
+      "clientVersion",
+      "requestedModel",
+      "toolInventory",
+    ] as const)
+      refuse(field, false, "runtime-unexpected");
+  }
 
   if (observed.client === undefined) refuse("client", true, "client-missing");
-  else if (configuration && observed.client !== configuration.host.client)
+  else if (declared && observed.client !== declared.client)
     refuse("client", false, "client-mismatch");
 
-  if (observed.clientVersion === undefined || runtimeMissing)
+  const versions = [
+    observed.clientVersion,
+    ...(runtime ? [runtime.version] : []),
+  ];
+  if (runtimeAbsent || versions.includes(undefined))
     refuse("clientVersion", true, "client-version-missing");
   if (
-    configuration &&
-    ((observed.clientVersion !== undefined &&
-      observed.clientVersion !== configuration.host.clientVersion) ||
-      (runtime && runtime.version !== configuration.host.clientVersion))
+    declared &&
+    versions.some(
+      (value) => value !== undefined && value !== declared.clientVersion,
+    )
   )
     refuse("clientVersion", false, "client-version-drift");
 
   if (observed.executableSha256 === undefined)
     refuse("executableSha256", true, "executable-missing");
-  else if (
-    configuration &&
-    observed.executableSha256 !== configuration.host.executableSha256
-  )
+  else if (declared && observed.executableSha256 !== declared.executableSha256)
     refuse("executableSha256", false, "executable-drift");
 
   const requests = observed.requests;
-  if (requests === undefined || runtimeMissing)
+  const models = [
+    ...(requests ?? []).map((request) => request.model),
+    ...(runtime ? [runtime.model] : []),
+  ];
+  if (requests === undefined || runtimeAbsent || models.includes(undefined))
     refuse("requestedModel", true, "model-missing");
   if (
-    configuration &&
-    ((requests ?? []).some(
-      (request) => request.model !== configuration.host.requestedModel,
-    ) ||
-      (runtime && runtime.model !== configuration.host.requestedModel))
+    declared &&
+    models.some(
+      (value) => value !== undefined && value !== declared.requestedModel,
+    )
   )
     refuse("requestedModel", false, "model-mismatch");
 
   let inventory: SharedInventory | null = null;
-  if (requests === undefined || runtimeMissing)
+  const lists = (requests ?? []).map((request) => request.tools);
+  if (
+    requests === undefined ||
+    runtimeAbsent ||
+    lists.includes(undefined) ||
+    (runtime &&
+      (runtime.tools === undefined || runtime.mcpServers === undefined))
+  )
     refuse("toolInventory", true, "tools-missing");
-  else {
-    const first = set(requests[0]!.tools);
-    if (
-      requests.some((request) => !isDeepStrictEqual(set(request.tools), first))
-    )
-      refuse("toolInventory", false, "tool-inventory-drift");
-    const exposed = [
-      ...first,
-      ...(runtime ? [...runtime.tools, ...runtime.mcpServers] : []),
-    ];
-    if (configuration && !configuration.treatment.checktrailEnabled) {
-      if (exposed.some(checktrail))
-        refuse("toolInventory", false, "checktrail-tools-in-baseline");
-    } else if (configuration && !first.some(checktrail))
-      refuse("toolInventory", false, "checktrail-tools-absent");
+  const known = lists.filter((list) => list !== undefined).map(set);
+  if (known.some((list) => !isDeepStrictEqual(list, known[0])))
+    refuse("toolInventory", false, "tool-inventory-drift");
+  const requestTools = set(known.flat());
+  const runtimeTools = runtime?.tools ? set(runtime.tools) : [];
+  const servers = runtime?.mcpServers ? set(runtime.mcpServers) : [];
+  const enabled = configuration?.treatment.checktrailEnabled;
+  if (
+    enabled === false &&
+    ([...requestTools, ...runtimeTools].some(checktrail) ||
+      servers.some(checktrailServer))
+  )
+    refuse("toolInventory", false, "checktrail-tools-in-baseline");
+  if (enabled === true && known.some((list) => !list.some(checktrail)))
+    refuse("toolInventory", false, "checktrail-tools-absent");
+  if (status.toolInventory !== "missing")
     inventory = {
-      requestTools: first.filter((tool) => !checktrail(tool)),
+      requestTools: requestTools.filter((tool) => !checktrail(tool)),
       runtimeTools: runtime
-        ? set(runtime.tools).filter((tool) => !checktrail(tool))
+        ? runtimeTools.filter((tool) => !checktrail(tool))
         : null,
       mcpServers: runtime
-        ? set(runtime.mcpServers).filter((tool) => !checktrail(tool))
+        ? servers.filter((server) => !checktrailServer(server))
         : null,
     };
-  }
 
   // The arm schema fixes sharedHistory and sharedOutputs to false, so a
   // conforming arm never admits saved-memory injection or memory generation.
@@ -270,6 +392,12 @@ function inspectArm(
   const { status, issues, inventory } = evaluate(declared, capture);
   if (configurationSha256 !== expected) issues.add("configuration-binding");
   if (!declared) issues.add("configuration-invalid");
+  // The pair inspector refuses these too; a standalone arm must not rely on it.
+  if (
+    declared &&
+    declared.treatment.checktrailEnabled !== (declared.role === "verifier")
+  )
+    issues.add("configuration-treatment");
   for (const field of reviewArmEffectiveFields)
     if (!declared && status[field] === "matched") status[field] = "mismatched";
   const report = {

@@ -13,6 +13,7 @@ export type {
 export {
   inspectReviewArmEffectiveConfiguration,
   inspectReviewPairEffectiveConfiguration,
+  reviewArmChecktrailToolNames,
   reviewArmEffectiveCaptureSchema,
   reviewArmEffectiveFields,
   reviewPairEffectiveInputSchema,

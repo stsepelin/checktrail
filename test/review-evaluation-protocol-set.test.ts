@@ -152,7 +152,7 @@ test("protocol set refuses every differing cohort reference implementation budge
   }
 });
 
-test("protocol set refuses different assignment context and an attempt to pool host scores", () => {
+test("protocol set refuses different assignment context or verifier treatment and an attempt to pool host scores", () => {
   for (const field of ["taskSha256", "repositoryInstructionsSha256"] as const) {
     const f = set();
     const claude = f.pairs[1]!;
@@ -161,6 +161,13 @@ test("protocol set refuses different assignment context and an attempt to pool h
     );
     assert.deepEqual(f.run().issues, ["context-mismatch"], field);
   }
+  const treatment = set();
+  const verifier = treatment.pairs[1]!.verifier;
+  if (verifier.treatment.checktrailEnabled)
+    verifier.treatment.usageInstructionsSha256 = sha(
+      "claude-only tool usage 1061",
+    );
+  assert.deepEqual(treatment.run().issues, ["treatment-mismatch"]);
   const pooled = set(["codex", "claude-code"], "pooled-across-hosts").run();
   assert.equal(pooled.declaredSetMatched, false);
   assert.deepEqual(pooled.issues, ["scores-pooled"]);

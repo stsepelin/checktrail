@@ -3,9 +3,14 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { fileURLToPath } from "node:url";
+import { fixture, nodeManifest } from "./helpers.js";
 import {
   inspectReviewArmEffectiveConfiguration as inspectArm,
   inspectReviewPairEffectiveConfiguration as inspectPair,
+  reviewArmChecktrailToolNames,
   reviewArmEffectiveCaptureSchema,
   reviewArmEffectiveFields,
 } from "../src/index.js";
@@ -58,6 +63,8 @@ interface Observation {
   runtimeModel: string;
   requestTools: string[][];
   malformedRequest: boolean;
+  unnamedTool: boolean;
+  extraEvents: Record<string, unknown>[];
   runtimeTools: string[];
   mcpServers: string[];
   codexArgs: string[];
@@ -84,6 +91,8 @@ function observation(
     runtimeModel: host.requestedModel,
     requestTools: [[...tools]],
     malformedRequest: false,
+    unnamedTool: false,
+    extraEvents: [],
     runtimeTools: [...tools],
     mcpServers: ["eval"],
     codexArgs: [...codexMemory],
@@ -107,7 +116,10 @@ function capture(client: HostClient, seen: Observation) {
   const bodies: Record<string, unknown>[] = seen.requestTools.map((tools) => ({
     model: seen.model,
     [kind === "codex" ? "input" : "messages"]: [message],
-    tools: tools.map((name) => ({ type: "function", name })),
+    tools: [
+      ...tools.map((name) => ({ type: "function", name })),
+      ...(seen.unnamedTool ? [null] : []),
+    ],
   }));
   // Otherwise exact, but its input is not a list of messages.
   if (seen.malformedRequest)
@@ -155,7 +167,9 @@ function capture(client: HostClient, seen: Observation) {
     executableSha256: seen.executableSha256,
     requests,
     events: inspectClientEvents(
-      events.map((event) => JSON.stringify(event)).join("\n"),
+      [...events, ...seen.extraEvents]
+        .map((event) => JSON.stringify(event))
+        .join("\n"),
       kind,
       seen.runtimeModel,
       seen.runtimeVersion,
@@ -347,6 +361,20 @@ test("effective configuration refuses enabled memory injection or generation", (
       ["memory-injection-enabled"],
     ],
     [[], ["memory-generation-enabled", "memory-injection-enabled"]],
+    // Codex applies every accepted assignment form in order.
+    [
+      [...codexMemory, "--config=memories.use_memories=true"],
+      ["memory-injection-enabled"],
+    ],
+    [
+      [...codexMemory, "-cmemories.generate_memories=true"],
+      ["memory-generation-enabled"],
+    ],
+    // An override this parser cannot read is not evidence of a disabled control.
+    [
+      [...codexMemory, "--config", "memories.use_memories =true"],
+      ["memory-injection-enabled"],
+    ],
   ] as const;
   for (const [args, issues] of codex)
     refused(
@@ -599,6 +627,18 @@ test("client evidence helpers parse versions hash executables and read memory co
     injectionEnabled: false,
     generationEnabled: false,
   });
+  assert.deepEqual(
+    inspectClientMemoryControls(
+      "codex",
+      [
+        "--config=memories.use_memories=false",
+        "-cmemories.generate_memories=false",
+      ],
+      {},
+      {},
+    ),
+    { injectionEnabled: false, generationEnabled: false },
+  );
   // A longer key sharing the prefix, or a value without its flag, is not a control.
   assert.deepEqual(
     inspectClientMemoryControls(
@@ -623,5 +663,230 @@ test("client evidence helpers parse versions hash executables and read memory co
       claudeMemory.settings,
     ),
     { injectionEnabled: false, generationEnabled: false },
+  );
+});
+
+test("effective configuration identifies Checktrail by exact tool identifiers and server namespace", () => {
+  for (const client of clients) {
+    for (const tool of [
+      "mcp__renamed__validation_run",
+      "mcp__renamed__review_run",
+      "checktrail_plan",
+      "mcp__checktrail__unlisted_tool",
+      "mcp__CheckTrail__unlisted_tool",
+    ])
+      refused(
+        arm(client, "priorWorkflow", (seen) => {
+          seen.requestTools[0]!.push(tool);
+        }).report,
+        { toolInventory: "mismatched" },
+        ["checktrail-tools-in-baseline"],
+        client + " " + tool,
+      );
+    // A name that merely mentions the product is an ordinary tool.
+    const mention = arm(client, "priorWorkflow", (seen) => {
+      seen.requestTools[0]!.push("mcp__tools__not_checktrail");
+      seen.runtimeTools.push("mcp__tools__not_checktrail");
+    });
+    assert.equal(mention.report.effectiveConfigurationMatched, true, client);
+    refused(
+      arm(client, "verifier", (seen) => {
+        seen.requestTools = [[...gateway, "mcp__tools__not_checktrail"]];
+        seen.runtimeTools = [...gateway, "mcp__tools__not_checktrail"];
+      }).report,
+      { toolInventory: "mismatched" },
+      ["checktrail-tools-absent"],
+      client + " verifier with a lookalike",
+    );
+  }
+  refused(
+    arm("claude-code", "priorWorkflow", (seen) => {
+      seen.mcpServers.push("checktrail");
+    }).report,
+    { toolInventory: "mismatched" },
+    ["checktrail-tools-in-baseline"],
+    "claude checktrail server",
+  );
+});
+
+test("Checktrail tool identifiers cover every tool the MCP server registers", async (t) => {
+  const root = await fixture(t, { "package.json": nodeManifest });
+  for (const args of [[], ["--allow-execution"]]) {
+    const client = new Client({
+      name: "checktrail-test-client",
+      version: "1.0.0",
+    });
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [
+        fileURLToPath(new URL("../src/cli.js", import.meta.url)),
+        "serve",
+        "--root",
+        root,
+        ...args,
+      ],
+      stderr: "pipe",
+    });
+    try {
+      await client.connect(transport);
+      const listed = (await client.listTools()).tools.map((tool) => tool.name);
+      assert.ok(listed.length >= 20, String(listed.length));
+      for (const tool of listed)
+        assert.ok(
+          (reviewArmChecktrailToolNames as readonly string[]).includes(tool),
+          tool,
+        );
+    } finally {
+      await client.close();
+    }
+  }
+});
+
+test("effective configuration refuses ambiguous runtime evidence unnamed tools and foreign runtime evidence", () => {
+  const init = (tools: string[]) => ({
+    type: "system",
+    subtype: "init",
+    session_id: sessionId,
+    model: hosts["claude-code"].requestedModel,
+    claude_code_version: hosts["claude-code"].clientVersion,
+    tools,
+    mcp_servers: [{ name: "checktrail", status: "connected" }],
+  });
+  refused(
+    arm("claude-code", "priorWorkflow", (seen) => {
+      seen.extraEvents = [init([...gateway, "mcp__checktrail__review_run"])];
+    }).report,
+    {
+      clientVersion: "missing",
+      requestedModel: "missing",
+      toolInventory: "missing",
+    },
+    ["client-version-missing", "model-missing", "tools-missing"],
+    "second initialization event",
+  );
+  refused(
+    arm("claude-code", "priorWorkflow", (seen) => {
+      seen.extraEvents = [
+        {
+          type: "assistant",
+          session_id: "ffeeddcc-bbaa-4988-8766-554433221100",
+        },
+      ];
+    }).report,
+    {
+      clientVersion: "missing",
+      requestedModel: "missing",
+      toolInventory: "missing",
+    },
+    ["client-version-missing", "model-missing", "tools-missing"],
+    "inconsistent session ids",
+  );
+  for (const client of clients)
+    refused(
+      arm(client, "priorWorkflow", (seen) => {
+        seen.unnamedTool = true;
+      }).report,
+      { toolInventory: "missing" },
+      ["tools-missing"],
+      client + " unnamed tool",
+    );
+  const codex = arm("codex", "priorWorkflow");
+  refused(
+    codex.inspect({
+      ...codex.captured,
+      runtime: {
+        model: hosts.codex.requestedModel,
+        version: hosts.codex.clientVersion,
+        tools: gateway,
+        mcpServers: ["eval"],
+      },
+    }),
+    {
+      clientVersion: "mismatched",
+      requestedModel: "mismatched",
+      toolInventory: "mismatched",
+    },
+    ["runtime-unexpected"],
+    "codex runtime object",
+  );
+});
+
+test("effective configuration refuses a standalone arm whose role and treatment disagree", () => {
+  const pair = hostPair("codex");
+  const role = (
+    configuration: typeof pair.baseline,
+    captureRole: Observation["role"],
+  ) => {
+    const text = JSON.stringify(configuration);
+    return inspectArm(
+      text,
+      capture("codex", observation("codex", captureRole)),
+      sha(text),
+    );
+  };
+  const untreatedVerifier = role(
+    { ...structuredClone(pair.baseline), role: "verifier" },
+    "priorWorkflow",
+  );
+  assert.equal(untreatedVerifier.effectiveConfigurationMatched, false);
+  assert.deepEqual(untreatedVerifier.issues, ["configuration-treatment"]);
+  const treatedBaseline = role(
+    { ...structuredClone(pair.verifier), role: "priorWorkflow" },
+    "verifier",
+  );
+  assert.equal(treatedBaseline.effectiveConfigurationMatched, false);
+  assert.deepEqual(treatedBaseline.issues, ["configuration-treatment"]);
+});
+
+test("effective configuration reports each malformed observation on its own field", () => {
+  for (const client of clients) {
+    const exact = arm(client, "priorWorkflow");
+    const requests = exact.captured.requests as {
+      model: string;
+      tools: string[];
+    }[];
+    refused(
+      exact.inspect({
+        ...exact.captured,
+        requests: [{ model: requests[0]!.model }],
+      }),
+      { toolInventory: "missing" },
+      ["tools-missing"],
+      client + " request without tools",
+    );
+    refused(
+      exact.inspect({
+        ...exact.captured,
+        requests: [{ model: "synthetic-other-model-1051" }],
+      }),
+      { requestedModel: "mismatched", toolInventory: "missing" },
+      ["model-mismatch", "tools-missing"],
+      client + " mismatched model beside missing tools",
+    );
+    refused(
+      exact.inspect({
+        ...exact.captured,
+        requests: [{ ...requests[0], channel: "PRIVATE_SENTINEL" }],
+      }),
+      {},
+      ["capture-profile"],
+      client + " unknown request field",
+    );
+  }
+  const claude = arm("claude-code", "priorWorkflow");
+  const runtime = claude.captured.runtime as Record<string, unknown>;
+  const withoutServers = { ...runtime };
+  delete withoutServers.mcpServers;
+  refused(
+    claude.inspect({ ...claude.captured, runtime: withoutServers }),
+    { toolInventory: "missing" },
+    ["tools-missing"],
+    "claude runtime without servers",
+  );
+  refused(
+    claude.inspect({ ...claude.captured, runtime: { ...runtime, version: 7 } }),
+    { clientVersion: "missing" },
+    ["client-version-missing"],
+    "claude runtime version malformed",
   );
 });

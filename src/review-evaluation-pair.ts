@@ -192,6 +192,7 @@ type SetIssue =
   | "budgets-mismatch"
   | "scoring-mismatch"
   | "context-mismatch"
+  | "treatment-mismatch"
   | "scores-pooled";
 
 /**
@@ -200,7 +201,8 @@ type SetIssue =
  * not: cohort and clusters, reference, implementation, budgets, scoring and
  * every procedure except host isolation, which is necessarily per client. The
  * arms' task and repository-instruction digests must also agree, so both hosts
- * review the same captured assignment.
+ * review the same captured assignment, and the verifiers' Checktrail usage
+ * instructions must be the same.
  */
 export function inspectReviewEvaluationProtocolSet(
   input: unknown,
@@ -212,16 +214,23 @@ export function inspectReviewEvaluationProtocolSet(
   const reports = pairs.map((pair, index) =>
     inspectReviewEvaluationPair(pair, pins[index]!),
   );
-  const decoded = pairs.map((pair) => {
+  const decode = (text: string) => {
     try {
-      if (Buffer.byteLength(pair.configurations.priorWorkflow) > 1048576)
-        return null;
-      return reviewEvaluationArmConfigurationSchema.parse(
-        JSON.parse(pair.configurations.priorWorkflow),
-      );
+      if (Buffer.byteLength(text) > 1048576) return null;
+      return reviewEvaluationArmConfigurationSchema.parse(JSON.parse(text));
     } catch {
       return null;
     }
+  };
+  const decoded = pairs.map((pair) =>
+    decode(pair.configurations.priorWorkflow),
+  );
+  // The engine digest is already bound to `implementation`.
+  const usage = pairs.map((pair) => {
+    const treatment = decode(pair.configurations.verifier)?.treatment;
+    return treatment?.checktrailEnabled
+      ? treatment.usageInstructionsSha256
+      : null;
   });
   const hosts = decoded.map((arm) => arm?.host.client ?? null);
   const issues: SetIssue[] = [];
@@ -258,6 +267,8 @@ export function inspectReviewEvaluationProtocolSet(
     differs(decoded[0].context, decoded[1].context)
   )
     issues.push("context-mismatch");
+  if (usage[0] && usage[1] && usage[0] !== usage[1])
+    issues.push("treatment-mismatch");
   if (scoreReporting !== "separate-per-host") issues.push("scores-pooled");
   return {
     schemaVersion: 1 as const,

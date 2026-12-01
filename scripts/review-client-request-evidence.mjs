@@ -77,6 +77,14 @@ export function inspectClientRequest(
     tools: validTools
       ? (body.tools ?? []).map((tool) => tool?.name ?? tool?.type ?? "unknown")
       : ["unknown"],
+    // False when any entry lacks a string name or type and became "unknown".
+    toolsIdentified:
+      validTools &&
+      (body.tools ?? []).every(
+        (tool) =>
+          typeof tool?.name === "string" ||
+          (tool?.name === undefined && typeof tool?.type === "string"),
+      ),
     inputRoles: validInput
       ? input.map((item) => item?.role ?? item?.type ?? "unknown")
       : [],
@@ -223,22 +231,36 @@ export async function clientExecutableSha256(executable) {
 }
 
 /**
- * Launch-side memory controls handed to the child process. Codex reads the last
- * `-c`/`--config` assignment of a key; Claude needs both the environment switch
- * and the explicit setting. An absent control counts as enabled. Provider-side
- * retention is not observable here.
+ * Launch-side memory controls handed to the child process. Codex applies its
+ * `-c`/`--config` assignments in order (`-c k=v`, `--config k=v`,
+ * `--config=k=v`, `-ck=v`), so the last one for a key decides. Any other
+ * argument naming the key is an override this parser cannot read and counts as
+ * enabled. Claude needs both the environment switch and the explicit setting.
+ * An absent control counts as enabled. Provider-side retention is not
+ * observable here.
  */
 export function inspectClientMemoryControls(kind, args, environment, settings) {
   if (kind === "codex") {
+    const assignments = [];
+    for (let index = 0; index < args.length; index++) {
+      const arg = String(args[index]);
+      if ((arg === "-c" || arg === "--config") && index + 1 < args.length)
+        assignments.push({ text: String(args[++index]), recognized: true });
+      else if (arg.startsWith("--config="))
+        assignments.push({ text: arg.slice(9), recognized: true });
+      else if (arg.startsWith("-c") && !arg.startsWith("--"))
+        assignments.push({ text: arg.slice(2), recognized: true });
+      else assignments.push({ text: arg, recognized: false });
+    }
     const last = (key) => {
       let value = null;
-      for (let index = 0; index + 1 < args.length; index++)
-        if (
-          (args[index] === "-c" || args[index] === "--config") &&
-          typeof args[index + 1] === "string" &&
-          args[index + 1].startsWith(key + "=")
-        )
-          value = args[index + 1].slice(key.length + 1).trim();
+      for (const { text, recognized } of assignments)
+        if (recognized && text.trimStart().startsWith(key + "="))
+          value = text
+            .trimStart()
+            .slice(key.length + 1)
+            .trim();
+        else if (text.includes(key)) value = "unrecognized";
       return value;
     };
     return {
@@ -257,7 +279,9 @@ export function inspectClientMemoryControls(kind, args, environment, settings) {
  * non-inference client run: its `--version` output, executable digest, the
  * inference-path request records from inspectClientRequest, its
  * inspectClientEvents result and its launch memory controls. A malformed
- * request keeps its slot with null fields so the inspector refuses it.
+ * request, or a tool entry without a name, keeps its slot with null fields so
+ * the inspector refuses it. Runtime values come only from a well-formed stream
+ * with exactly one initialization event and one session id.
  */
 export function effectiveConfigurationCapture({
   kind,
@@ -267,6 +291,10 @@ export function effectiveConfigurationCapture({
   events,
   memory,
 }) {
+  const ambiguous =
+    events.malformedEventStream ||
+    events.inconsistentSessionIds ||
+    !events.singleNativeSessionStart;
   return {
     schemaVersion: 1,
     profile: "non-inference-client-configuration-capture-v1",
@@ -274,19 +302,23 @@ export function effectiveConfigurationCapture({
       kind === "codex" ? "codex" : kind === "claude" ? "claude-code" : null,
     clientVersion: parseClientVersion(kind, versionOutput),
     executableSha256,
-    requests: requests.map((record) =>
-      record.malformedRequest
-        ? { model: null, tools: null }
-        : { model: record.model, tools: record.tools },
-    ),
+    requests: requests.map((record) => ({
+      model: record.malformedRequest ? null : record.model,
+      tools:
+        record.malformedRequest || record.toolsIdentified !== true
+          ? null
+          : record.tools,
+    })),
     runtime:
       kind === "claude"
-        ? {
-            model: events.runtimeModel,
-            version: events.runtimeVersion,
-            tools: events.runtimeTools,
-            mcpServers: events.runtimeMcpServers,
-          }
+        ? ambiguous
+          ? { model: null, version: null, tools: null, mcpServers: null }
+          : {
+              model: events.runtimeModel,
+              version: events.runtimeVersion,
+              tools: events.runtimeTools,
+              mcpServers: events.runtimeMcpServers,
+            }
         : null,
     memory,
   };

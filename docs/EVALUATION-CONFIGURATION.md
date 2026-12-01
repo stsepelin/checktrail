@@ -127,8 +127,10 @@ development module `scripts/review-client-request-evidence.mjs` assembles it wit
 (`parseClientVersion`), the SHA-256 of the resolved executable bytes
 (`clientExecutableSha256`), the inference-path records from
 `inspectClientRequest`, the `inspectClientEvents` result and the launch memory
-controls (`inspectClientMemoryControls`). A malformed request keeps its slot
-with null fields.
+controls (`inspectClientMemoryControls`). A malformed request, or a request
+tool without a name, keeps its slot with null fields. Claude runtime values are
+taken only from a well-formed stream with one initialization event and one
+session id; otherwise they are null.
 
 Each report field is `matched`, `mismatched` or `missing`:
 
@@ -138,21 +140,34 @@ Each report field is `matched`, `mismatched` or `missing`:
 | `clientVersion`    | `host.clientVersion`                              | the `--version` text or Claude's initialization version differs, or either is absent                  |
 | `executableSha256` | `host.executableSha256`                           | differs or absent                                                                                     |
 | `requestedModel`   | `host.requestedModel`                             | any request's model, or Claude's initialization model, differs; no request or a malformed request     |
-| `toolInventory`    | `treatment.checktrailEnabled`                     | a baseline request, Claude tool or MCP server names Checktrail; a verifier without it; request drift  |
+| `toolInventory`    | `treatment.checktrailEnabled`                     | a baseline exposes a Checktrail tool or server; a verifier request lacks one; request drift           |
 | `memory`           | `isolation.sharedHistory`/`sharedOutputs` (false) | saved-memory injection or memory generation is not explicitly disabled at launch, or the field absent |
 
-Every capture field is parsed separately; an absent or malformed field is
-`missing` and refuses the capture rather than taking a default. Codex states
-`runtime: null` explicitly because it emits no initialization event; an omitted
-`runtime` is missing. A Codex control counts as disabled only when the last
-`-c`/`--config` assignment of `memories.use_memories` and
-`memories.generate_memories` is `false`. Claude needs both
+Every observation, including each request's model and tools and each Claude
+runtime value, is parsed separately; an absent or malformed one is `missing`
+and refuses the capture rather than taking a default, while the others are
+still compared. Codex states `runtime: null` explicitly because it emits no
+initialization event; an omitted `runtime` is missing and a runtime object is
+refused as `runtime-unexpected`. A standalone arm whose role and treatment
+disagree is refused as `configuration-treatment`.
+
+A tool is Checktrail access when its own name (the part after the last `__` of
+an `mcp__server__tool` name) is in `reviewArmChecktrailToolNames`, the gateway's
+`checktrail_plan`/`checktrail_validate` plus every Checktrail MCP tool, or when
+its server is `checktrail`. A test fails if the MCP server registers a name
+missing from that list. Other names that merely contain the word are ordinary
+tools.
+
+A Codex control counts as disabled only when the last `-c`/`--config`
+assignment of `memories.use_memories` and `memories.generate_memories` is
+`false`; `-c k=v`, `--config k=v`, `--config=k=v` and `-ck=v` are read in order,
+and any other argument naming the key counts as enabled. Claude needs both
 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `autoMemoryEnabled: false`. These are
 launch-side controls; provider-side retention is not observed.
 
 The arm configuration does not list host tools. Across a pair, the arms'
 request tools, Claude initialization tools and MCP servers must therefore be
-identical once names containing `checktrail` are removed; otherwise the pair
+identical once Checktrail tools and servers are removed; otherwise the pair
 reports `shared-tool-inventory`. Reports contain digests, field states and issue
 codes, never model names, versions or tool names.
 
@@ -175,7 +190,8 @@ differ. These may not:
 - cohort: `cohortDeclarationSha256`, `caseClusters` and the prior workflow's kind and id;
 - `reference`, `implementation`, `budgets` and `scoring`;
 - every procedure digest except `hostIsolationSha256`, which is per client;
-- the arms' task and repository-instruction digests.
+- the arms' task and repository-instruction digests;
+- the verifiers' `usageInstructionsSha256` (`treatment-mismatch`).
 
 `scoreReporting` must be `separate-per-host`; `pooled-across-hosts` is refused
 as `scores-pooled`. The report keeps one protocol digest per host and states
