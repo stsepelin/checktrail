@@ -36,6 +36,10 @@ type Slot = {
 const roles = ["baseline", "verifier", "reference"];
 const blindOrder = <T extends { blindId: string }>(rows: T[]) =>
   [...rows].sort(byReviewEvaluationBlindId);
+// Expected orders sort the ID strings alone, so a comparator that consulted
+// any other field would disagree with them.
+const idOrder = (rows: { blindId: string }[]) =>
+  rows.map((r) => r.blindId).sort();
 
 // One claim per slot, every claim the same byte length so the declared output
 // accounting holds, but with an ID and statement no other slot shares.
@@ -122,8 +126,8 @@ test("salted judge ordering is not a function of role across salts and cohorts",
         listed = blindOrder(slots);
       assert.equal(slots.length, cases * 2 * 3);
       assert.deepEqual(
-        new Set(listed.map((s) => s.blindId)),
-        new Set(slots.map((s) => s.blindId)),
+        listed.map((s) => s.blindId),
+        idOrder(slots),
       );
       // The fixture's assignment order really is role-ordered, so a list
       // that kept it would be caught below.
@@ -142,8 +146,13 @@ test("salted judge ordering is not a function of role across salts and cohorts",
         if (s.role === roles[p % 3]) alignedJudgeSlots++;
       }
       for (const c of declaration.cohort.cases) {
-        const reviews = blindOrder(slots.filter((s) => s.caseId === c.id));
+        const own = slots.filter((s) => s.caseId === c.id),
+          reviews = blindOrder(own);
         assert.equal(reviews.length, 6);
+        assert.deepEqual(
+          reviews.map((s) => s.blindId),
+          idOrder(own),
+        );
         reviewLists++;
         if (reviews.map((s) => s.role).join() === assigned.slice(0, 6).join())
           roleOrderedReviewLists++;
@@ -193,19 +202,11 @@ test("judging preparation lists salted judge IDs and each judge packet carries o
     },
   });
   const book = JSON.parse(
-      await readFile(path.join(f.store, "judging.book.json"), "utf8"),
-    ) as { slots: Slot[] },
-    role = new Map(book.slots.map((s) => [s.blindId, s.role]));
+    await readFile(path.join(f.store, "judging.book.json"), "utf8"),
+  ) as { slots: Slot[] };
   assert.equal(book.slots.length, 18);
   assert.equal(expected.size, 18);
-  assert.deepEqual(
-    f.book.blindIds,
-    blindOrder(book.slots).map((s) => s.blindId),
-  );
-  assert.notDeepEqual(
-    f.book.blindIds.map((id) => role.get(id)),
-    book.slots.map((s) => s.role),
-  );
+  assert.deepEqual(f.book.blindIds, idOrder(book.slots));
   const sources = new Map(
     f.sources.map((s) => [
       s.caseId,
@@ -254,8 +255,6 @@ test("each matching packet lists only its case's reviews by salted judge ID", as
       await readFile(path.join(f.store, "matching.book.json"), "utf8"),
     ) as { cases: { caseId: string; blindId: string }[] };
   assert.equal(matching.cases.length, 3);
-  const listedRoles: string[] = [],
-    assignedRoles: string[] = [];
   for (const row of matching.cases) {
     const p = reviewEvaluationMatchingPacket(
         f.project,
@@ -269,7 +268,7 @@ test("each matching packet lists only its case's reviews by salted judge ID", as
     assert.equal(own.length, 6);
     assert.deepEqual(
       p.reviews.map((r) => r.reviewId),
-      blindOrder(own).map((s) => s.blindId),
+      idOrder(own),
     );
     for (const r of p.reviews) {
       const slot = own.find((s) => s.blindId === r.reviewId)!;
@@ -278,9 +277,7 @@ test("each matching packet lists only its case's reviews by salted judge ID", as
         r.claims,
         withoutProbability(expected.get(slotKey(slot))!),
       );
-      listedRoles.push(slot.role);
     }
-    assignedRoles.push(...own.map((s) => s.role));
     for (const other of judging.slots.filter((s) => s.caseId !== row.caseId)) {
       assert.equal(text.includes(other.blindId), false);
       assert.equal(
@@ -292,11 +289,6 @@ test("each matching packet lists only its case's reviews by salted judge ID", as
     assert.equal(text.includes('"role"'), false);
     assert.equal(text.includes('"probability"'), false);
   }
-  assert.deepEqual(
-    assignedRoles,
-    Array.from({ length: 18 }, (_, i) => roles[i % 3]),
-  );
-  assert.notDeepEqual(listedRoles, assignedRoles);
 });
 
 test("sealed scoring recovers each review's role from the private book whatever order the packets list", async (t) => {
