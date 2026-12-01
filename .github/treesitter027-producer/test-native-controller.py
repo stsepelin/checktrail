@@ -233,6 +233,26 @@ class RunnerSignals(unittest.TestCase):
   record=json.loads((work/'capture/PHASES.json').read_bytes())[0];self.assert_settled(record)
   self.assertEqual('ValueError',record['primaryFailure']['type']);self.assertEqual('Native phase/whole deadline',record['primaryFailure']['reason'])
   self.assertEqual('RunnerTermination',record['deferredTermination']['type'])
+ def test_first_runner_signal_during_receipt_persistence_revokes_phase_success(self):
+  # A passing phase; the first SIGTERM is delivered while its receipt is being written.
+  work=self.root/'during-receipt';(work/'capture').mkdir(parents=True);real_atomic=C.N.atomic_json;writes=[];error=None;guard=None;value=None
+  def atomic(path,data,*a,**k):
+   writes.append(path.name)
+   if path.name=='PHASES.json' and len(writes)==1:os.kill(os.getpid(),signal.SIGTERM)
+   return real_atomic(path,data,*a,**k)
+  previous=signal.signal(signal.SIGTERM,lambda *_:None)
+  try:
+   with patch.dict(C.N.LIMITS,{**C.N.LIMITS,'minimumFreeBytes':0,'logBytes':4096,'sampledRssBytes':1024**3,'wholeSeconds':60}),patch.object(C.N,'ps_rows',return_value=[]),patch.object(C.N,'atomic_json',atomic):
+    native=C.N.Native(work,{'buildUid':os.getuid()+1000000,'buildUser':'synthetic-not-used-as-build'})
+    try:
+     with C.termination_unwinds() as guard:
+      value=native.run('firstparty',[sys.executable,'-I','-c','pass'],{'PATH':'/usr/bin:/bin'},work,10,as_build=False);after_run=True
+    except BaseException as caught:error=caught
+  finally:signal.signal(signal.SIGTERM,previous)
+  self.assertEqual([signal.SIGTERM],guard.received);self.assertIsNone(value,'a stopped phase must not return passing credit')
+  self.assertIsInstance(error,C.RunnerTermination)
+  record=json.loads((work/'capture/PHASES.json').read_bytes())[0]
+  self.assertEqual(0,record['exitCode']);self.assertFalse(record['success']);self.assertEqual('RunnerTermination',record['deferredTermination']['type']);self.assert_settled(record)
  def test_runner_termination_is_outside_the_errors_owned_cleanup_absorbs(self):
   # cleanup_owned records and continues past OSError/ValueError/SubprocessError; a runner stop must not be one of them.
   import subprocess

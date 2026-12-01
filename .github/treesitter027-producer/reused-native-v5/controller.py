@@ -350,6 +350,11 @@ class Native:
      primary=ValueError('Native phase/whole deadline');record['primaryFailure']={'type':'ValueError','reason':str(primary)}
     stop=take_deferred_termination(record)
     atomic_json(self.work/'capture'/'PHASES.json',self.receipts)
+  # A stop deferred while the receipt was being written revokes that receipt's success.
+  late=take_deferred_termination(record)
+  if late is not None:
+   stop=late
+   with owned_teardown():atomic_json(self.work/'capture'/'PHASES.json',self.receipts)
   if stop is not None:raise stop from primary
   if primary is not None:raise primary
   need(record['ownedProcessCleanup']['complete'],'Owned native process cleanup incomplete; trusted packaging forbidden')

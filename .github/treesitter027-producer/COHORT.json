@@ -7,7 +7,7 @@
   {
     "bytes": 8157,
     "file": "original-stage-driver.py",
-    "sha256": "3de626449a078862e5fbc2a8f2cf03f1cbfb34c9004af54fdc91ebb4874be954"
+    "sha256": "56719c9c9eb0495398f1f80591c9f5dcf673bf7560fec54d00deaf180a78962c"
   },
   {
     "bytes": 8691,
@@ -50,9 +50,9 @@
     "sha256": "c8e398ac9b626f3767d478d7ca8d348c7a8098f6785f854e8b98c3785242464a"
   },
   {
-    "bytes": 27002,
+    "bytes": 28589,
     "file": "test-native-controller.py",
-    "sha256": "476b2831adf634628b053e5569911ce80b4cab97858c234e962517f89dbb2dd9"
+    "sha256": "dde523eb22e66230acb65f8ea512211b7c47e3cbbf6d56c181f5ff07813eb1f8"
   },
   {
     "bytes": 8724,
@@ -60,9 +60,9 @@
     "sha256": "28bac28bdf6d69f3840fd2a84d620441104a7a95ae1ce2f98c1bb5ff1850e5e1"
   },
   {
-    "bytes": 50216,
+    "bytes": 50467,
     "file": "reused-native-v5/controller.py",
-    "sha256": "7c49607b93a9a5865e1e6238afeb65d50411397ce46632b16ab05c4e41c4ac3d"
+    "sha256": "972a0ebede42ebefa5cf6b643957360756ab8e1184798c6fb31fc723b0b69f55"
   },
   {
     "bytes": 14580,
