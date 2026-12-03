@@ -131,3 +131,10 @@ test("the notice job seals to the committed public recipient", async () => {
   );
   assert.deepEqual(pins, [digest]);
 });
+
+test("the dist upload publishes hidden catalogue members too", () => {
+  const upload = producer.steps.find(
+    (step) => step.name === "Upload the original dist outputs",
+  ) as Step & { with?: Record<string, unknown> };
+  assert.equal(upload.with?.["include-hidden-files"], true);
+});

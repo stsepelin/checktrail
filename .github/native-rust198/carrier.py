@@ -241,7 +241,9 @@ def create_volume(root,c):
   need(quick(['/usr/bin/hdiutil','attach','-nobrowse','-owners','on','-mountpoint',str(mount),str(image)],timeout=300).returncode==0,'Owned sparse image attach')
  info=plistlib.loads(quick(['/usr/sbin/diskutil','info','-plist',str(mount)]).stdout);need(info.get('MountPoint')==str(mount) and info.get('VolumeName')==name,'Exact owned volume mounted')
  state.update(device=info['DeviceIdentifier'],filesystem=info.get('FilesystemName'),stage='mounted');write_json(root/'VOLUME.json',state)
- quick(['/usr/sbin/diskutil','enableOwnership',str(mount)])
+ # The build account's separation rests on ownership, which a non-boot volume may ignore.
+ need(quick(['/usr/sbin/diskutil','enableOwnership',str(mount)]).returncode==0,'Volume ownership enabled')
+ need(plistlib.loads(quick(['/usr/sbin/diskutil','info','-plist',str(mount)]).stdout).get('GlobalPermissionsEnabled') is True,'Volume enforces ownership')
  probe=case_probe(mount);need(probe['caseSensitive'] is True,'Case-sensitive workspace');state['caseProbe']=probe;write_json(root/'VOLUME.json',state);return state
 
 def chown_tree(top,uid,gid):
@@ -525,6 +527,8 @@ def finalize(args):
  if build_receipt.is_file():
   value=read_json(build_receipt,512*1024**2);classification=value['classification']
   if classification=='source-built':
+   # The copy must fit beside the receipts; a refusal here keeps the catalog and leaves nothing half-published.
+   need(shutil.disk_usage(root).free>=sum(r['bytes'] for r in value['distInventory'])+DISK_RESERVE_BYTES,'Free space for the verified dist copy')
    dist=Path(read_json(receipts/'PREPARE.json')['materialization']['source'])/'build/dist';staging=root/'dist-staging';staging.mkdir(mode=0o755)
    # Staging sits on the case-insensitive host volume, where case-only name pairs would collide.
    folded=[r['file'].casefold() for r in value['distInventory']];need(len(set(folded))==len(folded),'Dist names that differ only in case cannot be staged')

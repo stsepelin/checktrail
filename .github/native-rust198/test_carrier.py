@@ -1,6 +1,6 @@
 """Synthetic controls for the budget-aligned Rust carrier: no upstream source or SDK runs."""
 from pathlib import Path
-import copy,hashlib,json,os,signal,subprocess,sys,tempfile,time,types,unittest
+import copy,hashlib,json,os,plistlib,signal,subprocess,sys,tempfile,time,types,unittest
 from unittest import mock
 HERE=Path(__file__).resolve().parent;sys.path.insert(0,str(HERE))
 import carrier as C
@@ -319,6 +319,15 @@ class Tools(unittest.TestCase):
   self.assertEqual(set(rows),set(C.TOOLS));self.assertEqual(rows['make']['sha256'],hashlib.sha256(b'#!/bin/sh\necho first-make 4127\n').hexdigest());self.assertIsNone(rows['xar'])
 
 class Volumes(unittest.TestCase):
+ def test_a_volume_that_ignores_ownership_is_refused(self):
+  with tempfile.TemporaryDirectory() as folder:
+   root=Path(folder).resolve();mount=str(root/'case-work')
+   def quick(argv,**k):
+    if argv[1:3]==['apfs','addVolume']:return subprocess.CompletedProcess(argv,0,b'',b'')
+    if argv[1:3]==['info','-plist']:return subprocess.CompletedProcess(argv,0,plistlib.dumps({'MountPoint':mount,'VolumeName':'rust198-4413-1','DeviceIdentifier':'disk3s9','GlobalPermissionsEnabled':False}),b'')
+    return subprocess.CompletedProcess(argv,0,b'',b'')
+   with mock.patch.object(C,'container_of',return_value=('disk3','APFS')),mock.patch.object(C,'quick',side_effect=quick),mock.patch.object(C,'case_probe',side_effect=AssertionError('probed')):
+    with self.assertRaisesRegex(ValueError,'enforces ownership'):C.create_volume(root,{'GITHUB_RUN_ID':'4413','GITHUB_RUN_ATTEMPT':'1'})
  def test_a_failed_volume_creation_that_left_a_volume_is_not_replaced_by_an_image(self):
   with tempfile.TemporaryDirectory() as folder:
    root=Path(folder).resolve();calls=[]
@@ -352,6 +361,9 @@ class Staging(unittest.TestCase):
  def test_a_verified_dist_is_published_whole(self):
   self.assertEqual(self.finalize(['rustc-1.98.0-aarch64-apple-darwin.tar.xz','cargo-1.98.0-aarch64-apple-darwin.tar.xz']),0)
   self.assertEqual(sorted(p.name for p in (self.root/'dist-upload').iterdir()),['cargo-1.98.0-aarch64-apple-darwin.tar.xz','rustc-1.98.0-aarch64-apple-darwin.tar.xz'])
+ def test_a_dist_that_does_not_fit_beside_the_receipts_is_not_staged(self):
+  with mock.patch.object(C.shutil,'disk_usage',return_value=types.SimpleNamespace(free=C.DISK_RESERVE_BYTES+10)),self.assertRaisesRegex(ValueError,'Free space for the verified dist copy'):self.finalize(['rustc-1.98.0-aarch64-apple-darwin.tar.xz'])
+  self.assertFalse((self.root/'dist-staging').exists());self.assertFalse((self.root/'dist-upload').exists())
  def test_case_only_name_pairs_are_refused_before_publication(self):
   with self.assertRaisesRegex(ValueError,'differ only in case'):self.finalize(['Rust.tar.xz','rust.tar.xz'])
   self.assertFalse((self.root/'dist-upload').exists())
