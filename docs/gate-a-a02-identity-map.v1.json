@@ -869,10 +869,19 @@
       "keysSha256": "260e6a7f5cc8f39ee32d0609dee252f59cdfc953688b895706a7673462cd9502"
     },
     {
-      "match": "^archive:(tree-sitter-cli-|web-tree-sitter\\.tar\\.gz$)",
+      "match": "^archive:web-tree-sitter\\.tar\\.gz$",
       "row": ["T2"],
-      "count": 11,
-      "keysSha256": "d5336b809b853aae98a1404f037e757af9f21bf7ae04826fc12565a42e5c0bf4"
+      "count": 1,
+      "keysSha256": "b22ad277dcbcbd692207306dce1282ba897d62e9b57fd194c61b080d28c821c2"
+    },
+    {
+      "match": "^archive:tree-sitter-cli-",
+      "exclusion": {
+        "ruling": "R-TS19",
+        "reason": "Another platform subject of the signed release statement; the selection consumes only the macOS arm64 builder and web-tree-sitter.tar.gz."
+      },
+      "count": 10,
+      "keysSha256": "a48827a2261f63ee184d81e60d6fbc3abad9d8c621f6686e2bf9e0a87f0689f4"
     },
     {
       "match": "^url:https://(github\\.com/tree-sitter/tree-sitter/releases/download/v0\\.27\\.1/|registry\\.npmjs\\.org/web-tree-sitter/-/web-tree-sitter-0\\.27\\.1)",
