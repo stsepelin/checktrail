@@ -9,18 +9,18 @@ Subcommands:
 * ``start`` (root, operator step) records the host tool identities, attaches
   ``consumer-trace.bt`` with the host's bpftrace, waits until every probe is
   attached, then continues in the background. It streams each first-seen exec
-  and ``/usr`` open of every container started afterwards into
-  ``trace.jsonl``, and hashes each file opened for reading or execution
-  through that container's ``/proc/PID/root``, refusing a hash unless the
-  file reached there is the inode the kernel reported.
+  and permitted ``/usr`` open of every container started afterwards into
+  ``trace.jsonl``, and hashes each file opened with read access or for
+  execution through that container's ``/proc/PID/root``, refusing a hash
+  unless the file reached there is the inode the kernel reported.
 * ``control`` (root, operator step) runs a calibration container from the
   pinned image and requires the trace to show its exec, its ELF interpreter,
   a library and a data file with the expected identities, and nothing from
   outside ``/usr``.
 * ``stop`` ends the observer and requires a footer proving that every event
   the kernel recorded reached the trace.
-* ``summarize`` is data-only. It reduces a finished trace to one consumption
-  set per container.
+* ``summarize`` is data-only. It reduces a finished trace to one set of
+  executed programs and opened files per container.
 
 ``start``, ``control`` and ``stop`` need ``--operator-trust-execution``.
 Executed project code is not sandboxed by this observer; it only watches.
@@ -48,7 +48,7 @@ BPFTRACE = '/usr/bin/bpftrace'
 DOCKER = '/usr/bin/docker'
 OVERLAY_SUPER_MAGIC = 0x794c7630
 PATH_PREFIX = '/usr/'
-PRINTED_PATH_LIMIT = 255
+PRINTED_PATH_LIMIT = 511
 PROBES = 5
 ACCESS = {0: 'read', 1: 'write', 2: 'read-write'}
 DIRECTORY_FLAGS = getattr(os, 'O_PATH', os.O_RDONLY) | os.O_DIRECTORY
@@ -66,9 +66,10 @@ SCOPE = {
     'cgroups': 'created after attachment with a path containing "docker"',
     'filesystem': 'overlay (container root) only',
     'pathPrefix': PATH_PREFIX,
-    'events': 'successful opens, including exec and ELF-interpreter opens, and successful execs',
-    'deduplication': 'first (path, cgroup, opener executable, access mode, exec flag) and first (cgroup, executable, invoked name)',
-    'contentHashed': 'files opened for reading or execution, through the container root, with a dev/inode identity check',
+    'events': 'opens the security layer permitted, including exec and ELF-interpreter opens, and successful execs',
+    'deduplication': 'first (path, opened inode, cgroup, opener executable, access mode, exec flag) and first (cgroup, executable, invoked name)',
+    'contentHashed': 'files opened with read access or for execution, through the container root, with a dev/inode identity check',
+    'notObserved': 'package files whose resolved path is outside /usr, such as configuration under /etc',
 }
 CONTROL = {
     'argv': ['/usr/bin/cat', '/usr/lib/os-release', '/etc/debian_version', '-'],
@@ -116,6 +117,11 @@ def container_id(cgroup_path):
     return match.group(1) if match else None
 
 
+def truncated(name):
+    """A name that fills the program's string buffer may have been cut."""
+    return len(name.encode('utf-8', 'surrogateescape')) >= PRINTED_PATH_LIMIT
+
+
 def parse_line(text):
     """Parse one printf payload of consumer-trace.bt into an event dict."""
     require(text.endswith('\n'), 'unterminated trace line')
@@ -132,7 +138,8 @@ def parse_line(text):
         parts = body.split(' ', 5)
         require(len(parts) == 6 and all(p.isdigit() for p in parts[1:5]), 'malformed exec line')
         return {'kind': 'exec', 'cgroup': int(parts[1]), 'pid': int(parts[2]),
-                'exe': {'dev': int(parts[3]), 'ino': int(parts[4])}, 'invoked': parts[5]}
+                'exe': {'dev': int(parts[3]), 'ino': int(parts[4])}, 'invoked': parts[5],
+                'nameTruncated': truncated(parts[5])}
     if kind == 'O':
         parts = body.split(' ', 9)
         require(len(parts) == 10 and all(p.isdigit() for p in parts[1:9]), 'malformed open line')
@@ -144,7 +151,7 @@ def parse_line(text):
                 'opener': {'dev': int(parts[3]), 'ino': int(parts[4])},
                 'file': {'dev': int(parts[5]), 'ino': int(parts[6])},
                 'access': ACCESS[access], 'exec': executed == 1, 'path': path,
-                'pathTruncated': len(path.encode('utf-8', 'surrogateescape')) >= PRINTED_PATH_LIMIT}
+                'pathTruncated': truncated(path)}
     if kind == 'E':
         parts = body.split(' ')
         require(len(parts) == 4 and all(p.isdigit() for p in parts[1:]), 'malformed end line')
@@ -159,8 +166,8 @@ def event_key(event):
         return ('cgroup', event['cgroup'])
     if event['kind'] == 'exec':
         return ('exec', event['cgroup'], event['exe']['dev'], event['exe']['ino'], event['invoked'])
-    return ('open', event['path'], event['cgroup'], event['opener']['dev'], event['opener']['ino'],
-            event['access'], event['exec'])
+    return ('open', event['path'], event['file']['dev'], event['file']['ino'], event['cgroup'],
+            event['opener']['dev'], event['opener']['ino'], event['access'], event['exec'])
 
 
 def canonical_components(path):
@@ -223,8 +230,10 @@ class Recorder(object):
         self.cgroups = {}
         self.hashes = {}
         self.seen = set()
+        self.started = set()
+        self.traced_containers = set()
         self.counts = {'opens': 0, 'execs': 0, 'cgroups': 0, 'hashed': 0, 'hashUnavailable': 0,
-                       'truncatedPaths': 0, 'lostEvents': 0, 'helperErrors': 0, 'unparsed': 0,
+                       'truncatedNames': 0, 'lostEvents': 0, 'helperErrors': 0, 'unparsed': 0,
                        'unexpectedTypes': 0, 'dockerEvents': 0, 'duplicates': 0}
         self.problems = []
         self.attached = None
@@ -248,11 +257,13 @@ class Recorder(object):
         key = (event['cgroup'], event['file']['dev'], event['file']['ino'])
         if key in self.hashes:
             return self.hashes[key]
+        # A failure to reach the file is retried by later opens of the same
+        # inode; a hash, or a refusal of the file itself, is final.
         candidates = [event['pid']]
         cgroup_path = self.cgroups.get(event['cgroup'])
         if cgroup_path is not None:
             candidates += [pid for pid in self.pids(cgroup_path) if pid != event['pid']]
-        reason = 'no live process in the container'
+        reason, final = 'no live process in the container', False
         for pid in candidates:
             try:
                 value = hash_in_root(self.roots(pid), event['path'], event['file']['dev'], event['file']['ino'])
@@ -261,11 +272,13 @@ class Recorder(object):
                 return value
             except Refused as error:
                 reason = str(error)
+                final = final or 'hashing limit' in reason
             except OSError as error:
                 reason = 'unreachable: ' + (error.strerror or type(error).__name__)
         self.counts['hashUnavailable'] += 1
         value = {'unavailable': reason}
-        self.hashes[key] = value
+        if final:
+            self.hashes[key] = value
         return value
 
     def bpftrace_line(self, raw):
@@ -317,13 +330,17 @@ class Recorder(object):
         if kind == 'cgroup':
             self.counts['cgroups'] += 1
             self.cgroups[event['cgroup']] = event['path']
+            if event['containerId']:
+                self.traced_containers.add(event['containerId'])
         elif kind == 'exec':
             self.counts['execs'] += 1
+            if event['nameTruncated']:
+                self.counts['truncatedNames'] += 1
         else:
             self.counts['opens'] += 1
             if event['pathTruncated']:
-                self.counts['truncatedPaths'] += 1
-            if event['access'] == 'read':
+                self.counts['truncatedNames'] += 1
+            if event['access'] != 'write':
                 event['content'] = self.content(event)
         self.emit(event)
 
@@ -345,6 +362,8 @@ class Recorder(object):
         except (ValueError, AttributeError):
             self.problem('malformed docker event')
             return
+        if row['action'] == 'start':
+            self.started.add(row['containerId'])
         self.emit(row)
 
     def footer(self, bpftrace_exit, docker_events_alive):
@@ -366,7 +385,9 @@ class Recorder(object):
             reasons.append('bpftrace exit %r' % (bpftrace_exit,))
         if not docker_events_alive:
             reasons.append('docker event stream ended early')
-        for key in ('lostEvents', 'helperErrors', 'unparsed', 'unexpectedTypes'):
+        for missing in sorted(self.started - self.traced_containers):
+            reasons.append('started container %s has no traced cgroup' % missing)
+        for key in ('lostEvents', 'helperErrors', 'unparsed', 'unexpectedTypes', 'truncatedNames'):
             if self.counts[key]:
                 reasons.append('%s: %d' % (key, self.counts[key]))
         if self.events > LIMITS['events']:
@@ -499,7 +520,7 @@ def start(arguments):
         os.dup2(null, 0)
         os.dup2(log, 1)
         os.dup2(log, 2)
-        write_json(output / 'observer.pid', {'pid': os.getpid()})
+        write_json(output / 'observer.pid', {'pid': os.getpid(), 'startTicks': process_start(os.getpid())})
         try:
             code = observe(output, header)
         except BaseException as error:  # the footer is the only completion signal
@@ -518,13 +539,22 @@ def start(arguments):
     raise Refused('the trace observer did not attach every probe; see %s' % output)
 
 
+def process_start(pid):
+    """Boot-relative start time of PID, which a reused pid does not share."""
+    text = Path('/proc/%d/stat' % pid).read_text()
+    return int(text[text.rindex(')') + 2:].split()[19])
+
+
 def stop_observer(arguments):
     output = Path(arguments.output)
-    pid = json.loads((output / 'observer.pid').read_text())['pid']
-    try:
-        os.kill(pid, signal.SIGTERM)
-    except ProcessLookupError:
-        pass
+    if not (output / 'footer.json').exists():
+        owner = json.loads((output / 'observer.pid').read_text())
+        try:
+            alive = process_start(owner['pid']) == owner['startTicks']
+        except (OSError, ValueError, IndexError):
+            alive = False
+        require(alive, 'the recorded observer is gone and left no footer')
+        os.kill(owner['pid'], signal.SIGTERM)
     deadline = time.monotonic() + LIMITS['stopSeconds']
     while time.monotonic() < deadline and not (output / 'footer.json').exists():
         time.sleep(1)
@@ -615,19 +645,37 @@ def control(arguments):
 
 
 def summarize(rows):
-    """Reduce a finished trace to one consumption set per container."""
+    """Reduce a finished trace to one set of opens and execs per container.
+
+    The summary is complete only when the trace's footer says so and the
+    rows actually retained reproduce the kernel's distinct counts and every
+    started container's cgroup."""
     footer = rows[-1]
     require(footer.get('kind') == 'footer', 'trace has no footer')
-    names = {}
+    reasons = list(footer.get('incompleteReasons') or [])
+    keys = {'open': set(), 'exec': set(), 'cgroup': set()}
+    for row in rows[1:-1]:
+        if row.get('kind') in keys:
+            keys[row['kind']].add(event_key(row))
+    kernel = footer.get('kernelCounts') or {}
+    for kind, name in (('open', 'opens'), ('exec', 'execs'), ('cgroup', 'scopes')):
+        if kernel.get(name) != len(keys[kind]):
+            reasons.append('retained %d distinct %s rows, kernel recorded %r' % (len(keys[kind]), kind, kernel.get(name)))
+    names, started = {}, set()
     for row in rows:
-        if row['kind'] == 'container' and row.get('containerId') and row.get('name'):
-            names.setdefault(row['containerId'], row['name'])
+        if row['kind'] == 'container' and row.get('containerId'):
+            if row.get('name'):
+                names.setdefault(row['containerId'], row['name'])
+            if row.get('action') == 'start':
+                started.add(row['containerId'])
     containers = {}
     for row in rows:
         if row['kind'] == 'cgroup':
             key = row['containerId'] or 'cgroup:%d' % row['cgroup']
-            containers.setdefault(key, {'cgroups': set()})['cgroups'].add(row['cgroup'])
-    by_cgroup = {cgroup: key for key, value in containers.items() for cgroup in value['cgroups']}
+            containers.setdefault(key, set()).add(row['cgroup'])
+    for missing in sorted(started - set(containers)):
+        reasons.append('started container %s has no traced cgroup' % missing)
+    by_cgroup = {cgroup: key for key, value in containers.items() for cgroup in value}
     exe_paths = {}
     for row in rows:
         if row['kind'] == 'open' and row['exec']:
@@ -635,9 +683,9 @@ def summarize(rows):
 
     def exe_path(cgroup, identity):
         found = exe_paths.get((cgroup, identity['dev'], identity['ino']))
-        return sorted(found)[0] if found else None
+        return sorted(found)[0] if found else 'unresolved:%d:%d' % (identity['dev'], identity['ino'])
 
-    sets = {key: {'executed': {}, 'read': {}, 'written': set()} for key in containers}
+    sets = {key: {'executed': {}, 'opened': {}, 'written': set()} for key in containers}
     for row in rows:
         if row['kind'] not in ('open', 'exec'):
             continue
@@ -645,31 +693,38 @@ def summarize(rows):
         require(key is not None, 'event from an unannounced cgroup')
         target = sets[key]
         if row['kind'] == 'exec':
-            path = exe_path(row['cgroup'], row['exe'])
-            entry = target['executed'].setdefault(path or 'unresolved:%d:%d' % (row['exe']['dev'], row['exe']['ino']),
-                                                  {'invoked': set()})
+            entry = target['executed'].setdefault(exe_path(row['cgroup'], row['exe']),
+                                                  {'invoked': set(), 'nameTruncated': False})
             entry['invoked'].add(row['invoked'])
-        elif row['access'] != 'read':
+            entry['nameTruncated'] = entry['nameTruncated'] or row['nameTruncated']
+        elif row['access'] == 'write':
             target['written'].add(row['path'])
         else:
-            entry = target['read'].setdefault(row['path'], {'openers': set(), 'exec': False, 'content': row.get('content')})
+            identity = (row['path'], row['file']['dev'], row['file']['ino'])
+            entry = target['opened'].setdefault(identity, {'access': set(), 'exec': False, 'openers': set(),
+                                                           'content': row.get('content'),
+                                                           'pathTruncated': row['pathTruncated']})
+            entry['access'].add(row['access'])
             entry['exec'] = entry['exec'] or row['exec']
-            entry['openers'].add(exe_path(row['cgroup'], row['opener'])
-                                 or 'unresolved:%d:%d' % (row['opener']['dev'], row['opener']['ino']))
+            entry['openers'].add(exe_path(row['cgroup'], row['opener']))
             if 'sha256' not in (entry['content'] or {}) and 'sha256' in (row.get('content') or {}):
                 entry['content'] = row['content']
     result = []
     for key in sorted(containers):
         value = sets[key]
         result.append({
-            'container': key, 'name': names.get(key), 'cgroups': sorted(containers[key]['cgroups']),
-            'executed': [{'path': path, 'invoked': sorted(entry['invoked'])} for path, entry in sorted(value['executed'].items())],
-            'read': [{'path': path, 'exec': entry['exec'], 'openers': sorted(entry['openers']), 'content': entry['content']}
-                     for path, entry in sorted(value['read'].items())],
+            'container': key, 'name': names.get(key), 'cgroups': sorted(containers[key]),
+            'executed': [{'path': path, 'invoked': sorted(entry['invoked']), 'nameTruncated': entry['nameTruncated']}
+                         for path, entry in sorted(value['executed'].items())],
+            'opened': [{'path': path, 'file': {'dev': dev, 'ino': ino}, 'access': sorted(entry['access']),
+                        'exec': entry['exec'], 'openers': sorted(entry['openers']), 'content': entry['content'],
+                        'pathTruncated': entry['pathTruncated']}
+                       for (path, dev, ino), entry in sorted(value['opened'].items())],
             'written': sorted(value['written']),
         })
-    return {'schemaVersion': SCHEMA_VERSION, 'profile': PROFILE, 'complete': footer.get('complete') is True,
-            'incompleteReasons': footer.get('incompleteReasons'), 'containers': result}
+    return {'schemaVersion': SCHEMA_VERSION, 'profile': PROFILE,
+            'complete': footer.get('complete') is True and not reasons,
+            'incompleteReasons': sorted(set(reasons)), 'containers': result}
 
 
 def main(argv):

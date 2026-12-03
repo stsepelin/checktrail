@@ -101,9 +101,11 @@ class Parse(unittest.TestCase):
             self.assertIsNone(m.container_id(path), path)
 
     def test_truncation_boundary(self):
-        stem = '/usr/' + 'a' * 300
-        self.assertTrue(m.parse_line(o_line(stem[:255]))['pathTruncated'])
-        self.assertFalse(m.parse_line(o_line(stem[:254]))['pathTruncated'])
+        stem = '/usr/' + 'a' * 600
+        self.assertTrue(m.parse_line(o_line(stem[:511]))['pathTruncated'])
+        self.assertFalse(m.parse_line(o_line(stem[:510]))['pathTruncated'])
+        self.assertTrue(m.parse_line(x_line(stem[:511]))['nameTruncated'])
+        self.assertFalse(m.parse_line(x_line(stem[:510]))['nameTruncated'])
 
     def test_malformed_refused(self):
         for line in ('B', 'B extra\n', 'C x /docker/a\n', 'C 9\n', o_line('/usr/x').replace(' 4242 ', ' 42a2 '),
@@ -189,13 +191,76 @@ class Footer(unittest.TestCase):
         self.assertFalse(footer['complete'])
         self.assertIn('event limit exceeded', footer['incompleteReasons'])
 
-    def test_hash_once_per_inode(self):
+    def test_truncated_name_is_incomplete(self):
         rec, _ = recorder()
-        lines = [o_line('/usr/lib/x86_64-linux-gnu/libc.so.6', opener=(DEV, opener), file=(DEV, 77))
-                 for opener in (1, 2, 3)]
-        feed(rec, lines)
-        self.assertEqual(rec.calls, [(CGROUP, DEV, 77)] * 3)
-        self.assertEqual(len(rec.hashes), 1)
+        feed(rec, self.lines() + [x_line('/usr/' + 'b' * 600, exe=(DEV, 9100))])
+        footer = rec.footer(0, True)
+        self.assertFalse(footer['complete'])
+        self.assertIn('truncatedNames: 1', footer['incompleteReasons'])
+
+    def test_started_container_without_cgroup(self):
+        rec, _ = recorder()
+        feed(rec, self.lines())
+        for container in (ID, '4e' * 32):
+            rec.docker_event(json.dumps({'Action': 'start', 'Actor': {'ID': container, 'Attributes': {}}}))
+        footer = rec.footer(0, True)
+        self.assertFalse(footer['complete'])
+        self.assertEqual([reason for reason in footer['incompleteReasons'] if 'started container' in reason],
+                         ['started container %s has no traced cgroup' % ('4e' * 32)])
+
+    def test_replaced_path_keeps_both_inodes(self):
+        rec, sink = recorder()
+        path = '/usr/lib32/libgcc_s.so.1'
+        feed(rec, [o_line(path, file=(DEV, 400)), o_line(path, file=(DEV, 401))])
+        self.assertTrue(rec.footer(0, True)['complete'])
+        self.assertEqual(sorted(row['file']['ino'] for row in sink.rows if row['kind'] == 'open'), [400, 401])
+
+
+class Content(unittest.TestCase):
+    """The production hash cache, with only the filesystem walk replaced."""
+
+    def make(self, outcomes):
+        sink = Collect()
+        rec = m.Recorder(sink, roots=lambda pid: 'root-%d' % pid, pids=lambda path: [])
+        calls = []
+
+        def walk(root, path, dev, ino):
+            calls.append((root, ino))
+            outcome = outcomes.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+        return rec, calls, walk
+
+    def test_one_hash_per_inode(self):
+        rec, calls, walk = self.make([{'bytes': 137, 'sha256': '7' * 64}])
+        with mock.patch.object(m, 'hash_in_root', walk):
+            feed(rec, [o_line('/usr/lib/x86_64-linux-gnu/libc.so.6', opener=(DEV, opener), file=(DEV, 77))
+                       for opener in (1, 2, 3)])
+        self.assertEqual(calls, [('root-4242', 77)])
+        self.assertEqual(rec.counts['hashed'], 1)
+
+    def test_read_write_open_is_hashed(self):
+        rec, calls, walk = self.make([{'bytes': 1, 'sha256': '8' * 64}])
+        with mock.patch.object(m, 'hash_in_root', walk):
+            feed(rec, [o_line('/usr/lib/x', file=(DEV, 78), access=2), o_line('/usr/lib/y', file=(DEV, 79), access=1)])
+        self.assertEqual(calls, [('root-4242', 78)])
+
+    def test_unreachable_root_is_retried(self):
+        rec, calls, walk = self.make([FileNotFoundError(2, 'No such file or directory'),
+                                      {'bytes': 137, 'sha256': '9' * 64}])
+        with mock.patch.object(m, 'hash_in_root', walk):
+            feed(rec, [o_line('/usr/lib/z', opener=(DEV, 1), file=(DEV, 80), pid=11),
+                       o_line('/usr/lib/z', opener=(DEV, 2), file=(DEV, 80), pid=12)])
+        self.assertEqual(calls, [('root-11', 80), ('root-12', 80)])
+        self.assertEqual(rec.hashes[(CGROUP, DEV, 80)]['sha256'], '9' * 64)
+
+    def test_limit_refusal_is_final(self):
+        rec, calls, walk = self.make([m.Refused('traced file exceeds the hashing limit')])
+        with mock.patch.object(m, 'hash_in_root', walk):
+            feed(rec, [o_line('/usr/lib/big', opener=(DEV, 1), file=(DEV, 81)),
+                       o_line('/usr/lib/big', opener=(DEV, 2), file=(DEV, 81))])
+        self.assertEqual(len(calls), 1)
 
 
 class Docker(unittest.TestCase):
@@ -356,13 +421,14 @@ class Summarize(unittest.TestCase):
         [container] = summary['containers']
         self.assertEqual((container['container'], container['name']), (ID, 'build-137'))
         executed = {row['path']: row['invoked'] for row in container['executed']}
+        self.assertFalse(any(row['nameTruncated'] for row in container['executed']))
         self.assertEqual(executed['/usr/bin/x86_64-linux-gnu-gcc-12'], ['/usr/bin/gcc'])
         self.assertEqual(executed['/usr/lib/gcc/x86_64-linux-gnu/12/cc1'], ['/usr/lib/gcc/x86_64-linux-gnu/12/cc1'])
         self.assertEqual(executed['unresolved:%d:15' % DEV], ['/work/a.out'])
-        header = [row for row in container['read'] if row['path'].endswith('stddef.h')][0]
+        header = [row for row in container['opened'] if row['path'].endswith('stddef.h')][0]
         self.assertEqual(header['openers'], ['/usr/lib/gcc/x86_64-linux-gnu/12/cc1'])
         self.assertEqual(header['content'], {'bytes': 9, 'sha256': '5' * 64})
-        self.assertFalse(header['exec'])
+        self.assertEqual((header['exec'], header['access'], header['file']), (False, ['read'], {'dev': DEV, 'ino': 12}))
         self.assertEqual(container['written'], ['/usr/lib32/x.dpkg-new'])
 
     def test_refusals(self):
@@ -374,6 +440,32 @@ class Summarize(unittest.TestCase):
             m.summarize(rows[:-1] + [stray, rows[-1]])
         rows[-1] = dict(rows[-1], complete=False, incompleteReasons=['lostEvents: 1'])
         self.assertFalse(m.summarize(rows)['complete'])
+
+    def test_retained_rows_must_reproduce_the_footer(self):
+        rows = self.trace()
+        self.assertTrue(m.summarize(rows)['complete'])
+        for kind in ('open', 'exec', 'cgroup'):
+            dropped = [rows[0]] + [row for row in rows[1:-1] if row['kind'] != kind] + [rows[-1]]
+            if kind != 'cgroup':
+                summary = m.summarize(dropped)
+                self.assertFalse(summary['complete'], kind)
+            else:
+                with self.assertRaises(m.Refused):
+                    m.summarize(dropped)
+        started = rows[:-1] + [{'kind': 'container', 'action': 'start', 'containerId': '4e' * 32}, rows[-1]]
+        summary = m.summarize(started)
+        self.assertFalse(summary['complete'])
+        self.assertIn('started container %s has no traced cgroup' % ('4e' * 32), summary['incompleteReasons'])
+
+    def test_replaced_path_is_two_entries(self):
+        rows = self.trace()
+        opens = [row for row in rows if row['kind'] == 'open' and row['path'].endswith('stddef.h')]
+        later = dict(opens[0], file={'dev': DEV, 'ino': 512}, content={'bytes': 10, 'sha256': '6' * 64})
+        rows = rows[:-1] + [later, dict(rows[-1], kernelCounts=dict(rows[-1]['kernelCounts'],
+                                                                    opens=rows[-1]['kernelCounts']['opens'] + 1))]
+        [container] = m.summarize(rows)['containers']
+        versions = [row for row in container['opened'] if row['path'].endswith('stddef.h')]
+        self.assertEqual([row['content']['sha256'] for row in versions], ['5' * 64, '6' * 64])
 
     def test_read_trace_schema(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -412,6 +504,27 @@ class ProgramAgreement(unittest.TestCase):
             if line.startswith('C '):
                 line = line.replace('/usr/x', CGROUP_PATH)
             m.parse_line(line)
+
+
+class Stop(unittest.TestCase):
+    def run_stop(self, directory, start_ticks):
+        kills = []
+        with mock.patch.object(m, 'process_start', lambda pid: start_ticks), \
+                mock.patch.object(m.os, 'kill', lambda pid, sig: kills.append(pid)), \
+                mock.patch.dict(m.LIMITS, {'stopSeconds': 0}), mock.patch('sys.stdout'):
+            try:
+                code = m.stop_observer(type('A', (), {'output': directory})())
+            except m.Refused:
+                code = 'refused'
+        return code, kills
+
+    def test_identity_before_signal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, 'observer.pid').write_text(json.dumps({'pid': 4242, 'startTicks': 137}))
+            self.assertEqual(self.run_stop(directory, 138), ('refused', []))
+            self.assertEqual(self.run_stop(directory, 137), ('refused', [4242]))
+            Path(directory, 'footer.json').write_text(json.dumps({'complete': True, 'incompleteReasons': []}))
+            self.assertEqual(self.run_stop(directory, 137), (0, []))
 
 
 class OperatorTrust(unittest.TestCase):

@@ -71,7 +71,7 @@ const observerSteps = {
 };
 
 test(
-  "Consumer trace observer refuses incomplete, duplicated, replaced and out-of-scope observations on synthetic data",
+  "Consumer trace observer refuses incomplete, duplicated, replaced, truncated and out-of-scope observations on synthetic data",
   { skip: process.platform === "win32" },
   async () => {
     const result = await exec(
@@ -86,7 +86,7 @@ test(
       { cwd: root, timeout: 60000, maxBuffer: 65536 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 30 tests/u);
+    assert.match(result.stderr, /Ran 39 tests/u);
     assert.match(result.stderr, /\nOK\s*$/u);
   },
 );
@@ -142,20 +142,14 @@ for (const row of traced)
       names,
       "every observer step appears once, in order",
     );
+    // Timeouts included: the observer does not take minutes from the
+    // carrier, so a carrier deadline keeps its original step allowance.
+    assert.deepEqual(carrier, original.steps);
     const insertedMinutes = inserted.reduce(
       (sum, step) => sum + step["timeout-minutes"],
       0,
     );
-    const expected = structuredClone(original.steps);
-    const native = expected.find((step) => step.name === row.native)!;
-    native["timeout-minutes"] -= insertedMinutes;
-    assert.ok(native["timeout-minutes"] >= 180);
-    assert.deepEqual(carrier, expected);
-    const total = (steps: Step[]) =>
-      steps.reduce((sum, step) => sum + step["timeout-minutes"], 0);
-    assert.equal(total(job.steps), total(original.steps));
-    assert.ok(total(job.steps) <= job["timeout-minutes"] - 5);
-
+    assert.equal(insertedMinutes, 13);
     const at = (name: string) =>
       job.steps.findIndex((step) => step.name === name);
     const firstCarrierRun = job.steps.findIndex(

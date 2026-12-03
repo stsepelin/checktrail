@@ -3,17 +3,20 @@
 //
 // Scope: processes whose cgroup was created after attachment under a path
 // containing "docker", i.e. containers started while the observer runs.
-// Recorded: every successful open (including the kernel's opens for exec and
+// Recorded: every permitted open (including the kernel's opens for exec and
 // for the ELF interpreter) of a file on an overlay filesystem, the container
-// root, whose container-relative path starts with /usr/. Merged-/usr images
-// place every package file under /usr, so this covers package members; build
-// trees, bind mounts, /tmp and pseudo filesystems are out of scope.
+// root, whose resolved container-relative path starts with /usr/. Package
+// files outside /usr, such as configuration under /etc, are not observed;
+// build trees, bind mounts, /tmp and pseudo filesystems are out of scope.
 //
-// Each distinct (path, cgroup, opener executable, access mode, exec flag) is
-// printed once. The END line reports the in-kernel distinct counts, so the
-// reader can prove that nothing was dropped between kernel and user space.
+// The hook is where the security layer permits an open, so a row is a
+// permitted open, not proof that a byte was read. Each distinct (path, opened
+// inode, cgroup, opener executable, access mode, exec flag) is printed once,
+// so a path replaced during the build yields a row per inode. The END line
+// reports the in-kernel distinct counts, so the reader can prove that nothing
+// was dropped between kernel and user space.
 config = {
-  max_strlen = 256;
+  max_strlen = 512;
   max_map_keys = 262144;
   print_maps_on_exit = false;
 }
@@ -49,15 +52,16 @@ fexit:vmlinux:security_file_open
 {
   $file = args.file;
   if ($file->f_inode->i_sb->s_magic == 0x794c7630) {
-    $p = path($file->f_path, 256);
+    $p = path($file->f_path, 512);
     if (strncmp($p, "/usr/", 5) == 0) {
       $e = curtask->mm->exe_file->f_inode;
       $a = $file->f_flags & 3;
       $x = ($file->f_flags & 0x20) != 0;
-      $k = ($p, cgroup, $e->i_sb->s_dev, $e->i_ino, $a, $x);
+      $i = $file->f_inode;
+      $k = ($p, $i->i_sb->s_dev, $i->i_ino, cgroup, $e->i_sb->s_dev, $e->i_ino, $a, $x);
       if (!has_key(@opens, $k)) {
         @opens[$k] = 1;
-        printf("O %llu %d %u %lu %u %lu %u %d %s\n", cgroup, curtask->tgid, $e->i_sb->s_dev, $e->i_ino, $file->f_inode->i_sb->s_dev, $file->f_inode->i_ino, $a, $x, $p);
+        printf("O %llu %d %u %lu %u %lu %u %d %s\n", cgroup, curtask->tgid, $e->i_sb->s_dev, $e->i_ino, $i->i_sb->s_dev, $i->i_ino, $a, $x, $p);
       }
     }
   }
