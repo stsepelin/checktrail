@@ -292,7 +292,7 @@ does not add universal historical publisher/operating-system ancestry.
 | Family                        | Selected obligations to reconcile                                                                                                                      | Queue owner   |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
 | Go/random                     | Selected random provider source/release packaging; Go SDK archive and compiler/packager SDKs; source generators; selected C-root bootstrap             | A02, A04, A12 |
-| Emscripten/tooling            | Selected emsdk 3 LLVM/Ninja, Binaryen, libc++/c++abi, Emscripten, Node SDK and CMake producers; tagged emsdk 4 components; selected Rust 1.90 producer | A02, A12      |
+| Emscripten/tooling            | Tagged emsdk 4 components (revised 2026-12-03, below)                                                                                                  | A02, A12      |
 | GNU/C                         | Binutils, GCC, gcc-defaults driver links, glibc, libtool and GMP source/build facets, original configured outcomes, selected prerequisites and notices | A02, A04, A12 |
 | OCaml/Coq                     | OCaml compiler/stdlib, Coq, original FIAT standalone targets, findlib, num and zarith                                                                  | A02, A12      |
 | JVM                           | Scala 2, scala-asm, scala-diff-utils, JLine native/components, selected JDK 8 and JDK 25 inputs                                                        | A09, A12      |
@@ -313,6 +313,36 @@ explicit plan update. Unrelated optional features go to the later queue.
 The [A02 reconciliation record](GATE-A-A02-RECONCILIATION.md) holds these rows.
 It added gcc-defaults (the `gcc`/`g++` driver links the GCC 12 consumers invoke)
 to GNU/C as a newly discovered selected edge.
+
+**Revision (2026-12-03): Emscripten/tooling entries without a selection source.**
+This family no longer lists "selected emsdk 3 LLVM/Ninja, Binaryen,
+libc++/c++abi, Emscripten, Node SDK and CMake producers" or a "selected Rust
+1.90 producer". By the rule above, an edge needs an original selected recipe or
+output contribution, and neither entry has one. The search ran at `main`
+`c712f595` over every ref in the checkout, with `origin` fetched, and over the
+repository's GitHub issues and pull requests:
+
+- `git log --all -S'emsdk 3'` and `git log --all -S'Rust 1.90'` find only
+  `706f59b4`, which introduced this plan, and `f8a217ca`, which recorded both
+  as A02 rows E9/E10 with the selection source missing. Local editor snapshot
+  refs copy the same lines and nothing else. `emsdk-3` matches only the archive
+  prefix of emsdk commit `389a68bc`, which is emsdk 4.0.15. On GitHub, only
+  #225, the A02 pull request, contains either phrase.
+- `git log --all -S'1.90.0'` finds only `d048430c`, which added the synthetic
+  fixture `scripts/producer-qualification/web-runtime-controller.test.mjs:68`.
+  The controller's minor-version floor of 90
+  (`scripts/producer-qualification/web-runtime-controller.mjs:213-214`)
+  admits a toolchain; it selects none. The selected web-runtime Rust is 1.98.1
+  (`scripts/producer-qualification/web-runtime-acquisition.v1.json:76`).
+- Every emsdk selection in the repository is 4.0.15:
+  `scripts/producer-qualification/web-runtime.v1.json:4`,
+  `.github/treesitter027-producer/native-inputs.json:7605` and
+  `docs/measurements/web-runtime-original-builds-2026-11-16.json:7`. Its
+  components remain A02 rows E1–E8 and E11–E13.
+
+The A06 sentence "Earlier Rust 1.90 evidence does not substitute for this
+producer" stays: it excludes earlier evidence and selects nothing. A selection
+source found later restores an entry through another explicit plan update.
 
 ## 5. Execution and failure policy
 
@@ -378,13 +408,33 @@ to GNU/C as a newly discovered selected edge.
 
 ### Current effect dependencies
 
-The detailed prepared operations remain private and reviewable. This table
-records the type of missing authorization; it does not grant any of it or copy
-private reports, paths, keys or payloads into Git.
+The detailed prepared operations remain private and reviewable. This section
+records which authorizations the operator has granted and which remain
+missing; it does not copy private reports, paths, keys or payloads into Git.
 
-| Task        | Concrete scope needing an answer                                                                    | Behavior while pending                                                                                                             |
-| ----------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| A06/A07/A11 | Any still-unapproved original notice bodies, native execution or producer-specific encrypted export | Check the existing exact request and retained authorization before the action; do not infer permission or repeat completed intake. |
+**Operator authorization (granted 2026-12-03).** The operator authorized the
+effects in the table below for Gate A closure. An authorization permits an
+action; it closes no ledger item and changes no ledger state. Only the closing
+evidence does that. It carries these limits:
+
+- **Two producer jobs.** At most two long producer jobs run at once (section
+  5.2). A producer workflow is dispatched only into an assigned slot.
+- **Five-hour budget.** A source-build facet must finish within five hours in
+  one job, including preparation, upload and cleanup (section 2a). A cutoff is
+  a measurement only on a budget-aligned carrier. The selected source, features
+  and tests are never reduced to make a build fit.
+- **No publishing.** It does not cover npm, registry or GitHub release
+  publishing, tags, force-pushes, merges or deletion of unrelated data.
+
+| Task        | Scope                                                                                                                                                           | State                                       | Behavior                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A06/A07/A11 | Native execution of original producer stages on GitHub-hosted runners (Rust 1.98, Binaryen 132, Tree-sitter 0.27.0); the A11 producer-specific encrypted export | Granted 2026-12-03, within the limits above | Check the existing exact request and retained state before the action; do not repeat completed intake. |
+| A08/A09/A10 | The measured producer runs WASI SDK 34, Scala/JDK/JLine and Fantomas/.NET 11 need                                                                               | Granted 2026-12-03, within the limits above | As above.                                                                                              |
+| A06–A12     | Acquiring and retaining original notice bodies, including the Xcode/macOS SDK notice set                                                                        | Granted 2026-12-03                          | As above.                                                                                              |
+| A09         | Disposal of the retained Temurin 25 work volume ([R-JV11](GATE-A-A02-RECONCILIATION.md#open-questions-and-rulings))                                             | Granted 2026-12-03                          | J8 closes only after the volume's absence is verified.                                                 |
+| A02/A12     | Network acquisition for the Emscripten/emsdk metadata catalog                                                                                                   | Granted 2026-12-03                          | Downloads are untrusted data; discovery and planning do not execute them.                              |
+| A02         | Plan revisions that resolve entries with no selection source                                                                                                    | Granted 2026-12-03                          | Each revision is explicit, dated and cites its search evidence.                                        |
+| All         | npm, registry or GitHub release publishing; tags                                                                                                                | **Not granted**                             | Prepare only; publishing needs a separate explicit operator request.                                   |
 
 The earlier A04 GCC checkpoint export and A05 encrypted SDK recovery requests
 are withdrawn by section 2a; they are no longer needed for Gate A and remain

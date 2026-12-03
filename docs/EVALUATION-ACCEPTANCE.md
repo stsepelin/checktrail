@@ -235,8 +235,8 @@ node scripts/evaluation-judgments.mjs inspect PROJECT STORE JUDGMENTS_SHA256
 `{ caseId, base64 }` source packets, one per selected case, each hashing to the
 case's declared content digest. It writes a book with a fresh salt and prints
 `bookSha256` and one `judge-` identifier per case, repetition and role. The
-identifiers are listed in assignment order, baseline, verifier and reference
-for each repetition, so give a judge only its own packet, never this list.
+identifiers are sorted by their salted value, so a position reveals no case,
+repetition or role. Give a judge only its own packet, never this list.
 
 `packet` prints one anonymous packet: the source, the retained claims without
 probabilities, the review status, fixed instructions and `packetSha256`. It
@@ -271,9 +271,8 @@ counts.
 `bookSha256` with one `matching-` identifier per selected case. `packet` prints
 that case's source, label and defect inventory and every review's retained
 claims by `judge-` identifier, without a role field or probabilities. Reviews
-are listed in assignment order, baseline, verifier and reference for each
-repetition, so their position reveals the role; the matching packet is not
-role-blind.
+are sorted by that salted identifier, so a position reveals neither repetition
+nor role. Only position is hidden: review content can still hint at a role.
 
 `seal` reads up to 512 submissions and prints counts and `mappingsSha256`;
 `inspect` replays it. Both exit 0 only when every mapping is accepted with no
