@@ -10,12 +10,39 @@ if (
   throw Error("POSIX owner requires its private parent channel");
 const controller = new AbortController();
 let started = false,
-  finished = false;
+  finished = false,
+  deadlineNs: bigint | undefined;
+// Confirming that a target which exited on its own left no descendants is part
+// of the run, so it may use whatever remains of the run's wall budget. Forced
+// termination, launch failure and an exhausted budget keep the standard
+// two-second bound, and cancellation or caller loss shortens it back to that.
+function cleanupBudgetMs(result?: PosixTargetResult) {
+  if (
+    deadlineNs === undefined ||
+    controller.signal.aborted ||
+    !result ||
+    result.exitCode === null ||
+    result.signal !== null ||
+    result.timedOut ||
+    result.cancelled ||
+    result.truncated ||
+    result.errorCode !== undefined
+  )
+    return 2000;
+  const remaining = Number((deadlineNs - process.hrtime.bigint()) / 1000000n);
+  return Math.min(120_000, Math.max(2000, remaining));
+}
 async function complete(result?: PosixTargetResult) {
   if (finished) return;
   finished = true;
   try {
-    await stopDescendants(process.pid);
+    await stopDescendants(
+      process.pid,
+      undefined,
+      undefined,
+      cleanupBudgetMs(result),
+      controller.signal,
+    );
   } catch {
     if (result) result.errorCode = "PROCESS_TREE_CLEANUP_UNAVAILABLE";
   }
@@ -63,6 +90,7 @@ process.on("message", (message) => {
     try {
       if (!/^[0-9]{1,24}$/.test(input.deadlineNs))
         throw Error("Invalid owner deadline");
+      deadlineNs = BigInt(input.deadlineNs);
       const remaining = Number(
         (BigInt(input.deadlineNs) - process.hrtime.bigint()) / 1000000n,
       );

@@ -264,13 +264,19 @@ const nativeControl: StopDescendantIo = {
 /** Quiesce the observed family before any child can trigger replacement work.
  * Signal deepest children before their stopped parents, then confirm every observed
  * identity disappeared. Stopped parents cannot reap children, so reaping is checked
- * after the family and root are terminated. One deadline bounds the entire cleanup.
+ * after the family and root are terminated. One deadline bounds the entire cleanup:
+ * two seconds unless the caller grants a longer budget it already owns. Aborting
+ * `abort` shortens a longer budget to two seconds from the abort.
  */
 export async function stopDescendants(
   root: number,
   io = nativeControl,
   stopRoot?: () => void,
+  budgetMs = 2000,
+  abort?: AbortSignal,
 ) {
+  if (!Number.isSafeInteger(budgetMs) || budgetMs < 1 || budgetMs > 120_000)
+    throw Error("Process cleanup budget invalid");
   let rootStopped = false;
   const finishRoot = () => {
     if (!rootStopped) {
@@ -278,7 +284,12 @@ export async function stopDescendants(
       stopRoot?.();
     }
   };
-  const deadline = io.now() + 2000;
+  let deadline = io.now() + budgetMs;
+  const shorten = () => {
+    deadline = Math.min(deadline, io.now() + 2000);
+  };
+  if (abort?.aborted) shorten();
+  else abort?.addEventListener("abort", shorten, { once: true });
   const observed = new Map<
     number,
     { process: ProcessIdentity; depth: number }
@@ -311,17 +322,26 @@ export async function stopDescendants(
   const snapshot = async (
     pids?: readonly number[],
   ): Promise<ProcessIdentity[]> => {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    // Each host read is bounded to one second, so a longer budget admits more
+    // reads. The count bound keeps a read that fails fast from spinning.
+    const attempts = Math.max(2, Math.ceil(budgetMs / 1000));
+    for (let attempt = 0; attempt < attempts; attempt++) {
       checkDeadline();
       const remaining = Math.floor(deadline - io.now());
       if (remaining < 1) throw Error("Process cleanup deadline exceeded");
       try {
         const rows = await io.snapshot(pids, Math.min(1000, remaining));
         checkDeadline();
+        // A Darwin read blocks the event loop; yield so a queued abort can
+        // shorten the deadline before this observation is used.
+        if (abort) {
+          await io.wait(0);
+          checkDeadline();
+        }
         return rows;
       } catch (error) {
         if (
-          attempt !== 0 ||
+          attempt === attempts - 1 ||
           !(error instanceof Error) ||
           !(error.cause instanceof Error) ||
           (error.cause as NodeJS.ErrnoException).code !== "ETIMEDOUT"
@@ -329,6 +349,7 @@ export async function stopDescendants(
           throw error;
         // A timed-out read proves nothing. Retry only within the same cleanup
         // deadline, and require a complete new identity observation.
+        if (abort) await io.wait(0);
         checkDeadline();
       }
     }
@@ -341,7 +362,10 @@ export async function stopDescendants(
       if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
     }
   };
-  const first = await snapshot(),
+  const first = await snapshot().catch((error: unknown) => {
+      abort?.removeEventListener("abort", shorten);
+      throw error;
+    }),
     initialRoot = first.find((p) => p.pid === root);
   let rows = first;
   try {
@@ -462,6 +486,7 @@ export async function stopDescendants(
     }
     throw error;
   } finally {
+    abort?.removeEventListener("abort", shorten);
     finishRoot();
   }
 }

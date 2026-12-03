@@ -1297,6 +1297,190 @@ test("cleanup persistent unavailable or malformed snapshots cannot earn success 
   }
 });
 
+test("cleanup keeps retrying timed-out host reads within a caller-granted budget and never beyond it", async () => {
+  const budget = 7375;
+  const timeout = () =>
+    new Error("Process snapshot unavailable", {
+      cause: Object.assign(new Error("Original loaded host timeout"), {
+        code: "ETIMEDOUT",
+      }),
+    });
+  // Four stalled reads exceed the standard two-second cleanup bound.
+  for (const stalls of [4, Infinity]) {
+    const rows = new Map<number, ProcessIdentity>([
+      [41, { pid: 41, parent: 10, group: 41, identity: "owner" }],
+      [
+        42,
+        { pid: 42, parent: 41, group: 41, identity: "child", state: "running" },
+      ],
+    ]);
+    const events: string[] = [];
+    let elapsed = 0,
+      reads = 0,
+      timedOut = 0;
+    const cleanup = stopDescendants(
+      41,
+      {
+        snapshot: async (pids?: readonly number[], timeoutMs = 1000) => {
+          reads++;
+          assert.ok(timeoutMs > 0 && timeoutMs <= 1000);
+          assert.ok(
+            timeoutMs <= budget - elapsed,
+            "Every read stays inside the granted budget",
+          );
+          if (timedOut < stalls) {
+            timedOut++;
+            elapsed += timeoutMs;
+            throw timeout();
+          }
+          elapsed += 20;
+          return [...rows.values()]
+            .filter((row) => pids === undefined || pids.includes(row.pid))
+            .map((row) => ({ ...row }));
+        },
+        stop: (pid) => {
+          assert.equal(pid, 42);
+          events.push("stop-child");
+          rows.get(pid)!.state = "stopped";
+        },
+        kill: (pid) => {
+          assert.equal(pid, 42);
+          events.push("kill-child");
+          rows.delete(pid);
+        },
+        exists: (pid) => rows.has(pid),
+        now: () => elapsed,
+        wait: async (ms) => {
+          elapsed += ms;
+        },
+      },
+      () => events.push("root"),
+      budget,
+    );
+    if (stalls === Infinity) {
+      await assert.rejects(cleanup, /Process snapshot unavailable/);
+      assert.deepEqual(events, [], "An unobserved family is never signalled");
+      assert.equal(reads, 8);
+      assert.equal(elapsed, budget);
+    } else {
+      await assert.doesNotReject(cleanup);
+      assert.equal(timedOut, 4);
+      assert.deepEqual(events, ["stop-child", "kill-child", "root"]);
+      assert.deepEqual([...rows.keys()], [41]);
+      assert.ok(elapsed > 4000 && elapsed < budget);
+    }
+  }
+  for (const invalid of [0, -1, 1.5, NaN, 120001]) {
+    let reads = 0;
+    await assert.rejects(
+      stopDescendants(
+        41,
+        {
+          snapshot: async () => {
+            reads++;
+            return [];
+          },
+          stop: () => assert.fail("No signal"),
+          kill: () => assert.fail("No signal"),
+          exists: () => false,
+          now: () => 0,
+          wait: async () => undefined,
+        },
+        undefined,
+        invalid,
+      ),
+      /Process cleanup budget invalid/,
+    );
+    assert.equal(reads, 0);
+  }
+});
+
+test("an aborted caller shortens a granted cleanup budget to two seconds from the abort", async () => {
+  for (const abortAtRead of [0, 3]) {
+    const controller = new AbortController();
+    if (abortAtRead === 0) controller.abort();
+    let elapsed = 0,
+      reads = 0;
+    const signals: number[] = [];
+    await assert.rejects(
+      stopDescendants(
+        41,
+        {
+          snapshot: async (_pids?: readonly number[], timeoutMs = 1000) => {
+            reads++;
+            if (reads === abortAtRead) controller.abort();
+            elapsed += timeoutMs;
+            throw new Error("Process snapshot unavailable", {
+              cause: Object.assign(new Error("Original loaded host timeout"), {
+                code: "ETIMEDOUT",
+              }),
+            });
+          },
+          stop: (pid) => signals.push(pid),
+          kill: (pid) => signals.push(pid),
+          exists: () => true,
+          now: () => elapsed,
+          wait: async (ms) => {
+            elapsed += ms;
+          },
+        },
+        undefined,
+        7375,
+        controller.signal,
+      ),
+      /Process cleanup deadline exceeded/,
+    );
+    assert.deepEqual(signals, []);
+    // Already aborted: two seconds from the start. Aborted during the third
+    // read, which began at 2000 ms: two seconds from then.
+    assert.equal(elapsed, abortAtRead === 0 ? 2000 : 4000);
+    assert.equal(reads, abortAtRead === 0 ? 2 : 4);
+  }
+  // A blocking host read delays an abort queued meanwhile until the cleanup
+  // yields. Here reads succeed and a child never acknowledges its stop, so
+  // only a yield after a successful read can deliver the abort in time.
+  const controller = new AbortController();
+  let elapsed = 0,
+    queued = false;
+  const stopped: number[] = [];
+  await assert.rejects(
+    stopDescendants(
+      41,
+      {
+        snapshot: async () => {
+          queued = true;
+          elapsed += 20;
+          return [
+            { pid: 41, parent: 10, group: 41, identity: "owner" },
+            {
+              pid: 42,
+              parent: 41,
+              group: 41,
+              identity: "child",
+              state: "running" as const,
+            },
+          ];
+        },
+        stop: (pid) => stopped.push(pid),
+        kill: () => assert.fail("An unacknowledged stop never earns a kill"),
+        exists: () => true,
+        now: () => elapsed,
+        wait: async (ms) => {
+          if (ms === 0 && queued && !controller.signal.aborted)
+            controller.abort();
+          elapsed += ms;
+        },
+      },
+      undefined,
+      7375,
+      controller.signal,
+    ),
+    /Process cleanup deadline exceeded/,
+  );
+  assert.ok(stopped.length > 0 && stopped.every((pid) => pid === 42));
+  assert.ok(elapsed >= 2000 && elapsed < 2100, String(elapsed));
+});
+
 test("process snapshots reject invalid observation budgets before invoking a host query", async () => {
   for (const budget of [0, -1, 1001, NaN, 1.5])
     await assert.rejects(
