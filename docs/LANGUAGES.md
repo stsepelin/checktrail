@@ -621,6 +621,13 @@ compares structured baseline/verifier declarations against the pinned protocol.
 It refuses unequal host/context/tool/budget settings and baseline treatment
 access. It does not observe host sessions, run inference or close Gate A.
 
+Sealed three-role scoring applies the protocol's [declared thresholds](EVALUATION-ACCEPTANCE.md#declared-thresholds)
+through the shared library: absolute limits on the verifier's point estimates and
+recall/precision non-inferiority margins on the paired interval, each comparison
+returning pass, fail or inconclusive. A pass describes the supplied, unverified
+labels and judgments; it is not a review-quality assessment, and only synthetic
+controls have run. Severity strata and weights are not applied.
+
 The [selected operator provenance composition](NATIVE-PROVENANCE.md) retains bounded
 npm/artifact observations and explicit scoped proof selections through the shared
 engine. It leaves complete native/compiler/container closure and final runtime

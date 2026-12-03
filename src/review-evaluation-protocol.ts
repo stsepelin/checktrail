@@ -297,3 +297,42 @@ export function projectReviewEvaluationProtocol(
     privateIdentitiesIncluded: false as const,
   };
 }
+
+/** Selected cases in lexical order, one paired trial per declared repetition. */
+export function reviewEvaluationPairedTrials(
+  declaration: z.infer<typeof reviewEvaluationProtocolInputSchema>,
+) {
+  const clusters = new Map(
+    declaration.protocol.caseClusters.map((c) => [c.caseId, c.clusterId]),
+  );
+  return declaration.cohort.cases
+    .filter((c) => c.disposition.status === "selected")
+    .sort((a, b) => a.id.localeCompare(b.id, "en"))
+    .flatMap((c) =>
+      Array.from(
+        { length: declaration.protocol.scoring.repetitions },
+        (_, repetition) => ({
+          id: "trial-" + c.id.slice(5) + "-" + repetition,
+          caseId: c.id,
+          repetition,
+          clusterId: clusters.get(c.id)!,
+        }),
+      ),
+    );
+}
+/** The multi-claim scoring protocol both paired comparisons are computed under. */
+export function reviewEvaluationPairedProtocol(
+  declaration: z.infer<typeof reviewEvaluationProtocolInputSchema>,
+) {
+  return {
+    schemaVersion: 1 as const,
+    profile: "declared-multi-claim-paired-v1" as const,
+    purpose: "held-out" as const,
+    seed: declaration.protocol.scoring.seed,
+    resamples: declaration.protocol.scoring.resamples,
+    confidenceLevel: declaration.protocol.scoring.confidenceLevel,
+    trials: reviewEvaluationPairedTrials(declaration).map(
+      ({ id, clusterId }) => ({ id, clusterId }),
+    ),
+  };
+}
