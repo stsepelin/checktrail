@@ -392,6 +392,7 @@ test(
   posix,
   () => {
     syntheticModules(".github/native-rust198", [
+      "test_carrier",
       "test_controller",
       "test_inner_failure_observation",
       "test_materializer",
