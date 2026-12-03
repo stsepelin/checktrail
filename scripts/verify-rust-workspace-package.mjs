@@ -47,6 +47,7 @@ try {
   );
   for (const file of [
     "rust-workspace.test.js",
+    "rust-workspace-budget.test.js",
     "rust-workspace-fixture.js",
     "rust-workspace-surfaces.test.js",
     "helpers.js",

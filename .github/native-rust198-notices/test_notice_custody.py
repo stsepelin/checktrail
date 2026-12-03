@@ -380,12 +380,38 @@ class DataControls(Fixture):
         with mock.patch.object(N.os, 'open', side_effect=AssertionError('expired must not open')):
             with self.assertRaisesRegex(Refusal, 'deadline-exhausted'):
                 N.physical_read(self.app / SMALL[0][0], SMALL[0][1], budget)
+        self.overrun_hard_phase(.01)
+
+    def test_hard_phase_interrupt_waits_for_late_alarm_delivery(self):
+        armed = []
+        arm = signal.setitimer
+        def late(which, seconds, interval=0.0):
+            armed.append(seconds)
+            return arm(which, seconds + .137 if seconds else seconds, interval)
+        with mock.patch.object(N.signal, 'setitimer', side_effect=late):
+            elapsed = self.overrun_hard_phase(.01)
+        self.assertEqual([.01, 0], armed)
+        self.assertGreaterEqual(elapsed, .147)
+
+    def overrun_hard_phase(self, seconds):
+        """Keep a hard phase busy until its alarm interrupts it; return the elapsed time.
+
+        macOS may deliver SIGALRM long after the timer's deadline (seconds under
+        background QoS or a loaded runner), so a body that stops after a fixed
+        sleep can leave the phase before any alarm arrives. The body polls until
+        the alarm or a 30-second bound, and only the bound fails the control.
+        """
         previous = signal.getsignal(signal.SIGALRM)
+        started = time.monotonic()
         with self.assertRaisesRegex(TimeoutError, 'hard-phase-expired'):
-            with N.hard_phase(.01):
-                time.sleep(.05)
+            with N.hard_phase(seconds):
+                while time.monotonic() - started < 30:
+                    time.sleep(.005)
+        elapsed = time.monotonic() - started
+        self.assertGreaterEqual(elapsed, seconds)
         self.assertEqual((0.0, 0.0), signal.getitimer(signal.ITIMER_REAL))
         self.assertEqual(previous, signal.getsignal(signal.SIGALRM))
+        return elapsed
 
     def test_missing_third_never_publishes_partial_container_or_ready(self):
         (self.app / SMALL[2][0]).unlink()

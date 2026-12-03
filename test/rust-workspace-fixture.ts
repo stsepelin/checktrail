@@ -17,6 +17,15 @@ export const rustWorkspaceHost =
       env: { ...process.env, RUSTUP_AUTO_INSTALL: "0" },
     }).stdout ?? "",
   )?.[1] ?? "aarch64-unknown-linux-gnu";
+// One validate() deadline spans every planned profile in sequence, and each
+// profile compiles cold into its own fresh temporary target directory, so four
+// profiles do four cold builds plus their test and doctest runs. On a shared CI
+// host that work alone can exceed the 30-second default; the engine maximum
+// still bounds a hung build, and a timed-out process stays inconclusive.
+export const rustWorkspaceValidation = {
+  trusted: true,
+  timeoutMs: 120_000,
+} as const;
 export function rustWorkspaceProfiles(
   checks = ["rust.cargo-check", "rust.cargo-test"],
 ) {

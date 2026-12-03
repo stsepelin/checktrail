@@ -130,6 +130,7 @@ const timeoutMs =
                 "go-extensions",
                 "assembly-nuxt",
                 "assembly-laravel",
+                "javascript",
                 "javascript-extensions",
                 "python-extensions",
                 "php-extensions",
