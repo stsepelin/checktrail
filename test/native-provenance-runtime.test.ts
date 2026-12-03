@@ -1711,7 +1711,7 @@ test(
           "process.exit(0)",
         "holder.mjs": `import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';
 const env={...process.env};for(const key of ['NODE_OPTIONS','NODE_CHANNEL_FD','NODE_CHANNEL_SERIALIZATION_MODE'])delete env[key];
-const holder=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{env,detached:true,stdio:['ignore','inherit','inherit','inherit']});
+const holder=spawn(process.execPath,['-e','setTimeout(()=>{},60000)'],{env,detached:true,stdio:['ignore','inherit','inherit','inherit']});
 writeFileSync(new URL('./holder.json.pid',import.meta.url),JSON.stringify(holder.pid));
 setInterval(()=>{},1000);await new Promise(()=>{});`,
       }),
@@ -1825,6 +1825,29 @@ test("native-license-provenance callback budgets cover every callback and its sl
   const source = await readFile(
     path.join(root, "test/gate-native-license-provenance.test.ts"),
     "utf8",
+  );
+  // POSIX keeps the limits the callbacks had before the Windows measurement.
+  assert.deepEqual(
+    Object.fromEntries(
+      kinds.map((kind) => [
+        kind,
+        provenanceCallbackTimeoutMs(
+          kind as keyof typeof provenanceCallbackBudgetsMs,
+          "linux",
+        ),
+      ]),
+    ),
+    {
+      broken: 60000,
+      fixed: 60000,
+      "near-miss": 60000,
+      prerequisite: 120000,
+      stale: 90000,
+      empty: 90000,
+      privacy: 120000,
+      lifecycle: 90000,
+      installed: 180000,
+    },
   );
   for (const kind of kinds) {
     // A job runs every callback from source and again from the fresh package;
