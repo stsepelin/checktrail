@@ -193,6 +193,67 @@ python3 -I scripts/producer-qualification/gcc12-attestation.py check-record scri
 - **Source-built inputs** of the OCaml/Fiat consumer (`/work/install/bin/ocamlc`,
   `ocamlopt`, `/work/gmp-install/lib`) are bound to their own follow-up records.
 
+## Consumer tracing
+
+The unresolved consumer inputs need an observation of what each consumer's
+original build ran and read. A compiler flag such as `-H` or `-MD` would
+change the recipe, so the observation is made from outside the build:
+[consumer-trace.py](../scripts/producer-qualification/consumer-trace.py)
+runs [consumer-trace.bt](../scripts/producer-qualification/consumer-trace.bt)
+with the runner host's own `bpftrace` (Ubuntu 26.04 package), as root on the
+host. No build container gets a new argument, mount, capability, environment
+variable or file, and no process in it is ptraced.
+
+- **Scope.** Processes in cgroups created after attachment under a path
+  containing `docker`, that is, every container started while the observer
+  runs. Opens are taken at `security_file_open` returning success, which
+  covers ordinary opens, the kernel's open of an executable and of its ELF
+  interpreter, and opens made by `ld.so`. Only files on overlay filesystems
+  (the container root) whose container-relative path starts with `/usr/` are
+  recorded. In the merged-`/usr` image every package file is under `/usr`;
+  build trees, bind mounts, `/tmp` and pseudo filesystems are out of scope.
+  Paths are the kernel's `d_path` of the opened file, so symlinks are already
+  resolved. Successful execs are recorded with the name they were invoked by.
+- **Attribution.** Each open records the opener's executable by device and
+  inode, and each exec-open records the path of the executable it opened, so
+  a header is attributed to `cc1` and `crtbeginS.o` to `ld`, not to the
+  container as a whole. Whether a file was opened for reading, writing or
+  execution is kept separately.
+- **Content.** Every file opened for reading or execution is hashed once per
+  container, through that container's `/proc/PID/root`, walking every
+  component without following a symlink, and only when the file reached is
+  the device and inode the kernel reported. A file that cannot be reached
+  that way, for example because the container has exited, is recorded as
+  unavailable with the reason; it is never hashed from elsewhere.
+- **Completeness.** The kernel prints each distinct key once and reports the
+  distinct counts when the observer stops. The trace is complete only when
+  those counts equal the distinct events received, bpftrace attached all five
+  probes and exited cleanly, and there were no lost events, helper errors,
+  unparsed lines or exceeded limits. A key printed twice by two CPUs at once
+  is kept once.
+- **Control.** Before the consumer's native step, a control container from
+  the pinned image runs `/usr/bin/cat /usr/lib/os-release /etc/debian_version`.
+  The trace must show `cat` executed, the ELF interpreter opened for
+  execution and `libc.so.6` read by `cat`, with the loader and libc hashes
+  pinned in this record, and must not show `/etc/debian_version`.
+
+The traced carriers are
+[consumer-trace-go-bootstrap.yml](../.github/workflows/consumer-trace-go-bootstrap.yml)
+and
+[consumer-trace-glibc-u13.yml](../.github/workflows/consumer-trace-glibc-u13.yml).
+Each runs its original carrier's steps unchanged, except that the native
+step's timeout gives up the observer steps' minutes, so the declared total
+stays the same. A test compares the two step lists.
+[consumer-trace-calibration.yml](../.github/workflows/consumer-trace-calibration.yml)
+runs only the observer and the control container, with no compiler.
+
+`summarize` reduces a finished trace to one consumption set per container:
+the programs it executed, the `/usr` files it read with their openers and
+hashes, and the paths it wrote. Binding those sets into this record, mapping
+them to authenticated package members and resolving the consumer inputs
+listed below comes after the traced runs; until then the record is
+unchanged.
+
 ## What stays unresolved
 
 No retained record establishes the GCC headers any consumer read, or the

@@ -1,0 +1,700 @@
+"""Host-side trace of the files a containerized consumer build executes and reads.
+
+The consumer's own carrier runs unchanged. This observer runs beside it on the
+runner host, outside every build container, and adds nothing to the build's
+argv, environment, mounts or filesystem.
+
+Subcommands:
+
+* ``start`` (root, operator step) records the host tool identities, attaches
+  ``consumer-trace.bt`` with the host's bpftrace, waits until every probe is
+  attached, then continues in the background. It streams each first-seen exec
+  and ``/usr`` open of every container started afterwards into
+  ``trace.jsonl``, and hashes each file opened for reading or execution
+  through that container's ``/proc/PID/root``, refusing a hash unless the
+  file reached there is the inode the kernel reported.
+* ``control`` (root, operator step) runs a calibration container from the
+  pinned image and requires the trace to show its exec, its ELF interpreter,
+  a library and a data file with the expected identities, and nothing from
+  outside ``/usr``.
+* ``stop`` ends the observer and requires a footer proving that every event
+  the kernel recorded reached the trace.
+* ``summarize`` is data-only. It reduces a finished trace to one consumption
+  set per container.
+
+``start``, ``control`` and ``stop`` need ``--operator-trust-execution``.
+Executed project code is not sandboxed by this observer; it only watches.
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import queue
+import re
+import signal
+import stat
+import subprocess
+import sys
+import threading
+import time
+
+SCHEMA_VERSION = 1
+PROFILE = 'consumer-exec-open-trace-v1'
+HERE = Path(__file__).resolve().parent
+PROGRAM = HERE / 'consumer-trace.bt'
+BPFTRACE = '/usr/bin/bpftrace'
+DOCKER = '/usr/bin/docker'
+OVERLAY_SUPER_MAGIC = 0x794c7630
+PATH_PREFIX = '/usr/'
+PRINTED_PATH_LIMIT = 255
+PROBES = 5
+ACCESS = {0: 'read', 1: 'write', 2: 'read-write'}
+DIRECTORY_FLAGS = getattr(os, 'O_PATH', os.O_RDONLY) | os.O_DIRECTORY
+CONTAINER_ID = re.compile(r'(?:^|/)(?:docker-)?([0-9a-f]{64})(?:\.scope)?$')
+LIMITS = {
+    'events': 400000,
+    'traceBytes': 512 * 1024 * 1024,
+    'hashedFileBytes': 1024 * 1024 * 1024,
+    'dockerEvents': 20000,
+    'readySeconds': 180,
+    'stopSeconds': 600,
+    'controlSeconds': 120,
+}
+SCOPE = {
+    'cgroups': 'created after attachment with a path containing "docker"',
+    'filesystem': 'overlay (container root) only',
+    'pathPrefix': PATH_PREFIX,
+    'events': 'successful opens, including exec and ELF-interpreter opens, and successful execs',
+    'deduplication': 'first (path, cgroup, opener executable, access mode, exec flag) and first (cgroup, executable, invoked name)',
+    'contentHashed': 'files opened for reading or execution, through the container root, with a dev/inode identity check',
+}
+CONTROL = {
+    'argv': ['/usr/bin/cat', '/usr/lib/os-release', '/etc/debian_version', '-'],
+    'executed': '/usr/bin/cat',
+    'interpreter': '/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2',
+    'library': '/usr/lib/x86_64-linux-gnu/libc.so.6',
+    'data': '/usr/lib/os-release',
+    'outOfScope': '/etc/debian_version',
+}
+
+
+class Refused(Exception):
+    pass
+
+
+def require(condition, message):
+    if not condition:
+        raise Refused(message)
+
+
+def utc_now():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+
+
+def file_identity(path, limit=LIMITS['hashedFileBytes']):
+    digest, size = hashlib.sha256(), 0
+    with open(path, 'rb') as handle:
+        while True:
+            chunk = handle.read(1 << 20)
+            if not chunk:
+                break
+            size += len(chunk)
+            require(size <= limit, 'file exceeds the hashing limit: %s' % path)
+            digest.update(chunk)
+    return {'bytes': size, 'sha256': digest.hexdigest()}
+
+
+def kernel_dev(value):
+    """Split a kernel-internal dev_t (12-bit major, 20-bit minor)."""
+    return value >> 20, value & 0xfffff
+
+
+def container_id(cgroup_path):
+    match = CONTAINER_ID.search(cgroup_path)
+    return match.group(1) if match else None
+
+
+def parse_line(text):
+    """Parse one printf payload of consumer-trace.bt into an event dict."""
+    require(text.endswith('\n'), 'unterminated trace line')
+    body = text[:-1]
+    kind = body[:1]
+    if kind == 'B' and body == 'B':
+        return {'kind': 'begin'}
+    if kind == 'C':
+        parts = body.split(' ', 2)
+        require(len(parts) == 3 and parts[1].isdigit(), 'malformed cgroup line')
+        return {'kind': 'cgroup', 'cgroup': int(parts[1]), 'path': parts[2],
+                'containerId': container_id(parts[2])}
+    if kind == 'X':
+        parts = body.split(' ', 5)
+        require(len(parts) == 6 and all(p.isdigit() for p in parts[1:5]), 'malformed exec line')
+        return {'kind': 'exec', 'cgroup': int(parts[1]), 'pid': int(parts[2]),
+                'exe': {'dev': int(parts[3]), 'ino': int(parts[4])}, 'invoked': parts[5]}
+    if kind == 'O':
+        parts = body.split(' ', 9)
+        require(len(parts) == 10 and all(p.isdigit() for p in parts[1:9]), 'malformed open line')
+        access, executed = int(parts[7]), int(parts[8])
+        require(access in ACCESS and executed in (0, 1), 'malformed open flags')
+        path = parts[9]
+        require(path.startswith(PATH_PREFIX), 'open outside the traced prefix')
+        return {'kind': 'open', 'cgroup': int(parts[1]), 'pid': int(parts[2]),
+                'opener': {'dev': int(parts[3]), 'ino': int(parts[4])},
+                'file': {'dev': int(parts[5]), 'ino': int(parts[6])},
+                'access': ACCESS[access], 'exec': executed == 1, 'path': path,
+                'pathTruncated': len(path.encode('utf-8', 'surrogateescape')) >= PRINTED_PATH_LIMIT}
+    if kind == 'E':
+        parts = body.split(' ')
+        require(len(parts) == 4 and all(p.isdigit() for p in parts[1:]), 'malformed end line')
+        return {'kind': 'end', 'opens': int(parts[1]), 'execs': int(parts[2]), 'scopes': int(parts[3])}
+    raise Refused('unknown trace line')
+
+
+def event_key(event):
+    """The in-kernel deduplication key; a key printed twice is a race between
+    CPUs checking the same key, and the reader keeps the first."""
+    if event['kind'] == 'cgroup':
+        return ('cgroup', event['cgroup'])
+    if event['kind'] == 'exec':
+        return ('exec', event['cgroup'], event['exe']['dev'], event['exe']['ino'], event['invoked'])
+    return ('open', event['path'], event['cgroup'], event['opener']['dev'], event['opener']['ino'],
+            event['access'], event['exec'])
+
+
+def canonical_components(path):
+    require(path.startswith('/'), 'relative traced path')
+    parts = path.split('/')[1:]
+    require(parts and all(part not in ('', '.', '..') for part in parts), 'non-canonical traced path')
+    return parts
+
+
+def hash_in_root(root, path, dev, ino, limit=LIMITS['hashedFileBytes']):
+    """Hash PATH under ROOT without following any symlink, and only when the
+    final file is the inode the kernel reported (kernel dev_t encoding)."""
+    parts = canonical_components(path)
+    directory = os.open(root, DIRECTORY_FLAGS)
+    try:
+        for part in parts[:-1]:
+            child = os.open(part, DIRECTORY_FLAGS | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        handle = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    finally:
+        os.close(directory)
+    with os.fdopen(handle, 'rb') as stream:
+        status = os.fstat(stream.fileno())
+        require(stat.S_ISREG(status.st_mode), 'traced path is not a regular file')
+        major, minor = kernel_dev(dev)
+        require((os.major(status.st_dev), os.minor(status.st_dev), status.st_ino) == (major, minor, ino),
+                'file at the traced path is not the traced inode')
+        digest, size = hashlib.sha256(), 0
+        while True:
+            chunk = stream.read(1 << 20)
+            if not chunk:
+                break
+            size += len(chunk)
+            require(size <= limit, 'traced file exceeds the hashing limit')
+            digest.update(chunk)
+    return {'bytes': size, 'sha256': digest.hexdigest()}
+
+
+def cgroup_pids(cgroup_path, base='/sys/fs/cgroup'):
+    """Live pids of a kernel cgroup path, read in this process's cgroup
+    namespace, whose root may sit below the kernel's cgroup root."""
+    parts = [part for part in cgroup_path.split('/') if part]
+    for start in range(len(parts)):
+        try:
+            text = Path(base, *parts[start:], 'cgroup.procs').read_text()
+        except OSError:
+            continue
+        return [int(value) for value in text.split()]
+    return []
+
+
+class Recorder(object):
+    """Turns bpftrace JSON output into trace.jsonl rows and the footer."""
+
+    def __init__(self, sink, roots=None, pids=None):
+        self.sink = sink
+        self.roots = roots or (lambda pid: '/proc/%d/root' % pid)
+        self.pids = pids or cgroup_pids
+        self.cgroups = {}
+        self.hashes = {}
+        self.seen = set()
+        self.counts = {'opens': 0, 'execs': 0, 'cgroups': 0, 'hashed': 0, 'hashUnavailable': 0,
+                       'truncatedPaths': 0, 'lostEvents': 0, 'helperErrors': 0, 'unparsed': 0,
+                       'unexpectedTypes': 0, 'dockerEvents': 0, 'duplicates': 0}
+        self.problems = []
+        self.attached = None
+        self.begun = False
+        self.end = None
+        self.events = 0
+
+    def problem(self, message):
+        if len(self.problems) < 50:
+            self.problems.append(message)
+
+    def emit(self, row):
+        self.events += 1
+        if self.events > LIMITS['events']:
+            if self.events == LIMITS['events'] + 1:
+                self.problem('event limit exceeded')
+            return
+        self.sink(row)
+
+    def content(self, event):
+        key = (event['cgroup'], event['file']['dev'], event['file']['ino'])
+        if key in self.hashes:
+            return self.hashes[key]
+        candidates = [event['pid']]
+        cgroup_path = self.cgroups.get(event['cgroup'])
+        if cgroup_path is not None:
+            candidates += [pid for pid in self.pids(cgroup_path) if pid != event['pid']]
+        reason = 'no live process in the container'
+        for pid in candidates:
+            try:
+                value = hash_in_root(self.roots(pid), event['path'], event['file']['dev'], event['file']['ino'])
+                self.counts['hashed'] += 1
+                self.hashes[key] = value
+                return value
+            except Refused as error:
+                reason = str(error)
+            except OSError as error:
+                reason = 'unreachable: ' + (error.strerror or type(error).__name__)
+        self.counts['hashUnavailable'] += 1
+        value = {'unavailable': reason}
+        self.hashes[key] = value
+        return value
+
+    def bpftrace_line(self, raw):
+        try:
+            message = json.loads(raw)
+        except ValueError:
+            self.counts['unparsed'] += 1
+            self.problem('non-JSON bpftrace output')
+            return
+        kind = message.get('type') if isinstance(message, dict) else None
+        if kind == 'attached_probes':
+            self.attached = message.get('data', {}).get('probes')
+            return
+        if kind == 'lost_events':
+            self.counts['lostEvents'] += int(message.get('data', {}).get('events', 1) or 1)
+            self.problem('bpftrace lost events')
+            return
+        if kind == 'helper_error':
+            self.counts['helperErrors'] += 1
+            self.problem('bpftrace helper error: %s' % message.get('helper'))
+            return
+        if kind != 'printf' or not isinstance(message.get('data'), str):
+            self.counts['unexpectedTypes'] += 1
+            self.problem('unexpected bpftrace output type: %r' % (kind,))
+            return
+        try:
+            event = parse_line(message['data'])
+        except Refused as error:
+            self.counts['unparsed'] += 1
+            self.problem(str(error))
+            return
+        self.event(event)
+
+    def event(self, event):
+        kind = event['kind']
+        if kind == 'begin':
+            self.begun = True
+            return
+        if kind == 'end':
+            self.end = event
+            return
+        if self.end is not None:
+            self.problem('event after the end line')
+        key = event_key(event)
+        if key in self.seen:
+            self.counts['duplicates'] += 1
+            return
+        self.seen.add(key)
+        if kind == 'cgroup':
+            self.counts['cgroups'] += 1
+            self.cgroups[event['cgroup']] = event['path']
+        elif kind == 'exec':
+            self.counts['execs'] += 1
+        else:
+            self.counts['opens'] += 1
+            if event['pathTruncated']:
+                self.counts['truncatedPaths'] += 1
+            if event['access'] == 'read':
+                event['content'] = self.content(event)
+        self.emit(event)
+
+    def docker_event(self, raw):
+        self.counts['dockerEvents'] += 1
+        if self.counts['dockerEvents'] > LIMITS['dockerEvents']:
+            self.problem('docker event limit exceeded')
+            return
+        try:
+            message = json.loads(raw)
+            actor = message.get('Actor') or {}
+            attributes = actor.get('Attributes') or {}
+            row = {'kind': 'container', 'action': message.get('Action') or message.get('status'),
+                   'containerId': actor.get('ID') or message.get('id'), 'timeNano': message.get('timeNano'),
+                   'name': attributes.get('name'), 'image': attributes.get('image'),
+                   'exitCode': attributes.get('exitCode'),
+                   'labels': {key: value for key, value in sorted(attributes.items())
+                              if key.startswith('io.checktrail.')}}
+        except (ValueError, AttributeError):
+            self.problem('malformed docker event')
+            return
+        self.emit(row)
+
+    def footer(self, bpftrace_exit, docker_events_alive):
+        reasons = list(self.problems)
+        if not self.begun:
+            reasons.append('no begin line')
+        if self.attached != PROBES:
+            reasons.append('attached probes %r, expected %d' % (self.attached, PROBES))
+        if self.end is None:
+            reasons.append('no end line')
+        else:
+            if self.end['opens'] != self.counts['opens']:
+                reasons.append('kernel recorded %d distinct opens, trace holds %d' % (self.end['opens'], self.counts['opens']))
+            if self.end['execs'] != self.counts['execs']:
+                reasons.append('kernel recorded %d distinct execs, trace holds %d' % (self.end['execs'], self.counts['execs']))
+            if self.end['scopes'] != self.counts['cgroups']:
+                reasons.append('kernel recorded %d container cgroups, trace holds %d' % (self.end['scopes'], self.counts['cgroups']))
+        if bpftrace_exit != 0:
+            reasons.append('bpftrace exit %r' % (bpftrace_exit,))
+        if not docker_events_alive:
+            reasons.append('docker event stream ended early')
+        for key in ('lostEvents', 'helperErrors', 'unparsed', 'unexpectedTypes'):
+            if self.counts[key]:
+                reasons.append('%s: %d' % (key, self.counts[key]))
+        if self.events > LIMITS['events']:
+            reasons.append('event limit exceeded')
+        return {'kind': 'footer', 'stoppedAt': utc_now(), 'bpftraceExitCode': bpftrace_exit,
+                'kernelCounts': self.end, 'counts': dict(self.counts), 'complete': not reasons,
+                'incompleteReasons': sorted(set(reasons))}
+
+
+def host_identity():
+    require(os.geteuid() == 0, 'the observer needs root on the runner host')
+    require(os.path.isfile(BPFTRACE) and not os.path.islink(BPFTRACE), 'host bpftrace is missing')
+    version = subprocess.run([BPFTRACE, '--version'], capture_output=True, text=True, timeout=30)
+    require(version.returncode == 0, 'bpftrace --version failed')
+    package = subprocess.run(['dpkg-query', '-W', '-f=${Package}\t${Version}\t${Architecture}', 'bpftrace'],
+                             capture_output=True, text=True, timeout=30)
+    require(package.returncode == 0, 'bpftrace is not a dpkg-installed package')
+    require(os.path.isfile('/sys/kernel/btf/vmlinux'), 'kernel BTF is missing')
+    name, package_version, architecture = package.stdout.split('\t')
+    return {
+        'bpftrace': dict(file_identity(BPFTRACE), path=BPFTRACE, version=version.stdout.strip(),
+                         package=name, packageVersion=package_version, architecture=architecture),
+        'program': dict(file_identity(PROGRAM), path='scripts/producer-qualification/consumer-trace.bt'),
+        'observer': dict(file_identity(Path(__file__).resolve()), path='scripts/producer-qualification/consumer-trace.py'),
+        'kernel': os.uname().release,
+        'machine': os.uname().machine,
+    }
+
+
+def write_json(path, value):
+    temporary = Path(str(path) + '.tmp')
+    temporary.write_text(json.dumps(value, sort_keys=True) + '\n')
+    os.replace(temporary, path)
+
+
+def observe(output, header):
+    """Run in the background session until SIGTERM/SIGINT."""
+    trace = open(output / 'trace.jsonl', 'a', buffering=1)
+    written = [0]
+    lock = threading.Lock()
+
+    def sink(row):
+        line = json.dumps(row, sort_keys=True) + '\n'
+        with lock:
+            written[0] += len(line)
+            if written[0] <= LIMITS['traceBytes']:
+                trace.write(line)
+
+    sink(header)
+    recorder = Recorder(sink)
+    lines = queue.Queue()
+    tracer = subprocess.Popen([BPFTRACE, '-B', 'line', '-f', 'json', str(PROGRAM)], stdout=subprocess.PIPE,
+                              stderr=open(output / 'bpftrace.stderr', 'wb'), stdin=subprocess.DEVNULL,
+                              start_new_session=True)
+    docker = subprocess.Popen([DOCKER, 'events', '--filter', 'type=container', '--format', '{{json .}}'],
+                              stdout=subprocess.PIPE, stderr=open(output / 'docker-events.stderr', 'wb'),
+                              stdin=subprocess.DEVNULL, start_new_session=True)
+    stopping = threading.Event()
+    docker_alive_at_stop = []
+
+    def pump(stream, tag):
+        for raw in iter(stream.readline, b''):
+            lines.put((tag, raw.decode('utf-8', 'surrogateescape')))
+        lines.put((tag, None))
+
+    threading.Thread(target=pump, args=(tracer.stdout, 'bpftrace'), daemon=True).start()
+    threading.Thread(target=pump, args=(docker.stdout, 'docker'), daemon=True).start()
+
+    def stop(*_):
+        if not stopping.is_set():
+            docker_alive_at_stop.append(docker.poll() is None)
+        stopping.set()
+        if tracer.poll() is None:
+            tracer.send_signal(signal.SIGINT)
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    ready_written = False
+    open_streams = {'bpftrace', 'docker'}
+    while 'bpftrace' in open_streams:
+        try:
+            tag, raw = lines.get(timeout=1)
+        except queue.Empty:
+            if tracer.poll() is not None and not stopping.is_set():
+                recorder.problem('bpftrace exited before stop')
+                docker_alive_at_stop.append(False)
+                stopping.set()
+            continue
+        if raw is None:
+            open_streams.discard(tag)
+            if tag == 'docker' and not stopping.is_set():
+                recorder.problem('docker event stream ended before stop')
+            continue
+        if tag == 'docker':
+            recorder.docker_event(raw)
+        else:
+            recorder.bpftrace_line(raw)
+        if not ready_written and recorder.attached is not None and recorder.begun:
+            write_json(output / ('ready.json' if recorder.attached == PROBES else 'failed.json'),
+                       {'attachedProbes': recorder.attached, 'at': utc_now()})
+            ready_written = True
+    if docker.poll() is None:
+        docker.terminate()
+    try:
+        docker.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        docker.kill()
+    code = tracer.wait()
+    footer = recorder.footer(code, docker_alive_at_stop == [True])
+    sink(footer)
+    trace.close()
+    if written[0] > LIMITS['traceBytes']:
+        footer = dict(footer, complete=False,
+                      incompleteReasons=sorted(set(footer['incompleteReasons'] + ['trace byte limit exceeded'])))
+    write_json(output / 'footer.json', footer)
+    return 0 if footer['complete'] else 1
+
+
+def start(arguments):
+    output = Path(arguments.output)
+    output.mkdir(mode=0o755)
+    header = dict(schemaVersion=SCHEMA_VERSION, kind='header', profile=PROFILE, startedAt=utc_now(),
+                  scope=SCOPE, limits=LIMITS, host=host_identity(),
+                  overlaySuperMagic='0x%x' % OVERLAY_SUPER_MAGIC)
+    child = os.fork()
+    if child == 0:
+        os.setsid()
+        log = os.open(output / 'observer.log', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+        null = os.open(os.devnull, os.O_RDONLY)
+        os.dup2(null, 0)
+        os.dup2(log, 1)
+        os.dup2(log, 2)
+        write_json(output / 'observer.pid', {'pid': os.getpid()})
+        try:
+            code = observe(output, header)
+        except BaseException as error:  # the footer is the only completion signal
+            write_json(output / 'footer.json', {'kind': 'footer', 'complete': False,
+                                                'incompleteReasons': ['observer failed: %r' % (error,)]})
+            code = 3
+        os._exit(code)
+    deadline = time.monotonic() + LIMITS['readySeconds']
+    while time.monotonic() < deadline:
+        if (output / 'ready.json').exists():
+            print(json.dumps({'ready': True, 'output': str(output)}))
+            return 0
+        if (output / 'failed.json').exists() or (output / 'footer.json').exists():
+            break
+        time.sleep(0.5)
+    raise Refused('the trace observer did not attach every probe; see %s' % output)
+
+
+def stop_observer(arguments):
+    output = Path(arguments.output)
+    pid = json.loads((output / 'observer.pid').read_text())['pid']
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    deadline = time.monotonic() + LIMITS['stopSeconds']
+    while time.monotonic() < deadline and not (output / 'footer.json').exists():
+        time.sleep(1)
+    require((output / 'footer.json').exists(), 'the trace observer did not finish')
+    footer = json.loads((output / 'footer.json').read_text())
+    print(json.dumps({'complete': footer['complete'], 'incompleteReasons': footer['incompleteReasons'],
+                      'counts': footer.get('counts')}, sort_keys=True))
+    return 0 if footer['complete'] else 1
+
+
+def read_trace(path):
+    rows = []
+    with open(path, encoding='utf-8', errors='surrogateescape') as handle:
+        for line in handle:
+            rows.append(json.loads(line))
+    require(rows and rows[0].get('kind') == 'header', 'trace has no header')
+    require(rows[0].get('schemaVersion') == SCHEMA_VERSION and rows[0].get('profile') == PROFILE,
+            'trace has a different schema')
+    return rows
+
+
+def check_control(rows, control_container, loader_sha256, libc_sha256):
+    """The calibration container's events must show exactly what it did."""
+    cgroups = {row['cgroup'] for row in rows if row['kind'] == 'cgroup' and row['containerId'] == control_container}
+    require(cgroups, 'no traced cgroup for the control container')
+    opens = [row for row in rows if row['kind'] == 'open' and row['cgroup'] in cgroups]
+    execs = [row for row in rows if row['kind'] == 'exec' and row['cgroup'] in cgroups]
+
+    def opened(path, executed):
+        found = [row for row in opens if row['path'] == path and row['exec'] == executed and row['access'] == 'read']
+        require(found, 'control %s %s was not traced' % ('exec of' if executed else 'read of', path))
+        content = found[0].get('content') or {}
+        require('sha256' in content, 'control %s was not hashed: %s' % (path, content.get('unavailable')))
+        return found[0]
+
+    program = opened(CONTROL['executed'], True)
+    loader = opened(CONTROL['interpreter'], True)
+    library = opened(CONTROL['library'], False)
+    data = opened(CONTROL['data'], False)
+    require(loader['content']['sha256'] == loader_sha256, 'control interpreter hash differs from the pinned loader')
+    require(library['content']['sha256'] == libc_sha256, 'control libc hash differs from the pinned libc')
+    require(any(row['exe'] == program['file'] and row['invoked'] == CONTROL['executed'] for row in execs),
+            'control exec was not traced with its executable identity')
+    require(library['opener'] == program['file'] and data['opener'] == program['file'],
+            'control reads are not attributed to the executed program')
+    require(not any(row['path'] == CONTROL['outOfScope'] for row in opens), 'an out-of-scope path was traced')
+    return {'container': control_container, 'cgroups': sorted(cgroups), 'executed': CONTROL['executed'],
+            'interpreterSha256': loader_sha256, 'librarySha256': libc_sha256,
+            'data': {'path': data['path'], **data['content']}}
+
+
+def control(arguments):
+    output = Path(arguments.output)
+    require((output / 'ready.json').exists() and not (output / 'footer.json').exists(), 'the trace observer is not running')
+    record = json.loads(Path(arguments.record).read_text())
+    pins = {}
+    for consumer in record['consumers']:
+        for entry in consumer.get('executedEntryPoints', []):
+            for library in entry['loadedLibraries']:
+                pins.setdefault(library['path'], library['sha256'])
+    loader_sha256, libc_sha256 = pins[CONTROL['interpreter']], pins[CONTROL['library']]
+    cidfile = output / 'control.cid'
+    process = subprocess.Popen([DOCKER, 'run', '-i', '--rm', '--pull=never', '--network', 'none', '--cidfile', str(cidfile),
+                                '--label', 'io.checktrail.consumer-trace=control', '--entrypoint', CONTROL['argv'][0],
+                                arguments.image] + CONTROL['argv'][1:],
+                               stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    deadline = time.monotonic() + LIMITS['controlSeconds']
+    result, error = None, 'control events did not arrive'
+    try:
+        while time.monotonic() < deadline:
+            time.sleep(1)
+            if not cidfile.exists() or not cidfile.read_text().strip():
+                continue
+            try:
+                result = check_control(read_trace(output / 'trace.jsonl'), cidfile.read_text().strip(),
+                                       loader_sha256, libc_sha256)
+                break
+            except Refused as failure:
+                error = str(failure)
+    finally:
+        process.stdin.close()
+        process.wait(timeout=60)
+    require(result is not None, error)
+    require(process.returncode == 0, 'control container failed')
+    write_json(output / 'control.json', result)
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+def summarize(rows):
+    """Reduce a finished trace to one consumption set per container."""
+    footer = rows[-1]
+    require(footer.get('kind') == 'footer', 'trace has no footer')
+    names = {}
+    for row in rows:
+        if row['kind'] == 'container' and row.get('containerId') and row.get('name'):
+            names.setdefault(row['containerId'], row['name'])
+    containers = {}
+    for row in rows:
+        if row['kind'] == 'cgroup':
+            key = row['containerId'] or 'cgroup:%d' % row['cgroup']
+            containers.setdefault(key, {'cgroups': set()})['cgroups'].add(row['cgroup'])
+    by_cgroup = {cgroup: key for key, value in containers.items() for cgroup in value['cgroups']}
+    exe_paths = {}
+    for row in rows:
+        if row['kind'] == 'open' and row['exec']:
+            exe_paths.setdefault((row['cgroup'], row['file']['dev'], row['file']['ino']), set()).add(row['path'])
+
+    def exe_path(cgroup, identity):
+        found = exe_paths.get((cgroup, identity['dev'], identity['ino']))
+        return sorted(found)[0] if found else None
+
+    sets = {key: {'executed': {}, 'read': {}, 'written': set()} for key in containers}
+    for row in rows:
+        if row['kind'] not in ('open', 'exec'):
+            continue
+        key = by_cgroup.get(row['cgroup'])
+        require(key is not None, 'event from an unannounced cgroup')
+        target = sets[key]
+        if row['kind'] == 'exec':
+            path = exe_path(row['cgroup'], row['exe'])
+            entry = target['executed'].setdefault(path or 'unresolved:%d:%d' % (row['exe']['dev'], row['exe']['ino']),
+                                                  {'invoked': set()})
+            entry['invoked'].add(row['invoked'])
+        elif row['access'] != 'read':
+            target['written'].add(row['path'])
+        else:
+            entry = target['read'].setdefault(row['path'], {'openers': set(), 'exec': False, 'content': row.get('content')})
+            entry['exec'] = entry['exec'] or row['exec']
+            entry['openers'].add(exe_path(row['cgroup'], row['opener'])
+                                 or 'unresolved:%d:%d' % (row['opener']['dev'], row['opener']['ino']))
+            if 'sha256' not in (entry['content'] or {}) and 'sha256' in (row.get('content') or {}):
+                entry['content'] = row['content']
+    result = []
+    for key in sorted(containers):
+        value = sets[key]
+        result.append({
+            'container': key, 'name': names.get(key), 'cgroups': sorted(containers[key]['cgroups']),
+            'executed': [{'path': path, 'invoked': sorted(entry['invoked'])} for path, entry in sorted(value['executed'].items())],
+            'read': [{'path': path, 'exec': entry['exec'], 'openers': sorted(entry['openers']), 'content': entry['content']}
+                     for path, entry in sorted(value['read'].items())],
+            'written': sorted(value['written']),
+        })
+    return {'schemaVersion': SCHEMA_VERSION, 'profile': PROFILE, 'complete': footer.get('complete') is True,
+            'incompleteReasons': footer.get('incompleteReasons'), 'containers': result}
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
+    commands = parser.add_subparsers(dest='command', required=True)
+    for name in ('start', 'control', 'stop'):
+        command = commands.add_parser(name)
+        command.add_argument('--operator-trust-execution', action='store_true')
+        command.add_argument('--output', required=True)
+    commands.choices['control'].add_argument('--image', required=True)
+    commands.choices['control'].add_argument('--record', required=True)
+    reduce = commands.add_parser('summarize')
+    reduce.add_argument('trace')
+    arguments = parser.parse_args(argv)
+    try:
+        if arguments.command == 'summarize':
+            print(json.dumps(summarize(read_trace(arguments.trace)), sort_keys=True))
+            return 0
+        require(arguments.operator_trust_execution,
+                '%s needs --operator-trust-execution; project data and tool arguments cannot grant it' % arguments.command)
+        return {'start': start, 'control': control, 'stop': stop_observer}[arguments.command](arguments)
+    except Refused as error:
+        print('refused: ' + str(error), file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
