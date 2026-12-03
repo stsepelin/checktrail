@@ -77,6 +77,8 @@ equality, and `gateAComplete` is `false`.
      `Microsoft.WindowsDesktop.App.Ref` 10.0.12, and for
      `Microsoft.NET.Sdk.WindowsDesktop` 10.0.12-servicing.26422.108. The
      manifest gives the internal mirror as the URI; the commit is the binding.
+     The record must carry exactly these four rows (name, version, URI and
+     commit) from the pinned manifest.
    - `dotnet-10.0.112.tar.gz.sig`, an asset of the `v10.0.112` release
      (published 2026-09-09), was created on 2026-08-22. It verifies over
      <https://github.com/dotnet/dotnet/archive/refs/tags/v10.0.112.tar.gz>
@@ -122,7 +124,9 @@ equality, and `gateAComplete` is `false`.
    - the three NuGet verifier and trust-root files from the Fantomas record,
      and the same three in the live F# NuGet verification policy
      (`fsharpNugetPolicy.verifierPins`). `check-record --repository`
-     refuses the record when the two lists differ.
+     refuses the record when the two lists differ. The pins are read only as
+     a literal array property of the exported `fsharpNugetPolicy` object; a
+     commented-out, repeated or non-literal property is refused.
 9. **Binary half, through CMS.** `releases-index.json`, `releases.json` and
    `release.json` each name a detached CMS (PKCS#7) signature
    (`*.20261110162603.p7s`). `openssl cms -verify -binary` checks each one over
@@ -186,13 +190,13 @@ outcomes makes `verify` refuse until the verifier is extended.
 
 ## Notices
 
-| Archive member                                                                            | Matches                                                                                               | Shipped by                                                      |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `ThirdPartyNotices.txt` (77436 bytes, `2dc8f8c5…`)                                        | byte-identical to `v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT`                   | `src/runtime/src/installer/pkg/sfx/installers/dotnet-host.proj` |
-| `sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT` (2765 bytes) | identical after line-ending normalisation to `v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT` (2703 bytes) | `src/wpf/packaging/Directory.Build.props`                       |
-| `LICENSE.txt`                                                                             | byte-identical to `v10.0.401:src/sdk/LICENSE.TXT` and others                                          | not pinned                                                      |
-| the six SourceLink and Build.Tasks.Git `LICENSE.txt` files                                | byte-identical to `v10.0.401:LICENSE.TXT` and others                                                  | not pinned                                                      |
-| `sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/LICENSE.TXT`                          | identical after line-ending normalisation to `v10.0.401:src/sdk/LICENSE.TXT` and others               | not pinned                                                      |
+| Archive member                                                                            | Matches                                                                                           | Shipped by                                                      |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `ThirdPartyNotices.txt` (77436 bytes, `2dc8f8c5…`)                                        | byte-identical to `v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT`               | `src/runtime/src/installer/pkg/sfx/installers/dotnet-host.proj` |
+| `sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT` (2765 bytes) | identical after CRLF to LF conversion to `v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT` (2703 bytes) | `src/wpf/packaging/Directory.Build.props`                       |
+| `LICENSE.txt`                                                                             | byte-identical to `v10.0.401:src/sdk/LICENSE.TXT` and others                                      | not pinned                                                      |
+| the six SourceLink and Build.Tasks.Git `LICENSE.txt` files                                | byte-identical to `v10.0.401:LICENSE.TXT` and others                                              | not pinned                                                      |
+| `sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/LICENSE.TXT`                          | identical after line-ending normalisation to `v10.0.401:src/sdk/LICENSE.TXT` and others           | not pinned                                                      |
 
 The record pins how the two third-party notice files are produced. Each one
 counts as reconciled only by identity with the file its build step ships:
@@ -258,7 +262,9 @@ as it is in the signed `v10.0.112` release:
   sections, `lz4net` and `MIT License`. Both are identical to
   `dotnet/aspnetcore`'s.
 
-These rows record provenance; they do not decide reconciliation. The whole
+`check-record --repository` re-derives each row's title, line, body size and
+digest, and the heading-only lines, from the retained archive copy of the
+file. These rows record provenance; they do not decide reconciliation. The whole
 file is byte-identical to the committed file the build ships, so the text of
 every section is authenticated, including the 9 above.
 
@@ -306,8 +312,17 @@ notice-named files of both signed source archives (93 in `v10.0.401`, 198 in
    matches. The per-section rows are kept, and `check-record` derives the
    counts, the unmatched titles and the digest from them.
 
-A notice with a pinned origin counts only through steps 1 or 2, with its
-origin file among the matches.
+A notice with a pinned origin is also compared with its origin file alone.
+It counts only when the bytes are equal or differ only in line endings (CRLF
+or CR changed to LF; no other normalisation), when the build statement that
+ships it was found, and, for the Windows Desktop notice, when the
+`.ArchNeutral` project is present.
+
+The record keeps the inventory of both releases' notice files, each with its
+size, SHA-256, LF-converted SHA-256 and normalised-text SHA-256.
+`check-record` refuses a matched source member that is not in the inventory,
+and a claimed identity that the inventory contradicts. It also derives the
+recorded verification route from the kinds of match used.
 
 The notice-named members of each archive are pinned as a list of ten, so a
 dropped row is refused. A notice too large to read is recorded as unread and
@@ -344,7 +359,8 @@ access. It re-checks:
 - that no archive signature is published that it does not evaluate;
 - the pin, image and notice outcome counts, and that each image comparison
   covers every member of its archive, whose inventory is pinned;
-- the notice origins, the regenerator and its inputs against their pins.
+- the notice origins, the regenerator (its statement found and its seven
+  repositories observed) and its inputs against their pins and the inventory.
   Every matched source member must be in one of the two signed releases, and
   no section without body text may be matched;
 - that the unresolved inputs are exactly the failed checks, each listed once.

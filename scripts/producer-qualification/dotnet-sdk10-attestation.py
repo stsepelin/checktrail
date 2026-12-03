@@ -83,6 +83,12 @@ SHARED_BINDING_MEMBER = 'src/sdk/eng/Version.Details.xml'
 SHARED_BINDING_FILE = {'bytes': 32336, 'sha256': '0a342a9ff7ef6754c86d1b76ea5ce0f38d52f97ddee004019f2526a3d428ef6c'}
 SHARED_BINDING_DEPENDENCIES = ('Microsoft.NETCore.App.Ref', 'Microsoft.AspNetCore.App.Ref', 'Microsoft.WindowsDesktop.App.Ref',
                                'Microsoft.NET.Sdk.WindowsDesktop')
+# The rows of the pinned manifest for those dependencies, as published.
+SHARED_BINDING_URI = 'https://dev.azure.com/dnceng/internal/_git/dotnet-dotnet'
+SHARED_BINDING_ROWS = tuple({'name': name, 'version': version, 'uri': SHARED_BINDING_URI, 'sha': '95017c711e6afc1085133d440e42b4bd78155701'}
+                            for name, version in (('Microsoft.NETCore.App.Ref', '10.0.12'), ('Microsoft.AspNetCore.App.Ref', '10.0.12'),
+                                                  ('Microsoft.WindowsDesktop.App.Ref', '10.0.12'),
+                                                  ('Microsoft.NET.Sdk.WindowsDesktop', '10.0.12-servicing.26422.108')))
 DEPENDENCY = re.compile(r'<Dependency\s+Name="([^"]+)"\s+Version="([^"]+)"\s*>\s*<Uri>([^<]*)</Uri>\s*<Sha>([0-9a-f]{40})</Sha>')
 RECIPE_MEMBERS = ('build.sh', 'eng/pipelines/official.yml')
 RECIPE_PINS = [
@@ -153,7 +159,7 @@ PIN_SETS = {
     'fsharp-format-sdk': {'path': 'src/fsharp-format-pins.ts', 'array': 'fsharpSdkPins', 'count': 368},
     'fsharp-context-core': {'path': 'scripts/verify-fsharp-context-container.mjs', 'member': 'sdk/10.0.401/FSharp/FSharp.Core.dll', 'count': 1},
     'nuget-verifier-and-trust-roots': {'path': ARM64_COMPARISON_RECORD, 'json': 'verifierAndTrustRootFiles', 'count': 3},
-    'fsharp-nuget-verifier-policy': {'path': 'src/fsharp-format-release-signature.ts', 'block': 'verifierPins', 'count': 3},
+    'fsharp-nuget-verifier-policy': {'path': 'src/fsharp-format-release-signature.ts', 'owner': 'fsharpNugetPolicy', 'block': 'verifierPins', 'count': 3},
 }
 
 ARCHIVE_NOTICES = ('LICENSE.txt', 'ThirdPartyNotices.txt')
@@ -224,6 +230,10 @@ REQUIREMENTS = (
 NOTICES_ROUTE = ('Every notice-named member of both archives is byte-identical, or identical after line-ending normalisation, to a notice '
                  'file of the signed v10.0.401 or v10.0.112 source release; each notice whose producing build step is known is identical '
                  'to the file that step ships.')
+NOTICES_SECTION_ROUTE = ('Every notice-named member of both archives is identical to, or reconciled section by section with, the notice files '
+                         'of the signed v10.0.401 or v10.0.112 source release; each notice whose producing build step is known is identical '
+                         'to the file that step ships.')
+ORIGIN_RELATIONS = ('byte-identical', 'identical-after-line-ending-conversion')
 BINARY_BLOCK_REASON = ('No verifying OpenPGP signature by the pinned .NET release key covers the SDK archives: the archives '
                        'have no .sig or .asc, the per-release release.json and the checksum file have no .sig, and the '
                        '.sig files of releases-index.json and releases.json, created before the 10.0.401 release, do not '
@@ -808,9 +818,8 @@ def shared_binding(raw):
 
 def shared_binding_holds(binding):
     return (binding.get('member') == SHARED_BINDING_MEMBER and {k: binding.get(k) for k in ('bytes', 'sha256')} == SHARED_BINDING_FILE
-            and [row.get('name') for row in binding.get('dependencies', [])] == list(SHARED_BINDING_DEPENDENCIES)
-            and all(row.get('sha') == SHARED_COMMIT and (row.get('version') == RUNTIME_VERSION or str(row.get('version')).startswith(RUNTIME_VERSION + '-'))
-                    for row in binding['dependencies']))
+            and binding.get('dependencies') == list(SHARED_BINDING_ROWS)
+            and all(row['sha'] == SHARED_COMMIT for row in SHARED_BINDING_ROWS))
 
 
 def notice_origins(kept, entries):
@@ -837,16 +846,55 @@ def regenerator_evidence(kept):
                 statementFound=collapse(TPN_REGENERATOR['statement']) in collapse(text), repositories=TPN_REPOSITORY.findall(text))
 
 
-def origin_satisfied(row, origin):
+def lf_bytes(raw):
+    """The bytes with CRLF and CR line endings changed to LF, and nothing else changed."""
+    return raw.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+
+
+def notice_file_identity(raw):
+    return {'bytes': len(raw), 'sha256': sha256(raw), 'lfSha256': sha256(lf_bytes(raw)), 'normalisedSha256': sha256(normalise_text(raw).encode('utf-8'))}
+
+
+def origin_comparison(raw, source):
+    """The archive notice against its origin file alone; only line endings may differ."""
+    if source is None:
+        return 'missing'
+    if raw == source:
+        return 'byte-identical'
+    return 'identical-after-line-ending-conversion' if lf_bytes(raw) == lf_bytes(source) else 'different'
+
+
+def origin_evidence_holds(origin):
+    """The build statement was found and, when it applies only to one project, that project is present."""
+    return origin.get('statementFound') is True and (origin.get('project') is None or origin.get('projectPresent') is True)
+
+
+def origin_satisfied(row, origin, inventory=None):
     """A notice with a known origin is reconciled only by identity with that source member."""
-    return (origin.get('statementFound') is True and origin.get('projectPresent', True) is True
-            and row['relation'] in ('byte-identical', 'text-identical-after-line-ending-normalisation')
-            and origin['sourceMember'] in row.get('sourceMembers', []))
+    compared = row.get('origin') or {}
+    if not (origin_evidence_holds(origin) and compared.get('sourceMember') == origin['sourceMember'] and compared.get('relation') in ORIGIN_RELATIONS):
+        return False
+    if inventory is None:
+        return True
+    source = inventory.get(origin['sourceMember'])
+    key = 'sha256' if compared['relation'] == 'byte-identical' else 'lfSha256'
+    return source is not None and row.get(key) is not None and source.get(key) == row.get(key)
 
 
-def notice_closed(row, origins):
+def notice_closed(row, origins, inventory=None):
     origin = origins.get(row['member'])
-    return notice_reconciled(row) and (origin is None or origin_satisfied(row, origin))
+    return notice_reconciled(row) and (origin is None or origin_satisfied(row, origin, inventory))
+
+
+def source_inventory(notices):
+    """Every recorded source notice file, by "tag:path"."""
+    return {source['tag'] + ':' + path: value for source in notices.get('sources', []) for path, value in (source.get('files') or {}).items()}
+
+
+def notices_route(notices):
+    whole = all(row['relation'] in ('byte-identical', 'text-identical-after-line-ending-normalisation')
+                for archive in notices['archives'] for row in archive['members'])
+    return NOTICES_ROUTE if whole else NOTICES_SECTION_ROUTE
 
 
 def body_lines(text):
@@ -896,7 +944,14 @@ def repository_pin_sets(root):
         if 'array' in spec:
             pins = array_pins(text, spec['array'])
         elif 'block' in spec:
-            pins = array_pins(text, spec['block'], head=spec['block'] + ': [', tail='],')
+            owner = 'export const ' + spec['owner'] + ' = {'
+            require(text.count(owner) == 1 and text.count(spec['block'] + ':') == 1, 'Pin array %s is missing or repeated' % spec['block'])
+            head = spec['block'] + ': ['
+            require(head in text and text.index(owner) < text.index(head) and 'export const' not in text[text.index(owner) + len(owner):text.index(head)],
+                    'Pin array %s is not a property of %s' % (spec['block'], spec['owner']))
+            line = text[text.rfind('\n', 0, text.index(head)) + 1:text.index(head)]
+            require(not line.strip() and '/*' not in text[text.index(owner):text.index(head)], 'Pin array %s is commented out' % spec['block'])
+            pins = array_pins(text, spec['block'], head=head, tail='],')
         elif 'json' in spec:
             files = find_key(json.loads(text), spec['json'])
             require(isinstance(files, dict), 'Pin set %s is missing' % name)
@@ -1576,7 +1631,8 @@ def verify(arguments):
     input_bodies = {row['sourceMember']: all_notices[row['sourceMember']] for row in inputs if row['sourceMember'] in all_notices}
     regenerated = SHARED_TAG + ':' + TPN_REGENERATOR['output']
     notices = {'sources': [{'tag': tag, 'commit': commit, 'noticeFiles': len(files),
-                            'noticeFilesSha256': canonical_digest(sorted([name, sha256(body)] for name, body in files.items()))}
+                            'noticeFilesSha256': canonical_digest(sorted([name, sha256(body)] for name, body in files.items())),
+                            'files': {name: notice_file_identity(body) for name, body in sorted(files.items())}}
                            for tag, commit, files in ((TAG, COMMIT, source_notices), (SHARED_TAG, SHARED_COMMIT, shared_notices))],
                'sourceRootNotices': [dict(identity(source_notices[name]), member=name) for name in SOURCE_ROOT_NOTICES if name in source_notices],
                'origins': notice_origins(shared_kept, shared_entries),
@@ -1591,6 +1647,10 @@ def verify(arguments):
                 rows_for_archive.append(dict({k: archive_entries[rid][name][k] for k in ('bytes', 'sha256')}, member=name, relation='unread'))
                 continue
             row = reconcile_notice(name, body, all_notices)
+            row['lfSha256'] = sha256(lf_bytes(body))
+            if name in origins:
+                row['origin'] = {'sourceMember': origins[name]['sourceMember'],
+                                 'relation': origin_comparison(body, all_notices.get(origins[name]['sourceMember']))}
             if name in origins and origins[name]['sourceMember'] == regenerated:
                 row['inputSections'] = input_sections(body, input_bodies)
                 row['headingOnlyLines'] = heading_only_lines(body)
@@ -1641,12 +1701,13 @@ def assemble(source, binary, components, notices, keys, gpgv, observed_at, repos
         'state': 'not-verified', 'reason': 'Some consumed SDK members are not matched to the selected archives.'}
     notices_ok = True
     origins = {row['archiveMember']: row for row in notices['origins']}
+    inventory = source_inventory(notices)
     for archive in notices['archives']:
         for row in archive['members']:
-            if not notice_closed(row, origins):
+            if not notice_closed(row, origins, inventory):
                 notices_ok = False
                 unresolved.append({'id': 'notice:%s:%s' % (archive['rid'], row['member']), 'reason': notice_gap_reason(row, origins.get(row['member']))})
-    requirements['completeNoticesReconciledWithSource'] = {'state': 'verified', 'route': NOTICES_ROUTE} if notices_ok else {
+    requirements['completeNoticesReconciledWithSource'] = {'state': 'verified', 'route': notices_route(notices)} if notices_ok else {
         'state': 'not-verified', 'reason': 'Some archive notices are not reconciled with the notices of the signed source releases.'}
     requirements['a02DependencyClosed'] = {'state': 'not-verified', 'reason': 'The closure plan makes A05 closure depend on A02, which is open.'}
     unresolved.append({'id': 'a02', 'reason': 'A02 is open; A05 closure depends on it.'})
@@ -1688,6 +1749,9 @@ def assemble(source, binary, components, notices, keys, gpgv, observed_at, repos
 
 def notice_gap_reason(row, origin=None):
     if notice_reconciled(row) and origin is not None:
+        if (row.get('origin') or {}).get('relation') in ORIGIN_RELATIONS and not origin_evidence_holds(origin):
+            return ('The notice is identical to %s, but the build step that ships it under this name was not found in %s.'
+                    % (origin['sourceMember'], origin['producedBy']['member']))
         return 'The notice is not identical to %s, the file the publisher\'s build ships under its name.' % origin['sourceMember']
     if row['relation'] == 'unread':
         return 'The notice exceeds the read limit and was not compared.'
@@ -1900,6 +1964,7 @@ def check_record(record):
             and all(isinstance(row.get('noticeFiles'), int) and row['noticeFiles'] > 0 for row in notices['sources']),
             'Notice source releases differ from the signed source releases')
     origins = check_notice_origins(notices)
+    inventory = check_source_inventory(notices)
     expected_unresolved = set()
     unresolved_ids = {row.get('id') for row in record['unresolvedInputs']}
     notices_ok = True
@@ -1910,13 +1975,30 @@ def check_record(record):
             require(row['relation'] in NOTICE_RELATIONS, 'Unknown notice relation')
             for member in row.get('sourceMembers', []):
                 require(member.split(':', 1)[0] in (TAG, SHARED_TAG) and ':' in member, 'Notice source member outside the signed source releases: ' + member)
+                require(member in inventory, 'Notice source member is not in the recorded source notice files: ' + member)
+                if row['relation'] == 'byte-identical':
+                    require({k: inventory[member][k] for k in ('bytes', 'sha256')} == {k: row.get(k) for k in ('bytes', 'sha256')},
+                            'Byte-identical notice differs from its recorded source member: ' + member)
+                elif row['relation'] == 'text-identical-after-line-ending-normalisation':
+                    require(inventory[member]['normalisedSha256'] == row.get('normalisedSha256'),
+                            'Normalised notice text differs from its recorded source member: ' + member)
             if row['relation'] in ('byte-identical', 'text-identical-after-line-ending-normalisation'):
                 require(row['sourceMembers'], 'Reconciled notice without a source member')
             if row['relation'] == 'sections':
                 check_section_rows(row)
+                for item in row['sectionRows']:
+                    require(item['sourceMember'] is None or item['sourceMember'] in inventory,
+                            'Notice section source member is not in the recorded source notice files: ' + str(item['sourceMember']))
+            origin = origins.get(row['member'])
+            if origin is not None and row['relation'] != 'unread':
+                require((row.get('origin') or {}).get('sourceMember') == origin['sourceMember']
+                        and row['origin'].get('relation') in ORIGIN_RELATIONS + ('different', 'missing'), 'Notice origin comparison is missing: ' + row['member'])
+                if origin['sourceMember'] == notices['regenerator']['output']:
+                    require(isinstance(row.get('inputSections'), list) and row['inputSections'] and isinstance(row.get('headingOnlyLines'), list),
+                            'Generated notice lacks its section provenance rows: ' + row['member'])
             if 'inputSections' in row:
                 check_input_sections(row, notices)
-            if not notice_closed(row, origins):
+            if not notice_closed(row, origins, inventory):
                 notices_ok = False
                 expected_unresolved.add('notice:%s:%s' % (archive['rid'], row['member']))
                 require('notice:%s:%s' % (archive['rid'], row['member']) in unresolved_ids, 'Unreconciled notice is not an unresolved input: ' + row['member'])
@@ -1937,6 +2019,9 @@ def check_record(record):
     }
     for name, ok in expect.items():
         require((requirements[name]['state'] == 'verified') is ok, 'Requirement %s state differs from its evidence' % name)
+    if notices_ok:
+        require(requirements['completeNoticesReconciledWithSource'].get('route') == notices_route(notices),
+                'Notice route differs from the matches recorded')
     if not verified:
         require('binary-publisher-signature' in unresolved_ids, 'Blocked binary half is not an unresolved input')
     # This profile holds no A02 closure evidence, so it cannot report A02 closed.
@@ -1989,6 +2074,21 @@ def check_shared_source(shared):
     require(shared_binding_holds(shared.get('binding') or {}), 'The signed SDK dependency manifest does not bind the shared-component commit')
 
 
+def check_source_inventory(notices):
+    """The retained source notice inventory: complete for its digest and count, with identities of the expected shape."""
+    digest = re.compile(r'[0-9a-f]{64}')
+    for source in notices['sources']:
+        files = source.get('files')
+        require(isinstance(files, dict) and len(files) == source['noticeFiles']
+                and canonical_digest(sorted([name, value.get('sha256')] for name, value in files.items())) == source['noticeFilesSha256'],
+                'Source notice inventory of %s differs from its count or digest' % source.get('tag'))
+        for name, value in files.items():
+            require(is_notice_name(name) and isinstance(value.get('bytes'), int)
+                    and all(digest.fullmatch(str(value.get(key))) is not None for key in ('sha256', 'lfSha256', 'normalisedSha256')),
+                    'Source notice inventory row is malformed: ' + name)
+    return source_inventory(notices)
+
+
 def check_notice_origins(notices):
     """Origin rows are the pinned build steps; returns them by archive member."""
     origins = notices.get('origins')
@@ -2000,12 +2100,20 @@ def check_notice_origins(notices):
         require(isinstance(row.get('statementFound'), bool) and isinstance(row.get('projectPresent', False), bool), 'Notice origin outcome is not a boolean')
         require(not row['statementFound'] or re.fullmatch(r'[0-9a-f]{64}', str(row['producedBy'].get('sha256'))) is not None,
                 'Notice origin statement found in a build file that was not read')
+        require(('projectPresent' in row) is (row.get('project') is not None), 'Notice origin project outcome does not match its project')
     regenerator = notices.get('regenerator') or {}
     require(regenerator.get('member') == TPN_REGENERATOR['member'] and regenerator.get('output') == SHARED_TAG + ':' + TPN_REGENERATOR['output']
             and regenerator.get('statement') == TPN_REGENERATOR['statement'], 'Notice regenerator differs from its pin')
+    require(regenerator.get('statementFound') is True and regenerator.get('repositories') == list(TPN_REGENERATOR['repositories']),
+            'Notice regenerator was not observed as pinned')
     inputs = notices.get('generatorInputs')
     require(isinstance(inputs, list) and [(row.get('repository'), row.get('sourceMember')) for row in inputs]
             == [(name, None if path is None else SHARED_TAG + ':' + path) for name, path in TPN_INPUTS], 'Notice regenerator inputs differ from their pins')
+    files = source_inventory(notices)
+    for row in inputs:
+        if row['sourceMember'] is not None and not row.get('missing'):
+            require(row['sourceMember'] in files and {k: row.get(k) for k in ('bytes', 'sha256')} == {k: files[row['sourceMember']][k] for k in ('bytes', 'sha256')},
+                    'Notice regenerator input differs from its recorded source notice file: ' + row['sourceMember'])
     return {row['archiveMember']: row for row in origins}
 
 
@@ -2061,6 +2169,12 @@ def cross_check(record, root):
         require((retained['bytes'], retained['sha256']) == (members[name]['bytes'], members[name]['sha256']), name + ' differs from the retained notice input')
         stored = (root / Path(ARM64_COMPARISON_RECORD).parent / retained['file']).read_bytes()
         require(identity(stored) == {'bytes': retained['bytes'], 'sha256': retained['sha256']}, name + ' retained copy differs from its pin')
+        sections = [{'title': row['title'], 'line': row['line'], 'bodyLines': len(body_lines(row['body'])), 'sha256': sha256(row['text'].encode('utf-8'))}
+                    for row in notice_sections(stored)]
+        for archive_row in (row for item in record['notices']['archives'] for row in item['members'] if row['member'] == name and 'inputSections' in row):
+            require(archive_row['sha256'] == retained['sha256'], name + ' section rows belong to another file than the retained copy')
+            require([{k: row[k] for k in ('title', 'line', 'bodyLines', 'sha256')} for row in archive_row['inputSections']] == sections
+                    and archive_row['headingOnlyLines'] == heading_only_lines(stored), name + ' section rows differ from the retained copy')
     pin_sets = repository_pin_sets(root)
     by_member = lambda row: row['member']
     require(sorted(pin_sets['fsharp-nuget-verifier-policy'], key=by_member) == sorted(pin_sets['nuget-verifier-and-trust-roots'], key=by_member),

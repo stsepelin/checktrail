@@ -10,8 +10,8 @@
   "historicalByteEqualityClaimed": false,
   "observedAt": "2026-12-03T08:30:14Z",
   "verifier": {
-    "bytes": 129976,
-    "sha256": "916daf9172024a82efc091fae7aad5f54fb5ec488e9385d50d44742b81078bdb",
+    "bytes": 138534,
+    "sha256": "143126f535f70fd097d5f4bea5ef428a66feee6e4cd3be283ebff338fbdf68a3",
     "path": "scripts/producer-qualification/dotnet-sdk10-attestation.py"
   },
   "operatorExecution": {
@@ -325,7 +325,7 @@
       "purpose": "codesign",
       "opensslVersion": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)",
       "systemTrustStoreUsed": false,
-      "verifiedAt": "2026-12-03T08:47:41Z",
+      "verifiedAt": "2026-12-03T09:04:07Z",
       "meaning": "openssl cms -verify -binary over the exact bytes served, trusting only the pinned root; the signer certificate is pinned and must carry the code-signing purpose. Validity is checked at verifiedAt; revocation and the RFC 3161 timestamp token are not checked."
     },
     "openpgp": {
@@ -967,13 +967,1763 @@
         "tag": "v10.0.401",
         "commit": "e34a38d2ae1fc26406a317517196e55c68ff83ab",
         "noticeFiles": 93,
-        "noticeFilesSha256": "ebb7a75c7ca66d2c88f04125915cb211d9541fc70810635e14e1bc02900ad879"
+        "noticeFilesSha256": "ebb7a75c7ca66d2c88f04125915cb211d9541fc70810635e14e1bc02900ad879",
+        "files": {
+          "LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "THIRD-PARTY-NOTICES.txt": {
+            "bytes": 1280816,
+            "sha256": "3bf09556876312df518f82a98213a5afb508132dbee00bbe056a2c6651fad6fb",
+            "lfSha256": "3bf09556876312df518f82a98213a5afb508132dbee00bbe056a2c6651fad6fb",
+            "normalisedSha256": "07b37d3aac9fc909e542819d3040dc6b1dff742600852ff51ec9589f8cfa7977"
+          },
+          "docs/license-scanning.md": {
+            "bytes": 1837,
+            "sha256": "46025c1030b71eca10422d952ce5c84e7c010ebb6a26e2c11e60278a939184c3",
+            "lfSha256": "46025c1030b71eca10422d952ce5c84e7c010ebb6a26e2c11e60278a939184c3",
+            "normalisedSha256": "46025c1030b71eca10422d952ce5c84e7c010ebb6a26e2c11e60278a939184c3"
+          },
+          "eng/THIRD-PARTY-NOTICES.template.txt": {
+            "bytes": 490,
+            "sha256": "5bc9b02f0de5781ea15bd8056ade8db3de7a97666e777067efec55e658d2532b",
+            "lfSha256": "5bc9b02f0de5781ea15bd8056ade8db3de7a97666e777067efec55e658d2532b",
+            "normalisedSha256": "f17b5fb09de33d8c85f2caa3f607aec51bfc7e14a82c92c3b67d8d57e9038695"
+          },
+          "src/arcade/LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/arcade/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 12830,
+            "sha256": "e71180133ed153cfb6543f922508c182e371753bc08e2cc6ac92b8993b865775",
+            "lfSha256": "e71180133ed153cfb6543f922508c182e371753bc08e2cc6ac92b8993b865775",
+            "normalisedSha256": "e71180133ed153cfb6543f922508c182e371753bc08e2cc6ac92b8993b865775"
+          },
+          "src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/arcade/src/Microsoft.DotNet.XUnitAssert/src/LICENSE.txt": {
+            "bytes": 1978,
+            "sha256": "47957229d80a2a63c7ebe8fb5a79b898e774e4d153f284c33dd2348c3758730e",
+            "lfSha256": "47957229d80a2a63c7ebe8fb5a79b898e774e4d153f284c33dd2348c3758730e",
+            "normalisedSha256": "47957229d80a2a63c7ebe8fb5a79b898e774e4d153f284c33dd2348c3758730e"
+          },
+          "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/diagnostics/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/diagnostics/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 96171,
+            "sha256": "8fd258379044804c3df612e2cd7ef045a0595329c59af259cc232cdd61d7c379",
+            "lfSha256": "8fd258379044804c3df612e2cd7ef045a0595329c59af259cc232cdd61d7c379",
+            "normalisedSha256": "8fd258379044804c3df612e2cd7ef045a0595329c59af259cc232cdd61d7c379"
+          },
+          "src/diagnostics/src/SOS/lldbplugin/swift-4.0/LICENSE.TXT": {
+            "bytes": 15032,
+            "sha256": "76be4deddeef87f6fa9940f4992a9506c7bb222af60eb3b2a47cf65719528bbe",
+            "lfSha256": "76be4deddeef87f6fa9940f4992a9506c7bb222af60eb3b2a47cf65719528bbe",
+            "normalisedSha256": "da0b1aea199e52dc441f1d7713c7ad52c4c10fa0094affc14904594265d9daa6"
+          },
+          "src/diagnostics/src/SOS/lldbplugin/swift-4.1/LICENSE.TXT": {
+            "bytes": 15032,
+            "sha256": "76be4deddeef87f6fa9940f4992a9506c7bb222af60eb3b2a47cf65719528bbe",
+            "lfSha256": "76be4deddeef87f6fa9940f4992a9506c7bb222af60eb3b2a47cf65719528bbe",
+            "normalisedSha256": "da0b1aea199e52dc441f1d7713c7ad52c4c10fa0094affc14904594265d9daa6"
+          },
+          "src/fsharp/License.txt": {
+            "bytes": 1106,
+            "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+            "lfSha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+            "normalisedSha256": "3c290072bfdd997552a0058038dea9313c57edf3a21f0281c002cf86bc2d7e53"
+          },
+          "src/fsharp/setup/resources/ThirdPartyNotices.txt": {
+            "bytes": 1452,
+            "sha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+            "lfSha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+            "normalisedSha256": "4f43142de31588a2c46c38a4d7d433a043681f62c2ae332eca7e6bff456c547f"
+          },
+          "src/fsharp/tests/fsharp/core/members/ops/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 1039,
+            "sha256": "6a23e12f515e0c704334595865d39eacc12f6d642e905b554cd2d544b1280b95",
+            "lfSha256": "6a23e12f515e0c704334595865d39eacc12f6d642e905b554cd2d544b1280b95",
+            "normalisedSha256": "6a23e12f515e0c704334595865d39eacc12f6d642e905b554cd2d544b1280b95"
+          },
+          "src/msbuild/LICENSE": {
+            "bytes": 1117,
+            "sha256": "9aebac42398b50e652a84a7b92d70e85cd1a9c8746558a743dc6cec11b8d7d3e",
+            "lfSha256": "9aebac42398b50e652a84a7b92d70e85cd1a9c8746558a743dc6cec11b8d7d3e",
+            "normalisedSha256": "be015d84da204badc0396ea0db0896a034f1a328058bc37bedf585e3135d3ad8"
+          },
+          "src/msbuild/THIRDPARTYNOTICES.txt": {
+            "bytes": 1943,
+            "sha256": "cf828c217178e21c3da418193a49f4f2aaabf038524f53cabb14e8f45c400b3b",
+            "lfSha256": "cf828c217178e21c3da418193a49f4f2aaabf038524f53cabb14e8f45c400b3b",
+            "normalisedSha256": "cf828c217178e21c3da418193a49f4f2aaabf038524f53cabb14e8f45c400b3b"
+          },
+          "src/nuget-client/LICENSE.txt": {
+            "bytes": 594,
+            "sha256": "f1e3c903178e459ebd0c25d2dc65ebf11163c0a0d3ae46690943dffd5813040e",
+            "lfSha256": "f1e3c903178e459ebd0c25d2dc65ebf11163c0a0d3ae46690943dffd5813040e",
+            "normalisedSha256": "f1e3c903178e459ebd0c25d2dc65ebf11163c0a0d3ae46690943dffd5813040e"
+          },
+          "src/roslyn/License.txt": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/roslyn/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 524150,
+            "sha256": "9879407362c623ca2af5d0460a556d25a2fa1afbaa6530707963fc7166102d4d",
+            "lfSha256": "9879407362c623ca2af5d0460a556d25a2fa1afbaa6530707963fc7166102d4d",
+            "normalisedSha256": "22dd8f703aab120df91431558419854843282c1933b4217cb2df2cea0b1cea49"
+          },
+          "src/roslyn/src/NuGet/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/roslyn/src/Razor/NOTICE.txt": {
+            "bytes": 426528,
+            "sha256": "f33261e2a6f7f3db9a3e1176efa0bf69fb3b430786f6478f25a6b303267d0468",
+            "lfSha256": "f33261e2a6f7f3db9a3e1176efa0bf69fb3b430786f6478f25a6b303267d0468",
+            "normalisedSha256": "34cfff7ab7c2a8ec5db33e9b5d44b49a2fc61b1218a7e24216c1d6b310993764"
+          },
+          "src/roslyn/src/RoslynAnalyzers/assets/ThirdPartyNotices.txt": {
+            "bytes": 13970,
+            "sha256": "d3541d7e650299bc9abfe9d0398d800a543666eb0058d1370fd22d05fee6d89c",
+            "lfSha256": "d3541d7e650299bc9abfe9d0398d800a543666eb0058d1370fd22d05fee6d89c",
+            "normalisedSha256": "d3541d7e650299bc9abfe9d0398d800a543666eb0058d1370fd22d05fee6d89c"
+          },
+          "src/roslyn/src/Setup/Roslyn.ThirdPartyNotices/ThirdPartyNotices.rtf": {
+            "bytes": 108594,
+            "sha256": "e1c29d9133e709040d7d27f94ae1bac1085208933e19fef986aaa222eea79525",
+            "lfSha256": "9683ab9f81ce15172c7d15c6d2278e295455c72b317a2917406bacc9a91d1143",
+            "normalisedSha256": "321cd53b994f64b4dcda9846626393abad953d48dd0476840e88d8b7293f2a15"
+          },
+          "src/scenario-tests/LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/sdk/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/sdk/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 392,
+            "sha256": "8accab41d2456519d132b871d33ff2095e297b09f64d9a46893dc6a7e09bf614",
+            "lfSha256": "8accab41d2456519d132b871d33ff2095e297b09f64d9a46893dc6a7e09bf614",
+            "normalisedSha256": "3a2394d7723d623632931e0e0a3d7c0a78c694da9509421548e625df33c59966"
+          },
+          "src/sdk/src/Microsoft.CodeAnalysis.NetAnalyzers/src/assets/ThirdPartyNotices.txt": {
+            "bytes": 12240,
+            "sha256": "3c0fb3886d91ecc27614772c4ba71f4fa863f7335f143fb3923014187bbb083a",
+            "lfSha256": "3c0fb3886d91ecc27614772c4ba71f4fa863f7335f143fb3923014187bbb083a",
+            "normalisedSha256": "3c0fb3886d91ecc27614772c4ba71f4fa863f7335f143fb3923014187bbb083a"
+          },
+          "src/source-build-assets/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/externalPackages/src/MSBuildLocator/LICENSE": {
+            "bytes": 1183,
+            "sha256": "990b71168a54194e2c0414bedfc3702b62cd0ae57a06240d874eb95ea8a81f69",
+            "lfSha256": "990b71168a54194e2c0414bedfc3702b62cd0ae57a06240d874eb95ea8a81f69",
+            "normalisedSha256": "990b71168a54194e2c0414bedfc3702b62cd0ae57a06240d874eb95ea8a81f69"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/BASE/LICENSE": {
+            "bytes": 1076,
+            "sha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "lfSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/LICENSE": {
+            "bytes": 1076,
+            "sha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "lfSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/LOGGING/LICENSE": {
+            "bytes": 1076,
+            "sha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "lfSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/LOGGING/ThirdPartyNotices.txt": {
+            "bytes": 16455,
+            "sha256": "396c081853e6c8394a8fff1d8b80752cf49d0f9aab3e70a295a18fe1fea3393f",
+            "lfSha256": "396c081853e6c8394a8fff1d8b80752cf49d0f9aab3e70a295a18fe1fea3393f",
+            "normalisedSha256": "4371aa12b9754ed050526d0bf52a1cd8ad943457e8ea6d5e8c11680e51d6b11d"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/NETCORE/LICENSE": {
+            "bytes": 1077,
+            "sha256": "cf248820bf1178370bb4f1670a59f8748d46bc96d0f64080cd631511c6046409",
+            "lfSha256": "cf248820bf1178370bb4f1670a59f8748d46bc96d0f64080cd631511c6046409",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/NETCORE/ThirdPartyNotices.txt": {
+            "bytes": 12111,
+            "sha256": "ab87e4b1808822ac49ff87f8937f8f8629d73e9cf2962b84caf4a15672dff0f4",
+            "lfSha256": "ab87e4b1808822ac49ff87f8937f8f8629d73e9cf2962b84caf4a15672dff0f4",
+            "normalisedSha256": "22f603193395305c0eb0bb244eb3162e9d73acea4aa3b118c9e03cb871222f21"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/WEB/LICENSE": {
+            "bytes": 1076,
+            "sha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "lfSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/WEB/ThirdPartyNotices.txt": {
+            "bytes": 35005,
+            "sha256": "66167536c7bc4fbe2bcded361498faa46b173a853fde26f459b54e9b5359d1a8",
+            "lfSha256": "66167536c7bc4fbe2bcded361498faa46b173a853fde26f459b54e9b5359d1a8",
+            "normalisedSha256": "3eedab92a8f5b3b9966909be34d267762adba205873711ae22b7a85148193c96"
+          },
+          "src/source-build-assets/src/externalPackages/src/azure-activedirectory-identitymodel-extensions-for-dotnet/LICENSE.txt": {
+            "bytes": 1085,
+            "sha256": "cba03f5387b05405e56b688376421acae396136af4b5116738dc6e5160f87ddd",
+            "lfSha256": "cba03f5387b05405e56b688376421acae396136af4b5116738dc6e5160f87ddd",
+            "normalisedSha256": "b5cb7ff7859e7d282d98fc43ab081b0dda5dc659dc3385cf65740c759a7e6a6c"
+          },
+          "src/source-build-assets/src/externalPackages/src/azure-activedirectory-identitymodel-extensions-for-dotnet/NOTICE.html": {
+            "bytes": 128929,
+            "sha256": "d9f0289a2c38b4eedf5f22a045b6b37212d0989afb5f416a5f9ace59958136f7",
+            "lfSha256": "d9f0289a2c38b4eedf5f22a045b6b37212d0989afb5f416a5f9ace59958136f7",
+            "normalisedSha256": "e5d825d448b47ebd36da363bdd9868adb41dd8eba02b59f256ec36e25c6a435d"
+          },
+          "src/source-build-assets/src/externalPackages/src/azure-activedirectory-identitymodel-extensions-for-dotnet/ThirdPartyNotice.txt": {
+            "bytes": 15868,
+            "sha256": "8d53e3a82ef34420b78b856dc5199ebed5ad854fc586014526ac17224fbbbc5e",
+            "lfSha256": "8d53e3a82ef34420b78b856dc5199ebed5ad854fc586014526ac17224fbbbc5e",
+            "normalisedSha256": "8d53e3a82ef34420b78b856dc5199ebed5ad854fc586014526ac17224fbbbc5e"
+          },
+          "src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/externalPackages/src/docker-creds-provider/LICENSE": {
+            "bytes": 1069,
+            "sha256": "bc05528d1ea5a1c9d5b8f74db1b9f54dec6d5f1e6f99d0387bda4578186dc6a9",
+            "lfSha256": "bc05528d1ea5a1c9d5b8f74db1b9f54dec6d5f1e6f99d0387bda4578186dc6a9",
+            "normalisedSha256": "bc05528d1ea5a1c9d5b8f74db1b9f54dec6d5f1e6f99d0387bda4578186dc6a9"
+          },
+          "src/source-build-assets/src/externalPackages/src/humanizer/LICENSE": {
+            "bytes": 1565,
+            "sha256": "e24ec7f2eea5c5f4b3e2c08308109ba99b49b4b56ea7ff0e0a178f2bdd4bbce8",
+            "lfSha256": "e24ec7f2eea5c5f4b3e2c08308109ba99b49b4b56ea7ff0e0a178f2bdd4bbce8",
+            "normalisedSha256": "e24ec7f2eea5c5f4b3e2c08308109ba99b49b4b56ea7ff0e0a178f2bdd4bbce8"
+          },
+          "src/source-build-assets/src/externalPackages/src/humanizer/src/Humanizer/Bytes/LICENSE": {
+            "bytes": 1102,
+            "sha256": "448b44bf6e128ee1537ecdf57f556473bb53892c594be393f92bd7a993ef764a",
+            "lfSha256": "448b44bf6e128ee1537ecdf57f556473bb53892c594be393f92bd7a993ef764a",
+            "normalisedSha256": "448b44bf6e128ee1537ecdf57f556473bb53892c594be393f92bd7a993ef764a"
+          },
+          "src/source-build-assets/src/externalPackages/src/humanizer/src/Humanizer/Inflections/LICENSE": {
+            "bytes": 1081,
+            "sha256": "5592fb5b203b5ffe9fc1f9b66ce5418198b89911b5a3952e32fd487874a40932",
+            "lfSha256": "5592fb5b203b5ffe9fc1f9b66ce5418198b89911b5a3952e32fd487874a40932",
+            "normalisedSha256": "5592fb5b203b5ffe9fc1f9b66ce5418198b89911b5a3952e32fd487874a40932"
+          },
+          "src/source-build-assets/src/externalPackages/src/newtonsoft-json/Doc/license.txt": {
+            "bytes": 1060,
+            "sha256": "d6daece043f0b98a39e48bf3ac3f924f008561bdf96e57a702e492b45087cefd",
+            "lfSha256": "d6daece043f0b98a39e48bf3ac3f924f008561bdf96e57a702e492b45087cefd",
+            "normalisedSha256": "037be1fe35e3bdfda10f62852b6a37c86f2dd8a9ce97640babb097f7cdfd3936"
+          },
+          "src/source-build-assets/src/externalPackages/src/newtonsoft-json/LICENSE.md": {
+            "bytes": 1084,
+            "sha256": "d7f83bbea3264a8e23d7739e44d9db1a4994b357274df6f00876eb2e623827ad",
+            "lfSha256": "d7f83bbea3264a8e23d7739e44d9db1a4994b357274df6f00876eb2e623827ad",
+            "normalisedSha256": "d7f83bbea3264a8e23d7739e44d9db1a4994b357274df6f00876eb2e623827ad"
+          },
+          "src/source-build-assets/src/externalPackages/src/spectre-console/LICENSE.md": {
+            "bytes": 1099,
+            "sha256": "3b7331fb6deae7edd8e09f16173b9c61de0358c86cccd69de894ed3643d0ca91",
+            "lfSha256": "3b7331fb6deae7edd8e09f16173b9c61de0358c86cccd69de894ed3643d0ca91",
+            "normalisedSha256": "3b7331fb6deae7edd8e09f16173b9c61de0358c86cccd69de894ed3643d0ca91"
+          },
+          "src/source-build-assets/src/externalPackages/src/vs-solutionpersistence/LICENSE": {
+            "bytes": 1083,
+            "sha256": "b5cb7ff7859e7d282d98fc43ab081b0dda5dc659dc3385cf65740c759a7e6a6c",
+            "lfSha256": "b5cb7ff7859e7d282d98fc43ab081b0dda5dc659dc3385cf65740c759a7e6a6c",
+            "normalisedSha256": "b5cb7ff7859e7d282d98fc43ab081b0dda5dc659dc3385cf65740c759a7e6a6c"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.aspnetcore.app.ref/6.0.2/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 16889,
+            "sha256": "6a1bece1a7bbd49d8893931285ac5728644cea3b75a863e9ac607727809ba520",
+            "lfSha256": "6a1bece1a7bbd49d8893931285ac5728644cea3b75a863e9ac607727809ba520",
+            "normalisedSha256": "6a1bece1a7bbd49d8893931285ac5728644cea3b75a863e9ac607727809ba520"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.aspnetcore.app.ref/8.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 55638,
+            "sha256": "52af3d603b6d069e635f8afd08ec44ec01559255b5f3afd161ae9e6fe7e7aa54",
+            "lfSha256": "52af3d603b6d069e635f8afd08ec44ec01559255b5f3afd161ae9e6fe7e7aa54",
+            "normalisedSha256": "6f255652633e260317673150a72aae48f33597b3c3c8d7ac3ca7e179add880bc"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 46051,
+            "sha256": "df255d595f29db06c6d462ceb7c04b33d627e98ac2f1745e1f1fb9f08eaaecb0",
+            "lfSha256": "df255d595f29db06c6d462ceb7c04b33d627e98ac2f1745e1f1fb9f08eaaecb0",
+            "normalisedSha256": "df255d595f29db06c6d462ceb7c04b33d627e98ac2f1745e1f1fb9f08eaaecb0"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 61931,
+            "sha256": "89b5a79b1b0005e4d8293cc9e3dbc1f208489fd7277939ad41648a5651e2ea42",
+            "lfSha256": "89b5a79b1b0005e4d8293cc9e3dbc1f208489fd7277939ad41648a5651e2ea42",
+            "normalisedSha256": "89b5a79b1b0005e4d8293cc9e3dbc1f208489fd7277939ad41648a5651e2ea42"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 67639,
+            "sha256": "7238e7fd468427aa3fe45b1d0cee1c3e2d93ff96692820768521e9780225d473",
+            "lfSha256": "7238e7fd468427aa3fe45b1d0cee1c3e2d93ff96692820768521e9780225d473",
+            "normalisedSha256": "7238e7fd468427aa3fe45b1d0cee1c3e2d93ff96692820768521e9780225d473"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 74244,
+            "sha256": "fa3e9d0a2c52476f04fe798d7dc4f6e7edb7b68a3d2f4d5f59a39bce957eedc8",
+            "lfSha256": "fa3e9d0a2c52476f04fe798d7dc4f6e7edb7b68a3d2f4d5f59a39bce957eedc8",
+            "normalisedSha256": "fa3e9d0a2c52476f04fe798d7dc4f6e7edb7b68a3d2f4d5f59a39bce957eedc8"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 11365,
+            "sha256": "a8bc8b3b6cababd6da43e4c776a77cceb4859eb4df06d5e5da2aabb22d19542d",
+            "lfSha256": "a8bc8b3b6cababd6da43e4c776a77cceb4859eb4df06d5e5da2aabb22d19542d",
+            "normalisedSha256": "43af03efb295de93fb84b7d70a3fabcd47cb0e66be96d7cabf919c7a2b9d22fe"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 31330,
+            "sha256": "e7e3492d0251ce6ba47592d26f54f66d7ace8abba94881c28a2fe83ab5da303a",
+            "lfSha256": "e7e3492d0251ce6ba47592d26f54f66d7ace8abba94881c28a2fe83ab5da303a",
+            "normalisedSha256": "e7e3492d0251ce6ba47592d26f54f66d7ace8abba94881c28a2fe83ab5da303a"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library/2.0.3/LICENSE.TXT": {
+            "bytes": 1094,
+            "sha256": "18647d26bc4c4d892a5fd29de1264d10906b3124cafa98313300ff300441c7f0",
+            "lfSha256": "18647d26bc4c4d892a5fd29de1264d10906b3124cafa98313300ff300441c7f0",
+            "normalisedSha256": "18647d26bc4c4d892a5fd29de1264d10906b3124cafa98313300ff300441c7f0"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library/2.0.3/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 1587,
+            "sha256": "fd880d29a522f238c178452b38cbf196bb5c0dab7ebfdc590b02b8e5019ebc71",
+            "lfSha256": "fd880d29a522f238c178452b38cbf196bb5c0dab7ebfdc590b02b8e5019ebc71",
+            "normalisedSha256": "52bd2f19fdfde1128ecc91ce72a12f2bc2ac8e0de1039f02f80fde19a15890d1"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.codeanalysis.collections/4.2.0-1.22102.8/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.codeanalysis.collections/5.0.0-1.25277.114/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.codeanalysis.contracts/5.0.0-1.25277.114/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.codeanalysis.pooledobjects/5.0.0-1.25277.114/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 144846,
+            "sha256": "f7b09b6ee5286596d12bd4eb6f82e203b59bcf0b10e48845eacb56f4c3f2b227",
+            "lfSha256": "f7b09b6ee5286596d12bd4eb6f82e203b59bcf0b10e48845eacb56f4c3f2b227",
+            "normalisedSha256": "707f195631e4edb794c85f76783ea0700271bb3aac1429fbae2f67dd2e6a7a7c"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.ios.manifest-10.0.100/26.0.11017/LICENSE": {
+            "bytes": 6434,
+            "sha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "lfSha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "normalisedSha256": "424083d26f6d5249dfe9d1fdada6ee28f7a59f259a170732c25e562b0ba5aff0"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maccatalyst.manifest-10.0.100/26.0.11017/LICENSE": {
+            "bytes": 6434,
+            "sha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "lfSha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "normalisedSha256": "424083d26f6d5249dfe9d1fdada6ee28f7a59f259a170732c25e562b0ba5aff0"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.macos.manifest-10.0.100/26.0.11017/LICENSE": {
+            "bytes": 6434,
+            "sha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "lfSha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "normalisedSha256": "424083d26f6d5249dfe9d1fdada6ee28f7a59f259a170732c25e562b0ba5aff0"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 28508,
+            "sha256": "c0a274fea4b590fb153ad42e87fdec524b7c2926357075c99ce9eea277ae7147",
+            "lfSha256": "c0a274fea4b590fb153ad42e87fdec524b7c2926357075c99ce9eea277ae7147",
+            "normalisedSha256": "c0a274fea4b590fb153ad42e87fdec524b7c2926357075c99ce9eea277ae7147"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.tvos.manifest-10.0.100/26.0.11017/LICENSE": {
+            "bytes": 6434,
+            "sha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "lfSha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "normalisedSha256": "424083d26f6d5249dfe9d1fdada6ee28f7a59f259a170732c25e562b0ba5aff0"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/ThirdPartyNotices.txt": {
+            "bytes": 1587,
+            "sha256": "fd880d29a522f238c178452b38cbf196bb5c0dab7ebfdc590b02b8e5019ebc71",
+            "lfSha256": "fd880d29a522f238c178452b38cbf196bb5c0dab7ebfdc590b02b8e5019ebc71",
+            "normalisedSha256": "52bd2f19fdfde1128ecc91ce72a12f2bc2ac8e0de1039f02f80fde19a15890d1"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 43395,
+            "sha256": "723c221df67cb638f983d38e01c30a8975a8c184d2351bb874b5b1e05e01d4fc",
+            "lfSha256": "723c221df67cb638f983d38e01c30a8975a8c184d2351bb874b5b1e05e01d4fc",
+            "normalisedSha256": "512e9a82a2b4cb8b653d35fb8189f1af50e07cbdb9dd9969936e138d05bf280c"
+          },
+          "src/sourcelink/License.txt": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/sourcelink/docs/GitSpec/License.txt": {
+            "bytes": 17988,
+            "sha256": "89d615da778010102a51aa995823a22972daa5f9e1d1159c93b0b9e78577bc0e",
+            "lfSha256": "89d615da778010102a51aa995823a22972daa5f9e1d1159c93b0b9e78577bc0e",
+            "normalisedSha256": "89d615da778010102a51aa995823a22972daa5f9e1d1159c93b0b9e78577bc0e"
+          },
+          "src/sourcelink/src/SourceLink.Git.IntegrationTests/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 53026,
+            "sha256": "7f856bb1668f9fa4ae499df3cc0137c6cbd79db101da7a0ce2698264315ed37b",
+            "lfSha256": "7f856bb1668f9fa4ae499df3cc0137c6cbd79db101da7a0ce2698264315ed37b",
+            "normalisedSha256": "4090b63abf7c8ee0ea1a1892d4d377fc027521d270d39ddc3d5a786f190d4ad3"
+          },
+          "src/templating/LICENSE.txt": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/templating/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 1721,
+            "sha256": "f3ee0468a4e7f01dcdfbc2d58d53911cd90c4bd09e5b2951c22fc0a4f35a7dd7",
+            "lfSha256": "f3ee0468a4e7f01dcdfbc2d58d53911cd90c4bd09e5b2951c22fc0a4f35a7dd7",
+            "normalisedSha256": "f3ee0468a4e7f01dcdfbc2d58d53911cd90c4bd09e5b2951c22fc0a4f35a7dd7"
+          },
+          "src/vstest/LICENSE": {
+            "bytes": 1105,
+            "sha256": "4d0502953fdb7784a9ca9e1f7e93da5db076de7c52456d6a2a666327a1a9981d",
+            "lfSha256": "4d0502953fdb7784a9ca9e1f7e93da5db076de7c52456d6a2a666327a1a9981d",
+            "normalisedSha256": "4d0502953fdb7784a9ca9e1f7e93da5db076de7c52456d6a2a666327a1a9981d"
+          },
+          "src/vstest/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 2207,
+            "sha256": "193b6793dacd7f80823027ef308b7ae688ad14b436cf3e3747b298ca446a5dbe",
+            "lfSha256": "193b6793dacd7f80823027ef308b7ae688ad14b436cf3e3747b298ca446a5dbe",
+            "normalisedSha256": "475755aaa884bb3ff6de170338b31564b0b286a4805767508b785d9836f5215b"
+          },
+          "src/vstest/src/package/Microsoft.VisualStudio.TestTools.TestPlatform.V2.CLI/License.rtf": {
+            "bytes": 144887,
+            "sha256": "c72ff505af1fc6fc0fd9612e7862b8697a3d2829304caa1a60dbed169779bd68",
+            "lfSha256": "28633117de625083856c3f707b2ebb402b9763c7c645a20ce51fc918ecf1d8e8",
+            "normalisedSha256": "3dad804cb82688045bc19c78a9b75db968752bfbb649af16fc6984d200c70739"
+          },
+          "src/vstest/src/package/ThirdPartyNotices.txt": {
+            "bytes": 3969,
+            "sha256": "1f23c7879f2e2c7fb542b219d962e213cdc19609574cf7ad657ffdbe789199b0",
+            "lfSha256": "1f23c7879f2e2c7fb542b219d962e213cdc19609574cf7ad657ffdbe789199b0",
+            "normalisedSha256": "74878fa775bf449bbfd77148916c597e369d4bbcafe57a3928b94db41ddeb27a"
+          },
+          "src/vstest/src/package/licenses/LICENSE_MIT.txt": {
+            "bytes": 1106,
+            "sha256": "0207060d22b82c1fd2640360aa13ffb831dda1bb84ebd5199d01900b06ab9ec7",
+            "lfSha256": "0207060d22b82c1fd2640360aa13ffb831dda1bb84ebd5199d01900b06ab9ec7",
+            "normalisedSha256": "4d0502953fdb7784a9ca9e1f7e93da5db076de7c52456d6a2a666327a1a9981d"
+          }
+        }
       },
       {
         "tag": "v10.0.112",
         "commit": "95017c711e6afc1085133d440e42b4bd78155701",
         "noticeFiles": 198,
-        "noticeFilesSha256": "c612d2a1cb81748bc155dc91efb64ef3b97e0b1ce5741baade04459fadb29717"
+        "noticeFilesSha256": "c612d2a1cb81748bc155dc91efb64ef3b97e0b1ce5741baade04459fadb29717",
+        "files": {
+          "LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "THIRD-PARTY-NOTICES.txt": {
+            "bytes": 265585,
+            "sha256": "4bef6a7e7b359869d751c9ff70274a80a0f626927afa5a0681583c1b1861267b",
+            "lfSha256": "4bef6a7e7b359869d751c9ff70274a80a0f626927afa5a0681583c1b1861267b",
+            "normalisedSha256": "ed54cf71a67bdff2917a672b12afded9b4ebfb1e22e48dde88138ab9fa2034bf"
+          },
+          "docs/license-scanning.md": {
+            "bytes": 1837,
+            "sha256": "46025c1030b71eca10422d952ce5c84e7c010ebb6a26e2c11e60278a939184c3",
+            "lfSha256": "46025c1030b71eca10422d952ce5c84e7c010ebb6a26e2c11e60278a939184c3",
+            "normalisedSha256": "46025c1030b71eca10422d952ce5c84e7c010ebb6a26e2c11e60278a939184c3"
+          },
+          "eng/THIRD-PARTY-NOTICES.template.txt": {
+            "bytes": 490,
+            "sha256": "5bc9b02f0de5781ea15bd8056ade8db3de7a97666e777067efec55e658d2532b",
+            "lfSha256": "5bc9b02f0de5781ea15bd8056ade8db3de7a97666e777067efec55e658d2532b",
+            "normalisedSha256": "f17b5fb09de33d8c85f2caa3f607aec51bfc7e14a82c92c3b67d8d57e9038695"
+          },
+          "src/arcade/LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/arcade/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 12830,
+            "sha256": "e71180133ed153cfb6543f922508c182e371753bc08e2cc6ac92b8993b865775",
+            "lfSha256": "e71180133ed153cfb6543f922508c182e371753bc08e2cc6ac92b8993b865775",
+            "normalisedSha256": "e71180133ed153cfb6543f922508c182e371753bc08e2cc6ac92b8993b865775"
+          },
+          "src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/arcade/src/Microsoft.DotNet.XUnitAssert/src/LICENSE.txt": {
+            "bytes": 1978,
+            "sha256": "47957229d80a2a63c7ebe8fb5a79b898e774e4d153f284c33dd2348c3758730e",
+            "lfSha256": "47957229d80a2a63c7ebe8fb5a79b898e774e4d153f284c33dd2348c3758730e",
+            "normalisedSha256": "47957229d80a2a63c7ebe8fb5a79b898e774e4d153f284c33dd2348c3758730e"
+          },
+          "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/aspnetcore/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/aspnetcore/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 55638,
+            "sha256": "52af3d603b6d069e635f8afd08ec44ec01559255b5f3afd161ae9e6fe7e7aa54",
+            "lfSha256": "52af3d603b6d069e635f8afd08ec44ec01559255b5f3afd161ae9e6fe7e7aa54",
+            "normalisedSha256": "6f255652633e260317673150a72aae48f33597b3c3c8d7ac3ca7e179add880bc"
+          },
+          "src/aspnetcore/src/Components/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 31556,
+            "sha256": "684c9868e585fce07857cf66ac552bfe4d5b56b796e81c453d9cea1654b37a48",
+            "lfSha256": "684c9868e585fce07857cf66ac552bfe4d5b56b796e81c453d9cea1654b37a48",
+            "normalisedSha256": "6633c143b99646080833b07251312ba9f872eb3bda1076072f61e082a1145b2c"
+          },
+          "src/aspnetcore/src/Components/benchmarkapps/BlazingPizza.Server/THIRD-PARTY-NOTICES.md": {
+            "bytes": 474,
+            "sha256": "f939b71e6f1800c83180a134c984d1d3780ce5022b4a99f0dace88bac9c9064e",
+            "lfSha256": "f939b71e6f1800c83180a134c984d1d3780ce5022b4a99f0dace88bac9c9064e",
+            "normalisedSha256": "ab62b505189944280bb70b580dd089517335ac616625d75aa0747b67dda6b24f"
+          },
+          "src/aspnetcore/src/Grpc/THIRD-PARTY-NOTICES": {
+            "bytes": 1525,
+            "sha256": "123c3deeb6feef04aeaaa846a7b2bd792590a967f44b2eff4f84c89f8beb1b7c",
+            "lfSha256": "123c3deeb6feef04aeaaa846a7b2bd792590a967f44b2eff4f84c89f8beb1b7c",
+            "normalisedSha256": "6dfa5f650e855cd7b5b72f9408810749e602d926e2c7fccdaf1c67eea52a9407"
+          },
+          "src/aspnetcore/src/Identity/UI/src/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 9646,
+            "sha256": "da8c84eb52b9268b2848c7fee0285f9c1afc601c827bf2515139c90ee4ca0f08",
+            "lfSha256": "da8c84eb52b9268b2848c7fee0285f9c1afc601c827bf2515139c90ee4ca0f08",
+            "normalisedSha256": "da8c84eb52b9268b2848c7fee0285f9c1afc601c827bf2515139c90ee4ca0f08"
+          },
+          "src/aspnetcore/src/Identity/UI/src/assets/V4/lib/bootstrap/LICENSE": {
+            "bytes": 1131,
+            "sha256": "7bdab4494c73e3d7271a70d395947a9eb2a68f08d98740fc2308843e319298f9",
+            "lfSha256": "7bdab4494c73e3d7271a70d395947a9eb2a68f08d98740fc2308843e319298f9",
+            "normalisedSha256": "7bdab4494c73e3d7271a70d395947a9eb2a68f08d98740fc2308843e319298f9"
+          },
+          "src/aspnetcore/src/Identity/UI/src/assets/V4/lib/jquery-validation-unobtrusive/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/aspnetcore/src/Identity/UI/src/assets/V4/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/Identity/UI/src/assets/V4/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "lfSha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "normalisedSha256": "400520a2c92619e58e00cdbb2023573dad33814718d5b718e52f604d7906dbca"
+          },
+          "src/aspnetcore/src/Identity/UI/src/assets/V5/lib/bootstrap/LICENSE": {
+            "bytes": 1131,
+            "sha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0",
+            "lfSha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0",
+            "normalisedSha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0"
+          },
+          "src/aspnetcore/src/Identity/UI/src/assets/V5/lib/jquery-validation-unobtrusive/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/aspnetcore/src/Identity/UI/src/assets/V5/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/Identity/UI/src/assets/V5/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "lfSha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "normalisedSha256": "400520a2c92619e58e00cdbb2023573dad33814718d5b718e52f604d7906dbca"
+          },
+          "src/aspnetcore/src/Identity/testassets/Identity.DefaultUI.WebSite/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1131,
+            "sha256": "7bdab4494c73e3d7271a70d395947a9eb2a68f08d98740fc2308843e319298f9",
+            "lfSha256": "7bdab4494c73e3d7271a70d395947a9eb2a68f08d98740fc2308843e319298f9",
+            "normalisedSha256": "7bdab4494c73e3d7271a70d395947a9eb2a68f08d98740fc2308843e319298f9"
+          },
+          "src/aspnetcore/src/Identity/testassets/Identity.DefaultUI.WebSite/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/aspnetcore/src/Identity/testassets/Identity.DefaultUI.WebSite/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/Identity/testassets/Identity.DefaultUI.WebSite/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "lfSha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "normalisedSha256": "400520a2c92619e58e00cdbb2023573dad33814718d5b718e52f604d7906dbca"
+          },
+          "src/aspnetcore/src/Installers/Windows/AspNetCoreModule-Setup/IIS-Setup/IIS-Common/LICENSE": {
+            "bytes": 1162,
+            "sha256": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0",
+            "lfSha256": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0",
+            "normalisedSha256": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0"
+          },
+          "src/aspnetcore/src/Installers/Windows/AspNetCoreModule-Setup/IIS-Setup/LICENSE": {
+            "bytes": 1162,
+            "sha256": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0",
+            "lfSha256": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0",
+            "normalisedSha256": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0"
+          },
+          "src/aspnetcore/src/Installers/Windows/AspNetCoreModule-Setup/license/license.rtf": {
+            "bytes": 13236,
+            "sha256": "43a84d5e62e8923d1f17d473246f75773146d6baa886100bc4db717be035be25",
+            "lfSha256": "a816746c5f3534d87024a38d5557364758a23e31baebce8acec9b825ea16466e",
+            "normalisedSha256": "190223c64d78e9c0d34125b8f985c831e35f7fb23e5c52ad72006bc7319e7f2d"
+          },
+          "src/aspnetcore/src/ProjectTemplates/THIRD-PARTY-NOTICES": {
+            "bytes": 9707,
+            "sha256": "ffca96e6306ac8eae4079aa6f87ceb56d5e0e7242c1538c7ee4b25229b6df991",
+            "lfSha256": "ffca96e6306ac8eae4079aa6f87ceb56d5e0e7242c1538c7ee4b25229b6df991",
+            "normalisedSha256": "ffca96e6306ac8eae4079aa6f87ceb56d5e0e7242c1538c7ee4b25229b6df991"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/RazorPagesWeb-CSharp/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1131,
+            "sha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0",
+            "lfSha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0",
+            "normalisedSha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/RazorPagesWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/RazorPagesWeb-CSharp/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/RazorPagesWeb-CSharp/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "lfSha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "normalisedSha256": "400520a2c92619e58e00cdbb2023573dad33814718d5b718e52f604d7906dbca"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-CSharp/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1131,
+            "sha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0",
+            "lfSha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0",
+            "normalisedSha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-CSharp/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-CSharp/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "lfSha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "normalisedSha256": "400520a2c92619e58e00cdbb2023573dad33814718d5b718e52f604d7906dbca"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-FSharp/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1131,
+            "sha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0",
+            "lfSha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0",
+            "normalisedSha256": "5b30317c9c35bb6f05101c501de866cc6852ab9b655dcf5941733f6644c3ebd0"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-FSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-FSharp/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-FSharp/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "lfSha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "normalisedSha256": "400520a2c92619e58e00cdbb2023573dad33814718d5b718e52f604d7906dbca"
+          },
+          "src/aspnetcore/src/Security/samples/ClaimsTransformation/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1085,
+            "sha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "lfSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "normalisedSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf"
+          },
+          "src/aspnetcore/src/Security/samples/ClaimsTransformation/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/Security/samples/ClaimsTransformation/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "d4db9ebe6f29f5168eac45ad713f055623ac5d0dcd5ba92da23d650ae012020d",
+            "lfSha256": "d4db9ebe6f29f5168eac45ad713f055623ac5d0dcd5ba92da23d650ae012020d",
+            "normalisedSha256": "d4db9ebe6f29f5168eac45ad713f055623ac5d0dcd5ba92da23d650ae012020d"
+          },
+          "src/aspnetcore/src/Security/samples/Cookies/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1085,
+            "sha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "lfSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "normalisedSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf"
+          },
+          "src/aspnetcore/src/Security/samples/Cookies/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/Security/samples/Cookies/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "d4db9ebe6f29f5168eac45ad713f055623ac5d0dcd5ba92da23d650ae012020d",
+            "lfSha256": "d4db9ebe6f29f5168eac45ad713f055623ac5d0dcd5ba92da23d650ae012020d",
+            "normalisedSha256": "d4db9ebe6f29f5168eac45ad713f055623ac5d0dcd5ba92da23d650ae012020d"
+          },
+          "src/aspnetcore/src/Security/samples/DynamicSchemes/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1085,
+            "sha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "lfSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "normalisedSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf"
+          },
+          "src/aspnetcore/src/Security/samples/DynamicSchemes/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/Security/samples/DynamicSchemes/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "lfSha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "normalisedSha256": "400520a2c92619e58e00cdbb2023573dad33814718d5b718e52f604d7906dbca"
+          },
+          "src/aspnetcore/src/Security/samples/Identity.ExternalClaims/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1085,
+            "sha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "lfSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "normalisedSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf"
+          },
+          "src/aspnetcore/src/Security/samples/Identity.ExternalClaims/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/Security/samples/Identity.ExternalClaims/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "lfSha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "normalisedSha256": "400520a2c92619e58e00cdbb2023573dad33814718d5b718e52f604d7906dbca"
+          },
+          "src/aspnetcore/src/Security/samples/PathSchemeSelection/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1085,
+            "sha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "lfSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "normalisedSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf"
+          },
+          "src/aspnetcore/src/Security/samples/PathSchemeSelection/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/Security/samples/PathSchemeSelection/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "d4db9ebe6f29f5168eac45ad713f055623ac5d0dcd5ba92da23d650ae012020d",
+            "lfSha256": "d4db9ebe6f29f5168eac45ad713f055623ac5d0dcd5ba92da23d650ae012020d",
+            "normalisedSha256": "d4db9ebe6f29f5168eac45ad713f055623ac5d0dcd5ba92da23d650ae012020d"
+          },
+          "src/aspnetcore/src/Security/samples/StaticFilesAuth/wwwroot/lib/bootstrap/LICENSE": {
+            "bytes": 1085,
+            "sha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "lfSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf",
+            "normalisedSha256": "8a68c27ad022244b78dc5c9adb4cc5a4c92a994e3e11d356b291f227b2b04eaf"
+          },
+          "src/aspnetcore/src/Security/samples/StaticFilesAuth/wwwroot/lib/jquery-validation/LICENSE.md": {
+            "bytes": 1095,
+            "sha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "lfSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440",
+            "normalisedSha256": "f398878cab338b869638bdac1aeae76bf3ac11b2b89da6e0b68bc1a645733440"
+          },
+          "src/aspnetcore/src/Security/samples/StaticFilesAuth/wwwroot/lib/jquery/LICENSE.txt": {
+            "bytes": 1097,
+            "sha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "lfSha256": "911d138518f2d3bfa1ab8a74f277dd92337ea48f781a3dab2b99721346ee2135",
+            "normalisedSha256": "400520a2c92619e58e00cdbb2023573dad33814718d5b718e52f604d7906dbca"
+          },
+          "src/aspnetcore/src/SignalR/THIRD-PARTY-NOTICES": {
+            "bytes": 32560,
+            "sha256": "8c3aee3d54f826bae2bcbf02bf55dc6386a727233d54fa553649ef1d2cfd5777",
+            "lfSha256": "8c3aee3d54f826bae2bcbf02bf55dc6386a727233d54fa553649ef1d2cfd5777",
+            "normalisedSha256": "8c3aee3d54f826bae2bcbf02bf55dc6386a727233d54fa553649ef1d2cfd5777"
+          },
+          "src/aspnetcore/src/SignalR/clients/ts/signalr-protocol-msgpack/src/third-party-notices.txt": {
+            "bytes": 18332,
+            "sha256": "2b94b4af1c4eecc15ed2ac341add954fe19bdba57af399d627bacc801c5054e7",
+            "lfSha256": "2b94b4af1c4eecc15ed2ac341add954fe19bdba57af399d627bacc801c5054e7",
+            "normalisedSha256": "2b94b4af1c4eecc15ed2ac341add954fe19bdba57af399d627bacc801c5054e7"
+          },
+          "src/aspnetcore/src/SignalR/clients/ts/signalr/src/third-party-notices.txt": {
+            "bytes": 1564,
+            "sha256": "53cf7d061da7a461659a41190e0d7fd3c9010cb9948277a2268989c96023b899",
+            "lfSha256": "53cf7d061da7a461659a41190e0d7fd3c9010cb9948277a2268989c96023b899",
+            "normalisedSha256": "3208bab746da1dfc7caf0e499a91573a70cc91cea2991c2c26f4f772c32d06c7"
+          },
+          "src/aspnetcore/src/submodules/MessagePack-CSharp/LICENSE": {
+            "bytes": 2453,
+            "sha256": "3c267c978e61b4abdf822dcdb7b70a0d34404f602a56d7cfc619acbb72da1dbc",
+            "lfSha256": "3c267c978e61b4abdf822dcdb7b70a0d34404f602a56d7cfc619acbb72da1dbc",
+            "normalisedSha256": "3c267c978e61b4abdf822dcdb7b70a0d34404f602a56d7cfc619acbb72da1dbc"
+          },
+          "src/aspnetcore/src/submodules/googletest/LICENSE": {
+            "bytes": 1475,
+            "sha256": "9702de7e4117a8e2b20dafab11ffda58c198aede066406496bef670d40a22138",
+            "lfSha256": "9702de7e4117a8e2b20dafab11ffda58c198aede066406496bef670d40a22138",
+            "normalisedSha256": "9702de7e4117a8e2b20dafab11ffda58c198aede066406496bef670d40a22138"
+          },
+          "src/cecil/LICENSE.txt": {
+            "bytes": 1098,
+            "sha256": "13d58ecbed676511c0c4c4009bff107025e50007ff5e7901dc562700ec62509e",
+            "lfSha256": "13d58ecbed676511c0c4c4009bff107025e50007ff5e7901dc562700ec62509e",
+            "normalisedSha256": "13d58ecbed676511c0c4c4009bff107025e50007ff5e7901dc562700ec62509e"
+          },
+          "src/cecil/symbols/pdb/Microsoft.Cci.Pdb/LICENSE": {
+            "bytes": 1071,
+            "sha256": "d0e26984080b12c7830983ef4de2ec522e1aa94047f2753347953b278e9c66e0",
+            "lfSha256": "d0e26984080b12c7830983ef4de2ec522e1aa94047f2753347953b278e9c66e0",
+            "normalisedSha256": "d0e26984080b12c7830983ef4de2ec522e1aa94047f2753347953b278e9c66e0"
+          },
+          "src/command-line-api/LICENSE.md": {
+            "bytes": 1115,
+            "sha256": "58fd5ebf25d75b5bb5f4cd407a9fef3befd3641e1af90a1d0716618e6430fc19",
+            "lfSha256": "58fd5ebf25d75b5bb5f4cd407a9fef3befd3641e1af90a1d0716618e6430fc19",
+            "normalisedSha256": "58fd5ebf25d75b5bb5f4cd407a9fef3befd3641e1af90a1d0716618e6430fc19"
+          },
+          "src/deployment-tools/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/deployment-tools/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 727,
+            "sha256": "a811abc36e55e1114d4707f72e2ebc3e79ad730c069ba5d28b1ce8dbffa984f0",
+            "lfSha256": "a811abc36e55e1114d4707f72e2ebc3e79ad730c069ba5d28b1ce8dbffa984f0",
+            "normalisedSha256": "a811abc36e55e1114d4707f72e2ebc3e79ad730c069ba5d28b1ce8dbffa984f0"
+          },
+          "src/diagnostics/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/diagnostics/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 96171,
+            "sha256": "8fd258379044804c3df612e2cd7ef045a0595329c59af259cc232cdd61d7c379",
+            "lfSha256": "8fd258379044804c3df612e2cd7ef045a0595329c59af259cc232cdd61d7c379",
+            "normalisedSha256": "8fd258379044804c3df612e2cd7ef045a0595329c59af259cc232cdd61d7c379"
+          },
+          "src/diagnostics/src/SOS/lldbplugin/swift-4.0/LICENSE.TXT": {
+            "bytes": 15032,
+            "sha256": "76be4deddeef87f6fa9940f4992a9506c7bb222af60eb3b2a47cf65719528bbe",
+            "lfSha256": "76be4deddeef87f6fa9940f4992a9506c7bb222af60eb3b2a47cf65719528bbe",
+            "normalisedSha256": "da0b1aea199e52dc441f1d7713c7ad52c4c10fa0094affc14904594265d9daa6"
+          },
+          "src/diagnostics/src/SOS/lldbplugin/swift-4.1/LICENSE.TXT": {
+            "bytes": 15032,
+            "sha256": "76be4deddeef87f6fa9940f4992a9506c7bb222af60eb3b2a47cf65719528bbe",
+            "lfSha256": "76be4deddeef87f6fa9940f4992a9506c7bb222af60eb3b2a47cf65719528bbe",
+            "normalisedSha256": "da0b1aea199e52dc441f1d7713c7ad52c4c10fa0094affc14904594265d9daa6"
+          },
+          "src/efcore/LICENSE.txt": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/emsdk/LICENSE": {
+            "bytes": 1326,
+            "sha256": "99d9a9616fbde3f5ee22a71d8645799a8522d48526130c5ba6dc27ad15ce01f1",
+            "lfSha256": "99d9a9616fbde3f5ee22a71d8645799a8522d48526130c5ba6dc27ad15ce01f1",
+            "normalisedSha256": "99d9a9616fbde3f5ee22a71d8645799a8522d48526130c5ba6dc27ad15ce01f1"
+          },
+          "src/fsharp/License.txt": {
+            "bytes": 1106,
+            "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+            "lfSha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+            "normalisedSha256": "3c290072bfdd997552a0058038dea9313c57edf3a21f0281c002cf86bc2d7e53"
+          },
+          "src/fsharp/setup/resources/ThirdPartyNotices.txt": {
+            "bytes": 1452,
+            "sha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+            "lfSha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+            "normalisedSha256": "4f43142de31588a2c46c38a4d7d433a043681f62c2ae332eca7e6bff456c547f"
+          },
+          "src/fsharp/tests/fsharp/core/members/ops/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 1039,
+            "sha256": "6a23e12f515e0c704334595865d39eacc12f6d642e905b554cd2d544b1280b95",
+            "lfSha256": "6a23e12f515e0c704334595865d39eacc12f6d642e905b554cd2d544b1280b95",
+            "normalisedSha256": "6a23e12f515e0c704334595865d39eacc12f6d642e905b554cd2d544b1280b95"
+          },
+          "src/msbuild/LICENSE": {
+            "bytes": 1117,
+            "sha256": "9aebac42398b50e652a84a7b92d70e85cd1a9c8746558a743dc6cec11b8d7d3e",
+            "lfSha256": "9aebac42398b50e652a84a7b92d70e85cd1a9c8746558a743dc6cec11b8d7d3e",
+            "normalisedSha256": "be015d84da204badc0396ea0db0896a034f1a328058bc37bedf585e3135d3ad8"
+          },
+          "src/msbuild/THIRDPARTYNOTICES.txt": {
+            "bytes": 3092,
+            "sha256": "c379b96f49ff3e6b201faad93f8c392bcad5241c2dee2c97cb449e885c3b2018",
+            "lfSha256": "c379b96f49ff3e6b201faad93f8c392bcad5241c2dee2c97cb449e885c3b2018",
+            "normalisedSha256": "00a04bc1356c626e9ba1e4957d159e00363dab9b69a49527f8926e2c1b6fd874"
+          },
+          "src/nuget-client/LICENSE.txt": {
+            "bytes": 594,
+            "sha256": "f1e3c903178e459ebd0c25d2dc65ebf11163c0a0d3ae46690943dffd5813040e",
+            "lfSha256": "f1e3c903178e459ebd0c25d2dc65ebf11163c0a0d3ae46690943dffd5813040e",
+            "normalisedSha256": "f1e3c903178e459ebd0c25d2dc65ebf11163c0a0d3ae46690943dffd5813040e"
+          },
+          "src/razor/LICENSE.txt": {
+            "bytes": 1118,
+            "sha256": "e1f02a9191fa126ae8b5394d276c3cefcdcb71e7fd85143a1683457cac42e4b0",
+            "lfSha256": "e1f02a9191fa126ae8b5394d276c3cefcdcb71e7fd85143a1683457cac42e4b0",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/razor/NOTICE.txt": {
+            "bytes": 426528,
+            "sha256": "f33261e2a6f7f3db9a3e1176efa0bf69fb3b430786f6478f25a6b303267d0468",
+            "lfSha256": "f33261e2a6f7f3db9a3e1176efa0bf69fb3b430786f6478f25a6b303267d0468",
+            "normalisedSha256": "34cfff7ab7c2a8ec5db33e9b5d44b49a2fc61b1218a7e24216c1d6b310993764"
+          },
+          "src/roslyn/License.txt": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/roslyn/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 9732,
+            "sha256": "aa10edcdc488e201fdca979306ba0617de4c68c58dfa5916b25e588f5369fb82",
+            "lfSha256": "aa10edcdc488e201fdca979306ba0617de4c68c58dfa5916b25e588f5369fb82",
+            "normalisedSha256": "5833b16369f0aba6f3919774e72fa424626bdc1f7a36dead25286fa2a3c525b7"
+          },
+          "src/roslyn/src/NuGet/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/roslyn/src/RoslynAnalyzers/assets/ThirdPartyNotices.txt": {
+            "bytes": 13970,
+            "sha256": "d3541d7e650299bc9abfe9d0398d800a543666eb0058d1370fd22d05fee6d89c",
+            "lfSha256": "d3541d7e650299bc9abfe9d0398d800a543666eb0058d1370fd22d05fee6d89c",
+            "normalisedSha256": "d3541d7e650299bc9abfe9d0398d800a543666eb0058d1370fd22d05fee6d89c"
+          },
+          "src/roslyn/src/Setup/Roslyn.ThirdPartyNotices/ThirdPartyNotices.rtf": {
+            "bytes": 108594,
+            "sha256": "e1c29d9133e709040d7d27f94ae1bac1085208933e19fef986aaa222eea79525",
+            "lfSha256": "9683ab9f81ce15172c7d15c6d2278e295455c72b317a2917406bacc9a91d1143",
+            "normalisedSha256": "321cd53b994f64b4dcda9846626393abad953d48dd0476840e88d8b7293f2a15"
+          },
+          "src/runtime/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/runtime/PATENTS.TXT": {
+            "bytes": 2584,
+            "sha256": "e6304a188c9580d4b254186a7a8b1240da60c872dd90fb8feac0f3c687162ced",
+            "lfSha256": "e6304a188c9580d4b254186a7a8b1240da60c872dd90fb8feac0f3c687162ced",
+            "normalisedSha256": "115c1c1d7d4ce352fbd47cd76448101adf0ce114eba0919e5cbef6433d08c55b"
+          },
+          "src/runtime/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 76623,
+            "sha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+            "lfSha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+            "normalisedSha256": "c6926930d0181fa515076603e1305461b1bce5275a8b35337d75d2eef3acad4a"
+          },
+          "src/runtime/src/installer/pkg/LICENSE-MSFT.TXT": {
+            "bytes": 9455,
+            "sha256": "c50e462f7d9d966b50f4a9874ccfb896b83455ac0d2e7f30aaf4bb7ad5fbd12a",
+            "lfSha256": "c50e462f7d9d966b50f4a9874ccfb896b83455ac0d2e7f30aaf4bb7ad5fbd12a",
+            "normalisedSha256": "5d7fcbb3e04b03275d268bc215d541a0c96a96cbaf96d690abc285d22f4c2b4a"
+          },
+          "src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 77436,
+            "sha256": "2dc8f8c5a39401e928b5784ab564eb8b3ceb99ead3df8f260e0cab7e0bbecc7a",
+            "lfSha256": "2dc8f8c5a39401e928b5784ab564eb8b3ceb99ead3df8f260e0cab7e0bbecc7a",
+            "normalisedSha256": "2dc8f8c5a39401e928b5784ab564eb8b3ceb99ead3df8f260e0cab7e0bbecc7a"
+          },
+          "src/runtime/src/libraries/System.ComponentModel.TypeConverter/src/System/ComponentModel/License.cs": {
+            "bytes": 764,
+            "sha256": "824ab61937f83e7fe9df77b0081f38bd8597dac2240a28fcbc162a61eefa7558",
+            "lfSha256": "824ab61937f83e7fe9df77b0081f38bd8597dac2240a28fcbc162a61eefa7558",
+            "normalisedSha256": "824ab61937f83e7fe9df77b0081f38bd8597dac2240a28fcbc162a61eefa7558"
+          },
+          "src/runtime/src/libraries/System.ComponentModel.TypeConverter/tests/THIRD-PARTY-NOTICES": {
+            "bytes": 1549,
+            "sha256": "4b1a450136215f3753f6dc95f8eb63605fc154b96d2d8e7b0e2959edd039f8a1",
+            "lfSha256": "4b1a450136215f3753f6dc95f8eb63605fc154b96d2d8e7b0e2959edd039f8a1",
+            "normalisedSha256": "d9cfcdcfa1b99cdabb5a24d8f38110d9facf199b3b3e541ec7ca18c8533b9e8c"
+          },
+          "src/runtime/src/libraries/System.Net.NetworkInformation/tests/FunctionalTests/NetworkFiles/THIRD-PARTY-NOTICES": {
+            "bytes": 36310,
+            "sha256": "dae71298b1a332ef9b5817dd439135c7a727076ff15d107034dea196c32d9b37",
+            "lfSha256": "dae71298b1a332ef9b5817dd439135c7a727076ff15d107034dea196c32d9b37",
+            "normalisedSha256": "e3fbfe720a58305d9dcffd440f0a54ab0aad52ba45f1f5111e8eaecbf63c31b6"
+          },
+          "src/runtime/src/libraries/System.Private.Xml.Linq/tests/XDocument.Common/THIRD-PARTY-NOTICE": {
+            "bytes": 859,
+            "sha256": "49fdedcc5e1dac571bbb4d929d71b9b1bde378c847bbae4b6dbac5bb3cd6ef1b",
+            "lfSha256": "49fdedcc5e1dac571bbb4d929d71b9b1bde378c847bbae4b6dbac5bb3cd6ef1b",
+            "normalisedSha256": "49fdedcc5e1dac571bbb4d929d71b9b1bde378c847bbae4b6dbac5bb3cd6ef1b"
+          },
+          "src/runtime/src/libraries/System.Private.Xml/tests/Xslt/TestFiles/TestData/THIRD-PARTY-NOTICES": {
+            "bytes": 1423,
+            "sha256": "438d342f0bf5b0dde293354a5f5b7f205a2878b80da80725c50a97a5c30b5a97",
+            "lfSha256": "438d342f0bf5b0dde293354a5f5b7f205a2878b80da80725c50a97a5c30b5a97",
+            "normalisedSha256": "bf0726ef9d0987786e36d67bed65b195e38ec577df4a5d82f055daafb50818c6"
+          },
+          "src/runtime/src/libraries/System.ServiceModel.Syndication/tests/TestFeeds/AtomFeeds/license-noerror.xml": {
+            "bytes": 861,
+            "sha256": "dae60c2d431dc15b3a59ee6c2f1da0ebe92eae725c5802d07c9da7bb5320c707",
+            "lfSha256": "dae60c2d431dc15b3a59ee6c2f1da0ebe92eae725c5802d07c9da7bb5320c707",
+            "normalisedSha256": "dae60c2d431dc15b3a59ee6c2f1da0ebe92eae725c5802d07c9da7bb5320c707"
+          },
+          "src/runtime/src/libraries/System.Text.RegularExpressions/tests/FunctionalTests/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 6279,
+            "sha256": "bff40dc5c508913242858d6677385a1be6c5f1d3a300250256b0dd715b80fb3c",
+            "lfSha256": "bff40dc5c508913242858d6677385a1be6c5f1d3a300250256b0dd715b80fb3c",
+            "normalisedSha256": "be309b9a90c00265a03565880e979ed518f76c8f3e0d6b568b81b4b082580f9b"
+          },
+          "src/runtime/src/mono/mono/mini/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 731,
+            "sha256": "70b4d67a76768d65d70ec5aaebe09144107f87b9e938e7718a80b775032de2c6",
+            "lfSha256": "70b4d67a76768d65d70ec5aaebe09144107f87b9e938e7718a80b775032de2c6",
+            "normalisedSha256": "70b4d67a76768d65d70ec5aaebe09144107f87b9e938e7718a80b775032de2c6"
+          },
+          "src/runtime/src/native/external/LinuxTracepoints/LICENSE": {
+            "bytes": 1141,
+            "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+            "lfSha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+            "normalisedSha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+          },
+          "src/runtime/src/native/external/LinuxTracepoints/libtracepoint/LICENSE": {
+            "bytes": 1141,
+            "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+            "lfSha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+            "normalisedSha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+          },
+          "src/runtime/src/native/external/brotli/LICENSE": {
+            "bytes": 1084,
+            "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+            "lfSha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+            "normalisedSha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94"
+          },
+          "src/runtime/src/native/external/libunwind/COPYING": {
+            "bytes": 1063,
+            "sha256": "6a0dbbdaec2b3136b7bf045586f4212bdf74e7af688bf9dfe9154607cf5ec156",
+            "lfSha256": "6a0dbbdaec2b3136b7bf045586f4212bdf74e7af688bf9dfe9154607cf5ec156",
+            "normalisedSha256": "6a0dbbdaec2b3136b7bf045586f4212bdf74e7af688bf9dfe9154607cf5ec156"
+          },
+          "src/runtime/src/native/external/libunwind/LICENSE": {
+            "bytes": 1023,
+            "sha256": "cb5aedb296c5246d1f22e9099f925a65146f9f0d6b4eebba97fd27a6cdbbab2d",
+            "lfSha256": "cb5aedb296c5246d1f22e9099f925a65146f9f0d6b4eebba97fd27a6cdbbab2d",
+            "normalisedSha256": "cb5aedb296c5246d1f22e9099f925a65146f9f0d6b4eebba97fd27a6cdbbab2d"
+          },
+          "src/runtime/src/native/external/llvm-libunwind/LICENSE.TXT": {
+            "bytes": 16706,
+            "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d",
+            "lfSha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d",
+            "normalisedSha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+          },
+          "src/runtime/src/native/external/zlib-ng/LICENSE.md": {
+            "bytes": 867,
+            "sha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+            "lfSha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+            "normalisedSha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee"
+          },
+          "src/runtime/src/tests/FunctionalTests/Android/Device_Emulator/gRPC/THIRD-PARTY-NOTICES": {
+            "bytes": 986,
+            "sha256": "2edfffbaed216b23855dd8ae68d0618c862abf183042c12dfc99c2c306ef204c",
+            "lfSha256": "2edfffbaed216b23855dd8ae68d0618c862abf183042c12dfc99c2c306ef204c",
+            "normalisedSha256": "2edfffbaed216b23855dd8ae68d0618c862abf183042c12dfc99c2c306ef204c"
+          },
+          "src/runtime/src/tests/GC/Features/LOHFragmentation/THIRD-PARTY-NOTICES": {
+            "bytes": 1267,
+            "sha256": "c917bbf6e7f6b72df2fd7deb58774142120a02c2518d39329401434bbbf0353c",
+            "lfSha256": "c917bbf6e7f6b72df2fd7deb58774142120a02c2518d39329401434bbbf0353c",
+            "normalisedSha256": "c917bbf6e7f6b72df2fd7deb58774142120a02c2518d39329401434bbbf0353c"
+          },
+          "src/runtime/src/tests/GC/Scenarios/GCBench/THIRD-PARTY-NOTICES": {
+            "bytes": 701,
+            "sha256": "0ab8f851c7249617cad759364e54ed5b87815f07854b1b72ed631c268dcdc286",
+            "lfSha256": "0ab8f851c7249617cad759364e54ed5b87815f07854b1b72ed631c268dcdc286",
+            "normalisedSha256": "46cd50ba49c4633814263f284eb1eae795f51a6d9f506ac3bfcc6731e26c8dc1"
+          },
+          "src/runtime/src/tests/JIT/Performance/CodeQuality/BenchmarksGame/LICENSE.TXT": {
+            "bytes": 1746,
+            "sha256": "ac84518f817e5f55be6f9e9d5d1195fd53ecb1b01b6860df9525db3573ab00e1",
+            "lfSha256": "ac84518f817e5f55be6f9e9d5d1195fd53ecb1b01b6860df9525db3573ab00e1",
+            "normalisedSha256": "ac84518f817e5f55be6f9e9d5d1195fd53ecb1b01b6860df9525db3573ab00e1"
+          },
+          "src/runtime/src/tests/JIT/Performance/CodeQuality/BenchmarksGame/THIRD-PARTY-NOTICES": {
+            "bytes": 2205,
+            "sha256": "ab7519b02f6bc5b29b7f9b2a28bb81a0bef4c9e1fac596bcf9e8e325949fb8bc",
+            "lfSha256": "ab7519b02f6bc5b29b7f9b2a28bb81a0bef4c9e1fac596bcf9e8e325949fb8bc",
+            "normalisedSha256": "ab7519b02f6bc5b29b7f9b2a28bb81a0bef4c9e1fac596bcf9e8e325949fb8bc"
+          },
+          "src/runtime/src/tests/JIT/Performance/CodeQuality/Benchstones/BenchF/LLoops/THIRD-PARTY-NOTICES": {
+            "bytes": 636,
+            "sha256": "d335a8429669f3707356fd2906fc69b7ff25c243edcbe2d3647ad44e066d027d",
+            "lfSha256": "d335a8429669f3707356fd2906fc69b7ff25c243edcbe2d3647ad44e066d027d",
+            "normalisedSha256": "ff10dfc9b585d5f07f1bec9e4e1faa78d46dc283fb91eb8049421ed3aafcd4e2"
+          },
+          "src/runtime/src/tests/JIT/Performance/CodeQuality/Benchstones/MDBenchF/MDLLoops/THIRD-PARTY-NOTICES": {
+            "bytes": 636,
+            "sha256": "d335a8429669f3707356fd2906fc69b7ff25c243edcbe2d3647ad44e066d027d",
+            "lfSha256": "d335a8429669f3707356fd2906fc69b7ff25c243edcbe2d3647ad44e066d027d",
+            "normalisedSha256": "ff10dfc9b585d5f07f1bec9e4e1faa78d46dc283fb91eb8049421ed3aafcd4e2"
+          },
+          "src/runtime/src/tests/JIT/Performance/CodeQuality/Burgers/THIRD-PARTY-NOTICES": {
+            "bytes": 1547,
+            "sha256": "4f612bbd32647473303f8fc59c259f550c8d79e4d2d29155850d2fb24fea94f7",
+            "lfSha256": "4f612bbd32647473303f8fc59c259f550c8d79e4d2d29155850d2fb24fea94f7",
+            "normalisedSha256": "4f612bbd32647473303f8fc59c259f550c8d79e4d2d29155850d2fb24fea94f7"
+          },
+          "src/runtime/src/tests/JIT/Performance/CodeQuality/Bytemark/THIRD-PARTY-NOTICES": {
+            "bytes": 1353,
+            "sha256": "7c4aa53396aee0ead30fbe8b0048ce2976c7a2ea306209132e0816af0eb39906",
+            "lfSha256": "7c4aa53396aee0ead30fbe8b0048ce2976c7a2ea306209132e0816af0eb39906",
+            "normalisedSha256": "1433d1753c61514bf887f136fa81fc19e7de96b001597fd2334881440615ecf5"
+          },
+          "src/runtime/src/tests/JIT/Performance/CodeQuality/SciMark/THIRD-PARTY-NOTICES": {
+            "bytes": 1226,
+            "sha256": "fd83cd50d5f01a8906768c6b2e0f5799334fd07101f217a8e9c4d4cd02497bf8",
+            "lfSha256": "fd83cd50d5f01a8906768c6b2e0f5799334fd07101f217a8e9c4d4cd02497bf8",
+            "normalisedSha256": "5bd8a23b8de15ac8d9d7d70833f2bc1ead571d9058a95ed4db02acca658a8284"
+          },
+          "src/runtime/src/tests/JIT/Performance/CodeQuality/V8/Crypto/THIRD-PARTY-NOTICES": {
+            "bytes": 1737,
+            "sha256": "8fee85f5be84c1d52c23ba537417d869da0c9fd9537f438323fbd8e1af003916",
+            "lfSha256": "8fee85f5be84c1d52c23ba537417d869da0c9fd9537f438323fbd8e1af003916",
+            "normalisedSha256": "ae6c0ff8585646729c2cb695c59ed236910010742f8fc165eb8524b041ca1bd2"
+          },
+          "src/runtime/src/tests/JIT/Performance/CodeQuality/V8/Richards/THIRD-PARTY-NOTICES": {
+            "bytes": 770,
+            "sha256": "513bbf61b527cd12789802e8efb5dd3f01623838a5aa20da690dda309e1e3e1d",
+            "lfSha256": "513bbf61b527cd12789802e8efb5dd3f01623838a5aa20da690dda309e1e3e1d",
+            "normalisedSha256": "513bbf61b527cd12789802e8efb5dd3f01623838a5aa20da690dda309e1e3e1d"
+          },
+          "src/scenario-tests/LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/sdk/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/sdk/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 392,
+            "sha256": "8accab41d2456519d132b871d33ff2095e297b09f64d9a46893dc6a7e09bf614",
+            "lfSha256": "8accab41d2456519d132b871d33ff2095e297b09f64d9a46893dc6a7e09bf614",
+            "normalisedSha256": "3a2394d7723d623632931e0e0a3d7c0a78c694da9509421548e625df33c59966"
+          },
+          "src/sdk/src/Microsoft.CodeAnalysis.NetAnalyzers/src/assets/ThirdPartyNotices.txt": {
+            "bytes": 12240,
+            "sha256": "3c0fb3886d91ecc27614772c4ba71f4fa863f7335f143fb3923014187bbb083a",
+            "lfSha256": "3c0fb3886d91ecc27614772c4ba71f4fa863f7335f143fb3923014187bbb083a",
+            "normalisedSha256": "3c0fb3886d91ecc27614772c4ba71f4fa863f7335f143fb3923014187bbb083a"
+          },
+          "src/source-build-assets/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/externalPackages/src/MSBuildLocator/LICENSE": {
+            "bytes": 1183,
+            "sha256": "990b71168a54194e2c0414bedfc3702b62cd0ae57a06240d874eb95ea8a81f69",
+            "lfSha256": "990b71168a54194e2c0414bedfc3702b62cd0ae57a06240d874eb95ea8a81f69",
+            "normalisedSha256": "990b71168a54194e2c0414bedfc3702b62cd0ae57a06240d874eb95ea8a81f69"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/BASE/LICENSE": {
+            "bytes": 1076,
+            "sha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "lfSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/LICENSE": {
+            "bytes": 1076,
+            "sha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "lfSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/LOGGING/LICENSE": {
+            "bytes": 1076,
+            "sha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "lfSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/LOGGING/ThirdPartyNotices.txt": {
+            "bytes": 16455,
+            "sha256": "396c081853e6c8394a8fff1d8b80752cf49d0f9aab3e70a295a18fe1fea3393f",
+            "lfSha256": "396c081853e6c8394a8fff1d8b80752cf49d0f9aab3e70a295a18fe1fea3393f",
+            "normalisedSha256": "4371aa12b9754ed050526d0bf52a1cd8ad943457e8ea6d5e8c11680e51d6b11d"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/NETCORE/LICENSE": {
+            "bytes": 1077,
+            "sha256": "cf248820bf1178370bb4f1670a59f8748d46bc96d0f64080cd631511c6046409",
+            "lfSha256": "cf248820bf1178370bb4f1670a59f8748d46bc96d0f64080cd631511c6046409",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/NETCORE/ThirdPartyNotices.txt": {
+            "bytes": 12111,
+            "sha256": "ab87e4b1808822ac49ff87f8937f8f8629d73e9cf2962b84caf4a15672dff0f4",
+            "lfSha256": "ab87e4b1808822ac49ff87f8937f8f8629d73e9cf2962b84caf4a15672dff0f4",
+            "normalisedSha256": "22f603193395305c0eb0bb244eb3162e9d73acea4aa3b118c9e03cb871222f21"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/WEB/LICENSE": {
+            "bytes": 1076,
+            "sha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "lfSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa",
+            "normalisedSha256": "9b45236978bb5cd5de992021769e1eeaa79f0116d3b02cf8ba065a1ed603d5fa"
+          },
+          "src/source-build-assets/src/externalPackages/src/application-insights/WEB/ThirdPartyNotices.txt": {
+            "bytes": 35005,
+            "sha256": "66167536c7bc4fbe2bcded361498faa46b173a853fde26f459b54e9b5359d1a8",
+            "lfSha256": "66167536c7bc4fbe2bcded361498faa46b173a853fde26f459b54e9b5359d1a8",
+            "normalisedSha256": "3eedab92a8f5b3b9966909be34d267762adba205873711ae22b7a85148193c96"
+          },
+          "src/source-build-assets/src/externalPackages/src/azure-activedirectory-identitymodel-extensions-for-dotnet/LICENSE.txt": {
+            "bytes": 1085,
+            "sha256": "cba03f5387b05405e56b688376421acae396136af4b5116738dc6e5160f87ddd",
+            "lfSha256": "cba03f5387b05405e56b688376421acae396136af4b5116738dc6e5160f87ddd",
+            "normalisedSha256": "b5cb7ff7859e7d282d98fc43ab081b0dda5dc659dc3385cf65740c759a7e6a6c"
+          },
+          "src/source-build-assets/src/externalPackages/src/azure-activedirectory-identitymodel-extensions-for-dotnet/NOTICE.html": {
+            "bytes": 128929,
+            "sha256": "d9f0289a2c38b4eedf5f22a045b6b37212d0989afb5f416a5f9ace59958136f7",
+            "lfSha256": "d9f0289a2c38b4eedf5f22a045b6b37212d0989afb5f416a5f9ace59958136f7",
+            "normalisedSha256": "e5d825d448b47ebd36da363bdd9868adb41dd8eba02b59f256ec36e25c6a435d"
+          },
+          "src/source-build-assets/src/externalPackages/src/azure-activedirectory-identitymodel-extensions-for-dotnet/ThirdPartyNotice.txt": {
+            "bytes": 15868,
+            "sha256": "8d53e3a82ef34420b78b856dc5199ebed5ad854fc586014526ac17224fbbbc5e",
+            "lfSha256": "8d53e3a82ef34420b78b856dc5199ebed5ad854fc586014526ac17224fbbbc5e",
+            "normalisedSha256": "8d53e3a82ef34420b78b856dc5199ebed5ad854fc586014526ac17224fbbbc5e"
+          },
+          "src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/externalPackages/src/docker-creds-provider/LICENSE": {
+            "bytes": 1069,
+            "sha256": "bc05528d1ea5a1c9d5b8f74db1b9f54dec6d5f1e6f99d0387bda4578186dc6a9",
+            "lfSha256": "bc05528d1ea5a1c9d5b8f74db1b9f54dec6d5f1e6f99d0387bda4578186dc6a9",
+            "normalisedSha256": "bc05528d1ea5a1c9d5b8f74db1b9f54dec6d5f1e6f99d0387bda4578186dc6a9"
+          },
+          "src/source-build-assets/src/externalPackages/src/humanizer/LICENSE": {
+            "bytes": 1565,
+            "sha256": "e24ec7f2eea5c5f4b3e2c08308109ba99b49b4b56ea7ff0e0a178f2bdd4bbce8",
+            "lfSha256": "e24ec7f2eea5c5f4b3e2c08308109ba99b49b4b56ea7ff0e0a178f2bdd4bbce8",
+            "normalisedSha256": "e24ec7f2eea5c5f4b3e2c08308109ba99b49b4b56ea7ff0e0a178f2bdd4bbce8"
+          },
+          "src/source-build-assets/src/externalPackages/src/humanizer/src/Humanizer/Bytes/LICENSE": {
+            "bytes": 1102,
+            "sha256": "448b44bf6e128ee1537ecdf57f556473bb53892c594be393f92bd7a993ef764a",
+            "lfSha256": "448b44bf6e128ee1537ecdf57f556473bb53892c594be393f92bd7a993ef764a",
+            "normalisedSha256": "448b44bf6e128ee1537ecdf57f556473bb53892c594be393f92bd7a993ef764a"
+          },
+          "src/source-build-assets/src/externalPackages/src/humanizer/src/Humanizer/Inflections/LICENSE": {
+            "bytes": 1081,
+            "sha256": "5592fb5b203b5ffe9fc1f9b66ce5418198b89911b5a3952e32fd487874a40932",
+            "lfSha256": "5592fb5b203b5ffe9fc1f9b66ce5418198b89911b5a3952e32fd487874a40932",
+            "normalisedSha256": "5592fb5b203b5ffe9fc1f9b66ce5418198b89911b5a3952e32fd487874a40932"
+          },
+          "src/source-build-assets/src/externalPackages/src/newtonsoft-json/Doc/license.txt": {
+            "bytes": 1060,
+            "sha256": "d6daece043f0b98a39e48bf3ac3f924f008561bdf96e57a702e492b45087cefd",
+            "lfSha256": "d6daece043f0b98a39e48bf3ac3f924f008561bdf96e57a702e492b45087cefd",
+            "normalisedSha256": "037be1fe35e3bdfda10f62852b6a37c86f2dd8a9ce97640babb097f7cdfd3936"
+          },
+          "src/source-build-assets/src/externalPackages/src/newtonsoft-json/LICENSE.md": {
+            "bytes": 1084,
+            "sha256": "d7f83bbea3264a8e23d7739e44d9db1a4994b357274df6f00876eb2e623827ad",
+            "lfSha256": "d7f83bbea3264a8e23d7739e44d9db1a4994b357274df6f00876eb2e623827ad",
+            "normalisedSha256": "d7f83bbea3264a8e23d7739e44d9db1a4994b357274df6f00876eb2e623827ad"
+          },
+          "src/source-build-assets/src/externalPackages/src/spectre-console/LICENSE.md": {
+            "bytes": 1099,
+            "sha256": "3b7331fb6deae7edd8e09f16173b9c61de0358c86cccd69de894ed3643d0ca91",
+            "lfSha256": "3b7331fb6deae7edd8e09f16173b9c61de0358c86cccd69de894ed3643d0ca91",
+            "normalisedSha256": "3b7331fb6deae7edd8e09f16173b9c61de0358c86cccd69de894ed3643d0ca91"
+          },
+          "src/source-build-assets/src/externalPackages/src/vs-solutionpersistence/LICENSE": {
+            "bytes": 1083,
+            "sha256": "b5cb7ff7859e7d282d98fc43ab081b0dda5dc659dc3385cf65740c759a7e6a6c",
+            "lfSha256": "b5cb7ff7859e7d282d98fc43ab081b0dda5dc659dc3385cf65740c759a7e6a6c",
+            "normalisedSha256": "b5cb7ff7859e7d282d98fc43ab081b0dda5dc659dc3385cf65740c759a7e6a6c"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.aspnetcore.app.ref/6.0.2/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 16889,
+            "sha256": "6a1bece1a7bbd49d8893931285ac5728644cea3b75a863e9ac607727809ba520",
+            "lfSha256": "6a1bece1a7bbd49d8893931285ac5728644cea3b75a863e9ac607727809ba520",
+            "normalisedSha256": "6a1bece1a7bbd49d8893931285ac5728644cea3b75a863e9ac607727809ba520"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.aspnetcore.app.ref/8.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 55638,
+            "sha256": "52af3d603b6d069e635f8afd08ec44ec01559255b5f3afd161ae9e6fe7e7aa54",
+            "lfSha256": "52af3d603b6d069e635f8afd08ec44ec01559255b5f3afd161ae9e6fe7e7aa54",
+            "normalisedSha256": "6f255652633e260317673150a72aae48f33597b3c3c8d7ac3ca7e179add880bc"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 46051,
+            "sha256": "df255d595f29db06c6d462ceb7c04b33d627e98ac2f1745e1f1fb9f08eaaecb0",
+            "lfSha256": "df255d595f29db06c6d462ceb7c04b33d627e98ac2f1745e1f1fb9f08eaaecb0",
+            "normalisedSha256": "df255d595f29db06c6d462ceb7c04b33d627e98ac2f1745e1f1fb9f08eaaecb0"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 61931,
+            "sha256": "89b5a79b1b0005e4d8293cc9e3dbc1f208489fd7277939ad41648a5651e2ea42",
+            "lfSha256": "89b5a79b1b0005e4d8293cc9e3dbc1f208489fd7277939ad41648a5651e2ea42",
+            "normalisedSha256": "89b5a79b1b0005e4d8293cc9e3dbc1f208489fd7277939ad41648a5651e2ea42"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 67639,
+            "sha256": "7238e7fd468427aa3fe45b1d0cee1c3e2d93ff96692820768521e9780225d473",
+            "lfSha256": "7238e7fd468427aa3fe45b1d0cee1c3e2d93ff96692820768521e9780225d473",
+            "normalisedSha256": "7238e7fd468427aa3fe45b1d0cee1c3e2d93ff96692820768521e9780225d473"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 74244,
+            "sha256": "fa3e9d0a2c52476f04fe798d7dc4f6e7edb7b68a3d2f4d5f59a39bce957eedc8",
+            "lfSha256": "fa3e9d0a2c52476f04fe798d7dc4f6e7edb7b68a3d2f4d5f59a39bce957eedc8",
+            "normalisedSha256": "fa3e9d0a2c52476f04fe798d7dc4f6e7edb7b68a3d2f4d5f59a39bce957eedc8"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 11365,
+            "sha256": "a8bc8b3b6cababd6da43e4c776a77cceb4859eb4df06d5e5da2aabb22d19542d",
+            "lfSha256": "a8bc8b3b6cababd6da43e4c776a77cceb4859eb4df06d5e5da2aabb22d19542d",
+            "normalisedSha256": "43af03efb295de93fb84b7d70a3fabcd47cb0e66be96d7cabf919c7a2b9d22fe"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 31330,
+            "sha256": "e7e3492d0251ce6ba47592d26f54f66d7ace8abba94881c28a2fe83ab5da303a",
+            "lfSha256": "e7e3492d0251ce6ba47592d26f54f66d7ace8abba94881c28a2fe83ab5da303a",
+            "normalisedSha256": "e7e3492d0251ce6ba47592d26f54f66d7ace8abba94881c28a2fe83ab5da303a"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library/2.0.3/LICENSE.TXT": {
+            "bytes": 1094,
+            "sha256": "18647d26bc4c4d892a5fd29de1264d10906b3124cafa98313300ff300441c7f0",
+            "lfSha256": "18647d26bc4c4d892a5fd29de1264d10906b3124cafa98313300ff300441c7f0",
+            "normalisedSha256": "18647d26bc4c4d892a5fd29de1264d10906b3124cafa98313300ff300441c7f0"
+          },
+          "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library/2.0.3/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 1587,
+            "sha256": "fd880d29a522f238c178452b38cbf196bb5c0dab7ebfdc590b02b8e5019ebc71",
+            "lfSha256": "fd880d29a522f238c178452b38cbf196bb5c0dab7ebfdc590b02b8e5019ebc71",
+            "normalisedSha256": "52bd2f19fdfde1128ecc91ce72a12f2bc2ac8e0de1039f02f80fde19a15890d1"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.codeanalysis.collections/4.2.0-1.22102.8/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.codeanalysis.collections/5.0.0-1.25277.114/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.codeanalysis.contracts/5.0.0-1.25277.114/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.codeanalysis.pooledobjects/5.0.0-1.25277.114/ThirdPartyNotices.rtf": {
+            "bytes": 2183,
+            "sha256": "ef4678850e7e3aaf9297f07e5c4060d477854e545ccf8e2ef8452d65a7b2efaf",
+            "lfSha256": "a981c2217337e26a76acfae8405f0f09cddc4bd17ced6147862da4d81795da78",
+            "normalisedSha256": "af2fe9392f066771834951244e7359fc8d522f883442a990fe388bfeef82f4d5"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 144846,
+            "sha256": "f7b09b6ee5286596d12bd4eb6f82e203b59bcf0b10e48845eacb56f4c3f2b227",
+            "lfSha256": "f7b09b6ee5286596d12bd4eb6f82e203b59bcf0b10e48845eacb56f4c3f2b227",
+            "normalisedSha256": "707f195631e4edb794c85f76783ea0700271bb3aac1429fbae2f67dd2e6a7a7c"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.ios.manifest-10.0.100/26.0.11017/LICENSE": {
+            "bytes": 6434,
+            "sha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "lfSha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "normalisedSha256": "424083d26f6d5249dfe9d1fdada6ee28f7a59f259a170732c25e562b0ba5aff0"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maccatalyst.manifest-10.0.100/26.0.11017/LICENSE": {
+            "bytes": 6434,
+            "sha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "lfSha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "normalisedSha256": "424083d26f6d5249dfe9d1fdada6ee28f7a59f259a170732c25e562b0ba5aff0"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.macos.manifest-10.0.100/26.0.11017/LICENSE": {
+            "bytes": 6434,
+            "sha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "lfSha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "normalisedSha256": "424083d26f6d5249dfe9d1fdada6ee28f7a59f259a170732c25e562b0ba5aff0"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 28508,
+            "sha256": "c0a274fea4b590fb153ad42e87fdec524b7c2926357075c99ce9eea277ae7147",
+            "lfSha256": "c0a274fea4b590fb153ad42e87fdec524b7c2926357075c99ce9eea277ae7147",
+            "normalisedSha256": "c0a274fea4b590fb153ad42e87fdec524b7c2926357075c99ce9eea277ae7147"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.tvos.manifest-10.0.100/26.0.11017/LICENSE": {
+            "bytes": 6434,
+            "sha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "lfSha256": "2ad5be3c5907b028a63e6ac9983dc88349c9a7dcabc6f531389a555b5c8628e6",
+            "normalisedSha256": "424083d26f6d5249dfe9d1fdada6ee28f7a59f259a170732c25e562b0ba5aff0"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/ThirdPartyNotices.txt": {
+            "bytes": 1587,
+            "sha256": "fd880d29a522f238c178452b38cbf196bb5c0dab7ebfdc590b02b8e5019ebc71",
+            "lfSha256": "fd880d29a522f238c178452b38cbf196bb5c0dab7ebfdc590b02b8e5019ebc71",
+            "normalisedSha256": "52bd2f19fdfde1128ecc91ce72a12f2bc2ac8e0de1039f02f80fde19a15890d1"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT": {
+            "bytes": 1116,
+            "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 43395,
+            "sha256": "723c221df67cb638f983d38e01c30a8975a8c184d2351bb874b5b1e05e01d4fc",
+            "lfSha256": "723c221df67cb638f983d38e01c30a8975a8c184d2351bb874b5b1e05e01d4fc",
+            "normalisedSha256": "512e9a82a2b4cb8b653d35fb8189f1af50e07cbdb9dd9969936e138d05bf280c"
+          },
+          "src/sourcelink/License.txt": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/sourcelink/docs/GitSpec/License.txt": {
+            "bytes": 17988,
+            "sha256": "89d615da778010102a51aa995823a22972daa5f9e1d1159c93b0b9e78577bc0e",
+            "lfSha256": "89d615da778010102a51aa995823a22972daa5f9e1d1159c93b0b9e78577bc0e",
+            "normalisedSha256": "89d615da778010102a51aa995823a22972daa5f9e1d1159c93b0b9e78577bc0e"
+          },
+          "src/sourcelink/src/SourceLink.Git.IntegrationTests/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 53026,
+            "sha256": "7f856bb1668f9fa4ae499df3cc0137c6cbd79db101da7a0ce2698264315ed37b",
+            "lfSha256": "7f856bb1668f9fa4ae499df3cc0137c6cbd79db101da7a0ce2698264315ed37b",
+            "normalisedSha256": "4090b63abf7c8ee0ea1a1892d4d377fc027521d270d39ddc3d5a786f190d4ad3"
+          },
+          "src/symreader/License.txt": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/templating/LICENSE.txt": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/templating/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 1721,
+            "sha256": "f3ee0468a4e7f01dcdfbc2d58d53911cd90c4bd09e5b2951c22fc0a4f35a7dd7",
+            "lfSha256": "f3ee0468a4e7f01dcdfbc2d58d53911cd90c4bd09e5b2951c22fc0a4f35a7dd7",
+            "normalisedSha256": "f3ee0468a4e7f01dcdfbc2d58d53911cd90c4bd09e5b2951c22fc0a4f35a7dd7"
+          },
+          "src/vstest/LICENSE": {
+            "bytes": 1105,
+            "sha256": "4d0502953fdb7784a9ca9e1f7e93da5db076de7c52456d6a2a666327a1a9981d",
+            "lfSha256": "4d0502953fdb7784a9ca9e1f7e93da5db076de7c52456d6a2a666327a1a9981d",
+            "normalisedSha256": "4d0502953fdb7784a9ca9e1f7e93da5db076de7c52456d6a2a666327a1a9981d"
+          },
+          "src/vstest/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 2207,
+            "sha256": "193b6793dacd7f80823027ef308b7ae688ad14b436cf3e3747b298ca446a5dbe",
+            "lfSha256": "193b6793dacd7f80823027ef308b7ae688ad14b436cf3e3747b298ca446a5dbe",
+            "normalisedSha256": "475755aaa884bb3ff6de170338b31564b0b286a4805767508b785d9836f5215b"
+          },
+          "src/vstest/src/package/Microsoft.VisualStudio.TestTools.TestPlatform.V2.CLI/License.rtf": {
+            "bytes": 144887,
+            "sha256": "c72ff505af1fc6fc0fd9612e7862b8697a3d2829304caa1a60dbed169779bd68",
+            "lfSha256": "28633117de625083856c3f707b2ebb402b9763c7c645a20ce51fc918ecf1d8e8",
+            "normalisedSha256": "3dad804cb82688045bc19c78a9b75db968752bfbb649af16fc6984d200c70739"
+          },
+          "src/vstest/src/package/ThirdPartyNotices.txt": {
+            "bytes": 3969,
+            "sha256": "1f23c7879f2e2c7fb542b219d962e213cdc19609574cf7ad657ffdbe789199b0",
+            "lfSha256": "1f23c7879f2e2c7fb542b219d962e213cdc19609574cf7ad657ffdbe789199b0",
+            "normalisedSha256": "74878fa775bf449bbfd77148916c597e369d4bbcafe57a3928b94db41ddeb27a"
+          },
+          "src/vstest/src/package/licenses/LICENSE_MIT.txt": {
+            "bytes": 1106,
+            "sha256": "0207060d22b82c1fd2640360aa13ffb831dda1bb84ebd5199d01900b06ab9ec7",
+            "lfSha256": "0207060d22b82c1fd2640360aa13ffb831dda1bb84ebd5199d01900b06ab9ec7",
+            "normalisedSha256": "4d0502953fdb7784a9ca9e1f7e93da5db076de7c52456d6a2a666327a1a9981d"
+          },
+          "src/windowsdesktop/LICENSE": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/winforms/LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/winforms/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 1966,
+            "sha256": "5a412b38efae0b162dc0893b319023f4cd14a8985a0f9f9ae01ac052b37a36eb",
+            "lfSha256": "5a412b38efae0b162dc0893b319023f4cd14a8985a0f9f9ae01ac052b37a36eb",
+            "normalisedSha256": "8750e8af0d782cc1c7e387ad18a7480f8f6adbf3b6e889edfe0b6231d9cdb77a"
+          },
+          "src/winforms/src/test/unit/.NET Framework/AxHosts/THIRD-PARTY-NOTICES.txt": {
+            "bytes": 1994,
+            "sha256": "fc23344301afc0a0f8eca7cc73b86586748874b74f6ed841535775dc53a0d998",
+            "lfSha256": "fc23344301afc0a0f8eca7cc73b86586748874b74f6ed841535775dc53a0d998",
+            "normalisedSha256": "90a87e4e300394335cc38cae21178f041ce803ffc161f48922df03de4ab276ab"
+          },
+          "src/wpf/LICENSE.TXT": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          },
+          "src/wpf/THIRD-PARTY-NOTICES.TXT": {
+            "bytes": 2703,
+            "sha256": "d23dba2fee20c6b59d8f7088ee9ed372459c952a319b7ca90f3eec370cc76eb9",
+            "lfSha256": "d23dba2fee20c6b59d8f7088ee9ed372459c952a319b7ca90f3eec370cc76eb9",
+            "normalisedSha256": "55fcac28c047e0d453d91d091501929349566262901566d222590b6986386f57"
+          },
+          "src/xdt/LICENSE.txt": {
+            "bytes": 1115,
+            "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+            "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+          }
+        }
       }
     ],
     "sourceRootNotices": [
@@ -1120,7 +2870,8 @@
               "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
               "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
               "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT"
-            ]
+            ],
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
           },
           {
             "member": "ThirdPartyNotices.txt",
@@ -1130,6 +2881,11 @@
             "sourceMembers": [
               "v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT"
             ],
+            "lfSha256": "2dc8f8c5a39401e928b5784ab564eb8b3ceb99ead3df8f260e0cab7e0bbecc7a",
+            "origin": {
+              "sourceMember": "v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT",
+              "relation": "byte-identical"
+            },
             "inputSections": [
               {
                 "title": "(preamble)",
@@ -1664,7 +3420,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/LICENSE.TXT",
@@ -1733,7 +3490,8 @@
               "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT",
@@ -1741,7 +3499,12 @@
             "sha256": "d9d14b48bbeaf60d2b528d8c086af1baaab70f2ebbaaf1ccb11c1c16a08bdaeb",
             "relation": "text-identical-after-line-ending-normalisation",
             "normalisedSha256": "55fcac28c047e0d453d91d091501929349566262901566d222590b6986386f57",
-            "sourceMembers": ["v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT"]
+            "sourceMembers": ["v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT"],
+            "lfSha256": "d23dba2fee20c6b59d8f7088ee9ed372459c952a319b7ca90f3eec370cc76eb9",
+            "origin": {
+              "sourceMember": "v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT",
+              "relation": "identical-after-line-ending-conversion"
+            }
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.AzureRepos.Git/LICENSE.txt",
@@ -1769,7 +3532,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.Bitbucket.Git/LICENSE.txt",
@@ -1797,7 +3561,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.Common/LICENSE.txt",
@@ -1825,7 +3590,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.GitHub/LICENSE.txt",
@@ -1853,7 +3619,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.GitLab/LICENSE.txt",
@@ -1881,7 +3648,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           }
         ]
       },
@@ -1933,7 +3701,8 @@
               "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
               "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
               "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT"
-            ]
+            ],
+            "lfSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
           },
           {
             "member": "ThirdPartyNotices.txt",
@@ -1943,6 +3712,11 @@
             "sourceMembers": [
               "v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT"
             ],
+            "lfSha256": "2dc8f8c5a39401e928b5784ab564eb8b3ceb99ead3df8f260e0cab7e0bbecc7a",
+            "origin": {
+              "sourceMember": "v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT",
+              "relation": "byte-identical"
+            },
             "inputSections": [
               {
                 "title": "(preamble)",
@@ -2477,7 +4251,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/LICENSE.TXT",
@@ -2546,7 +4321,8 @@
               "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT",
@@ -2554,7 +4330,12 @@
             "sha256": "d9d14b48bbeaf60d2b528d8c086af1baaab70f2ebbaaf1ccb11c1c16a08bdaeb",
             "relation": "text-identical-after-line-ending-normalisation",
             "normalisedSha256": "55fcac28c047e0d453d91d091501929349566262901566d222590b6986386f57",
-            "sourceMembers": ["v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT"]
+            "sourceMembers": ["v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT"],
+            "lfSha256": "d23dba2fee20c6b59d8f7088ee9ed372459c952a319b7ca90f3eec370cc76eb9",
+            "origin": {
+              "sourceMember": "v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT",
+              "relation": "identical-after-line-ending-conversion"
+            }
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.AzureRepos.Git/LICENSE.txt",
@@ -2582,7 +4363,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.Bitbucket.Git/LICENSE.txt",
@@ -2610,7 +4392,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.Common/LICENSE.txt",
@@ -2638,7 +4421,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.GitHub/LICENSE.txt",
@@ -2666,7 +4450,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.GitLab/LICENSE.txt",
@@ -2694,7 +4479,8 @@
               "v10.0.401:src/scenario-tests/LICENSE.TXT",
               "v10.0.401:src/sourcelink/License.txt",
               "v10.0.401:src/templating/LICENSE.txt"
-            ]
+            ],
+            "lfSha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
           }
         ]
       }
