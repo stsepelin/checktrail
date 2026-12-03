@@ -200,6 +200,10 @@ def quick(args,env=None,timeout=30):
  need(result.returncode==0,'Native metadata probe failed: '+args[0]+': '+result.stderr.decode(errors='replace')[:1000])
  return result.stdout.decode('utf-8').strip()
 
+def walk_error(error):
+ """An unreadable subtree is unverified input, not an empty directory."""
+ raise error
+
 def physical_file(path,deadline=None):
  path=Path(path).resolve(strict=True);s=path.lstat();need(stat.S_ISREG(s.st_mode),'Tool must resolve to regular file')
  h=hashlib.sha256()
@@ -213,7 +217,7 @@ def physical_file(path,deadline=None):
 
 def input_catalog(root,maximum_bytes,maximum_files,deadline=None):
  root=Path(root).resolve(strict=True);root_stat=root.lstat();need(stat.S_ISDIR(root_stat.st_mode),'Physical input root directory required');rows=[];total=0;start=time.monotonic()
- for folder,dirs,files in os.walk(root,followlinks=False):
+ for folder,dirs,files in os.walk(root,followlinks=False,onerror=walk_error):
   for name in sorted(dirs+files):
    need(time.monotonic()-start<900 and (deadline is None or time.monotonic()<deadline),'Input catalog deadline')
    p=Path(folder)/name;s=p.lstat();item={'path':p.relative_to(root).as_posix(),'mode':stat.S_IMODE(s.st_mode),'uid':s.st_uid,'gid':s.st_gid}
@@ -408,7 +412,7 @@ def source_frame(source,manifest):
 
 def permission_admission(work,source,manifest,host,env,native,input_catalogs):
  paths=set();read_paths=set();canaries=[]
- for folder,dirs,files in os.walk(source,followlinks=False):
+ for folder,dirs,files in os.walk(source,followlinks=False,onerror=walk_error):
   paths.add(folder);read_paths.add(folder)
   for name in dirs+files:
    p=Path(folder)/name
@@ -453,7 +457,7 @@ print(json.dumps({'uid':os.getuid(),'protectedPaths':len(v['paths']),'directDeni
 def freeze_output(root,build_uid):
  need(root==root.resolve() and root.is_dir(),'Physical installed output required')
  entries=[]
- for folder,dirs,files in os.walk(root,followlinks=False):
+ for folder,dirs,files in os.walk(root,followlinks=False,onerror=walk_error):
   for name in dirs+files:
    p=Path(folder)/name;s=p.lstat();need(s.st_uid==build_uid and (stat.S_ISDIR(s.st_mode) or s.st_nlink==1),'Foreign or hardlinked output')
    need(not s.st_mode&0o002,'World-writable output refused')
@@ -464,13 +468,16 @@ def freeze_output(root,build_uid):
  os.chown(root,0,0)
 
 def relocatable_links(install):
- """PACK moves install alone, so every link must stay relative and inside it."""
- for folder,dirs,files in os.walk(install,followlinks=False):
+ """PACK renames install, so each link must resolve inside it by its text alone."""
+ for folder,dirs,files in os.walk(install,followlinks=False,onerror=walk_error):
   for name in dirs+files:
    p=Path(folder)/name
    if p.is_symlink():
     target=os.readlink(p);need(not os.path.isabs(target),'Installed symlink is absolute')
-    need(install in p.resolve(strict=True).parents,'Installed symlink escapes the packaged tree')
+    # Evaluated lexically from the package root: naming install itself breaks on rename.
+    relocated=os.path.normpath(os.path.join(os.path.relpath(folder,install),target))
+    need(relocated not in ('.','..') and not relocated.startswith('../'),'Installed symlink escapes the packaged tree')
+    need(os.path.lexists(install/relocated) and install in p.resolve(strict=True).parents,'Installed symlink escapes the packaged tree')
 
 def macho_identity(path,kind):
  path=Path(path);pin=physical_file(path)
@@ -598,13 +605,15 @@ def observe(args):
   need(not [r for r in ps_rows() if r['uid']==host['buildUid'] and r['pid'] not in native.baseline_nobody],'Build UID not quiescent before pack')
   freeze_output(out,host['buildUid']);relocatable_links(install)
   frozen_paths=[str(out)]
-  for folder,dirs,files in os.walk(out,followlinks=False):frozen_paths.extend(str(Path(folder)/x) for x in dirs+files)
+  for folder,dirs,files in os.walk(out,followlinks=False,onerror=walk_error):frozen_paths.extend(str(Path(folder)/x) for x in dirs+files)
   atomic_json(work/'control'/'frozen-output-paths.json',frozen_paths,mode=0o444)
   frozen_probe="import json,os,sys; from pathlib import Path; paths=json.loads(Path(sys.argv[1]).read_text()); assert not [p for p in paths if os.access(p,os.W_OK)],'frozen output writable'; print(len(paths))"
   native.run('frozen-output-denial',[host['tools']['python3']['path'],'-I','-c',frozen_probe,str(work/'control'/'frozen-output-paths.json')],env,source,120)
   for name in ['binaryen-version_132','binaryen-version_132-arm64-macos.tar.gz','binaryen-version_132-arm64-macos.tar.gz.sha256']:need(not (source/name).exists(),'Original pack target collision')
   pack_before=verify_pack_tools(host,env);atomic_json(work/'capture'/'PACK-TOOLS-BEFORE.json',pack_before)
+  pending=work/'control'/'PACK-PENDING.json';atomic_json(pending,{'phase':'pack'},mode=0o444)
   native.run('pack',[host['tools']['bash']['path'],'-euo','pipefail','-c',PACK],env,source,LIMITS['packSeconds'],as_build=False)
+  pending.unlink()
   pack_after=verify_pack_tools(host,env);need(pack_before==pack_after,'Original PACK external tool bindings changed');atomic_json(work/'capture'/'PACK-TOOLS-AFTER.json',pack_after)
   archive=source/'binaryen-version_132-arm64-macos.tar.gz';artifact=physical_file(archive)
   checksum=(source/'binaryen-version_132-arm64-macos.tar.gz.sha256').read_text().split()
@@ -629,8 +638,10 @@ def observe(args):
 def finish_terminal(result,native,host,work):
  """Always persist the terminal receipt; unknown quiescence is never complete."""
  result['phases']=native.receipts;result['elapsedSeconds']=time.monotonic()-native.started
- # A configure that never spawned is an attempt, not an executed producer.
- result['producerExecuted']=any(r['phase'] in PRODUCER_PHASES and 'pid' in r for r in native.receipts)
+ # The recorded PID is the sudo launcher's; only a phase that completed proves
+ # its selected command ran. Anything else stays an unconfirmed attempt.
+ result['producerExecuted']=any(r['phase'] in PRODUCER_PHASES and r.get('success') is True for r in native.receipts)
+ result['producerExecutionUnconfirmed']=not result['producerExecuted'] and any(r['phase'] in PRODUCER_PHASES and 'pid' in r for r in native.receipts)
  try:result['remainingBuildUidProcesses']=[r for r in ps_rows() if r['uid']==host['buildUid'] and r['pid'] not in native.baseline_nobody]
  except BaseException as error:result['remainingBuildUidProcesses']=None;result['processInspectionFailure']=type(error).__name__+': '+str(error)[:1024]
  if result['remainingBuildUidProcesses'] is None or result['remainingBuildUidProcesses']:result['complete']=False
@@ -648,14 +659,25 @@ def owned_marker(work,env):
  need(value['selection']==SELECTION and value['work']==str(work) and value['runId']==run and value['sourceCommit']==env.get('GITHUB_SHA'),'Cleanup owner binding differs')
  survivors=[r for r in ps_rows() if r['uid']==value['buildUid'] and r['pid'] not in value['baselineBuildUidPids']]
  need(not survivors,'Unreaped build-UID process; retain workspace until runner disposal')
+ require_pack_absent(work)
  return value
+
+def require_pack_absent(work):
+ """Root packaging runs in its own session; finalizers wait for proof it ended."""
+ if not os.path.lexists(work/'control'/'PACK-PENDING.json'):return
+ phases=work/'capture'/'PHASES.json'
+ rows=json.loads(read_physical(phases)) if os.path.lexists(phases) else []
+ pack=[r for r in rows if r.get('phase')=='pack']
+ need(pack and type(pack[-1].get('processGroup')) is int,'Root packaging group unknown; retain workspace until runner disposal')
+ cleaned=(pack[-1].get('ownedProcessCleanup') or {}).get('complete') is True
+ need(cleaned or not [r for r in ps_rows() if r['pgid']==pack[-1]['processGroup']],'Root packaging group still present; retain workspace until runner disposal')
 
 def stage_capture(work,env):
  work=Path(work);marker=owned_marker(work,env)
  if marker is None:return {'staged':False,'reason':'owned namespace was never created'}
  capture=work/'capture';need(capture==capture.resolve() and capture.is_dir() and capture.stat().st_uid==0,'Physical controller-owned capture required')
  paths=[capture];total=0
- for folder,dirs,files in os.walk(capture,followlinks=False):
+ for folder,dirs,files in os.walk(capture,followlinks=False,onerror=walk_error):
   for name in dirs+files:
    p=Path(folder)/name;s=p.lstat();need(s.st_uid==0 and not p.is_symlink(),'Foreign or symbolic capture path')
    need(stat.S_ISDIR(s.st_mode) or (stat.S_ISREG(s.st_mode) and s.st_nlink==1),'Unsupported capture path')
@@ -664,6 +686,21 @@ def stage_capture(work,env):
  # Validate the entire set before changing any modes. Never follow source links.
  for p in reversed(paths):p.chmod(0o755 if p.is_dir() else 0o444)
  return {'staged':True,'filesAndDirectories':len(paths),'bytes':total,'buildUidQuiescent':True,'sdkOrToolPermissionsModified':False}
+
+def failure_summary(work,env,output):
+ """Keep the terminal outcome when staging refuses the capture itself."""
+ need(os.getuid()==0 and env.get('GITHUB_ACTIONS')=='true','Reviewed hosted operator summary required')
+ work=Path(work);run=env.get('GITHUB_RUN_ID','');need(re.fullmatch('[0-9]+',run) and work.parent==Path('/private/tmp') and re.fullmatch('checktrail-binaryen-'+run+'-[a-z0-9]{8,32}',work.name),'Foreign summary namespace')
+ output=Path(output);need(output.is_absolute() and output.parent==output.parent.resolve() and not os.path.lexists(output),'Fresh physical summary path required')
+ summary={'schemaVersion':1,'runId':run,'stagedCapture':False,'files':{}}
+ for name in ['TERMINAL.json','PHASES.json']:
+  path=work/'capture'/name
+  try:body=read_physical(path,4*1024**2);summary['files'][name]={'sha256':sha(body),'bytes':len(body),'value':json.loads(body)}
+  except FileNotFoundError:summary['files'][name]=None
+  except (OSError,ValueError) as error:summary['files'][name]={'unreadable':type(error).__name__+': '+str(error)[:512]}
+ descriptor=os.open(output,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o644)
+ with os.fdopen(descriptor,'w') as stream:stream.write(json.dumps(summary,sort_keys=True,indent=2)+'\n')
+ return {'summary':str(output),'files':sorted(k for k,v in summary['files'].items() if v)}
 
 def cleanup(work,env):
  work=Path(work);marker=owned_marker(work,env)
@@ -700,9 +737,10 @@ class RunnerStop:
   return False
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('mode',choices=['validate','observe','stage-capture','cleanup']);p.add_argument('--capsule');p.add_argument('--sha256');p.add_argument('--bytes',type=int);p.add_argument('--work')
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('mode',choices=['validate','observe','stage-capture','failure-summary','cleanup']);p.add_argument('--capsule');p.add_argument('--sha256');p.add_argument('--bytes',type=int);p.add_argument('--work');p.add_argument('--output')
  a=p.parse_args()
  if a.mode=='cleanup':need(a.work,'Owned cleanup path required');print(json.dumps(cleanup(a.work,dict(os.environ))));return
+ if a.mode=='failure-summary':need(a.work and a.output,'Owned summary path required');print(json.dumps(failure_summary(a.work,dict(os.environ),a.output)));return
  if a.mode=='stage-capture':need(a.work,'Owned staging path required');print(json.dumps(stage_capture(a.work,dict(os.environ))));return
  need(a.capsule and a.sha256 and a.bytes,'Pinned capsule identity required')
  if a.mode=='validate':

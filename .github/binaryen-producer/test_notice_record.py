@@ -69,6 +69,17 @@ class NoticeRecordTests(unittest.TestCase):
    ('extra-field',lambda v:v['roots'][0]['notices'][0].update(scope='synthetic'),'Unexpected notice fields')]:
    value=copy.deepcopy(original);change(value);path.write_text(json.dumps(value))
    with self.subTest(label),self.assertRaisesRegex(ValueError,message):self.verify()
+ def test_a_linked_notice_body_or_record_refuses_even_with_identical_bytes(self):
+  self.generate();body=self.root/r.FOLDER/'source4-third_party-COPYING.txt'
+  outside=self.root.parent/(self.root.name+'-outside-COPYING.txt');outside.write_bytes(body.read_bytes())
+  try:
+   body.unlink();body.symlink_to(outside)
+   with self.assertRaisesRegex(ValueError,'Physical absolute file required'):self.verify()
+   body.unlink();body.write_bytes(outside.read_bytes());self.verify()
+   record=self.root/r.RECORD;moved=self.root.parent/(self.root.name+'-outside-record.json');record.rename(moved);record.symlink_to(moved)
+   with self.assertRaisesRegex(ValueError,'Physical absolute file required'):self.verify()
+  finally:
+   outside.unlink();(self.root.parent/(self.root.name+'-outside-record.json')).unlink(missing_ok=True)
  def test_generation_refuses_an_existing_record_folder(self):
   self.generate()
   with self.assertRaisesRegex(ValueError,'Fresh notice record folder'):self.generate()

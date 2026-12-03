@@ -362,6 +362,37 @@ class NativeContractTests(unittest.TestCase):
    with self.subTest(path=path.name,uid=uid),self.assertRaisesRegex(ValueError,message):n.build_metadata(out,path,uid,maximum)
   fifo=out/'fifo.cmake';os.mkfifo(fifo)
   with self.assertRaisesRegex(ValueError,'single-link regular'):n.build_metadata(out,fifo,owner)
+ def test_unreadable_input_subtree_fails_the_catalog_instead_of_reading_empty(self):
+  if os.getuid()==0:self.skipTest('root reads every mode')
+  root=self.root/'sdk';hidden=root/'usr/include';hidden.mkdir(parents=True);(hidden/'stdio.h').write_bytes(b'137')
+  self.assertEqual(n.input_catalog(root,1024,10)['regularBytes'],3)
+  hidden.chmod(0)
+  try:
+   with self.assertRaises(PermissionError):n.input_catalog(root,1024,10)
+  finally:hidden.chmod(0o755)
+ def test_finalizers_wait_for_proof_that_root_packaging_ended(self):
+  work=self.root/'work';(work/'control').mkdir(parents=True);(work/'capture').mkdir()
+  n.require_pack_absent(work)
+  pending=work/'control/PACK-PENDING.json';pending.write_text('{"phase":"pack"}')
+  with self.assertRaisesRegex(ValueError,'group unknown'):n.require_pack_absent(work)
+  phases=work/'capture/PHASES.json'
+  phases.write_text(json.dumps([{'phase':'strip','processGroup':40},{'phase':'pack','processGroup':41,'ownedProcessCleanup':{'complete':False}}]))
+  with mock.patch.object(n,'ps_rows',lambda:[{'pid':42,'pgid':41,'uid':0}]),self.assertRaisesRegex(ValueError,'still present'):n.require_pack_absent(work)
+  with mock.patch.object(n,'ps_rows',lambda:[{'pid':43,'pgid':40,'uid':0}]):n.require_pack_absent(work)
+  phases.write_text(json.dumps([{'phase':'pack','processGroup':41,'ownedProcessCleanup':{'complete':True}}]))
+  with mock.patch.object(n,'ps_rows',lambda:[{'pid':42,'pgid':41,'uid':0}]):n.require_pack_absent(work)
+ def test_failure_summary_keeps_the_terminal_outcome_outside_the_guarded_capture(self):
+  run='137';work=Path('/private/tmp')/('checktrail-binaryen-'+run+'-'+uuid.uuid4().hex[:16]);output=self.root.resolve()/'summary.json'
+  try:
+   (work/'capture').mkdir(parents=True);(work/'capture/TERMINAL.json').write_text('{"complete": false, "failure": "ValueError: synthetic"}')
+   env={'GITHUB_ACTIONS':'true','GITHUB_RUN_ID':run}
+   with mock.patch.object(n.os,'getuid',lambda:0):
+    result=n.failure_summary(work,env,output)
+    with self.assertRaisesRegex(ValueError,'Fresh physical summary'):n.failure_summary(work,env,output)
+    with self.assertRaisesRegex(ValueError,'Foreign summary namespace'):n.failure_summary(self.root,env,self.root/'other.json')
+   value=json.loads(output.read_text());self.assertEqual(result['files'],['TERMINAL.json'])
+   self.assertEqual(value['files']['TERMINAL.json']['value']['failure'],'ValueError: synthetic');self.assertIsNone(value['files']['PHASES.json']);self.assertFalse(value['stagedCapture'])
+  finally:shutil.rmtree(work,ignore_errors=True)
  def test_native_outputs_must_record_the_selected_sdk(self):
   row=lambda sdk:{'buildVersion':{'minimumOS':11<<16,'sdk':sdk}}
   self.assertEqual(n.SELECTED_SDK_VERSION,(15<<16)+(5<<8))
@@ -376,6 +407,14 @@ class NativeContractTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'escapes the packaged tree'):n.relocatable_links(install)
   (install/'lib/escape.dylib').unlink();(install/'lib/absolute.dylib').symlink_to(install/'lib/libbinaryen.dylib')
   with self.assertRaisesRegex(ValueError,'is absolute'):n.relocatable_links(install)
+  (install/'lib/absolute.dylib').unlink()
+  # Resolves today, but names install itself, so it dangles once PACK renames it.
+  (install/'lib/named.dylib').symlink_to('../../install/lib/libbinaryen.dylib')
+  with self.assertRaisesRegex(ValueError,'escapes the packaged tree'):n.relocatable_links(install)
+  (install/'lib/named.dylib').unlink();(install/'bin').mkdir();(install/'bin/libbinaryen.dylib').symlink_to('../lib/libbinaryen.dylib')
+  n.relocatable_links(install)
+  (install/'bin/dangling').symlink_to('../lib/missing.dylib')
+  with self.assertRaisesRegex(ValueError,'escapes the packaged tree'):n.relocatable_links(install)
  def test_terminal_receipt_survives_failed_process_inspection_and_derives_execution(self):
   work=self.root/'work';(work/'capture').mkdir(parents=True)
   native=types.SimpleNamespace(receipts=[{'phase':'network-denial','pid':11},{'phase':'configure','success':False,'primaryFailure':{'type':'ValueError'}}],started=time.monotonic(),baseline_nobody=set())
@@ -384,9 +423,13 @@ class NativeContractTests(unittest.TestCase):
   stored=json.loads((work/'capture/TERMINAL.json').read_text())
   self.assertEqual(stored,json.loads(json.dumps(result)));self.assertFalse(stored['complete']);self.assertIsNone(stored['remainingBuildUidProcesses'])
   self.assertIn('synthetic process inventory failure',stored['processInspectionFailure']);self.assertFalse(stored['producerExecuted'])
+  # A spawned launcher without a completed phase is an unconfirmed attempt.
   native.receipts[1]['pid']=12;(work/'capture/TERMINAL.json').unlink()
   with mock.patch.object(n,'ps_rows',lambda:[]):result=n.finish_terminal({'complete':True},native,{'buildUid':65533},work)
-  self.assertTrue(result['producerExecuted']);self.assertTrue(result['complete'])
+  self.assertFalse(result['producerExecuted']);self.assertTrue(result['producerExecutionUnconfirmed']);self.assertTrue(result['complete'])
+  native.receipts[1]['success']=True;(work/'capture/TERMINAL.json').unlink()
+  with mock.patch.object(n,'ps_rows',lambda:[]):result=n.finish_terminal({'complete':True},native,{'buildUid':65533},work)
+  self.assertTrue(result['producerExecuted']);self.assertFalse(result['producerExecutionUnconfirmed'])
  def test_runner_stop_defers_inside_owned_teardown_and_counts_later_signals(self):
   before={number:signal.getsignal(number) for number in (signal.SIGTERM,signal.SIGINT)};reached=False
   with self.assertRaisesRegex(InterruptedError,'signal '+str(int(signal.SIGTERM))):

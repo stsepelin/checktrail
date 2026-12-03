@@ -150,6 +150,34 @@ test("Binaryen producer step limits equal the controller's five-hour budget", ()
   );
 });
 
+test("Binaryen privileged steps import only the root-owned copy of the bound helpers", () => {
+  const steps = workflow.jobs.producer!.steps;
+  const bind = steps.find((step) => step.id === "bind")!;
+  assert.ok(bind.run!.includes("checktrail-binaryen-controller-"));
+  assert.ok(
+    bind.run!.includes("hashlib.sha256(body).hexdigest()==expected[name]"),
+  );
+  const privileged = steps.filter(
+    (step) =>
+      step !== bind &&
+      step.run?.includes("sudo") &&
+      step.run.includes("controller.py"),
+  );
+  assert.equal(privileged.length, 3);
+  for (const step of privileged) {
+    assert.ok(
+      step.run!.includes(
+        "root=pathlib.Path('/private/tmp/checktrail-binaryen-controller-'",
+      ),
+      step.name,
+    );
+    assert.ok(
+      !step.run!.includes("pathlib.Path(os.environ['GITHUB_WORKSPACE'])"),
+      step.name,
+    );
+  }
+});
+
 test("Binaryen producer uploads a native capture only after staging accepted it", () => {
   const steps = workflow.jobs.producer!.steps;
   const exporting = steps.filter((step) =>

@@ -66,8 +66,30 @@ jobs:
               body=p.read_bytes();total+=len(body);assert total<=8*1024*1024
               assert hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest()==identity
               rows.append({'path':name,'bytes':len(body),'sha256':hashlib.sha256(body).hexdigest(),'gitBlob':identity})
+          # Privileged steps import only this root-owned copy of the verified bytes.
+          import base64
+          run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT']
+          assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt)
+          dest='/private/tmp/checktrail-binaryen-controller-'+run+'-'+attempt
+          bodies={pathlib.Path(name).name:(root/name).read_bytes() for name in entries}
+          assert {pathlib.Path(r['path']).name:r['sha256'] for r in rows}=={k:hashlib.sha256(v).hexdigest() for k,v in bodies.items()}
+          install='''import base64,hashlib,json,os,pathlib,re,sys
+          dest=pathlib.Path(sys.argv[1]);expected=json.loads(sys.argv[2])
+          assert re.fullmatch('/private/tmp/checktrail-binaryen-controller-[0-9]+-[0-9]+',str(dest)) and not os.path.lexists(dest)
+          files=json.loads(sys.stdin.read());assert set(files)==set(expected)
+          dest.mkdir(mode=0o755)
+          for name,encoded in sorted(files.items()):
+              assert re.fullmatch('[a-z][a-z0-9_-]+[.](py|json)',name)
+              body=base64.b64decode(encoded,validate=True);assert hashlib.sha256(body).hexdigest()==expected[name]
+              with open(dest/name,'xb') as stream:stream.write(body)
+              (dest/name).chmod(0o444)
+          dest.chmod(0o555)
+          '''
+          expected={k:hashlib.sha256(v).hexdigest() for k,v in bodies.items()}
+          subprocess.run(['sudo','-n','/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-S','-B','-c',install,dest,json.dumps(expected)],input=json.dumps({k:base64.b64encode(v).decode() for k,v in bodies.items()}).encode(),check=True)
+          installed=pathlib.Path(dest);assert installed.stat().st_uid==0 and {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in installed.iterdir()}==expected
           out=pathlib.Path(os.environ['RUNNER_TEMP'])/'binaryen-code.json'
-          out.write_text(json.dumps({'sourceCommit':os.environ['GITHUB_SHA'],'files':rows},indent=2)+'\n')
+          out.write_text(json.dumps({'sourceCommit':os.environ['GITHUB_SHA'],'installedRoot':dest,'files':rows},indent=2)+'\n')
           PY
       - name: Verify the synthetic controller and refusal controls
         timeout-minutes: 4
@@ -108,7 +130,8 @@ jobs:
           set -euo pipefail
           /usr/bin/python3 -I -B - <<'PY'
           import json,os,pathlib,re,subprocess
-          root=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/os.environ['SCRIPT_ROOT']
+          root=pathlib.Path('/private/tmp/checktrail-binaryen-controller-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'])
+          assert root.stat().st_uid==0 and not root.stat().st_mode&0o022
           capsule=pathlib.Path(os.environ['RUNNER_TEMP'])/'binaryen-capsule'
           receipt=json.loads((capsule/'CAPSULE.json').read_text())
           assert receipt['capsule']['file']=='capsule.tar.gz'
@@ -130,13 +153,18 @@ jobs:
           import os,pathlib,re,subprocess
           run=os.environ['GITHUB_RUN_ID'];nonce=os.environ['OBSERVATION_NONCE']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[a-z0-9]{8,32}',nonce)
-          root=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/os.environ['SCRIPT_ROOT']
+          root=pathlib.Path('/private/tmp/checktrail-binaryen-controller-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'])
+          assert root.stat().st_uid==0 and not root.stat().st_mode&0o022
           work='/private/tmp/checktrail-binaryen-'+run+'-'+nonce
           command=['sudo','-n','/usr/bin/env','-i','PATH=/usr/bin:/bin','GITHUB_ACTIONS=true','GITHUB_EVENT_NAME=workflow_dispatch','GITHUB_RUN_ID='+run,'GITHUB_SHA='+os.environ['GITHUB_SHA'],'/usr/bin/python3','-I','-B',str(root/'controller.py'),'stage-capture','--work',work]
           code=subprocess.run(command,check=False).returncode
           # Only a capture that staging accepted is handed to the upload.
           if code==0 and os.path.isdir(work+'/capture'):
               with open(os.environ['GITHUB_ENV'],'a') as out:out.write('BINARYEN_CAPTURE_DIR='+work+'/capture\n')
+          elif os.path.isdir(work):
+              # The refused capture stays put; its terminal outcome still leaves as a bounded summary.
+              summary=['sudo','-n','/usr/bin/env','-i','PATH=/usr/bin:/bin','GITHUB_ACTIONS=true','GITHUB_RUN_ID='+run,'/usr/bin/python3','-I','-B',str(root/'controller.py'),'failure-summary','--work',work,'--output',os.environ['RUNNER_TEMP']+'/binaryen-failure-summary.json']
+              subprocess.run(summary,check=False)
           raise SystemExit(code)
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -148,6 +176,8 @@ jobs:
             ${{ runner.temp }}/binaryen-code.json
             ${{ runner.temp }}/binaryen-host-admission.json
             ${{ runner.temp }}/binaryen-intake/INTAKE.json
+            ${{ runner.temp }}/binaryen-intake/INTAKE-PENDING.json
+            ${{ runner.temp }}/binaryen-failure-summary.json
             ${{ runner.temp }}/binaryen-capsule/CAPSULE.json
             ${{ runner.temp }}/binaryen-notice-binding.json
             ${{ env.BINARYEN_CAPTURE_DIR }}
@@ -163,7 +193,12 @@ jobs:
           import os,pathlib,re,subprocess
           run=os.environ['GITHUB_RUN_ID'];nonce=os.environ['OBSERVATION_NONCE']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[a-z0-9]{8,32}',nonce)
-          root=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/os.environ['SCRIPT_ROOT']
+          root=pathlib.Path('/private/tmp/checktrail-binaryen-controller-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'])
+          assert root.stat().st_uid==0 and not root.stat().st_mode&0o022
           command=['sudo','-n','/usr/bin/env','-i','PATH=/usr/bin:/bin','GITHUB_ACTIONS=true','GITHUB_EVENT_NAME=workflow_dispatch','GITHUB_RUN_ID='+run,'GITHUB_SHA='+os.environ['GITHUB_SHA'],'/usr/bin/python3','-I','-B',str(root/'controller.py'),'cleanup','--work','/private/tmp/checktrail-binaryen-'+run+'-'+nonce]
-          raise SystemExit(subprocess.run(command,check=False).returncode)
+          code=subprocess.run(command,check=False).returncode
+          # The installed helper copy goes last, after the workspace it governed.
+          remove="import pathlib,re,shutil,sys; p=pathlib.Path(sys.argv[1]); assert re.fullmatch('/private/tmp/checktrail-binaryen-controller-[0-9]+-[0-9]+',str(p)) and p.stat().st_uid==0 and not p.is_symlink(); p.chmod(0o755); shutil.rmtree(p)"
+          code=code or subprocess.run(['sudo','-n','/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-S','-B','-c',remove,str(root)],check=False).returncode
+          raise SystemExit(code)
           PY

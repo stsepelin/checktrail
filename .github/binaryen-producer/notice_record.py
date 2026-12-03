@@ -41,7 +41,7 @@ def existing_bodies(repository_root,folders):
  found={}
  for folder in folders:
   for path in sorted((repository_root/folder).iterdir()):
-   if path.is_file() and not path.is_symlink():found.setdefault(sha(read_physical(path.resolve())),path.relative_to(repository_root).as_posix())
+   if path.is_file() and not path.is_symlink():found.setdefault(sha(read_physical(path)),path.relative_to(repository_root).as_posix())
  return found
 
 def generate(capsule,sha256,size,repository_root,existing=(),expected_roots=ROOTS):
@@ -66,7 +66,8 @@ def generate(capsule,sha256,size,repository_root,existing=(),expected_roots=ROOT
  return record
 
 def load_record(repository_root,record=RECORD):
- repository_root=Path(repository_root).resolve();value=json.loads(read_physical((repository_root/record).resolve()))
+ repository_root=Path(repository_root).resolve();# Unresolved paths: read_physical refuses any linked component.
+ value=json.loads(read_physical(repository_root/record))
  need(list(value)==FIELDS,'Unexpected notice record fields')
  need(value['schemaVersion']==1 and value['selection']==SELECTION and value['selectionSHA256']==SELECTION_SHA256 and value['rule']==RULE,'Notice record selection differs')
  need(value['namedNoticeFilesOnly'] is True and value['fullOriginalNoticeClosure'] is False and value['outputComponentRelationshipAssessed'] is False,'Notice record overstates its scope')
@@ -75,7 +76,7 @@ def load_record(repository_root,record=RECORD):
   for notice in row['notices']:
    need(list(notice)==['path','gitBlob','bytes','sha256','file'],'Unexpected notice fields')
    need(re.fullmatch('docs/measurements/[A-Za-z0-9_./-]+',notice['file']) and '..' not in notice['file'].split('/'),'Unsafe notice body path')
-   body=read_physical((repository_root/notice['file']).resolve())
+   body=read_physical(repository_root/notice['file'])
    need(len(body)==notice['bytes'] and sha(body)==notice['sha256'] and git_hash('blob',body)==notice['gitBlob'],'Retained notice body differs: '+notice['file'])
  return value
 
@@ -85,7 +86,7 @@ def verify(capsule,sha256,size,repository_root,record=RECORD,expected_roots=ROOT
  actual=capsule_notices(manifest,objects,expected_roots)
  committed=[{**row,'notices':[{k:v for k,v in n.items() if k!='file'} for n in row['notices']]} for row in value['roots']]
  need(actual==committed,'Selected source notices differ from the committed public record')
- return {'schemaVersion':1,'selection':SELECTION,'record':record,'recordSHA256':sha(read_physical((Path(repository_root).resolve()/record).resolve())),'roots':len(actual),'notices':sum(len(r['notices']) for r in actual),'capsuleSHA256':sha256,'boundToCommittedRecord':True,'fullOriginalNoticeClosure':False}
+ return {'schemaVersion':1,'selection':SELECTION,'record':record,'recordSHA256':sha(read_physical(Path(repository_root).resolve()/record)),'roots':len(actual),'notices':sum(len(r['notices']) for r in actual),'capsuleSHA256':sha256,'boundToCommittedRecord':True,'fullOriginalNoticeClosure':False}
 
 def capsule_receipt(path):
  """The data-only adapter's receipt names the capsule beside it and pins its bytes."""
