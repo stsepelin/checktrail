@@ -316,7 +316,10 @@ to GNU/C as a newly discovered selected edge. Its completeness pass added two
 more: to GNU/C, the shared libraries that the GCC 12 candidate entry points load
 (row G9, selected only if A04 shows a recipe ran those entry points); to
 Tree-sitter/WASM, the Xcode 16.4 / macOS SDK 15.5 host toolchain that T1's
-carrier pins (row T9).
+carrier pins (row T9); and to WASI, the SDK's libxml2 2.15.2, its GNU config
+files, its three sysroot runtime patches and the component adapter embedded in
+`wasm-component-ld` 0.5.30 (rows W8–W11), each cited from upstream wasi-sdk
+`5a0bf653`.
 
 **Revision (2026-12-03): Emscripten/tooling entries without a selection source.**
 This family no longer lists "selected emsdk 3 LLVM/Ninja, Binaryen,

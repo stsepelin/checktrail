@@ -82,6 +82,9 @@ Prose that names Q9 is not a row.
 `;
 
 // The reviewed identities of each rule, bound by the digest of their keys.
+const widgetSha256 =
+  "1375000000000000000000000000000000000000000000000000000000008a2c";
+const cargoCommit = "1357999999999999999999999999999999992468";
 const reviewed: [string, string[], Record<string, unknown>][] = [
   [
     "^url:https://docs\\.example\\.test/",
@@ -93,19 +96,35 @@ const reviewed: [string, string[], Record<string, unknown>][] = [
     [
       "archive:widget-137.75.tar.xz",
       "url:https://dist.example.test/widget-137.75.tar.gz",
+      "pin:url:https://dist.example.test/widget-137.75.tar.gz#" + widgetSha256,
     ],
     { row: ["Q7"] },
   ],
   [
-    "^component:inputs:gadget@",
-    ["component:inputs:gadget@4.2.9"],
+    "^component:(inputs:gadget|npm:left-pad)@",
+    ["component:inputs:gadget@4.2.9", "component:npm:left-pad@1.3.0"],
     { row: ["Q8"] },
   ],
   [
     "^setup:",
-    ["setup:node-version=24.21.0"],
+    [
+      "setup:go-version=1.28.7",
+      "setup:node-version=24.21.0",
+      "setup:python-version=3.13.5",
+    ],
     { exclusion: { ruling: "R-QA2", reason: "Controller runtime." } },
   ],
+  [
+    "^url:https://dist\\.example\\.test/tool_",
+    ["url:https://dist.example.test/tool_${ARCH}.tar.gz"],
+    { row: ["Q7"] },
+  ],
+  [
+    "^commit:cargoCommit@",
+    ["commit:cargoCommit@" + cargoCommit],
+    { row: ["Q8"] },
+  ],
+  ["^archive:gizmo_", ["archive:gizmo_1%3a2.0-3_amd64.deb"], { row: ["Q8"] }],
 ];
 
 interface Rule {
@@ -134,8 +153,18 @@ const map = {
 
 const selection = {
   url: "https://dist.example.test/widget-137.75.tar.gz",
+  sha256: widgetSha256,
   file: "source/widget-137.75.tar.xz",
   inputs: [{ name: "gadget", version: "4.2.9" }],
+  npm: [
+    { expectedName: "left-pad", version: "1.3.0" },
+    { expectedName: "unversioned" },
+  ],
+  cargoCommit,
+  treeHash: "2468" + "1".repeat(32) + "1357",
+  archives: [{ file: "apt/gizmo_1%3a2.0-3_amd64.deb" }],
+  members: [{ file: "src/main.c", sha256: "9".repeat(64) }],
+  template: "https://dist.example.test/tool_${ARCH}.tar.gz",
   see: "https://docs.example.test/widget",
 };
 
@@ -143,10 +172,15 @@ const workflow = `jobs:
   build:
     strategy:
       matrix:
+        go: ['1.28.7']
+        lane: [primary, secondary]
+        python:
+          - "3.13.5"
         include:
           - node: "24.21.0"
     steps:
       - with:
+          go-version: \${{ matrix.go }}
           node-version: \${{ matrix.node }}
 `;
 
@@ -230,6 +264,28 @@ test("the A02 identity guard accepts a complete synthetic mapping and its valid 
     ),
     passing,
   );
+  // Near misses of each selection shape: a 40-hex value under a field that
+  // names no commit, a member hashed without an archive name, an npm name
+  // without a version, a version-free matrix axis, and a changed byte count
+  // beside an unchanged content pin.
+  assert.deepEqual(
+    outcome(
+      await problems((files) => {
+        files["selection/producer.json"] = {
+          ...selection,
+          treeHash: "8642" + "3".repeat(32) + "7531",
+          members: [{ file: "src/other.c", sha256: "7".repeat(64) }],
+          npm: [...selection.npm, { expectedName: "still-unversioned" }],
+          bytes: 137750,
+        };
+        files[".github/workflows/ci.yml"] = workflow.replace(
+          "[primary, secondary]",
+          "[primary, tertiary]",
+        );
+      }),
+    ),
+    passing,
+  );
   // Compact JSON names the same identities, located on their real line.
   const compact = await problems(
     (files) => {
@@ -275,7 +331,7 @@ test("the A02 identity guard refuses new, replaced and dangling selections", asy
   });
   assert.equal(recounted.code, 1);
   assert.deepEqual(recounted.problems, [
-    "Rule ^(url:https://dist\\.example\\.test/|archive:)widget- expects 2 identities and matches 3",
+    "Rule ^(url:https://dist\\.example\\.test/|archive:)widget- expects 3 identities and matches 4",
   ]);
 
   // A one-for-one replacement keeps the count but not the reviewed set.
@@ -313,7 +369,7 @@ test("the A02 identity guard refuses new, replaced and dangling selections", asy
     mapOf(files).rules[3]!.exclusion = null;
   });
   assert.deepEqual(empty.problems, [
-    "Rule ^component:inputs:gadget@ needs exactly one of a nonempty row list or an exclusion",
+    "Rule ^component:(inputs:gadget|npm:left-pad)@ needs exactly one of a nonempty row list or an exclusion",
     "Rule ^setup: needs exactly one of a nonempty row list or an exclusion",
   ]);
 
@@ -325,4 +381,97 @@ test("the A02 identity guard refuses new, replaced and dangling selections", asy
     missing.stderr,
     /Selection source directory is missing: absent/u,
   );
+});
+
+test("the A02 identity guard refuses changed pins, commits, epochs, npm names, matrix sequences and URL templates", async () => {
+  const replacedRule = (match: string) =>
+    "Rule " + match + " matches identities other than those reviewed";
+  const cases: [
+    string,
+    (files: Record<string, unknown>) => void,
+    string | string[],
+  ][] = [
+    [
+      "content pin",
+      (files) => {
+        files["selection/producer.json"] = {
+          ...selection,
+          sha256: "8".repeat(64),
+        };
+      },
+      "^(url:https://dist\\.example\\.test/|archive:)widget-",
+    ],
+    [
+      "unpaired commit",
+      (files) => {
+        files["selection/producer.json"] = {
+          ...selection,
+          cargoCommit: "2468" + "5".repeat(32) + "1357",
+        };
+      },
+      "^commit:cargoCommit@",
+    ],
+    [
+      "encoded epoch",
+      (files) => {
+        files["selection/producer.json"] = {
+          ...selection,
+          archives: [{ file: "apt/gizmo_1%3a2.1-1_amd64.deb" }],
+        };
+      },
+      "^archive:gizmo_",
+    ],
+    [
+      "npm expected name",
+      (files) => {
+        files["selection/producer.json"] = {
+          ...selection,
+          npm: [{ expectedName: "right-pad", version: "1.3.0" }],
+        };
+      },
+      [
+        "Unmapped selected identity component:npm:right-pad@1.3.0 (selection/producer.json:14)",
+        "Rule ^component:(inputs:gadget|npm:left-pad)@ expects 2 identities and matches 1",
+      ],
+    ],
+    [
+      "flow sequence",
+      (files) => {
+        files[".github/workflows/ci.yml"] = workflow.replace(
+          "'1.28.7'",
+          "'1.28.9'",
+        );
+      },
+      "^setup:",
+    ],
+    [
+      "block sequence",
+      (files) => {
+        files[".github/workflows/ci.yml"] = workflow.replace(
+          '"3.13.5"',
+          '"3.13.9"',
+        );
+      },
+      "^setup:",
+    ],
+    [
+      "URL template suffix",
+      (files) => {
+        files["selection/producer.json"] = {
+          ...selection,
+          template: "https://dist.example.test/tool_${ARCH}-alternate.tgz",
+        };
+      },
+      "^url:https://dist\\.example\\.test/tool_",
+    ],
+  ];
+  for (const [name, change, match] of cases) {
+    const result = await problems(change);
+    assert.equal(result.code, 1, name);
+    assert.deepEqual(
+      result.problems,
+      Array.isArray(match) ? match : [replacedRule(match)],
+      name,
+    );
+  }
 });

@@ -103,31 +103,52 @@ code change:
 - the workflows under `.github/workflows/`;
 - the Dockerfiles under `scripts/`.
 
-An identity is any of: a URL; a container image reference with a digest, or a
-`FROM` image; an archive file name, alone or at the end of a relative path; a
-Git repository at a commit, including attestation source digests and OCI
-revision labels; a JSON object with a name and a version; an entry of a
-`versions` table; a profile tool version, Node runtime, runner or operating
-system; a workflow action, runner, or `setup-*` version, including one a
-matrix supplies; an `apk` pin; or an Xcode path. JSON members are located by
-token, so the line numbers do not depend on formatting. At `c712f595` this
-gives 4,667 identities from 141 files.
+An identity is any of:
+
+- a URL, including any `${…}` template in it;
+- a container image reference with a digest, or a `FROM` image;
+- an archive file name, alone or at the end of a relative path, including a
+  Debian name with an encoded epoch (`%3a`);
+- a Git repository at a commit, including attestation source digests and OCI
+  revision labels, and a commit pinned without a repository beside it, such as
+  `cargoCommit`;
+- a content pin: an artifact's name or URL together with its declared SHA-256,
+  so different bytes under the same name are a different identity;
+- a JSON object with a name (or npm `expectedName`) and a version, or an entry
+  of a `versions` table;
+- a profile tool version, Node runtime, runner or operating system;
+- a workflow action, runner or `setup-*` version, including one a matrix
+  supplies as a scalar, a flow sequence or a block sequence;
+- an `apk` pin or an Xcode path.
+
+JSON members are located by token, so the line numbers do not depend on
+formatting. At `c712f595` this gives 6,428 identities from 141 files.
 
 [`docs/gate-a-a02-identity-map.v1.json`](gate-a-a02-identity-map.v1.json) maps
 each identity to one or more rows of this record, or to an exclusion that cites
-a ruling below (R-SH14, R-SH15 or R-SH16). Each rule states how many identities
+a ruling below (R-SH14, R-SH15, R-SH16 or R-SH18). A content pin takes the
+rule of the name or URL it pins. Each rule states how many identities
 it matches and the SHA-256 of their sorted keys, so a new or replaced selected
-identity fails the check even when an existing pattern would cover it. `test/gate-a-a02-identities.test.ts` runs the
-enumeration over the repository. It fails on an unmapped identity, on a rule
+identity fails the check even when an existing pattern would cover it.
+`test/gate-a-a02-identities.test.ts` runs the enumeration over the repository,
+and the CI impact planner runs it for every affected pull request, including
+one that changes only this record. It fails on an unmapped identity, on a rule
 whose matched set changed, on a rule without a nonempty row list or an
 exclusion, and on a rule naming a row or ruling this record lacks. At
-`c712f595`, 200 rules map 4,555 identities to 74 rows and exclude 112.
+`c712f595`, 233 rules map 6,312 identities to 74 rows and exclude 116.
+The identities added by the content pins, unpaired commits, epoch archive
+names, npm names and matrix sequences all map to existing rows or rulings;
+they add no row.
 
 The pass found these omissions and changes:
 
 - **New rows.** G9, the shared libraries the GCC 12 candidate entry points
   load, which the A04 record lists. T9, the Xcode 16.4 / macOS SDK 15.5 host
-  toolchain and the host tools that T1's original stages run.
+  toolchain and the host tools that T1's original stages run. W8–W11, the
+  WASI SDK's libxml2, GNU config files, sysroot runtime patches and component
+  adapter. The A08 work in #237 reported them, and this record checked each
+  against upstream wasi-sdk `5a0bf653`. That check also corrected W5 from
+  `wasm-component-ld` 0.5.21 to 0.5.30.
 - **Merged since the first pass.** #228 brought the Tree-sitter carrier to
   `main`: `TSB` now names the `main` directory, and `native-inputs.json` there is
   byte-identical to the branch head `f8d6306a`. Rows E2, E11, T1, T5, T7 and W6
@@ -148,7 +169,7 @@ The pass found these omissions and changes:
 
 Some rows match no enumerated identity, because their selection is cited
 elsewhere: O7 and R5 (image and host-tool selections), R6 (upstream recipe),
-W5 and W7 (upstream recipe files), S3 and S4 (copied headers and notice unions),
+W5, W7 and W8–W11 (upstream recipe files), S3 and S4 (copied headers and notice unions),
 T6 (grammar manifest) and N7 (the SDK 11 measurement record). E9 and E10 have no
 selection source.
 
@@ -280,13 +301,17 @@ In the OCaml/Coq table, a `:` line reference without a file is in
 <!-- prettier-ignore-start -->
 | Row | Producer / input | Selection source | Pinned input | Build facet | Output facet | Notice facet | Required child edges | Evidence identity | Remaining action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| W1 | WASI SDK 34.0 arm64-macos release | `AI/wasm-toolchain.json:19-21`; `docs/CONTEXT-GRAMMARS.md:71-73` | 180,322,002 B `9c593981…` | **missing**: no carrier on any branch | **missing**: the grammar rebuild consumes it byte-exactly; that is consumer evidence | **missing** (partial): of the 11 retained notice files (`AI/wasm-notice-observations.json:45-144`), 7 are WASI-side (WASI SDK, wasi-libc, wasi-headers, libedit, LLVM); the other 4 (`:55-89`) belong to Binaryen (B1). The release ships no notices (`:53,153`) | W2–W6; libedit (S1); macOS SDK/Xcode | `AI/wasm-toolchain.json`; `AI/wasm-notice-observations.json` | Write the A08 carrier; R-WA5, R-WA6, R-WA7 |
+| W1 | WASI SDK 34.0 arm64-macos release | `AI/wasm-toolchain.json:19-21`; `docs/CONTEXT-GRAMMARS.md:71-73` | 180,322,002 B `9c593981…` | **missing**: a carrier is prepared in #237 (not merged), with no attempt | **missing**: the grammar rebuild consumes it byte-exactly; that is consumer evidence | **missing** (partial): of the 11 retained notice files (`AI/wasm-notice-observations.json:45-144`), 7 are WASI-side (WASI SDK, wasi-libc, wasi-headers, libedit, LLVM); the other 4 (`:55-89`) belong to Binaryen (B1). The release ships no notices (`:53,153`) | W2–W6; W8–W11; libedit (S1); macOS SDK/Xcode | `AI/wasm-toolchain.json`; `AI/wasm-notice-observations.json` | Write the A08 carrier; R-WA5, R-WA6, R-WA7 |
 | W2 | WASI SDK source `5a0bf653` (tag `wasi-sdk-34`) | `AI/wasm-notice-observations.json:5-12` | 48,831 B `3d7bc84a…` | **missing** | n/a | **verified-in-repo (input bytes only)**: root LICENSE (`:47-53`) | none | as cited | Part of W1 |
 | W3 | wasi-libc `2e6fb9d8` | `AI/wasm-notice-observations.json:22-27,31-32` | 2,670,964 B `f25ccd52…` | **missing** | **verified-in-repo (scoped)**: 25 of 35 selected headers byte-match archive members (`AI/wasm-sdk-header-sources.json`) | **missing** (partial): LICENSE, musl COPYRIGHT, cloudlibc, wasi-headers retained (`:91-126`) | none | as cited | Part of W1 |
 | W4 | LLVM `895aa2c8` (WASI SDK compiler graph) | `AI/wasm-notice-observations.json:31` | **missing**: no source archive pin; LICENSE and 8 headers fetched by raw URL (`:137-144`) | **missing** | **verified-in-repo (scoped)**: 8 headers byte-match | **missing** (partial): root LICENSE only | none | as cited | Pin the source archive |
-| W5 | wasm-component-ld | upstream unlocked `cargo install wasm-component-ld@0.5.21` (wasi-sdk `5a0bf653` `cmake/wasi-sdk-toolchain.cmake:269-287`); not selected in the repository | none | **missing** | **missing** | **missing** | unpinned rustup toolchain; crates.io resolution at build time | none | Reconstruct the original unlocked resolution (`PLAN:249`) |
-| W6 | Wasmtime | **selection source missing** for the A08 means. Selected as Tree-sitter inputs: the 48.0.1 C API (`TSB/native-inputs.json:7504-7513`) and 48.0.1 crates (`TSB/native-inputs.json:1995-2007`) for T1, and 48.0.5 crates for T3 (`scripts/producer-qualification/web-runtime-acquisition.v1.json:4622-4637`) | 48.0.1 C API 12,858,876 B `9e3c636e…` | **missing** | **missing** | **missing** | none | selection identities only | Select the Wasmtime A08 means (R-WA6); the T1 and T3 Wasmtime inputs join in A12 |
+| W5 | wasm-component-ld 0.5.30 | upstream unlocked `cargo install wasm-component-ld@0.5.30` (wasi-sdk `5a0bf653` `cmake/wasi-sdk-toolchain.cmake:272-287`). The `0.5.21` that upstream CI's `build-only-sysroot` job installs (`.github/workflows/main.yml:175,192`) contributes nothing to the selected archive. #237 (not merged) reports that the published binary embeds `wasm-component-ld-0.5.30` | none on `main`; #237 proposes a reconstructed lock of 63 packages | **missing** | **missing** | **missing** | Rust toolchain; the crates.io resolution at build time, including W11 | none on `main` | Reconstruct the original unlocked resolution (`PLAN:249`; carrier in #237) |
+| W6 | Wasmtime 48.0.1 | #237 (not merged) rules that the selected Wasmtime is 48.0.1, the version the repository's consumers use (R-WA6). Selected as Tree-sitter inputs: the 48.0.1 C API (`TSB/native-inputs.json:7504-7513`) and 48.0.1 crates (`TSB/native-inputs.json:1995-2007`) for T1, and 48.0.5 crates for T3 (`scripts/producer-qualification/web-runtime-acquisition.v1.json:4622-4637`) | 48.0.1 C API 12,858,876 B `9e3c636e…` | **missing** | **missing** | **missing** | none | selection identities only | Producer facet for the 48.0.1 C API, which #237's carrier does not cover (R-WA6); the T1 and T3 Wasmtime inputs join in A12 |
 | W7 | wasi-libc `161b3195` for Tree-sitter's generated `wasm-stdlib` | upstream Tree-sitter `crates/xtask/src/build_wasm.rs:55-56` | none | **missing** | **missing** | **missing** | WASI SDK 34 | none | Own row (R-WA7) |
+| W8 | libxml2 2.15.2, built inside the SDK for LLDB and shipped in it (#237 reports `lib/libxml2.16.1.2.dylib`) | wasi-sdk `5a0bf653` `cmake/wasi-sdk-toolchain.cmake:184-185` (`WASI_SDK_LIBXML2` is on by default); added to section 4 by this record | upstream URL `download.gnome.org/sources/libxml2/2.15/libxml2-2.15.2.tar.xz`; no pin on `main` | **missing** | **missing** | **missing** | none recorded | none on `main` | Pin the source archive; part of W1's build; notices |
+| W9 | GNU config `f992bcc0` (the wasi-sdk `src/config` submodule), which supplies `share/misc/config.sub` and `config.guess` | wasi-sdk `5a0bf653` `cmake/wasi-sdk-toolchain.cmake:303-304`; submodule `src/config` at `f992bcc0`; added to section 4 by this record | submodule commit only | n/a (copied files) | **missing** | **missing** | none | none on `main` | Bind the copied files to the submodule commit; notices |
+| W10 | Three LLVM patches applied to the sysroot runtimes: `llvm-pr-168449.patch`, `llvm-pr-186054.patch`, `llvm-undo-part-of-194317.patch` | wasi-sdk `5a0bf653` `cmake/wasi-sdk-sysroot.cmake:337-341`; blobs `f5b87384…`, `61ffe2ef…`, `a5c74c03…` in `src/`; added to section 4 by this record | Git blob identities only | n/a (part of W1's build) | n/a | **missing** | W4 | none on `main` | Retain the patch bytes with W1's build |
+| W11 | `wasi-preview1-component-adapter-provider` 46.0.3, a Wasmtime-project adapter embedded in `wasm-component-ld` | crates.io: `wasm-component-ld` 0.5.30 requires `^46.0.1`; #237's reconstructed lock selects 46.0.3; added to section 4 by this record | none on `main` | **missing** | **missing** | **missing** | none recorded | none on `main` | Part of W5's resolution; notices |
 <!-- prettier-ignore-end -->
 
 ## Binaryen
@@ -362,7 +387,7 @@ Each facet closes only within its stated scope. No producer row closes.
     identity.
 
 Not closed: every notice facet in every family; every producer row; G3/G4/G8/G9,
-O3/O7, J1/J2/J4/J5/J6, N1–N6/N8, E1–E8 and E11–E13, R1–R5/R7, W1/W2/W5–W7, B1,
+O3/O7, J1/J2/J4/J5/J6, N1–N6/N8, E1–E8 and E11–E13, R1–R5/R7, W1/W2/W5–W11, B1,
 T1/T5/T7/T8/T9. N8's publisher-attestation output facet is recorded, not closed:
 A05 owns it.
 
@@ -410,8 +435,8 @@ stays open and the ruling names what is needed.
 | R-RS2  | Who owns Rust 1.98.1?                                                                                                                                          | R7, open. R1 (1.98.0 darwin) does not cover it.                                                                                                                                                                                                                                                                                                                                                         |
 | R-EM3  | What is the closure path for emsdk 4 and its components?                                                                                                       | Open under A12. emscripten-releases artifacts carry no publisher signature, so publisher attestation is unavailable.                                                                                                                                                                                                                                                                                    |
 | R-BY4  | Can Binaryen 132 be publisher-attested?                                                                                                                        | No: releases ship only an unsigned `.sha256`. A07 must be a source build.                                                                                                                                                                                                                                                                                                                               |
-| R-WA5  | The WASI SDK archive is assembled across jobs. How does the single-job rule apply?                                                                             | Needs an operator ruling or plan revision. W1 stays open.                                                                                                                                                                                                                                                                                                                                               |
-| R-WA6  | Which Wasmtime is selected for A08?                                                                                                                            | Still no selection source for the A08 means; W6 stays open. Since #228, T1 selects the Wasmtime 48.0.1 C API and crates on `main`, and T3 selects 48.0.5 crates; those are Tree-sitter inputs and join in A12. They do not choose A08's means.                                                                                                                                                          |
+| R-WA5  | The WASI SDK archive is assembled across jobs. How does the single-job rule apply?                                                                             | #237 (not merged) rules one hosted job running upstream `ci/build.sh` then `ci/merge-artifacts.sh` faithful for `arm64-macos`, which builds its own sysroot and compiler-rt. W1 stays open until that ruling merges and an attempt runs.                                                                                                                                                                |
+| R-WA6  | Which Wasmtime is selected for A08?                                                                                                                            | 48.0.1, per #237 (not merged): T1 links the 48.0.1 C API and compiles 48.0.1 crates; the 48.0.5 crates are 0.27.1 lock entries the web runtime build does not compile. W6 stays open. Wasmtime 46.0.1 runs upstream's tests only (`tests/CMakeLists.txt:24`, `install-deps/action.yml:7-10`); no row.                                                                                                   |
 | R-WA7  | Is the `wasm-stdlib` wasi-libc a separate row?                                                                                                                 | Yes (W7).                                                                                                                                                                                                                                                                                                                                                                                               |
 | R-TS8  | Is web-tree-sitter 0.27.0 still a required output?                                                                                                             | Yes, while the manifest records it (T6).                                                                                                                                                                                                                                                                                                                                                                |
 | R-TS9  | The 0.27.1 build ran on ubuntu-24.04; the workflow now says 26.04.                                                                                             | T3 is credited scoped to ubuntu-24.04.                                                                                                                                                                                                                                                                                                                                                                  |
@@ -423,4 +448,5 @@ stays open and the ruling names what is needed.
 | R-SH15 | Are the profile tool versions, Node runtimes, `setup-*` versions, `apk` pins and tool base images outside the section 4 families rows here?                    | No, as R-JV4 and R-JV5 rule: section 4 does not name them, including the controllers' Node runtime. Whether another Gate A item needs their producers needs its own selection or a plan revision. Section 4 tools map to rows: Go (GR4), Rust (R7), Java 25 (J8), Scala 2 (J1), .NET (N8, N6), Fantomas (N1), the random provider (GR1), Tree-sitter (T1, T2).                                          |
 | R-SH16 | Are GitHub Actions, runner labels and profile operating-system families producer inputs?                                                                       | No. Section 4 adds no universal operating-system ancestry, and the actions run CI, not producers. The exception is a runner whose toolchain a producer pins: `macos-15` maps to T9.                                                                                                                                                                                                                     |
 | R-SH17 | Are reconstruction host images (the Debian images of GR9, the `golang` image of J2's class build, the SDK image of GR1's rebuild) producer inputs?             | They are reproduction inputs of the row whose facet they support, as R-GO4 rules for the tz rebuild. They scope that facet; they produce no selected output.                                                                                                                                                                                                                                            |
+| R-SH18 | Are commits that name this repository's own revisions, such as a record's `baseCommit` or the profile's `sourceCommit`, selected inputs?                       | No. They say where a record or profile was bound, not what it selects.                                                                                                                                                                                                                                                                                                                                  |
 | R-EM18 | With emsdk 3 removed, do emsdk 4.0.15's libc++ and libc++abi need their own row?                                                                               | No, on the selection evidence: no selection source names them. The only `libc++` in the enumerated sources is the macOS loader library of grammar host tools (`AI/wasm-host-components.json`, R-SH10). T1 and T3 compile Tree-sitter's C library. The sources ship in the selected Emscripten source and SDK (E1, E2, E5); a selected output found to link them gets its own row.                       |

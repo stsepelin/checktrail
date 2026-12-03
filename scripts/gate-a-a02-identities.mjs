@@ -12,13 +12,14 @@ import { fileURLToPath } from "node:url";
 export const MAP_PATH = "docs/gate-a-a02-identity-map.v1.json";
 export const RECORD_PATH = "docs/GATE-A-A02-RECONCILIATION.md";
 
-const URL_PATTERN = /https?:\/\/[^\s"'<>`\\)\]}]+/gu;
+// A \${...} template is part of the URL, so its suffix stays in the identity.
+const URL_PATTERN = /https?:\/\/(?:\$\{[^}\s"'`]*\}|[^\s"'<>`\\)\]}])+/gu;
 const IMAGE_PATTERN =
   /(?<![\w./:-])(?:[a-z0-9][a-z0-9.-]*(?::\d+)?\/)?[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*(?::[\w.-]+)?@sha256:[0-9a-f]{64}/gu;
 // An archive is named by its file name, alone or at the end of a relative
 // path; a URL is enumerated as a URL instead.
 const ARCHIVE_PATTERN =
-  /"(?![a-z][a-z0-9+.-]*:\/\/)(?:[^"\s]*\/)?([A-Za-z0-9][A-Za-z0-9._+~-]*\.(?:tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tar\.zst|zip|deb|udeb|dsc|jar|nupkg|whl|crate|gem|pkg|dmg|msi|apk))"/gu;
+  /"(?![a-z][a-z0-9+.-]*:\/\/)(?:[^"\s]*\/)?([A-Za-z0-9][A-Za-z0-9._+~%-]*\.(?:tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tar\.zst|zip|deb|udeb|dsc|jar|nupkg|whl|crate|gem|pkg|dmg|msi|apk))"/gu;
 const XCODE_PATTERN = /\/Applications\/(Xcode[\w.-]*)\.app/gu;
 const GIT_LABEL_PATTERN =
   /(?<![\w./-])([A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*)@([0-9a-f]{40})(?![0-9a-f])/gu;
@@ -31,7 +32,17 @@ const GIT_KEY_PAIRS = [
   ["org.opencontainers.image.source", "org.opencontainers.image.revision"],
 ];
 const SETUP_LANGUAGES = "node|go|python|php|java|dotnet|ruby|rust";
-const COMPONENT_NAME_KEYS = ["name", "package", "id", "component", "module"];
+const COMPONENT_NAME_KEYS = [
+  "name",
+  "expectedName",
+  "package",
+  "id",
+  "component",
+  "module",
+];
+const ARCHIVE_NAME =
+  /(?:^|\/)([A-Za-z0-9][A-Za-z0-9._+~%-]*\.(?:tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tar\.zst|zip|deb|udeb|dsc|jar|nupkg|whl|crate|gem|pkg|dmg|msi|apk))$/u;
+const PIN_NAME_KEYS = ["url", "file", "name", "filename", "fileName", "path"];
 
 function listFiles(root, relative) {
   const absolute = path.join(root, relative);
@@ -155,11 +166,13 @@ function scanJson(identities, file, text) {
     const nameKey = COMPONENT_NAME_KEYS.find(
       (key) => typeof value[key] === "string",
     );
+    const paired = new Set();
     for (const [repositoryKey, commitKey] of GIT_KEY_PAIRS) {
       const repository = value[repositoryKey];
       const commit = value[commitKey];
       if (typeof repository !== "string" || typeof commit !== "string")
         continue;
+      paired.add(commitKey);
       if (!/^[0-9a-f]{40}$/u.test(commit)) continue;
       const found =
         findMember(text, commitKey, commit, gitCursor) ??
@@ -171,6 +184,47 @@ function scanJson(identities, file, text) {
         "git",
         file + ":" + found.line,
       );
+    }
+    // A commit pinned without a repository beside it, such as a profile's
+    // cargoCommit, is still a selection: its field names what it selects.
+    for (const [key, commit] of Object.entries(value)) {
+      if (paired.has(key) || !/commit$/iu.test(key)) continue;
+      if (typeof commit !== "string" || !/^[0-9a-f]{40}$/u.test(commit))
+        continue;
+      const found = lineOfToken(text, key, commit);
+      add(
+        identities,
+        "commit:" + key + "@" + commit,
+        "commit",
+        file + ":" + found.line,
+      );
+    }
+    // A content pin binds an artifact's bytes to its name, so different
+    // bytes under the same name or URL are a different identity.
+    if (
+      typeof value.sha256 === "string" &&
+      /^[0-9a-f]{64}$/u.test(value.sha256)
+    ) {
+      let base = null;
+      for (const key of PIN_NAME_KEYS) {
+        const named = value[key];
+        if (typeof named !== "string") continue;
+        if (/^https?:\/\//u.test(named)) base = "url:" + trimUrl(named);
+        else {
+          const archive = ARCHIVE_NAME.exec(named);
+          if (archive) base = "archive:" + archive[1];
+        }
+        if (base) break;
+      }
+      if (base) {
+        const found = lineOfToken(text, "sha256", value.sha256);
+        add(
+          identities,
+          "pin:" + base + "#" + value.sha256,
+          "pin",
+          file + ":" + found.line,
+        );
+      }
     }
     if (typeof value.version === "string" && nameKey) {
       const found =
@@ -265,17 +319,45 @@ function scanProfiles(identities, file, text, data) {
   }
 }
 
+// A matrix value or a runner label becomes the identity its key selects.
+function workflowValue(identities, key, value, location) {
+  if (value === "" || value.startsWith("$")) return;
+  if (key === "os" || key === "runs-on")
+    add(identities, "runner:" + value, "runner", location);
+  else if (/^[0-9]/u.test(value))
+    add(identities, "setup:" + key + "-version=" + value, "setup", location);
+}
+
+function yamlScalars(flow) {
+  return flow
+    .split(",")
+    .map((item) => item.trim().replace(/^["']|["']$/gu, ""))
+    .filter((item) => item !== "");
+}
+
 function scanWorkflow(identities, file, text) {
+  const listKey = new RegExp(
+    "^(\\s*)(?:-\\s*)?(" +
+      SETUP_LANGUAGES +
+      "|os|runs-on):\\s*(.*?)\\s*(?:#.*)?$",
+    "u",
+  );
+  let block = null;
   text.split("\n").forEach((line, index) => {
     const location = file + ":" + (index + 1);
+    // An expression such as ${{ matrix.node }} names no identity itself; the
+    // matrix values it selects are enumerated where the matrix lists them,
+    // as a scalar, a flow sequence or a block sequence.
+    if (block !== null) {
+      const item = /^(\s*)-\s*["']?([^\s"'#]+)/u.exec(line);
+      if (item && item[1].length > block.indent) {
+        workflowValue(identities, block.key, item[2], location);
+        return;
+      }
+      if (line.trim() !== "") block = null;
+    }
     const uses = /^\s*(?:-\s*)?uses:\s*["']?([^\s"'#]+)/u.exec(line);
     if (uses) add(identities, "action:" + uses[1], "action", location);
-    // An expression such as ${{ matrix.node }} names no identity itself; the
-    // matrix values it selects are enumerated from their own lines below.
-    const runner = /^\s*(?:-\s*)?(?:runs-on|os):\s*["']?([^\s"'#$]+)/u.exec(
-      line,
-    );
-    if (runner) add(identities, "runner:" + runner[1], "runner", location);
     const setup = new RegExp(
       "^\\s*(?:-\\s*)?((?:" +
         SETUP_LANGUAGES +
@@ -284,15 +366,18 @@ function scanWorkflow(identities, file, text) {
     ).exec(line);
     if (setup)
       add(identities, "setup:" + setup[1] + "=" + setup[2], "setup", location);
-    const matrix = new RegExp(
-      "^\\s*(?:-\\s*)?(" + SETUP_LANGUAGES + "):\\s*[\"']?([0-9][^\\s\"'#]*)",
-      "u",
-    ).exec(line);
-    if (matrix)
-      add(
+    const keyed = listKey.exec(line);
+    if (!keyed) return;
+    const [, indent, key, rest] = keyed;
+    if (rest === "") block = { key, indent: indent.length };
+    else if (rest.startsWith("["))
+      for (const value of yamlScalars(rest.replace(/^\[|\]$/gu, "")))
+        workflowValue(identities, key, value, location);
+    else
+      workflowValue(
         identities,
-        "setup:" + matrix[1] + "-version=" + matrix[2],
-        "setup",
+        key,
+        rest.replace(/^["']|["']$/gu, ""),
         location,
       );
   });
@@ -408,9 +493,15 @@ export function classify(identities, map, markdown) {
   const unmapped = [];
   const mapped = [];
   for (const identity of identities) {
+    // A pin is classified with the rule of the identity it pins; its key joins
+    // that rule's reviewed set, so changed bytes change the rule's digest.
+    const key =
+      identity.kind === "pin"
+        ? identity.key.slice(4).replace(/#[0-9a-f]{64}$/u, "")
+        : identity.key;
     const rule = rules.find(
       (candidate) =>
-        candidate.regex.test(identity.key) &&
+        candidate.regex.test(key) &&
         candidate.sourceRegexes.every((source) =>
           identity.sources.some((location) => source.test(location)),
         ),

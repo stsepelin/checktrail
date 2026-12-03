@@ -2285,9 +2285,21 @@ test("CI shared matrices retain every full command and use selected complete fil
     "dist/test/ci-impact.test.js",
     "dist/test/ci-source-boundaries.test.js",
     "dist/test/ci-validation-shards.test.js",
+    "dist/test/gate-a-a02-identities.test.js",
     "dist/test/gate-inventory.test.js",
     "dist/test/jvm-wrapper-phases.test.js",
   ]);
+  // A pull request that changes only the A02 record is Markdown, which skips
+  // every native job, yet it must still rerun the identity guard reading it.
+  const recordOnly = plan(["docs/GATE-A-A02-RECONCILIATION.md"], {
+    baseline: null,
+  });
+  assert.equal(recordOnly.mode, "affected");
+  assert.ok(
+    recordOnly.sharedTestFiles.includes(
+      "dist/test/gate-a-a02-identities.test.js",
+    ),
+  );
 });
 
 test("CI resource readiness jobs retain every dynamic native harness input and the frozen host matrix", async () => {

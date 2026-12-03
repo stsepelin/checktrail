@@ -710,6 +710,10 @@ export function planNativeJobs({
         "dist/test/ci-development-dependencies.test.js",
         "dist/test/jvm-wrapper-phases.test.js",
         "dist/test/gate-inventory.test.js",
+        // The A02 identity guard reads the reconciliation record and the
+        // selection sources, so a change to any of them, Markdown included,
+        // must rerun it.
+        "dist/test/gate-a-a02-identities.test.js",
         "dist/test/ci-affected-tests.test.js",
         "dist/test/ci-source-boundaries.test.js",
         "dist/test/ci-full-suite-shards.test.js",

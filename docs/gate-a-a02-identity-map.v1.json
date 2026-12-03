@@ -70,8 +70,8 @@
     {
       "match": "^url:https://(releases\\.hashicorp\\.com|www\\.hashicorp\\.com)/",
       "row": ["GR1"],
-      "count": 4,
-      "keysSha256": "ade1d1360668a7ac928a1702cddaba4b3ef0234e35eb359a4b2ac6be6b377452"
+      "count": 5,
+      "keysSha256": "71fa24d69c2dee0d1df897a5a16aaed46b7885614945695f8d5776c9e510e325"
     },
     {
       "match": "^url:https://(api\\.github\\.com/repos|github\\.com|raw\\.githubusercontent\\.com)/hashicorp/",
@@ -112,8 +112,8 @@
     {
       "match": "^archive:go1\\.26\\.8\\.linux-amd64",
       "row": ["GR2"],
-      "count": 1,
-      "keysSha256": "180a6a527f47faafd974b65b50cac731d92fe02086d775a1f147bfd3eebd19e0"
+      "count": 2,
+      "keysSha256": "36457adf664dcd544f80d1e67855c824d678ac38deed8d3eac337cd374a9b54c"
     },
     {
       "match": "^url:https://go\\.dev/dl/go1\\.24\\.13\\.linux-amd64",
@@ -124,8 +124,8 @@
     {
       "match": "^archive:go1\\.24\\.13\\.linux-amd64",
       "row": ["GR3"],
-      "count": 1,
-      "keysSha256": "7d50cd1ca95e3dec7bc25f9409bded8e22b5ef86de71887c03c9e67cdb65a55e"
+      "count": 2,
+      "keysSha256": "8a614e9c9e0fa76c785ad21476162e56d8169a42974a0341ebd0314296b2fc44"
     },
     {
       "match": "^url:https://go\\.dev/dl/\\?mode=json",
@@ -136,14 +136,14 @@
     {
       "match": "^(url:https://go\\.dev/dl/|archive:)go1\\.26\\.8\\.linux-arm64",
       "row": ["GR10"],
-      "count": 2,
-      "keysSha256": "1aa9067c7244347444050c633fdbfe659df5c43eb00ed979cd44b0031723dba7"
+      "count": 3,
+      "keysSha256": "d2952bcf3aeff2f79de0c2a207acba717e107b0c2d9c1a8dfcce76135c5891da"
     },
     {
       "match": "^(url:https://go\\.dev/dl/|archive:)go1\\.24\\.13\\.darwin-arm64",
       "row": ["GR11"],
-      "count": 2,
-      "keysSha256": "f7b8de8bac9ff1b707f341eaf56e0b400d138b42f77e5ce27604b963f46fe9a9"
+      "count": 3,
+      "keysSha256": "cd06a4b388255933f857e6d1308fb4b4900fa61aa397a0abfe31f2cbd78f9284"
     },
     {
       "match": "^url:https://github\\.com/golang/build/",
@@ -154,8 +154,8 @@
     {
       "match": "^(url:https://go\\.dev/dl/|archive:)go1\\.27\\.1\\.darwin-arm64",
       "row": ["GR4"],
-      "count": 1,
-      "keysSha256": "111180d05cea7247c2947c7b2e35450c8ab82d56d171677b7b739363b651e9ec"
+      "count": 2,
+      "keysSha256": "c36e99e827e5bba770c4e10e6853c2d762c0a874dbeeb5112e0293abc77bccb0"
     },
     {
       "match": "^url:https://github\\.com/golang/go/commit/862c888e",
@@ -166,44 +166,44 @@
     {
       "match": "^(url:https://go\\.dev/dl/|archive:)go1\\.(4-bootstrap|17\\.13|20\\.14|22\\.12)",
       "row": ["GR6"],
-      "count": 3,
-      "keysSha256": "1a47f2f394f2f78e3f65a5ff8f39baceb17ce747a18ddaeae62856b9d9facdc9"
+      "count": 6,
+      "keysSha256": "2c0aa3512413a266ec205c425a8a23ed92b4ebae682a7f1ee05972c94ae70bad"
     },
     {
       "match": "^url:https://dl\\.google\\.com/go/go1\\.4-bootstrap",
       "row": ["GR6"],
-      "count": 1,
-      "keysSha256": "29d9361dcc3db519eafab3f642ecbe950e4919998640c89d6dd7b507da3bd59b"
+      "count": 2,
+      "keysSha256": "ebf37ad2a5bc174258e92b91482b54f4e7ee761a61884860d482d708f624e43d"
     },
     {
       "match": "^(url:https://go\\.dev/dl/|archive:)go1\\.17\\.2\\.src",
       "row": ["GR6", "GR9"],
-      "count": 2,
-      "keysSha256": "4c6d78fe9c94d8f43512b8631de135c800c5dab9ceb83bc978cc5ad8431cad71"
+      "count": 4,
+      "keysSha256": "e6238d38db7b7c693ce47e1adcb4b1f00252ce25e618a8f14eff76b081ff8905"
     },
     {
       "match": "^archive:go1\\.17\\.2\\.linux-arm64",
       "row": ["GR9"],
-      "count": 1,
-      "keysSha256": "3c54e106c745146d69f43902be38fe2e21dc131ff768dd6b451726b8371c0eb1"
+      "count": 2,
+      "keysSha256": "e4b9e6f8f2f383cff0bda85ce3781e505e01687b9d2220ef4d8207550fdd5be9"
     },
     {
       "match": "^(url:https://go\\.dev/dl/|archive:)go1\\.26\\.8\\.src",
       "row": ["GR2", "GR6", "GR10"],
-      "count": 2,
-      "keysSha256": "b5bd426d3f1158fae6c2b4ab2f7786d2e79a7dba0511b8cfd576d324a1693a28"
+      "count": 4,
+      "keysSha256": "62cfc6adecd2f004fd1505abbf3fdbe904d0db03a72f4a63e484dbf70a9560cd"
     },
     {
       "match": "^(url:https://go\\.dev/dl/|archive:)go1\\.24\\.13\\.src",
       "row": ["GR3", "GR6", "GR11"],
-      "count": 2,
-      "keysSha256": "d7befd55eae28fbd73a305404f196e0b0043d8941ab4f55e82f03f595e82b875"
+      "count": 4,
+      "keysSha256": "2de34fbe82fa10dd18de9932e2ccc55acbedf775e2291884977e9b1234249191"
     },
     {
       "match": "^(url:https://go\\.dev/dl/|archive:)go1\\.27\\.1\\.src",
       "row": ["GR4", "GR6"],
-      "count": 1,
-      "keysSha256": "4b7e290006722c7b36d22e8c8b995a3c7608cfd0b46f488b0312ee2451810440"
+      "count": 2,
+      "keysSha256": "441872bece02294e74d04f777a3c7c801b5c90b84c2b54ad4cc50b2c9abfb90a"
     },
     {
       "match": "^url:https://(api\\.github\\.com/repos|github\\.com)/golang/go/(git/trees|commit)/",
@@ -221,20 +221,20 @@
     {
       "match": "^archive:v1\\.(0\\.0-c2097c7c|26\\.0)\\.zip",
       "row": ["GR8"],
-      "count": 2,
-      "keysSha256": "0109dde30c2a3a8ddb1651183f19b39a69eb7defca469095b14fbf5218899db5"
+      "count": 4,
+      "keysSha256": "7cd57858e4e65b2e7570591104ca583d069fb51960705dd5f4afa5bdb79676b2"
     },
     {
       "match": "^url:https://(data\\.iana\\.org|www\\.iana\\.org|ftp\\.iana\\.org)/",
       "row": ["GR7"],
-      "count": 16,
-      "keysSha256": "c21a27db5f0a025a4cdb119537abd836940380bc0854541585f3639f68a0c881"
+      "count": 28,
+      "keysSha256": "5e14a01274809dfc3b62cf3631c9859c9c7bd49965b4ee1ec84cbe66de39ac4c"
     },
     {
       "match": "^url:https://keys\\.openpgp\\.org/",
       "row": ["GR7"],
-      "count": 1,
-      "keysSha256": "0f117ff64d497e83b64e55d26173fc527133ce1a9ff3a16facb64430237f2357"
+      "count": 2,
+      "keysSha256": "ac357c72209d925a8f675345f652b429ba7f2eae49bf2576be3d0a52e800f2cf"
     },
     {
       "match": "^archive:tz(code|data)20",
@@ -277,14 +277,14 @@
     {
       "match": "^url:https://deb\\.debian\\.org/debian/pool/main/b/binutils/binutils_2\\.40",
       "row": ["G1"],
-      "count": 3,
-      "keysSha256": "a7f3be9a7f1c7506784298bee7877feffa841a31b2085960ca3e1ea7b35a7ffc"
+      "count": 6,
+      "keysSha256": "c94703e23e920fb4aa7e66df4897d1e2e53ff9094b6c1c6353874dd99269e96c"
     },
     {
       "match": "^archive:binutils_2\\.40",
       "row": ["G1"],
-      "count": 4,
-      "keysSha256": "4129adbfe7231f3b3f7bb457e6b3e73eb7d592d12a22932fc5076afcd4bba60f"
+      "count": 8,
+      "keysSha256": "9678f84e19146d7b2ccf0f2dd207e05d66881d30e9b7cee3c1ccaf71018a3408"
     },
     {
       "match": "^component:sourcePackage:binutils@",
@@ -316,8 +316,8 @@
       "match": "^url:https://deb\\.debian\\.org/debian/(dists|pool/main/g/gcc-12/)",
       "source": "scripts/producer-qualification/gcc12-publisher-attestation",
       "row": ["G3"],
-      "count": 45,
-      "keysSha256": "7323628250cacf2315a67b45650fbd498418023a9efc23313cfa973618065008"
+      "count": 90,
+      "keysSha256": "3ef3549a5d33ac75af5c660320b4d46794085ee6a24a6915364845112bfd0a38"
     },
     {
       "match": "^archive:[^:]+\\.deb$",
@@ -333,8 +333,8 @@
     {
       "match": "^archive:(gcc-12|g\\+\\+-12|cpp-12|lib(32|x32)?(asan8|atomic1|gcc-12-dev|gcc-s1|gomp1|itm1|quadmath0|stdc\\+\\+-12-dev|stdc\\+\\+6|ubsan1|cc1-0|lsan0|tsan2)|gcc-12-multilib|g\\+\\+-12-multilib|gcc-12-base)_12\\.2\\.0(-14\\+deb12u1|\\.orig)",
       "row": ["G3"],
-      "count": 20,
-      "keysSha256": "9a99199928a392ac5401d1b07a32f5c5ecfc470d033fcac83814445bcf17c5ea"
+      "count": 46,
+      "keysSha256": "b899f507cc29b6eb734c8c4c628b520f28fc33aa37828d4a126e037447cf32b1"
     },
     {
       "match": "^component:(packages|source|owner):(gcc-12|g\\+\\+-12|cpp-12|lib(32|x32)?(asan8|atomic1|gcc-12-dev|gcc-s1|gomp1|itm1|quadmath0|stdc\\+\\+-12-dev|stdc\\+\\+6|ubsan1|cc1-0|lsan0|tsan2)|gcc-12-multilib|g\\+\\+-12-multilib|gcc-12-base)",
@@ -346,8 +346,8 @@
       "match": "^archive:[^:]+\\.deb$",
       "source": "scripts/producer-qualification/(binutils|c-producer-profiles)",
       "row": ["G7"],
-      "count": 465,
-      "keysSha256": "c9a040dd22f9deb79a304bd8c8add11a3aab66dd3fd0d7933473b5bd5fd735a6"
+      "count": 1124,
+      "keysSha256": "42dc8364eafc91a278e49e83983eeeaa4741f1a2c5ac221181cedce8663034c9"
     },
     {
       "match": "^component:owner:(gcc|g\\+\\+)@4:12\\.2\\.0-3$",
@@ -382,45 +382,45 @@
     {
       "match": "^(archive:|component:packages:)glibc_?.*deb12u13",
       "row": ["G2"],
-      "count": 3,
-      "keysSha256": "d59e1af0e8cd5a2a6a36b474cd5c0d9440f2259372aebcfa09935030e5bb2155"
+      "count": 5,
+      "keysSha256": "bd2635371a6496ca6bc13a57955b48341dc8e26d17cb8e9428ffe8a0078d5806"
     },
     {
       "match": "^archive:glibc_2\\.36-9\\+deb12u14",
       "row": ["G8"],
-      "count": 2,
-      "keysSha256": "53f1fbf993dbbdbf39c1e03509159eadd2b0912622f3303e8ca891a83fc2c744"
+      "count": 4,
+      "keysSha256": "3671b55c3f1d2694213be8b8a82de1e4a387dcafac0dd33e4aa8b3875e8845b4"
     },
     {
       "match": "^archive:glibc_2\\.36\\.orig",
       "row": ["G2", "G8"],
-      "count": 1,
-      "keysSha256": "afe4feb0423f9c780b34fbafa7503b0d9960c1d0e21a9126731f038726a70331"
+      "count": 2,
+      "keysSha256": "849d2bf521b1dc2e0c06e602eb2048cfd4f9b66b4d7ed689ea632bc26a5c927c"
     },
     {
       "match": "^url:https://deb\\.debian\\.org/debian/pool/main/g/glibc/",
       "row": ["G2", "G8"],
-      "count": 16,
-      "keysSha256": "fb56c7927a63c94a1b7d83622cf24c053cde05e390c1a6bef330764595347acb"
+      "count": 19,
+      "keysSha256": "8215a38ea3147b3f06bf6dd388a89c7b1fe5b00328cb58d7137d00aae08b3ad5"
     },
     {
       "match": "^url:https://(raw\\.githubusercontent\\.com|github\\.com)/moby/",
       "source": "scripts/producer-qualification/glibc-seccomp",
       "row": ["G2", "G8"],
-      "count": 9,
-      "keysSha256": "279994aa35480f8b5a8629e8e1a64f0d4e7a29a57b1e384e06524ea2ee542bd5"
+      "count": 13,
+      "keysSha256": "903a78828c2a286c6507aeec6502968ac306830f847dea6dd9606b4fd9a75fa2"
     },
     {
       "match": "^(url:https://deb\\.debian\\.org/debian/pool/main/libt/libtool/|archive:libtool_)",
       "row": ["G5"],
-      "count": 8,
-      "keysSha256": "4927bc236773a75c8d16a52bcb8aeb0de503598ea83deac7d274d8674274a08f"
+      "count": 11,
+      "keysSha256": "317026954c34d4089544eaeafb310238c0f71057922858458fe272b71310546c"
     },
     {
       "match": "^(url:https://deb\\.debian\\.org/debian/pool/main/g/gmp/|archive:gmp_)",
       "row": ["G6"],
-      "count": 6,
-      "keysSha256": "c8dd6283cc43c4fb9e2482ee3837ca8bf4104c6a4ad7c31d9516b14242fa4536"
+      "count": 9,
+      "keysSha256": "a95345950c4efcecf045f52a540d7ae480cdf89e0e2141013ddcf4189528ad98"
     },
     {
       "match": "^component:packages:(binutils|gcc-12)@",
@@ -454,8 +454,8 @@
       "match": "^(archive:|component:(archives|copyrightComparisons|pinnedBaselineCopyrightDocuments|archiveAssociations):)",
       "source": "artifact-identities-2026-10-21/provider-c-root-sdk-and-generator-replays",
       "row": ["G7"],
-      "count": 21,
-      "keysSha256": "a8b6be4ae661ea14d81fe7aec59ea22fdd16a13da8ef7f7fa33fc15b7488370c"
+      "count": 25,
+      "keysSha256": "b41f62d82ea32bac18fbe5162c66f04aaee81d29c27b3822f66bdf20c9382ec6"
     },
     {
       "match": "^url:https://(api\\.github\\.com/repos|github\\.com)/(mit-plv|JasonGross|thery|tchajed)/",
@@ -467,20 +467,20 @@
       "match": "^archive:source\\.tar\\.gz$",
       "source": "artifact-identities-2026-10-21/provider-fiat-wrapper",
       "row": ["O3"],
-      "count": 1,
-      "keysSha256": "ad7956ddb6bd136d2482c3284e7b547c4627198eacc042fe3562a621745299fa"
+      "count": 12,
+      "keysSha256": "3ac4c466b64d412eeedff86a02a5aab09c27ecc897da6139a8254162af9aafcd"
     },
     {
       "match": "^archive:coq-8\\.13\\.2",
       "row": ["O2"],
-      "count": 1,
-      "keysSha256": "b86c31b63a451da84a1aabd14fdecc19bc498c2d6cea0c8ca028139357eb737b"
+      "count": 2,
+      "keysSha256": "b5ba748b84cd25eb41c83e9a873b98b18145d1543281cf84fe98e7f6bbae6de9"
     },
     {
       "match": "^url:https://(github\\.com/scala/scala/releases|api\\.github\\.com/repos/scala/scala/tarball|repo\\.maven\\.apache\\.org/maven2/org/scala-lang/scala-)",
       "row": ["J1"],
-      "count": 8,
-      "keysSha256": "79347a5cb8364eba613f04f4b25df6603e0eb2f4b28ab33a82c00d96f05e0700"
+      "count": 13,
+      "keysSha256": "7d9eadf192c127070588e1b9560a6b0d3f463c62d8cb76be6d5e4a30c1972d5b"
     },
     {
       "match": "^url:https://keyserver\\.ubuntu\\.com/",
@@ -515,8 +515,8 @@
     {
       "match": "^url:https://repo\\.maven\\.apache\\.org/maven2/org/scala-lang/modules/scala-asm/",
       "row": ["J2"],
-      "count": 2,
-      "keysSha256": "e34d62591665f56dc2e395a164137e555ee815b1ca12b913e3ccc29d280b1271"
+      "count": 4,
+      "keysSha256": "6c5dbd29940cb715bc28d2689dc4ed5dfbc6928ccecb183b3e2f9ba26bc621da"
     },
     {
       "match": "^(archive:scala-asm-|component:properties:scala-asm@)",
@@ -527,20 +527,20 @@
     {
       "match": "^url:https://(repo\\.maven\\.apache\\.org/maven2/io/github/java-diff-utils/|raw\\.githubusercontent\\.com/java-diff-utils/)",
       "row": ["J3"],
-      "count": 3,
-      "keysSha256": "8c8a817c4d3d4a2bc15a755508061ab901d7996d9939ba48228538975f348484"
+      "count": 5,
+      "keysSha256": "0d573519fed23fe7d40ee0c10207f2b6009e6de507bf6406050adfc3fe9a2897"
     },
     {
       "match": "^archive:java-diff-utils-",
       "row": ["J3"],
-      "count": 2,
-      "keysSha256": "17efaed823c05384388ade2723601bec9bba8bf5cbf393f182c65f4a9514db48"
+      "count": 3,
+      "keysSha256": "fc7d76428eb025bb6f14cdb7be11581c8c10061cf4f3028f83fdfbd6f99f28d7"
     },
     {
       "match": "^(url:https://api\\.github\\.com/repos/jline/|archive:jline-)",
       "row": ["J4"],
-      "count": 4,
-      "keysSha256": "26afae23a3e9ab0c09a131327505db380b60a1ae60cfc43cc3ccacfd7b0f8ea3"
+      "count": 6,
+      "keysSha256": "8fd70b452cb4496233d14baadef655ada0bd8dc0ce6a73d3d8add62708f75606"
     },
     {
       "match": "^url:https://github\\.com/(jline/jline3|openjdk/jdk)$",
@@ -557,8 +557,8 @@
     {
       "match": "^url:https://repo\\.maven\\.apache\\.org/maven2/org/webjars/jquery/",
       "row": ["J6"],
-      "count": 1,
-      "keysSha256": "3117fbe0a5c25f1dfe57b38c986cb6379d00da4a64101d88f390bb561c268a07"
+      "count": 2,
+      "keysSha256": "2c3ef7d61a1c6e86b135a22225594ae221b9f797c7dde1808842aa0388721eae"
     },
     {
       "match": "^url:https://(api\\.github\\.com/repos|github\\.com)/adoptium/temurin8-binaries/",
@@ -581,8 +581,8 @@
     {
       "match": "^url:https://api\\.nuget\\.org/",
       "row": ["N1"],
-      "count": 3,
-      "keysSha256": "f74e347d3ab95bd02537561b0a6aa9b610696f944f5680dde087e8ef6ae3e6a1"
+      "count": 4,
+      "keysSha256": "079d23b60754c20a6b63f0a17b924dc7baddcf79079db0a09584f9536f18323d"
     },
     {
       "match": "^url:https://(api\\.github\\.com/repos|github\\.com)/fsprojects/fantomas",
@@ -641,21 +641,21 @@
     {
       "match": "^url:https://builds\\.dotnet\\.microsoft\\.com/dotnet/Sdk/10\\.0\\.401/dotnet-sdk-10\\.0\\.401-linux-arm64\\.tar\\.gz$",
       "row": ["N6"],
-      "count": 1,
-      "keysSha256": "0b7942a28c66489d5ba5e87e4d7bc1d0e8799b1d5b559357a7022fe8a9265b1e"
+      "count": 2,
+      "keysSha256": "32f77270d48607d1fae5fbf5df8aa126a7e21d08fd50434d4e8a73bd4f3d2e61"
     },
     {
       "match": "^url:https://(builds\\.dotnet\\.microsoft\\.com/dotnet/Sdk/10\\.0\\.40[01]/|release-assets\\.githubusercontent\\.com/|cacerts\\.digicert\\.com/|dot\\.net/release-key)",
       "row": ["N8"],
-      "count": 13,
-      "keysSha256": "808ec0220fd4f4c82cb5551b275e055f13c5736da0742f0fa83bb9a4757fa0da"
+      "count": 16,
+      "keysSha256": "2113b41c3732474f2c67f279941b3679f0c4753f9a0a321b843eb45c6022d6d0"
     },
     {
       "match": "^url:https://(api\\.github\\.com/repos|github\\.com|codeload\\.github\\.com)/dotnet/dotnet/",
       "source": "(producer-sdk10/profile\\.json|dotnet-sdk10-publisher-attestation)",
       "row": ["N8"],
-      "count": 13,
-      "keysSha256": "022c729a36442fa6ac12d521c45bc18d0aea6aee74d9d738c426c599a377a00d"
+      "count": 17,
+      "keysSha256": "acec6ec701e432993cdaf1d7825a8029e6f058a9d465029bb14aa2c1c1d00617"
     },
     {
       "match": "^image:mcr\\.microsoft\\.com/dotnet-buildtools/prereqs@",
@@ -679,14 +679,14 @@
     {
       "match": "^(url:https://static\\.rust-lang\\.org/dist/2026-08-20/|archive:)(rustc|cargo|rust-std)-1\\.98\\.0-aarch64-apple-darwin",
       "row": ["R1", "T1"],
-      "count": 6,
-      "keysSha256": "26547d271e914770e96ba12590c6639cd89c35785e9bbe177416cfa86e9174d7"
+      "count": 9,
+      "keysSha256": "aad38beb418298ddb93be2fc730ad0ffb05bd09a2bb094f6f0710df0dbe059de"
     },
     {
       "match": "^url:https://static\\.rust-lang\\.org/dist/2026-07-16/",
       "row": ["R2"],
-      "count": 3,
-      "keysSha256": "82aef26ff2bcafdbb8dbb75c873abbf810f169f0ba7a620ee86c6b64dd8f1905"
+      "count": 6,
+      "keysSha256": "0d54ef158aa81f334a1ddaf8eff2a933c1d065876270ee8929c110b6eb4fc86c"
     },
     {
       "match": "^url:https://ci-mirrors\\.rust-lang\\.org/",
@@ -703,8 +703,8 @@
     {
       "match": "^url:https://static\\.rust-lang\\.org/(dist/(2026-09-03/|channel-rust-1\\.98\\.1)|rust-key)",
       "row": ["R7"],
-      "count": 6,
-      "keysSha256": "7821b59facc83fe86e1a48e2ce764986b02cde728261cb684b5bf6165ccd255d"
+      "count": 12,
+      "keysSha256": "e69212b8e1a0432d7efd4a5e3d0e11a588526ad726e1dc69b88ede0d347f7b8b"
     },
     {
       "match": "^(tool:rust@|image:docker\\.io/library/rust@)",
@@ -715,44 +715,44 @@
     {
       "match": "^url:https://storage\\.googleapis\\.com/webassembly/emscripten-releases-builds/linux/",
       "row": ["E1"],
-      "count": 1,
-      "keysSha256": "274c5f9290e5b3d11db4ab7d9c68204893764c911229bedc7dab7ddabfe12612"
+      "count": 2,
+      "keysSha256": "17613d74ee20afd9a9f0d318ff6e868b09fec7a33772cbfcc723b01b51ab0006"
     },
     {
       "match": "^(url:https://storage\\.googleapis\\.com/webassembly/emscripten-releases-builds/mac/|archive:b412b630.*-wasm-binaries-arm64|url:https://codeload\\.github\\.com/emscripten-core/emsdk/)",
       "row": ["E2"],
-      "count": 3,
-      "keysSha256": "a51cdcfca3d83de6cfdc32a41d714d14f80e5f9e70376c7d8a304d75451efaee"
+      "count": 5,
+      "keysSha256": "e4d8d20864d5efc59ba46c981900f5a1325a56b6b340dbd0c8108a60b29f2447"
     },
     {
       "match": "^url:https://codeload\\.github\\.com/llvm/llvm-project/tar\\.gz/3388d406",
       "row": ["E3"],
-      "count": 1,
-      "keysSha256": "addcc836e81c07cd0f457b3de5921002158c803f68f7e1d29c5c00590416142c"
+      "count": 2,
+      "keysSha256": "7db498f9f9757c5a9d6ae4b778be8a1a5efa1a2aa4cb2df829b538288bd5b6a2"
     },
     {
       "match": "^url:https://(codeload\\.github\\.com/WebAssembly/binaryen/tar\\.gz/cf756c92|chromium\\.googlesource\\.com/external/github\\.com/WebAssembly/binaryen)",
       "row": ["E4"],
-      "count": 9,
-      "keysSha256": "4bc57ed7fff13b8a85eb895a84e573a53f033a2d4ebbf2dd40eb414faad811ae"
+      "count": 10,
+      "keysSha256": "4439f1edb966c40fb2d0e7e8756dfd8e988e70e8df8a19a7f1866e1cf8b053e0"
     },
     {
       "match": "^url:https://codeload\\.github\\.com/emscripten-core/emscripten/",
       "row": ["E5"],
-      "count": 1,
-      "keysSha256": "74f31c0f21ecdfaaf323a635d64d4407cd424a97165c36f83a747430232e6c63"
+      "count": 2,
+      "keysSha256": "0a1734a8ab4f0e14f56434dc931f102ccf231911f8690a011dba19e1999fc5a7"
     },
     {
       "match": "^url:https://webassembly\\.storage\\.googleapis\\.com/emscripten-releases-builds/deps/node-v22\\.16\\.0-linux-x64",
       "row": ["E6"],
-      "count": 1,
-      "keysSha256": "bc1c35ef5888ba4a65c5951302ea91cd26f802984b795380c9d79562ce7a5ab3"
+      "count": 2,
+      "keysSha256": "dfbb89b420e832eb7cac129c4e769494a9660f932aad2c15146135a985f0da5f"
     },
     {
       "match": "^url:https://nodejs\\.org/dist/v22\\.16\\.0/",
       "row": ["E6"],
-      "count": 1,
-      "keysSha256": "04f15fbc7313bc426c6b1d0a22e1a9c73e9d5441052d75a718b12106099a92c7"
+      "count": 2,
+      "keysSha256": "cd3aa2765b65736ca74a2969a55f7427d99aafd3d6beea57fbec425b97d9a6b3"
     },
     {
       "match": "^url:https://registry\\.npmjs\\.org/",
@@ -762,63 +762,63 @@
         "treesitter027-producer/native-inputs"
       ],
       "row": ["E6", "T3", "T5"],
-      "count": 3,
-      "keysSha256": "3a6be2214d0287205e15e3b13a47b6e50840626483ba4b872916fe896da3cf44"
+      "count": 6,
+      "keysSha256": "cda3d64ca46d66b0d75fddcd51085995e3f9eec5d5eb0913e2181482a2bfc9eb"
     },
     {
       "match": "^url:https://registry\\.npmjs\\.org/",
       "source": "scripts/producer-qualification/node-original",
       "row": ["E6"],
-      "count": 141,
-      "keysSha256": "1b4ab62e4d8a900e4bebe1c061380265323f4bb6bca29389f0b4f74314184176"
+      "count": 282,
+      "keysSha256": "d679708f849f7d5f573ac86626456942cf95655896e19d027ee50e341c5a8ec7"
     },
     {
       "match": "^url:https://wasm\\.storage\\.googleapis\\.com/cmake-",
       "row": ["E7"],
-      "count": 1,
-      "keysSha256": "e236f5fbc2b3f11254b1bd9145a15a35f3b221a03c84fc7638065e4769437edf"
+      "count": 2,
+      "keysSha256": "04f3bcee7287a95bc38df9191f846bdb1bbffd83ff799d649d614d21f678a9b0"
     },
     {
       "match": "^url:https://chrome-infra-packages\\.appspot\\.com/dl/infra/3pp/tools/ninja/",
       "row": ["E8"],
-      "count": 1,
-      "keysSha256": "58924dca0dc9932779c36dd5915d249a685d4c21959f1e29b49a6d7780f95616"
+      "count": 2,
+      "keysSha256": "7d6f77cd18e20368cf953782bf17eabfb392561035c3ec21c6546a52f4b084dc"
     },
     {
       "match": "^(url:https://storage\\.googleapis\\.com/webassembly/emscripten-releases-builds/deps/(node-v22\\.16\\.0-darwin|python-3\\.13\\.3)|archive:(node-v22\\.16\\.0-darwin|python-3\\.13\\.3))",
       "row": ["E11"],
-      "count": 4,
-      "keysSha256": "1b0a6e8bffda71e923af295d10ebf2ecaca405ccbe469347f538648faecfd4e7"
+      "count": 6,
+      "keysSha256": "2c202225981f8a28f64bf2aaccb3388eb156b9d6200f0ef5a617dc496744c916"
     },
     {
       "match": "^url:https://commondatastorage\\.googleapis\\.com/chromium-browser-clang/",
       "row": ["E12"],
-      "count": 1,
-      "keysSha256": "c856e9534ae0e52d34abe51b17e6ba6b0c4b79559409f957a674740a8bd54737"
+      "count": 2,
+      "keysSha256": "7bc5a29f5f7cf18742f216f2ae8160c300e489abd69533af8def3d8a4637b9fa"
     },
     {
       "match": "^url:https://wasm\\.storage\\.googleapis\\.com/sysroot_debian_stretch",
       "row": ["E13"],
-      "count": 1,
-      "keysSha256": "ff01c21a583b28b10d084caa3a1b08e94aa146c274c7bf1c1065cab70451c51d"
+      "count": 2,
+      "keysSha256": "a8b94c7d730d3f5044f973f89db8e9a964cf88ddc6db884798cb4ac152051b67"
     },
     {
       "match": "^url:https://(github\\.com/WebAssembly/wasi-sdk/releases/)",
       "row": ["W1"],
-      "count": 1,
-      "keysSha256": "e6bf92fb235a0300a89082a369dac37ee89b0bd84149d09213c63ff6dc324f99"
+      "count": 2,
+      "keysSha256": "64f14c689a99edc44adfc6f117987165b2625803bb22be3062f7d41718d87597"
     },
     {
       "match": "^url:https://(github\\.com/WebAssembly/wasi-sdk/blob/|codeload\\.github\\.com/WebAssembly/wasi-sdk/)",
       "row": ["W2"],
-      "count": 3,
-      "keysSha256": "83f5fc4ea2d97fc67bcbc3cb9b76cdc1519dc041ed2c34252df922cf54a14940"
+      "count": 4,
+      "keysSha256": "58941632cfd85291bbf5e5207a156b31e540db56b2ded73b8ac7df5feb5b9d34"
     },
     {
       "match": "^url:https://(github\\.com/WebAssembly/wasi-libc/blob/|codeload\\.github\\.com/WebAssembly/wasi-libc/)",
       "row": ["W3"],
-      "count": 5,
-      "keysSha256": "bf4b30d77922130d721bc3aaacb8252b25d4ee96a915b0b870e0e9d7df2bf99c"
+      "count": 6,
+      "keysSha256": "dcd690d80295a73700a9c7fca02273fa78e15d750ac0d8945a1fac17cfc372c7"
     },
     {
       "match": "^url:https://raw\\.githubusercontent\\.com/llvm/llvm-project/895aa2c8",
@@ -829,26 +829,26 @@
     {
       "match": "^url:https://github\\.com/bytecodealliance/wasmtime/",
       "row": ["W6", "T1"],
-      "count": 1,
-      "keysSha256": "4f781a35f4874aa47cf6642f35887e89c23a6e60441dc09c13e3410236a8a040"
+      "count": 2,
+      "keysSha256": "38aaf1c30840f7fdfbf434370c37e981581b265f468f4613a8e99c8f7c1848e5"
     },
     {
       "match": "^url:https://(github\\.com/WebAssembly/binaryen/blob/79dfe6b4|codeload\\.github\\.com/WebAssembly/binaryen/tar\\.gz/refs/tags/version_132)",
       "row": ["B1"],
-      "count": 5,
-      "keysSha256": "4329a4ad8dd2ba5420d83dcb5b0e79857fbf475597e5ea4f51559836a98de1e5"
+      "count": 6,
+      "keysSha256": "b03aea49deb2091ce102f42294e76b7b4d69a66773b7f4d03dcaaa993c531863"
     },
     {
       "match": "^url:https://github\\.com/WebAssembly/binaryen/releases/download/version_132/",
       "row": ["B2"],
-      "count": 1,
-      "keysSha256": "b47a15b444d07b15879e5efe0f054be2c5383ca8b03f195ae2c64c6330443855"
+      "count": 2,
+      "keysSha256": "7b5e16a96cddd617e51956eabdf996049489c448e9e2c5553b22131bd7342a59"
     },
     {
       "match": "^url:https://codeload\\.github\\.com/tree-sitter/tree-sitter/tar\\.gz/6070dbfe",
       "row": ["T1"],
-      "count": 1,
-      "keysSha256": "f1d5155116943bc19c996833cbf4c9fc803334f509e01a2b792ab18508e003e8"
+      "count": 2,
+      "keysSha256": "c8827c27253522c48d723677c2bcbb92637766726d175da7be2e7a66de555a40"
     },
     {
       "match": "^tool:tree-sitter@0\\.27\\.0$",
@@ -859,8 +859,8 @@
     {
       "match": "^url:https://(api\\.github\\.com/repos/tree-sitter/tree-sitter/attestations|github\\.com/tree-sitter/tree-sitter/(blob/6070dbfe|\\.github/workflows/release\\.yml)|github\\.com/tree-sitter(/tree-sitter)?$)",
       "row": ["T2"],
-      "count": 7,
-      "keysSha256": "d56b60f6392beac38c9a37795add4818499ee82a0cd60d1b6ef3cf0bcde29262"
+      "count": 8,
+      "keysSha256": "8c0acbd21f07c060e5279ce8a1385be0e119d4b010cbd02b6b159ccb8c822c75"
     },
     {
       "match": "^url:https://(in-toto\\.io|slsa\\.dev|actions\\.github\\.io|token\\.actions\\.githubusercontent\\.com|rekor\\.sigstore\\.dev)",
@@ -877,8 +877,8 @@
     {
       "match": "^url:https://(github\\.com/tree-sitter/tree-sitter/releases/download/v0\\.27\\.1/|registry\\.npmjs\\.org/web-tree-sitter/-/web-tree-sitter-0\\.27\\.1)",
       "row": ["T3"],
-      "count": 2,
-      "keysSha256": "83ab0d92ae69b1009e7e761a5975244b6ca7af68ec012ee5176ecc53fdb33215"
+      "count": 4,
+      "keysSha256": "66e0fdd3a022814c19d75a5e50f285139f3817c0e8beb7e2e66e877b03fb4e7b"
     },
     {
       "match": "^url:https://index\\.crates\\.io/",
@@ -895,8 +895,8 @@
     {
       "match": "^url:https://(github\\.com|codeload\\.github\\.com)/(tree-sitter|tree-sitter-grammars|alex-pinkus|fwcd|ionide)/tree-sitter-",
       "row": ["T4"],
-      "count": 30,
-      "keysSha256": "49405892aa1e2d46ec79aff68337fe2b3177a9f82837e81f3e82ee8f250c8a18"
+      "count": 45,
+      "keysSha256": "c696e114c4b6fec3e687c7274cb3a38beac9eee69cd8b24ef2c9cecaa39b43b1"
     },
     {
       "match": "^url:https://(static\\.crates\\.io/crates/|registry\\.npmjs\\.org/)",
@@ -905,42 +905,42 @@
         "treesitter027-producer/native-inputs"
       ],
       "row": ["T3", "T5"],
-      "count": 459,
-      "keysSha256": "37c81df93ff4431c8073985c0d17519248fcfaf104245630cda29e1fb784f19a"
+      "count": 918,
+      "keysSha256": "257f9c208f75096cb99a1cd50c7d4707be196d22ffe21a1f6bf48ea96a255be3"
     },
     {
       "match": "^url:https://(static\\.crates\\.io/crates/|registry\\.npmjs\\.org/)",
       "source": "treesitter027-producer/native-inputs",
       "row": ["T5"],
-      "count": 71,
-      "keysSha256": "0d24341c067a73b6f16ad2b8d97810e29b3dda8e219e2833c666fe775213333e"
+      "count": 142,
+      "keysSha256": "ca3ac30b06eb933f079f50cf8d9caab9a9d24ad09c27821aab8e3936c8bca79d"
     },
     {
       "match": "^url:https://(static\\.crates\\.io/crates/|registry\\.npmjs\\.org/)",
       "source": "scripts/producer-qualification/web-runtime-acquisition",
       "row": ["T3"],
-      "count": 74,
-      "keysSha256": "667e6e41b8285ca7d34725355295c78da0823d128079d40badedb0c26fe10076"
+      "count": 148,
+      "keysSha256": "0bd18c8422e7bee74b497b1f2fb48923094b4910df7512d40a0efa90937854b8"
     },
     {
-      "match": "^component:cargo:",
+      "match": "^component:(npm|cargo):",
       "source": [
         "scripts/producer-qualification/web-runtime-acquisition",
         "treesitter027-producer/native-inputs"
       ],
       "row": ["T3", "T5"],
-      "count": 217,
-      "keysSha256": "7b89a6067fee367fef9f1a26c697780d6c0f9b00516ad77a5d6dc7df8d896897"
+      "count": 462,
+      "keysSha256": "71252f637c588bba21b0d0ec8f74b9f29b79058f14f733c9fbc26be71ece0dfe"
     },
     {
       "match": "^component:(npm|cargo):",
       "source": "treesitter027-producer/native-inputs",
       "row": ["T5"],
-      "count": 316,
-      "keysSha256": "0bd1c8cf0dc2b80d1e1ff0cc76798b7e32ebdebccaf8b65877319ac918a78603"
+      "count": 71,
+      "keysSha256": "3ab75b6e4efc7e153408421f21a108a9eb13b420fa9bc0ab70e3f466dbd17ff6"
     },
     {
-      "match": "^component:cargo:",
+      "match": "^component:(npm|cargo):",
       "source": "scripts/producer-qualification/web-runtime-acquisition",
       "row": ["T3"],
       "count": 74,
@@ -949,14 +949,14 @@
     {
       "match": "^url:https://nodejs\\.org/dist/v24\\.18\\.0/",
       "row": ["T7"],
-      "count": 1,
-      "keysSha256": "df637c701a7932f30092725bac0bd88ee2133099330c686fd37317fd0e0cea67"
+      "count": 2,
+      "keysSha256": "9967e485bb72a601d245d942d73b6d329b2cb4f3b0e301f4bb660020120f6087"
     },
     {
       "match": "^url:https://(nodejs\\.org/dist/v24\\.22\\.2/|raw\\.githubusercontent\\.com/nodejs/release-keys/)",
       "row": ["T8"],
-      "count": 4,
-      "keysSha256": "de2a37be59a4fe7a200e2b9c7df4f6bd463fa035a4cd0485895a4f131cbd91a4"
+      "count": 8,
+      "keysSha256": "a83b51715459c11f26c967d1ced03235fe580ac0612ee993d33817bef9f8e8db"
     },
     {
       "match": "^(runner:macos-15|xcode:Xcode_16\\.4)$",
@@ -967,8 +967,8 @@
     {
       "match": "^url:https://builds\\.dotnet\\.microsoft\\.com/dotnet/(release-metadata|checksums)/",
       "row": ["N8"],
-      "count": 11,
-      "keysSha256": "813184ede544d0a36d678a2c0f587353c648aded38fed71bfe31a7361e5b68dc"
+      "count": 21,
+      "keysSha256": "857dabb66f3e5526478909fe1296a6a733a485b79ca4317627732cbbdd2703d5"
     },
     {
       "match": "^url:https://chromium\\.googlesource\\.com/v8/v8",
@@ -979,26 +979,26 @@
     {
       "match": "^url:https://codeload\\.github\\.com/tree-sitter/tree-sitter/tar\\.gz/10eb5ac1",
       "row": ["T3"],
-      "count": 1,
-      "keysSha256": "d659ff3ff7ed72f610e0e1c64da51dd9652ad4281663034aac7755f7dc88cbd1"
+      "count": 2,
+      "keysSha256": "cb636d3f933467d86fa186d81f8d64ce4272b61e2f6b4246d6c564f1dd75c805"
     },
     {
       "match": "^url:https://github\\.com/tree-sitter/tree-sitter(/actions/runs/|@refs/heads/master$|/releases/download/v0\\.27\\.0/)",
       "row": ["T2"],
-      "count": 4,
-      "keysSha256": "24a5fb24b1e959f285078f901795411f0015da113bfb4d5df253e7e96ddac65d"
+      "count": 6,
+      "keysSha256": "1cac4d4f908213ca543305dafc507f1e0da144dc31b53f8371f4f5ec35f0a637"
     },
     {
       "match": "^url:https://repo\\.maven\\.apache\\.org/maven2/org/jline/",
       "row": ["J4"],
-      "count": 1,
-      "keysSha256": "e4e39d041659e97ef7e8ec8c61c0866489cdf9ec7e17c5a5cf25d99bea964e55"
+      "count": 2,
+      "keysSha256": "e9d90b7e7be62271d12db82d60314c4d4feec0fb70dc4185cd08105b46d6c3c4"
     },
     {
       "match": "^url:https://static\\.rust-lang\\.org/dist/2026-08-20/rustc-1\\.98\\.0-src",
       "row": ["R1"],
-      "count": 1,
-      "keysSha256": "33be4b7f2a6cd0cfbef29677ea161541e48cc4adb5bae5556d8691c2b22f3d5c"
+      "count": 2,
+      "keysSha256": "2665bc49f1b9ce5e0672370bf6f21c28e97b12f273fd8f9529dc29b0f63ae859"
     },
     {
       "match": "^git:(mit-plv|JasonGross|tchajed|thery)/",
@@ -1126,8 +1126,8 @@
       "source": "artifact-identities-2026-10-21/provider-(bootstrap-sdk-rebuild|compiler-source-git-binding)",
       "row": ["GR2", "GR3", "GR4"],
       "note": "Member paths of the Go source trees these records compare, not separate inputs",
-      "count": 34,
-      "keysSha256": "14cef6bd67f67f2bfc383503c73dc45473239d6d311ffd17caa03b4c5f7784a3"
+      "count": 70,
+      "keysSha256": "f1e744b900e13238e3b79091f64bac68a773b88653cf29ff5cf5573de662adce"
     },
     {
       "match": "^archive:(gm2-20220506|newlib-4\\.1\\.0|gcc-12\\.2\\.0-dfsg)\\.tar\\.xz$",
@@ -1164,8 +1164,8 @@
     {
       "match": "^archive:scala-(compiler|library|reflect)\\.jar$",
       "row": ["J1"],
-      "count": 3,
-      "keysSha256": "dce07d17e31ce3bed39f356cb36d4395a45e9a28e18a9381626374a677a04d40"
+      "count": 6,
+      "keysSha256": "7bd17e33f94dd6ca6123870005b3a327111ce1bd7a5cd4fb8ab0575562098bb1"
     },
     {
       "match": "^git:debuerreotype/",
@@ -1221,6 +1221,220 @@
       "row": ["R7"],
       "count": 1,
       "keysSha256": "9234edc6e93cf35dac9484f81dc4d8ca173eeff27ac9d17ff03211d7d2eeeeed"
+    },
+    {
+      "match": "^commit:(baseCommit|repositoryCommit)@",
+      "exclusion": {
+        "ruling": "R-SH18",
+        "reason": "Names a revision of this repository at which a record or profile was bound, not an upstream input."
+      },
+      "count": 3,
+      "keysSha256": "c4613050529036f09c2e17672b5c1fc0acd7039b726d9a443d37b738a62bcc12"
+    },
+    {
+      "match": "^commit:sourceCommit@85b8802a",
+      "exclusion": {
+        "ruling": "R-SH18",
+        "reason": "Names a revision of this repository at which a record or profile was bound, not an upstream input."
+      },
+      "count": 1,
+      "keysSha256": "be1e0bdd30d6a8271719c856582857e4ca5630fc6b454fbbe78226cf5c5e393a"
+    },
+    {
+      "match": "^commit:actionCommit@",
+      "row": ["GR1"],
+      "count": 1,
+      "keysSha256": "118a975bcaf39e4c22acc6b8616c72548bfc15da050f2fef5b55717eb7087929"
+    },
+    {
+      "match": "^commit:(commit|sourceCommit)@b59b1791",
+      "row": ["GR1"],
+      "count": 2,
+      "keysSha256": "219f182c51bac1951c9012c97508b6f45d66ec92f0cd90298dc633dc37f8b975"
+    },
+    {
+      "match": "^commit:canonicalCommit@",
+      "row": ["GR6"],
+      "count": 8,
+      "keysSha256": "2f65ecd4ee76b3bf1acb88c6414bd93c18cf3e323edd0e7b0670caf9ba8c7c89"
+    },
+    {
+      "match": "^commit:\\w+@",
+      "source": [
+        "artifact-identities-2026-10-21/provider-compiler-fips",
+        "artifact-identities-2026-10-21/provider-native-packager"
+      ],
+      "row": ["GR8", "GR11"],
+      "count": 6,
+      "keysSha256": "c5cc8135f1936fb90aa29f4662d2bf642285f68636c8e515125a0e236bc68d7a"
+    },
+    {
+      "match": "^commit:\\w+@",
+      "source": "artifact-identities-2026-10-21/provider-compiler-fips",
+      "row": ["GR8"],
+      "count": 2,
+      "keysSha256": "99cb57bbc5dd39cfb83e493ef035c8a2e747ea423271260a900de74f664f47a2"
+    },
+    {
+      "match": "^commit:\\w+@",
+      "source": "artifact-identities-2026-10-21/provider-native-packager",
+      "row": ["GR11"],
+      "count": 2,
+      "keysSha256": "7177e8cde5028d3247358bb043f3e15b03a6df63e307bc53e16f9a6d2883249e"
+    },
+    {
+      "match": "^commit:sourceCommit@862c888e",
+      "row": ["GR4"],
+      "count": 1,
+      "keysSha256": "1c5f26c2c212d4d3ba88701f02a4c55089bee6888d3f19b28773ad12e43e282c"
+    },
+    {
+      "match": "^commit:sourceCommit@(96e4e2b1|c293dd49)",
+      "row": ["GR2", "GR3"],
+      "count": 2,
+      "keysSha256": "e5243fe3ad9f39e365bb9fff72101e75c024f158f8770b0989f52958a98efb0a"
+    },
+    {
+      "match": "^commit:sourceCommit@(18953b27|883bc6ed)",
+      "row": ["GR9"],
+      "count": 2,
+      "keysSha256": "4bdf8a02daa346683ebe2b0449ba089889be700417efa21564331902c38a0650"
+    },
+    {
+      "match": "^commit:(commit|sourceCommit)@(1ad4075c|1d6880c8|268a735c|7161c1bc|7db60537|86d352dd|935a01c3|a038b7c5|b299f5a3|d4bcfa8f|23d2dbc4)",
+      "row": ["O3"],
+      "count": 11,
+      "keysSha256": "778588344a0282cacc743b5211283572d99c2311db83e9eee65319f63e0675ec"
+    },
+    {
+      "match": "^commit:sourceCommit@34da65af",
+      "row": ["O2"],
+      "count": 1,
+      "keysSha256": "50ed5a5b68ba78ae504ddd721235686965519b0365571d8865efc57bce025bd7"
+    },
+    {
+      "match": "^commit:sourceCommit@9803cf37",
+      "row": ["O1"],
+      "count": 1,
+      "keysSha256": "118a70bce93d40fc735f183da18957298027143b279d0116b0b97a026a26b652"
+    },
+    {
+      "match": "^commit:(cargoCommit|sourceCommit)@(797e8a9b|88d9e12a)",
+      "source": "native-rust198/profile",
+      "row": ["R1"],
+      "count": 2,
+      "keysSha256": "60cddd17b870c1bedb11f817ed7b9e1202c368c757a222c3e86828c3465ab003"
+    },
+    {
+      "match": "^commit:sourceCommit@797e8a9b",
+      "source": "scripts/producer-qualification/web-runtime-acquisition",
+      "row": ["T3"],
+      "note": "Cargo source whose index cache encoding the acquisition reproduces",
+      "count": 1,
+      "keysSha256": "c3cd66721aa02361be3fcef092194c815580a9314d537da90babbd80890e3fd6"
+    },
+    {
+      "match": "^commit:commit@e34a38d2",
+      "row": ["N8"],
+      "count": 1,
+      "keysSha256": "902d5dfdf15ff4702d6ec5a6d176cb1a26114a2cc9323298e47f9c53d72762f0"
+    },
+    {
+      "match": "^commit:sourceLinkCommit@13099e46",
+      "row": ["N1"],
+      "count": 1,
+      "keysSha256": "277009b29e873e5ee76d968e54bdc76358f446634f5b792b5a86c92ed47046a0"
+    },
+    {
+      "match": "^commit:sourceLinkCommit@c23858a6",
+      "row": ["N4"],
+      "count": 1,
+      "keysSha256": "2318a548d377fd6faa8d920f4a78b5df935175d025d2f3e2c5384ec912cb6fe1"
+    },
+    {
+      "match": "^commit:earlierSourceCommit@",
+      "row": ["J6"],
+      "count": 1,
+      "keysSha256": "aba8123e438c506aa7a29da30562a1f73b18e1ed9a1a6671a29bcf3dc6028eb6"
+    },
+    {
+      "match": "^commit:resolvedCommit@e8ac5559",
+      "row": ["J2"],
+      "count": 1,
+      "keysSha256": "8040e1d7f83a6b3ed1fe1850beb518c20378752f6f987a7e250b788d510aa9dd"
+    },
+    {
+      "match": "^commit:sourceCommit@98f40d00",
+      "row": ["J1"],
+      "count": 1,
+      "keysSha256": "c6582fb7d613668438741d3ff391a59cac1de00b12267968d3c8eacc96c4e208"
+    },
+    {
+      "match": "^commit:sourceCommit@c095db83",
+      "row": ["J4", "J5"],
+      "count": 1,
+      "keysSha256": "2dd829a4b0482cc42fe1e51ca564c345cd465c9196655cb8fbb65c4d9c1f290c"
+    },
+    {
+      "match": "^commit:emscriptenReleasesSourceCommit@",
+      "row": ["E1"],
+      "count": 1,
+      "keysSha256": "a9951d6d8b1abcdad5c962d3c002640a7d541ef5ca5ac48449f7042764ad17c6"
+    },
+    {
+      "match": "^commit:sourceCommit@09f52557",
+      "row": ["E5"],
+      "count": 1,
+      "keysSha256": "35dcd150dce836dea11d27cbc0b039d3b69064d1df9b475eb44eba25b9c71788"
+    },
+    {
+      "match": "^commit:gitCommit@6070dbfe",
+      "row": ["T2"],
+      "count": 1,
+      "keysSha256": "c9772844ee11e976db9ec4a676188f2fbf580e51c7ef840f693564128a59c36c"
+    },
+    {
+      "match": "^commit:sourceCommit@6070dbfe",
+      "row": ["T1"],
+      "count": 1,
+      "keysSha256": "f3c42ab84224ed95a5b8f4573f0f1132287ddcda1837df14bad8e53822b8d60b"
+    },
+    {
+      "match": "^commit:sourceCommit@10eb5ac1",
+      "row": ["T3"],
+      "count": 1,
+      "keysSha256": "dfa713f401bc677004a88c8be6438148b41cc469bec662a97e6f77989fc6ecb1"
+    },
+    {
+      "match": "^commit:sourceCommit@\\w+$",
+      "source": "artifact-identities-2026-10-21/wasm-independent-rebuild",
+      "row": ["T4"],
+      "count": 15,
+      "keysSha256": "204f63a2abcb40805d73813e27db58639deddf8f7a0edecab331bea8c4807240"
+    },
+    {
+      "match": "^commit:sourceCommit@2e6fb9d8",
+      "row": ["W3"],
+      "count": 1,
+      "keysSha256": "65372c3b340348089c54f993fd815cbcc1207c7187d6d295d5051a93dee513a0"
+    },
+    {
+      "match": "^commit:sourceCommit@5a0bf653",
+      "row": ["W2"],
+      "count": 1,
+      "keysSha256": "978d29fc3355b5c2cb38e45cd5f5266dd4764162357975f5cb76ae622a3647b8"
+    },
+    {
+      "match": "^commit:sourceCommit@895aa2c8",
+      "row": ["W4"],
+      "count": 1,
+      "keysSha256": "09feec114ef5662a5d82f3ae0874ada588f48273f828e9378685cd1e6247f812"
+    },
+    {
+      "match": "^commit:sourceCommit@79dfe6b4",
+      "row": ["B1"],
+      "count": 1,
+      "keysSha256": "878ffbd2169e4a01db99eb8d0075891e5be24886cb1773b3dfffc9c427758e1c"
     },
     {
       "match": "^image:docker\\.io/coqorg/coq@sha256:1f69b922",
@@ -1292,7 +1506,7 @@
         "reason": "A consumer tool or runtime outside the section 4 families; A02 does not decide whether another Gate A item needs its producer."
       },
       "count": 1,
-      "keysSha256": "50f5b0c83a37ffbfb79d217b38ce92500047189767f854734772f815f5c5a192"
+      "keysSha256": "6489cfc01d227cc01a4ffa22276a260cb317481d47ac67f9525dc99880647779"
     },
     {
       "match": "^(action|runner|os):",
