@@ -326,7 +326,7 @@
     "carrierRunner": "windows-2025",
     "reasons": [
       "Fantomas global.json declares exactly this SDK, and its release workflow installs it with actions/setup-dotnet on windows-latest, which downloads the publisher archive for that version.",
-      "The consumed producer of the pinned nupkg is that publisher binary. The local VMR build is a different binary (11.0.100-dev, linux-arm64) and does not stand in for it under the conservative ruling (R-JV2, R-NT7).",
+      "The declared producer SDK is that publisher binary; which SDK the publisher's release job actually resolved is unobserved. The local VMR build is a different binary (11.0.100-dev, linux-arm64) and does not stand in for the publisher binary under the conservative ruling (R-JV2, R-NT7).",
       "The publisher binary is verifiable: two CMS-signed metadata files list its SHA-512."
     ],
     "rid": "win-x64",
@@ -416,6 +416,6 @@
     "gpgv": "gpgv (GnuPG) 2.5.24",
     "openssl": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)"
   },
-  "verifiedAt": "2026-12-03T08:28:34Z",
+  "verifiedAt": "2026-12-03T08:52:15Z",
   "verifierPath": "scripts/producer-qualification/fantomas-sdk11-selection.py"
 }

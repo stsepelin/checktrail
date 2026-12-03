@@ -101,6 +101,20 @@ class Record(unittest.TestCase):
         self.refuses(lambda r: r['sourceRelease'].__setitem__('paxCommits', ['e34a38d2ae1fc26406a317517196e55c68ff83ab']), 'another commit')
         self.refuses(lambda r: r['sourceRelease'].__setitem__('tagRefAuthenticated', True), 'not authenticated')
         self.refuses(lambda r: r['sourceRelease'].__setitem__('releaseJsonSourceVersion', '0' * 40), 'release.json')
+        self.refuses(lambda r: r['sourceRelease'].__setitem__('tagRefCommit', '0' * 40), 'tag ref names another commit')
+        self.refuses(lambda r: r['sourceRelease'].__setitem__('tagRefType', 'tag'), 'tag ref names another commit')
+
+    def test_an_expiration_before_the_verification_contradicts_the_flag(self):
+        self.refuses(lambda r: r['metadata']['release.json']['cms'].__setitem__('expiration', '2000-01-01T00:00:00Z'),
+                     'expiration flag disagrees')
+
+    def test_near_miss_an_expiration_one_second_after_verification_holds(self):
+        record = without_summary(BASE)
+        later = BASE['verifiedAt']
+        stamp = later[:17] + '%02dZ' % (int(later[17:19]) + 1) if int(later[17:19]) < 59 else None
+        self.assertIsNotNone(stamp)
+        record['metadata']['release.json']['cms']['expiration'] = stamp
+        selection.check_record(record)
 
     def test_fsharp_core_and_notice_guards(self):
         self.refuses(lambda r: r['fsharpCore']['packageMember'].__setitem__('nuspecRepositoryCommit', '0' * 40), 'member identity')

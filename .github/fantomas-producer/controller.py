@@ -147,7 +147,7 @@ def phase_argv(phase, dotnet, substitutions):
 
 # ------------------------------------------------------------ phase lifecycle
 
-def run_phase(name, argv, cwd, env, log_path, seconds, job_factory, limits, clock=time.monotonic):
+def run_phase(name, argv, cwd, env, log_path, seconds, job_factory, limits, clock=time.monotonic, poll=5):
     """Run one phase in its own job; record its outcome and everything it left running."""
     need(re.fullmatch(r'[a-z][a-z-]{1,40}', name), 'Fixed phase name required')
     record = {'name': name, 'startedAt': now(), 'timeoutSeconds': round(seconds, 3), 'exitCode': None, 'timedOut': False,
@@ -157,12 +157,22 @@ def run_phase(name, argv, cwd, env, log_path, seconds, job_factory, limits, cloc
     try:
         with open(log_path, 'xb') as log:
             process = job.spawn(argv, cwd, env, log)
-            try:
-                process.wait(timeout=max(0.001, seconds))
-            except subprocess.TimeoutExpired:
-                record['timedOut'] = True
-                job.terminate(1)
-                process.wait(timeout=limits['lingeringTerminationSeconds'])
+            deadline = started + max(0.001, seconds)
+            while True:
+                try:
+                    process.wait(timeout=max(0.001, min(poll, deadline - clock())))
+                    break
+                except subprocess.TimeoutExpired:
+                    if log_path.stat().st_size > limits['logBytes']:
+                        record['errors'].append({'type': 'LogBound', 'message': 'log exceeded its bound while running'})
+                        job.terminate(1)
+                        process.wait(timeout=limits['lingeringTerminationSeconds'])
+                        break
+                    if clock() >= deadline:
+                        record['timedOut'] = True
+                        job.terminate(1)
+                        process.wait(timeout=limits['lingeringTerminationSeconds'])
+                        break
             record['exitCode'] = process.returncode
             record['elapsedSeconds'] = round(clock() - started, 3)
             lingering = job.members()
@@ -182,7 +192,7 @@ def run_phase(name, argv, cwd, env, log_path, seconds, job_factory, limits, cloc
     record['endedAt'] = now()
     if log_path.exists():
         record['log'] = {'file': log_path.name, **file_identity(log_path)}
-        if record['log']['bytes'] > limits['logBytes']:
+        if record['log']['bytes'] > limits['logBytes'] and not any(row['type'] == 'LogBound' for row in record['errors']):
             record['errors'].append({'type': 'LogBound', 'message': 'log exceeds its bound'})
     record['observed'] = record['exitCode'] is not None and not record['errors'] and record['ownedCleanupComplete']
     return record
@@ -203,11 +213,25 @@ def windows_job():
     return winjob.WindowsJob()
 
 
-def run_phases(profile, source, work, window_seconds, job_factory, env, dotnet, clock=time.monotonic):
-    """Every phase shares one window. A stop at the window end is the measured exhaustion."""
+def output_snapshot(source, limits):
+    """Identities of every build output present now, so later phases cannot be mistaken for earlier ones."""
+    artifacts = Path(source) / 'artifacts'
+    value = {}
+    for label, relative in (('bin', 'bin'), ('package', 'package')):
+        value[label] = catalog(artifacts / relative, limits['catalogFiles']) if (artifacts / relative).is_dir() else None
+    obj = artifacts / 'obj'
+    value['generatedDocuments'] = ([{'path': path.relative_to(obj).as_posix(), **file_identity(path)}
+                                    for path in sorted(obj.rglob('*AssemblyAttributes.fs'))] if obj.is_dir() else None)
+    return value
+
+
+def run_phases(profile, source, work, window_seconds, job_factory, env, dotnet, clock=time.monotonic, poll=5):
+    """Every phase shares one window. Only an original command stopped at the window end is the measured exhaustion."""
     limits = profile['limits']
     logs = work / 'logs'
     logs.mkdir()
+    snapshots = work / 'snapshots'
+    snapshots.mkdir()
     deadline = clock() + window_seconds
     substitutions = {'{publishedPackage}': work / 'downloads' / profile['publishedPackage']['file'],
                      '{fsharpCorePackage}': fsharp_core_cache_path(work, profile)}
@@ -219,6 +243,9 @@ def run_phases(profile, source, work, window_seconds, job_factory, env, dotnet, 
         if window_exhausted or remaining <= 0:
             phases.append({**row, 'ran': False, 'reason': 'window-exhausted'})
             continue
+        if phase['kind'] != 'original' and not original_completed(phases):
+            phases.append({**row, 'ran': False, 'reason': 'an-original-phase-was-not-observed'})
+            continue
         if phase.get('when') == 'no-package-after-default-pipeline' and built_package(source, profile) is not None:
             phases.append({**row, 'ran': False, 'reason': 'default-pipeline-produced-the-package'})
             continue
@@ -229,12 +256,26 @@ def run_phases(profile, source, work, window_seconds, job_factory, env, dotnet, 
                 continue
         seconds = min(remaining, phase.get('maxSeconds') or remaining)
         argv = phase_argv(phase, dotnet, substitutions)
-        record = run_phase(phase['name'], argv, source, env, logs / (phase['name'] + '.log'), seconds, job_factory, limits, clock)
-        record['stoppedAtWindowEnd'] = bool(record['timedOut'] and seconds >= remaining and phase['kind'] != 'observation')
-        window_exhausted = record['stoppedAtWindowEnd']
+        record = run_phase(phase['name'], argv, source, env, logs / (phase['name'] + '.log'), seconds, job_factory, limits, clock,
+                           poll)
+        record['stoppedAtWindowEnd'] = bool(record['timedOut'] and seconds >= remaining)
+        if phase['kind'] == 'original' and record['stoppedAtWindowEnd']:
+            window_exhausted = True
+        if phase['kind'] != 'observation':
+            try:
+                target = snapshots / (phase['name'] + '.json')
+                write_json(target, output_snapshot(source, limits))
+                record['outputsAfter'] = {'file': 'snapshots/' + target.name, **file_identity(target)}
+            except (OSError, ValueError, Refused) as error:
+                record['errors'].append({'type': type(error).__name__, 'message': 'snapshot: ' + str(error)[:300]})
+                record['observed'] = False
         phases.append({**row, 'ran': True, 'argv': [Path(argv[0]).name] + phase['argv'][1:], **record})
-    return {'windowSeconds': window_seconds, 'phases': phases, 'windowExhausted': window_exhausted,
+    return {'windowSeconds': window_seconds, 'phases': phases, 'originalCommandExhausted': window_exhausted,
             'allPhasesObserved': all(row.get('observed', False) or not row['ran'] for row in phases)}
+
+
+def original_completed(phases):
+    return all(row.get('observed') for row in phases if row['kind'] == 'original')
 
 
 def fsharp_core_cache_path(work, profile):
@@ -271,8 +312,10 @@ def safe_extract(archive_path, destination, limit_files):
         for info in infos:
             name = info.filename
             parts = PurePosixPath(name).parts
-            need(not name.startswith('/') and '\\' not in name and ':' not in name and '..' not in parts and parts,
-                 'SDK archive entry escapes its root: ' + name)
+            # zipfile rewrites a backslash to "/" in filename on Windows; orig_filename keeps the stored name.
+            raw = info.orig_filename
+            need(not name.startswith('/') and '\\' not in raw and ':' not in raw and '..' not in parts and parts,
+                 'SDK archive entry escapes its root: ' + raw)
             mode = (info.external_attr >> 16) & 0o170000
             need(mode in (0, stat.S_IFREG, stat.S_IFDIR), 'SDK archive entry is not a file or directory: ' + name)
             target = destination.joinpath(*parts)
@@ -284,6 +327,37 @@ def safe_extract(archive_path, destination, limit_files):
                 shutil.copyfileobj(body, handle, 1024 * 1024)
             count += 1
     return count
+
+
+def admit_image_runtimes(image_root, dotnet_root, spec):
+    """Copy the runner image's runtimes and targeting packs below the selected SDK's major, never an SDK.
+
+    setup-dotnet installs the selected SDK beside the image's own runtimes, so net10.0 tests and tools
+    run on a .NET 10 runtime there. Each admitted version directory is recorded by a content digest.
+    """
+    need(image_root.is_dir(), 'Runner image dotnet root is absent')
+    rows = []
+    for top in spec['directories']:
+        if not (image_root / top).is_dir():
+            continue
+        for framework in sorted((image_root / top).iterdir()):
+            if not framework.is_dir():
+                continue
+            for version in sorted(framework.iterdir()):
+                major = version.name.split('.')[0]
+                if not version.is_dir() or not major.isdigit() or int(major) >= spec['belowMajor']:
+                    continue
+                target = dotnet_root / top / framework.name / version.name
+                need(not target.exists(), 'Admitted runtime would replace a selected SDK member: ' + target.name)
+                files = catalog(version, 100000)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(version, target, symlinks=False)
+                need(catalog(target, 100000) == files, 'Admitted runtime changed while copying: ' + version.name)
+                digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+                rows.append({'directory': top + '/' + framework.name + '/' + version.name, 'files': len(files),
+                             'bytes': sum(row['bytes'] for row in files), 'contentSha256': digest})
+    need(rows, 'No runner image runtime was admitted')
+    return rows
 
 
 def git(source, *args):
@@ -330,25 +404,32 @@ def prepare(arguments):
     dotnet_root = work / 'dotnet'
     extracted = safe_extract(archive, dotnet_root, profile['limits']['catalogFiles'])
     archive.unlink()
+    runtimes = admit_image_runtimes(Path(profile['imageRuntimes']['root']), dotnet_root, profile['imageRuntimes'])
     (work / 'nuget-packages').mkdir()
     env, environment = build_environment(dict(os.environ), dotnet_root, work / 'nuget-packages', profile)
     dotnet = dotnet_root / 'dotnet.exe'
     need(dotnet.is_file(), 'SDK root has no dotnet.exe')
     probes = {}
-    for label, argv in (('listSdks', ['--list-sdks']), ('version', ['--version']), ('info', ['--info'])):
+    outputs = {}
+    for label, argv in (('listSdks', ['--list-sdks']), ('listRuntimes', ['--list-runtimes']), ('version', ['--version']),
+                        ('info', ['--info'])):
         result = subprocess.run([str(dotnet), *argv], cwd=source, env=env, capture_output=True, timeout=300)
-        text = result.stdout.decode('utf-8', 'replace')
-        (work / ('dotnet-' + label + '.txt')).write_text(text, encoding='utf-8')
-        probes[label] = {'exitCode': result.returncode, 'sha256': sha256(result.stdout)}
+        (work / ('dotnet-' + label + '.txt')).write_bytes(result.stdout)
+        probes[label] = {'exitCode': result.returncode, 'bytes': len(result.stdout), 'sha256': sha256(result.stdout)}
         need(result.returncode == 0, 'dotnet ' + argv[0] + ' failed')
-    listed = [line.split(' [')[0] for line in (work / 'dotnet-listSdks.txt').read_text(encoding='utf-8').splitlines() if line.strip()]
-    resolved = (work / 'dotnet-version.txt').read_text(encoding='utf-8').strip()
+        outputs[label] = result.stdout.decode('utf-8', 'replace')
+    listed = [line.split(' [')[0] for line in outputs['listSdks'].splitlines() if line.strip()]
+    resolved = outputs['version'].strip()
     need(listed == [sdk['version']], 'The isolated root resolves other SDKs: %s' % listed)
     need(resolved == sdk['version'], 'global.json resolves another SDK: ' + resolved)
+    available = [line.split(' [')[0] for line in outputs['listRuntimes'].splitlines() if line.strip()]
+    for required in profile['imageRuntimes']['requiredRuntimes']:
+        need(any(row.startswith(required) for row in available), 'The isolated root lacks the runtime ' + required)
     write_json(work / 'prepare.json', {
         'profileSha256': profile_sha, 'checkout': checkout, 'sdk': {**{k: sdk[k] for k in ('version', 'rid', 'url', 'bytes', 'sha256', 'sha512')},
                                                                     'extractedFiles': extracted, 'listedSdks': listed,
                                                                     'resolvedInSource': resolved},
+        'source': str(source), 'imageRuntimes': runtimes, 'listedRuntimes': available,
         'publishedPackage': published, 'environment': environment, 'probes': probes,
         'budget': budget_plan(profile), 'elapsedSeconds': round(time.monotonic() - started, 3), 'endedAt': now(),
     })
@@ -358,7 +439,12 @@ def prepare(arguments):
 def run(arguments, job_factory=windows_job):
     profile, _ = load_profile(arguments.profile)
     source, work = Path(arguments.source).resolve(), Path(arguments.work).resolve()
+    profile_sha = sha256(Path(arguments.profile).read_bytes())
     need((work / 'prepare.json').is_file() and not (work / 'run.json').exists(), 'Run needs a prepared, unused work directory')
+    prepared = json.loads((work / 'prepare.json').read_text(encoding='utf-8'))
+    need(prepared['profileSha256'] == profile_sha, 'Run profile differs from the prepared profile')
+    need(prepared['source'] == str(source), 'Run source differs from the prepared checkout')
+    need(verify_checkout(source, profile['fantomas']) == prepared['checkout'], 'Checkout changed after preparation')
     plan = budget_plan(profile)
     dotnet_root = work / 'dotnet'
     env, _ = build_environment(dict(os.environ), dotnet_root, work / 'nuget-packages', profile)
@@ -505,7 +591,7 @@ def capture(arguments):
 
     def prepare_logs():
         copied = []
-        for name in ('source-eol.txt', 'dotnet-listSdks.txt', 'dotnet-version.txt', 'dotnet-info.txt'):
+        for name in ('source-eol.txt', 'dotnet-listSdks.txt', 'dotnet-listRuntimes.txt', 'dotnet-version.txt', 'dotnet-info.txt'):
             if (work / name).is_file():
                 copy_bounded(work / name, out / 'prepare' / name, budget)
                 copied.append(name)
@@ -544,10 +630,19 @@ def capture(arguments):
         return compare_packages(built, published)
 
     def init_downloads():
-        rows = catalog(source / 'deps', limits['catalogFiles'])
+        deps = source / profile['initDownloadsDirectory']
+        rows = catalog(deps, limits['catalogFiles'])
         for row in rows:
-            copy_bounded(source / 'deps' / row['path'], out / 'deps' / row['path'], budget)
+            copy_bounded(deps / row['path'], out / 'init-downloads' / row['path'], budget)
         return rows
+
+    def snapshots():
+        copied = []
+        need((work / 'snapshots').is_dir(), 'No phase output snapshots were written')
+        for path in sorted((work / 'snapshots').glob('*.json')):
+            copy_bounded(path, out / 'snapshots' / path.name, budget)
+            copied.append({'file': path.name, **file_identity(path)})
+        return copied
 
     def notices():
         rows = [{'path': path.name, **file_identity(path)}
@@ -570,6 +665,7 @@ def capture(arguments):
     section('builtPackages', built_packages)
     section('packageComparison', comparison)
     section('initDownloads', init_downloads)
+    section('phaseSnapshots', snapshots)
     section('nugetInputs', lambda: nuget_inputs(work / 'nuget-packages'))
     section('fsharpCoreRestored', restored_core)
     section('notices', notices)
@@ -596,11 +692,15 @@ def verify_capture(arguments):
         if row['ran']:
             log = out / 'logs' / (name + '.log')
             need(log.is_file() and file_identity(log) == {k: row['log'][k] for k in ('bytes', 'sha256')}, 'Phase log differs: ' + name)
+            if 'outputsAfter' in row:
+                snapshot = out / row['outputsAfter']['file']
+                need(snapshot.is_file() and file_identity(snapshot) == {k: row['outputsAfter'][k] for k in ('bytes', 'sha256')},
+                     'Phase output snapshot differs: ' + name)
     summary = {
         'phases': {name: {k: row.get(k) for k in ('ran', 'reason', 'exitCode', 'timedOut', 'stoppedAtWindowEnd', 'elapsedSeconds',
                                                   'lingeringCount', 'ownedCleanupComplete', 'observed')}
                    for name, row in phases.items()},
-        'windowExhausted': run_record.get('windowExhausted'),
+        'originalCommandExhausted': run_record.get('originalCommandExhausted'),
         'testsParsed': {name: value.get('parsed') for name, value in receipt.get('tests', {}).items()},
         'generatedDocumentsMatched': (receipt.get('generatedDocuments') or {}).get('matchedProjects'),
         'captureErrors': [row['section'] for row in receipt.get('errors', [])],

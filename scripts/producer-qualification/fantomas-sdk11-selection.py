@@ -154,7 +154,8 @@ def zip_summary(path):
         names = []
         for info in infos:
             name = info.filename
-            require(not name.startswith(('/', '\\')) and ':' not in name and '\\' not in name, 'SDK archive entry has an absolute or drive path')
+            raw = info.orig_filename
+            require(not raw.startswith(('/', '\\')) and ':' not in raw and '\\' not in raw, 'SDK archive entry has an absolute or drive path')
             require('..' not in name.split('/'), 'SDK archive entry escapes its root')
             names.append(name)
         require(len(set(names)) == len(names), 'SDK archive has duplicate entries')
@@ -352,8 +353,9 @@ def verify(arguments):
             'reasons': [
                 'Fantomas global.json declares exactly this SDK, and its release workflow installs it with actions/setup-dotnet '
                 'on windows-latest, which downloads the publisher archive for that version.',
-                'The consumed producer of the pinned nupkg is that publisher binary. The local VMR build is a different '
-                'binary (11.0.100-dev, linux-arm64) and does not stand in for it under the conservative ruling (R-JV2, R-NT7).',
+                'The declared producer SDK is that publisher binary; which SDK the publisher\'s release job actually resolved is '
+                'unobserved. The local VMR build is a different binary (11.0.100-dev, linux-arm64) and does not stand in for '
+                'the publisher binary under the conservative ruling (R-JV2, R-NT7).',
                 'The publisher binary is verifiable: two CMS-signed metadata files list its SHA-512.',
             ],
             'sourceBuiltAlternative': {'record': SOURCE_BUILD_RECORD, 'sdkVersion': '11.0.100-dev', 'rid': 'linux-arm64',
@@ -392,6 +394,12 @@ def verify(arguments):
 
 # ------------------------------------------------------------ data-only checks
 
+def instant(text):
+    found = re.fullmatch(r'(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d+)?Z', text or '')
+    require(found is not None, 'Timestamp is not a UTC instant: %r' % text)
+    return found.group(1)
+
+
 def check_record(record):
     """Consistency of the record alone. Any overclaim, unverified route or pin drift refuses."""
     require(record.get('schemaVersion') == SCHEMA_VERSION and record.get('profile') == PROFILE, 'Unexpected record profile')
@@ -428,6 +436,8 @@ def check_record(record):
                 and cms.get('verifiedBeforeExpiration') is True and cms.get('signatureVerified') is True)
         require(cms.get('signatureVerified') is good, name + ' claims a CMS verification its fields do not support')
         require(re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', cms.get('expiration') or '') is not None, name + ' expiration malformed')
+        require(cms.get('verifiedBeforeExpiration') is (instant(record['verifiedAt']) < instant(cms['expiration'])),
+                name + ' expiration flag disagrees with the recorded verification time')
         require(cms['transport'].get('httpStatus') == 200, name + ' signature was not served')
         if good:
             cms_verified.append(name)
@@ -444,6 +454,7 @@ def check_record(record):
     require(source['controls']['restored'].get('result') == 'VALIDSIG', 'Restored source archive does not verify')
     require(source['paxCommits'] == [SOURCE_COMMIT], 'Signed archive names another commit')
     require(source['tagRefAuthenticated'] is False, 'The tag ref is not authenticated')
+    require(source['tagRefType'] == 'commit' and source['tagRefCommit'] == SOURCE_COMMIT, 'The observed tag ref names another commit')
     require(source['releaseJsonSourceVersion'] == SOURCE_COMMIT and source['releaseJsonSdkVersion'] == SDK_VERSION,
             'Source release.json names another commit or SDK')
     require(source['signature']['facts']['createdAt'] == gpgv.get('createdAt'), 'Signature time disagrees with gpgv')

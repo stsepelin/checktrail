@@ -136,6 +136,12 @@ test("Fantomas carrier checks out the pinned release commit without credentials 
     "fetch-depth": 1,
   });
   assert.equal(steps[0]!.with?.["persist-credentials"], false);
+  // The generated documents are dot-files; upload-artifact drops them unless told otherwise.
+  const upload = steps.find((step) =>
+    (step.uses ?? "").startsWith("actions/upload-artifact@"),
+  )!;
+  assert.equal(upload.with?.["include-hidden-files"], true);
+  assert.equal(upload.with?.["if-no-files-found"], "error");
   for (const step of steps.filter((row) => row.uses))
     assert.match(step.uses!, /@[0-9a-f]{40}$/u);
   const trusted = steps.filter((step) =>
@@ -191,7 +197,7 @@ test(
       { cwd: root, timeout: 120000, maxBuffer: 1 << 20 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 35 tests/u);
+    assert.match(result.stderr, /Ran 46 tests/u);
     // The four Windows job controls run on the carrier runner; here they are skipped, never passed.
     assert.match(result.stderr, /\nOK \(skipped=4\)\s*$/u);
     assert.equal(

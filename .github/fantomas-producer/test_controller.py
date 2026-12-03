@@ -64,9 +64,9 @@ class Budget(unittest.TestCase):
     def test_committed_profile_fits_five_hours_with_declared_reserve(self):
         plan = controller.budget_plan(PROFILE)
         self.assertEqual(plan['declaredMinutesTotal'], 300)
-        self.assertEqual(plan['preparationMinutes'], 25)
+        self.assertEqual(plan['preparationMinutes'], 30)
         self.assertEqual(plan['finalizationReserveMinutes'], 35)
-        self.assertEqual(plan['originalWindowSeconds'], 240 * 60 - 240)
+        self.assertEqual(plan['originalWindowSeconds'], 235 * 60 - 240)
 
     def test_a_step_beyond_five_hours_is_refused(self):
         changed = copy.deepcopy(PROFILE)
@@ -125,9 +125,9 @@ class Phase(unittest.TestCase):
     def tearDown(self):
         self.temporary.cleanup()
 
-    def phase(self, code, job, seconds=30, name='phase-one'):
+    def phase(self, code, job, seconds=30, name='phase-one', limits=LIMITS):
         return controller.run_phase(name, python(code), self.root, dict(os.environ), self.root / (name + '.log'),
-                                    seconds, lambda: job, LIMITS)
+                                    seconds, lambda: job, limits, poll=0.2)
 
     def test_a_failing_original_command_is_observed_with_its_exit_code(self):
         job = FakeJob()
@@ -169,6 +169,23 @@ class Phase(unittest.TestCase):
         self.assertGreaterEqual(job.terminated, 1)
         self.assertLess(time.monotonic() - started, 20)
 
+    def test_a_log_past_its_bound_stops_the_phase_while_it_runs(self):
+        job = FakeJob()
+        started = time.monotonic()
+        code = 'import sys,time; sys.stdout.write("x" * 4096); sys.stdout.flush(); time.sleep(60)'
+        record = self.phase(code, job, limits=dict(LIMITS, logBytes=1024))
+        self.assertLess(time.monotonic() - started, 20)
+        self.assertEqual([row['type'] for row in record['errors']], ['LogBound'])
+        self.assertFalse(record['timedOut'])
+        self.assertFalse(record['observed'])
+        self.assertGreaterEqual(job.terminated, 1)
+
+    def test_a_log_at_its_bound_is_a_near_miss(self):
+        job = FakeJob()
+        record = self.phase('import sys; sys.stdout.write("x" * 1024)', job, limits=dict(LIMITS, logBytes=1024))
+        self.assertEqual(record['errors'], [])
+        self.assertTrue(record['observed'])
+
     def test_a_spawn_failure_is_an_error_not_an_outcome(self):
         class Broken(FakeJob):
             def spawn(self, *args):
@@ -206,8 +223,12 @@ class Phases(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b'built')
 
-    def run_all(self, profile, window):
-        return controller.run_phases(profile, self.source, self.work, window, FakeJob, dict(os.environ), Path(sys.executable))
+    def run_all(self, profile, window, factory=FakeJob):
+        return controller.run_phases(profile, self.source, self.work, window, factory, dict(os.environ), Path(sys.executable),
+                                     poll=0.2)
+
+    def snapshot(self, row):
+        return json.loads((self.work / row['outputsAfter']['file']).read_text())
 
     def test_separate_pack_runs_only_when_the_pipeline_left_no_package(self):
         codes = {'init': 'print(0)', 'default-pipeline': 'import sys; sys.exit(1)', 'separate-pack': 'print(2)',
@@ -219,7 +240,37 @@ class Phases(unittest.TestCase):
         self.assertEqual(phases['separate-pack']['kind'], 'separate-facet')
         self.assertEqual(phases['package-signatures']['reason'], 'input-absent')
         self.assertTrue(result['allPhasesObserved'])
-        self.assertFalse(result['windowExhausted'])
+        self.assertFalse(result['originalCommandExhausted'])
+
+    def test_snapshots_tell_fallback_outputs_from_pipeline_outputs(self):
+        made = ('from pathlib import Path; p = Path("artifacts/package/release/fantomas.8.0.7.nupkg"); '
+                'p.parent.mkdir(parents=True); p.write_bytes(b"fallback-137")')
+        codes = {'init': 'print(0)', 'default-pipeline': 'import sys; sys.exit(1)', 'separate-pack': made,
+                 'package-signatures': 'print(3)'}
+        result = self.run_all(self.profile(codes), 60)
+        phases = {row['name']: row for row in result['phases']}
+        self.assertIsNone(self.snapshot(phases['default-pipeline'])['package'])
+        self.assertEqual([row['path'] for row in self.snapshot(phases['separate-pack'])['package']],
+                         ['release/fantomas.8.0.7.nupkg'])
+        self.assertNotIn('outputsAfter', phases['package-signatures'])
+
+    def test_a_fallback_reaching_the_window_end_is_not_original_exhaustion(self):
+        codes = {'init': 'print(0)', 'default-pipeline': 'import sys; sys.exit(1)', 'separate-pack': 'import time; time.sleep(60)',
+                 'package-signatures': 'print(3)'}
+        result = self.run_all(self.profile(codes), 3)
+        phases = {row['name']: row for row in result['phases']}
+        self.assertTrue(phases['separate-pack']['timedOut'])
+        self.assertTrue(phases['separate-pack']['stoppedAtWindowEnd'])
+        self.assertFalse(result['originalCommandExhausted'])
+        self.assertEqual(phases['package-signatures']['reason'], 'window-exhausted')
+
+    def test_nothing_but_originals_runs_after_an_unobserved_original(self):
+        codes = {'init': 'print(0)', 'default-pipeline': 'print(1)', 'separate-pack': 'print(2)', 'package-signatures': 'print(3)'}
+        result = self.run_all(self.profile(codes), 60, factory=lambda: FakeJob(lingering=[{'pid': 9, 'image': 'x'}], stuck=True))
+        phases = {row['name']: row for row in result['phases']}
+        self.assertTrue(phases['default-pipeline']['ran'])
+        self.assertEqual(phases['separate-pack']['reason'], 'an-original-phase-was-not-observed')
+        self.assertFalse(result['allPhasesObserved'])
 
     def test_separate_pack_is_skipped_when_the_pipeline_packed(self):
         self.package()
@@ -248,7 +299,7 @@ class Phases(unittest.TestCase):
         phases = {row['name']: row for row in result['phases']}
         self.assertTrue(phases['default-pipeline']['timedOut'])
         self.assertTrue(phases['default-pipeline']['stoppedAtWindowEnd'])
-        self.assertTrue(result['windowExhausted'])
+        self.assertTrue(result['originalCommandExhausted'])
         self.assertEqual(phases['separate-pack']['reason'], 'window-exhausted')
         self.assertEqual(phases['package-signatures']['reason'], 'window-exhausted')
 
@@ -265,7 +316,7 @@ class Phases(unittest.TestCase):
         row = {r['name']: r for r in result['phases']}['package-signatures']
         self.assertTrue(row['timedOut'])
         self.assertFalse(row['stoppedAtWindowEnd'])
-        self.assertFalse(result['windowExhausted'])
+        self.assertFalse(result['originalCommandExhausted'])
 
 
 class Outcomes(unittest.TestCase):
@@ -366,7 +417,10 @@ class Archives(unittest.TestCase):
         path = self.root / 'sdk.zip'
         with zipfile.ZipFile(path, 'w') as archive:
             for name, body in members.items():
-                archive.writestr(name, body)
+                info = zipfile.ZipInfo(name)
+                # ZipInfo turns a backslash into "/" on Windows; store the raw name the test means.
+                info.filename = name
+                archive.writestr(info, body)
             if symlink:
                 info = zipfile.ZipInfo(symlink)
                 info.external_attr = (0o120777 << 16)
@@ -384,6 +438,9 @@ class Archives(unittest.TestCase):
             with self.assertRaisesRegex(controller.Refused, 'escapes'):
                 controller.safe_extract(path, self.root / ('out%d' % index), 10)
             path.unlink()
+        path = self.zip({'sdk/x.dll': b'x'})
+        self.assertEqual(controller.safe_extract(path, self.root / 'near-miss', 10), 1)
+        path.unlink()
         path = self.zip({'dotnet.exe': b'host'}, symlink='sdk/link')
         with self.assertRaisesRegex(controller.Refused, 'not a file'):
             controller.safe_extract(path, self.root / 'link-out', 10)
@@ -409,6 +466,71 @@ class Archives(unittest.TestCase):
                 controller.catalog(self.root / 'tree', 10)
 
 
+class ImageRuntimes(unittest.TestCase):
+    SPEC = {'directories': ['shared', 'packs'], 'belowMajor': 11}
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.image = self.root / 'image'
+        for relative in ('shared/Microsoft.NETCore.App/8.0.22/a.dll', 'shared/Microsoft.NETCore.App/10.0.3/b.dll',
+                         'shared/Microsoft.NETCore.App/11.0.0/c.dll', 'shared/Microsoft.NETCore.App/notes/d.txt',
+                         'packs/Microsoft.NETCore.App.Ref/10.0.3/ref/e.dll', 'sdk/10.0.100/f.dll', 'host/fxr/10.0.3/g.dll'):
+            (self.image / relative).parent.mkdir(parents=True, exist_ok=True)
+            (self.image / relative).write_bytes(relative.encode())
+        self.sdk = self.root / 'sdk'
+        (self.sdk / 'shared' / 'Microsoft.NETCore.App' / '11.0.0-rc.1.26425.128').mkdir(parents=True)
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def test_runtimes_and_packs_below_the_selected_major_are_admitted_and_nothing_else(self):
+        rows = controller.admit_image_runtimes(self.image, self.sdk, self.SPEC)
+        self.assertEqual([row['directory'] for row in rows], ['shared/Microsoft.NETCore.App/10.0.3', 'shared/Microsoft.NETCore.App/8.0.22',
+                                                              'packs/Microsoft.NETCore.App.Ref/10.0.3'])
+        self.assertTrue((self.sdk / 'shared' / 'Microsoft.NETCore.App' / '10.0.3' / 'b.dll').is_file())
+        self.assertFalse((self.sdk / 'shared' / 'Microsoft.NETCore.App' / '11.0.0').exists())
+        self.assertFalse((self.sdk / 'sdk').exists())
+        self.assertFalse((self.sdk / 'host').exists())
+        self.assertEqual(rows[0]['files'], 1)
+
+    def test_an_admitted_version_that_would_replace_a_selected_member_is_refused(self):
+        (self.sdk / 'packs' / 'Microsoft.NETCore.App.Ref' / '10.0.3').mkdir(parents=True)
+        with self.assertRaisesRegex(controller.Refused, 'replace'):
+            controller.admit_image_runtimes(self.image, self.sdk, self.SPEC)
+
+    def test_an_image_without_admissible_runtimes_is_refused(self):
+        with self.assertRaisesRegex(controller.Refused, 'absent'):
+            controller.admit_image_runtimes(self.root / 'missing', self.sdk, self.SPEC)
+        with self.assertRaisesRegex(controller.Refused, 'No runner image runtime'):
+            controller.admit_image_runtimes(self.image, self.sdk, dict(self.SPEC, belowMajor=8))
+
+
+class RunBinding(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        (self.root / 'work').mkdir()
+        (self.root / 'source').mkdir()
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def run_with(self, prepared):
+        (self.root / 'work' / 'prepare.json').write_text(json.dumps(prepared))
+        arguments = type('A', (), {'profile': str(PROFILE_PATH), 'source': str(self.root / 'source'), 'work': str(self.root / 'work')})
+        return controller.run(arguments, job_factory=FakeJob)
+
+    def test_a_profile_changed_after_preparation_is_refused(self):
+        with self.assertRaisesRegex(controller.Refused, 'prepared profile'):
+            self.run_with({'profileSha256': '0' * 64, 'source': str((self.root / 'source').resolve()), 'checkout': {}})
+
+    def test_another_source_than_the_prepared_one_is_refused(self):
+        digest = controller.sha256(PROFILE_PATH.read_bytes())
+        with self.assertRaisesRegex(controller.Refused, 'prepared checkout'):
+            self.run_with({'profileSha256': digest, 'source': str(self.root / 'other'), 'checkout': {}})
+
+
 class Capture(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -418,8 +540,11 @@ class Capture(unittest.TestCase):
         (self.source / 'artifacts' / 'bin' / 'Fantomas.Core' / 'release').mkdir(parents=True)
         (self.source / 'artifacts' / 'bin' / 'Fantomas.Core' / 'release' / 'Fantomas.Core.dll').write_bytes(b'core-137')
         (self.source / 'LICENSE.md').write_bytes(b'Apache')
-        (self.source / 'deps' / 'abc' / 'src' / 'Compiler').mkdir(parents=True)
-        (self.source / 'deps' / 'abc' / 'src' / 'Compiler' / 'lex.fsl').write_bytes(b'lexer')
+        (self.source / '.deps' / 'abc' / 'src' / 'Compiler').mkdir(parents=True)
+        (self.source / '.deps' / 'abc' / 'src' / 'Compiler' / 'lex.fsl').write_bytes(b'lexer')
+        # Near miss: a directory named like the old guess is not the Init output.
+        (self.source / 'deps').mkdir()
+        (self.source / 'deps' / 'unrelated.txt').write_bytes(b'x')
         write_package(self.source / 'artifacts' / 'package' / 'release' / 'fantomas.8.0.7.nupkg',
                       {'tools/Fantomas.Core.dll': b'core-137', 'LICENSE.md': b'Apache'})
         write_package(self.work / 'downloads' / 'fantomas.8.0.7.nupkg',
@@ -429,9 +554,13 @@ class Capture(unittest.TestCase):
         (obj / PROFILE['generatedDocuments']['fileName']).write_bytes(Packages.projection())
         (self.work / 'logs').mkdir()
         (self.work / 'logs' / 'default-pipeline.log').write_bytes(Outcomes.CLASSIC.encode() + b'\n')
+        (self.work / 'snapshots').mkdir()
+        snapshot = self.work / 'snapshots' / 'default-pipeline.json'
+        snapshot.write_text(json.dumps(controller.output_snapshot(self.source, LIMITS)))
         run_record = {'phases': [{'name': row['name'], 'ran': row['name'] == 'default-pipeline', 'reason': None,
-                                  'log': controller.file_identity(self.work / 'logs' / 'default-pipeline.log')}
-                                 for row in PROFILE['phases']], 'windowExhausted': False}
+                                  'log': controller.file_identity(self.work / 'logs' / 'default-pipeline.log'),
+                                  'outputsAfter': {'file': 'snapshots/default-pipeline.json', **controller.file_identity(snapshot)}}
+                                 for row in PROFILE['phases']], 'originalCommandExhausted': False}
         (self.work / 'run.json').write_text(json.dumps(run_record))
 
     def tearDown(self):
@@ -455,7 +584,9 @@ class Capture(unittest.TestCase):
         self.assertEqual(receipt['generatedDocuments']['matchedProjects'], ['Fantomas.Core'])
         self.assertTrue(receipt['packageComparison']['substantiveAllIdentical'])
         self.assertEqual(receipt['tests']['default-pipeline']['assemblies'][0]['passed'], 2471)
-        self.assertEqual(receipt['initDownloads'][0]['path'], 'abc/src/Compiler/lex.fsl')
+        self.assertEqual([row['path'] for row in receipt['initDownloads']], ['abc/src/Compiler/lex.fsl'])
+        self.assertTrue((self.root / 'capture' / 'init-downloads' / 'abc' / 'src' / 'Compiler' / 'lex.fsl').is_file())
+        self.assertEqual(receipt['phaseSnapshots'][0]['file'], 'default-pipeline.json')
         self.assertEqual(receipt['compileOutputs'][0]['bytes'], 8)
         self.assertIn({'path': 'LICENSE.md', 'bytes': 6, 'sha256': controller.sha256(b'Apache')}, receipt['notices'])
         missing = sorted(row['section'] for row in receipt['errors'])
@@ -470,6 +601,18 @@ class Capture(unittest.TestCase):
         log = self.root / 'capture' / 'logs' / 'default-pipeline.log'
         log.write_bytes(log.read_bytes().replace(b'2471', b'2472'))
         with self.assertRaisesRegex(controller.Refused, 'manifest'):
+            self.verify()
+
+    def test_a_changed_snapshot_is_refused_even_with_a_matching_manifest(self):
+        self.capture()
+        snapshot = self.root / 'capture' / 'snapshots' / 'default-pipeline.json'
+        snapshot.write_text(snapshot.read_text().replace('Fantomas.Core', 'Fantomas.Kore'))
+        manifest = json.loads((self.root / 'capture' / 'manifest.json').read_text())
+        for row in manifest['files']:
+            if row['path'] == 'snapshots/default-pipeline.json':
+                row.update(controller.file_identity(snapshot))
+        (self.root / 'capture' / 'manifest.json').write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(controller.Refused, 'snapshot differs'):
             self.verify()
 
     def test_a_capture_that_drops_a_phase_is_refused(self):

@@ -25,7 +25,7 @@ tracked files):
   pipeline's stages are RestoreTools, Clean, CheckFormat, BuildDebug,
   CheckScripts, Build, CheckDocScripts, UnitTests, Pack and Docs.
 - `Init` downloads 91 FCS source files from `dotnet/fsharp` at the
-  `FCSCommitHash` (`5e9647f1`) into `deps/`, then rewrites their namespaces.
+  `FCSCommitHash` (`5e9647f1`) into `.deps/`, then rewrites their namespaces.
   These are the vendored `.deps` inputs of N3.
 
 The SDK-generated `AssemblyAttributes.fs` projection (N5) uses CRLF line
@@ -44,10 +44,11 @@ The reasons for the choice:
 
 1. Fantomas declares exactly this SDK. `actions/setup-dotnet` on
    `windows-latest` installs it from the publisher's archive.
-2. The pinned nupkg was produced by that publisher binary. The local VMR build
-   (N7) is a different binary: `11.0.100-dev`, linux-arm64. Under the
+2. That publisher binary is the declared producer SDK. Which SDK the
+   publisher's release job actually resolved stays unobserved. The local VMR
+   build (N7) is a different binary: `11.0.100-dev`, linux-arm64. Under the
    conservative rulings R-JV2 and R-NT7, a source build does not stand in for
-   the consumed publisher binary.
+   the publisher binary.
 3. The publisher binary is verifiable. `releases.json` for 11.0 and
    `release.json` for 11.0.0-rc.1 each name a detached CMS signature. Both
    signatures verify through the A05 route:
@@ -121,6 +122,15 @@ configured by [`profile.json`](../.github/fantomas-producer/profile.json).
    that it is clean. It downloads and verifies the SDK zip (size, SHA-256,
    SHA-512) and the published nupkg (`cbf317a4…`), then extracts the SDK as
    data into an isolated root.
+
+   `setup-dotnet` installs the SDK beside the image's own runtimes, and the
+   `net10.0` tests and tools run on a .NET 10 runtime there. So `prepare` copies
+   the runner image's `shared/` and `packs/` versions below major 11 into the
+   root. It never copies an SDK, a host or an 11.x runtime. Each copied version
+   is recorded by a content digest. These are runner-image inputs: recorded,
+   not pinned. `prepare` refuses to continue unless a .NET 10 runtime is
+   listed.
+
 4. `run` runs these phases in one shared window. Each phase runs inside a
    kill-on-close Windows job:
 
@@ -136,6 +146,13 @@ configured by [`profile.json`](../.github/fantomas-producer/profile.json).
    failure. Processes still running when a phase ends, such as MSBuild nodes,
    are recorded by image name and then terminated.
 
+   After each build phase, the identities of `artifacts/bin`,
+   `artifacts/package` and every generated `AssemblyAttributes.fs` are
+   snapshotted. A file the fallback Pack produced therefore cannot pass as an
+   output of the default pipeline. A log over its bound stops its phase while
+   it runs. `run` refuses a profile or checkout that differs from what
+   `prepare` verified.
+
 5. `capture` runs even when an earlier step failed. It records:
    - every phase log, with parsed `dotnet test` summaries (an unparsed log
      records no outcome, never a pass);
@@ -144,13 +161,15 @@ configured by [`profile.json`](../.github/fantomas-producer/profile.json).
    - the `artifacts/bin` catalog and the built packages;
    - a member-level comparison of the built `fantomas.8.0.7.nupkg` with the
      published one;
-   - the `deps/` files `Init` downloaded;
+   - the `.deps/` files `Init` downloaded;
+   - the per-phase output snapshots;
    - the NuGet package inputs with their content hashes;
    - notices.
 
    A missing part is recorded as an error rather than an empty success.
 
-6. The capture is uploaded as an artifact kept for 7 days. Then the work
+6. The capture is uploaded as an artifact kept for 7 days, with hidden files
+   included, because the generated documents' names start with a dot. Then the work
    directory and checkout are removed.
 
 The job object bounds process lifetime. It is not a sandbox, and the executed
@@ -160,8 +179,8 @@ project code is not described as sandboxed.
 
 | Part                                             | Minutes                                  |
 | ------------------------------------------------ | ---------------------------------------- |
-| Preparation (two checkouts, controls, `prepare`) | 25                                       |
-| Run step (`run`)                                 | 240, of which 236 is the original window |
+| Preparation (two checkouts, controls, `prepare`) | 30                                       |
+| Run step (`run`)                                 | 235, of which 231 is the original window |
 | Finalization reserve (capture, upload, cleanup)  | 30                                       |
 | Job setup and post-step overhead                 | 5                                        |
 | Job limit                                        | 300                                      |
@@ -169,10 +188,13 @@ project code is not described as sandboxed.
 The window is the five-hour budget minus the declared preparation and reserve,
 and minus 4 minutes for the run step's own job teardown. A command still running
 at the window end is stopped and marked `stoppedAtWindowEnd`; that stop is the
-measured exhaustion. An observation phase capped below the window is never
-counted as exhaustion.
+measured exhaustion, but only for the original `init` and `default-pipeline`
+commands (`originalCommandExhausted`). The fallback Pack or an observation phase
+that runs out of time is recorded as timed out and is never counted as
+exhaustion.
 
-Expected duration: roughly 45–75 minutes in total. `Init` takes a minute or two.
+Expected duration: roughly 50–80 minutes in total, with `prepare` taking about
+10 of them. `Init` takes a minute or two.
 The default pipeline on a hosted Windows runner is expected to take 30–60
 minutes, mostly the release build of Fantomas.FCS, the four test projects and
 the `fsdocs` Docs stage. This is an estimate, not a measurement.

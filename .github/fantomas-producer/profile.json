@@ -111,9 +111,9 @@
       "checkout": 3,
       "sourceCheckout": 3,
       "controls": 4,
-      "prepare": 15
+      "prepare": 20
     },
-    "runStepMinutes": 240,
+    "runStepMinutes": 235,
     "runStepTeardownSeconds": 240,
     "finalizationStepMinutes": {
       "capture": 15,
@@ -128,5 +128,12 @@
     "logBytes": 268435456,
     "catalogFiles": 60000,
     "lingeringTerminationSeconds": 60
+  },
+  "initDownloadsDirectory": ".deps",
+  "imageRuntimes": {
+    "root": "C:\\Program Files\\dotnet",
+    "directories": ["shared", "packs"],
+    "belowMajor": 11,
+    "requiredRuntimes": ["Microsoft.NETCore.App 10."]
   }
 }
