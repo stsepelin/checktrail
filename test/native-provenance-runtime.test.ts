@@ -1717,67 +1717,83 @@ setInterval(()=>{},1000);await new Promise(()=>{});`,
       }),
     );
     const holderPid = path.join(directory, "holder.json.pid");
-    t.after(async () => {
+    // The fixture's own teardown removes the directory first, so the holder is
+    // stopped here, while its PID file still exists, whatever the outcome.
+    const stopHolder = async () => {
       const pid = JSON.parse(
         await readFile(holderPid, "utf8").catch(() => "0"),
       );
-      if (Number.isSafeInteger(pid) && pid > 0)
+      if (!Number.isSafeInteger(pid) || pid <= 0) return;
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        return;
+      }
+      const deadline = Date.now() + 5000;
+      while (Date.now() < deadline) {
         try {
-          process.kill(pid, "SIGKILL");
+          process.kill(pid, 0);
         } catch {
-          // Already gone.
+          return;
         }
-    });
-    const timeout = 2700,
-      started = Date.now(),
-      result = stageApi.runProvenanceNodeStage(
-        process.execPath,
-        [
-          path.join(
-            directory,
-            "scripts/verify-native-provenance-runtime-package.mjs",
-          ),
-          "--development",
-        ],
-        {
-          cwd: directory,
-          env: {
-            ...process.env,
-            NODE_OPTIONS: `--import=${pathToFileURL(path.join(directory, "holder.mjs")).href}`,
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      assert.fail(`holder ${pid} survived SIGKILL`);
+    };
+    try {
+      const timeout = 2700,
+        started = Date.now(),
+        result = stageApi.runProvenanceNodeStage(
+          process.execPath,
+          [
+            path.join(
+              directory,
+              "scripts/verify-native-provenance-runtime-package.mjs",
+            ),
+            "--development",
+          ],
+          {
+            cwd: directory,
+            env: {
+              ...process.env,
+              NODE_OPTIONS: `--import=${pathToFileURL(path.join(directory, "holder.mjs")).href}`,
+            },
+            timeout,
+            maxBuffer: 4 * 1048576,
           },
-          timeout,
-          maxBuffer: 4 * 1048576,
-        },
-      );
-    result.catch(() => {});
-    let unsettled: ReturnType<typeof setTimeout> | undefined;
-    const settled = await Promise.race([
-      result.then(
-        () => ({ state: "resolved" }) as const,
-        (error: Error) => ({ state: "rejected", error }) as const,
-      ),
-      new Promise<{ state: "unsettled" }>((resolve) => {
-        unsettled = setTimeout(
-          () => resolve({ state: "unsettled" }),
-          timeout + 10000,
         );
-      }),
-    ]);
-    clearTimeout(unsettled);
-    const elapsed = Date.now() - started;
-    const pid = JSON.parse(await readFile(holderPid, "utf8"));
-    assert.ok(Number.isSafeInteger(pid) && pid > 0);
-    // The holder still owns the channels, so only the hard path can settle.
-    assert.doesNotThrow(() => process.kill(pid, 0));
-    assert.equal(settled.state, "rejected");
-    assert.equal(
-      settled.state === "rejected" && settled.error.message,
-      "Provenance stage cleanup unavailable",
-    );
-    assert.ok(
-      elapsed >= timeout,
-      `settled before the hard deadline: ${elapsed}`,
-    );
+      result.catch(() => {});
+      let unsettled: ReturnType<typeof setTimeout> | undefined;
+      const settled = await Promise.race([
+        result.then(
+          () => ({ state: "resolved" }) as const,
+          (error: Error) => ({ state: "rejected", error }) as const,
+        ),
+        new Promise<{ state: "unsettled" }>((resolve) => {
+          unsettled = setTimeout(
+            () => resolve({ state: "unsettled" }),
+            timeout + 10000,
+          );
+        }),
+      ]);
+      clearTimeout(unsettled);
+      const elapsed = Date.now() - started;
+      const pid = JSON.parse(await readFile(holderPid, "utf8"));
+      assert.ok(Number.isSafeInteger(pid) && pid > 0);
+      // The holder still owns the channels, so only the hard path can settle.
+      assert.doesNotThrow(() => process.kill(pid, 0));
+      assert.equal(settled.state, "rejected");
+      assert.equal(
+        settled.state === "rejected" && settled.error.message,
+        "Provenance stage cleanup unavailable",
+      );
+      assert.ok(
+        elapsed >= timeout,
+        `settled before the hard deadline: ${elapsed}`,
+      );
+    } finally {
+      await stopHolder();
+    }
   },
 );
 
@@ -1799,7 +1815,10 @@ test("native-license-provenance callback budgets cover every callback and its sl
     ),
   ) as {
     workflow: { job: string };
-    jobs: Array<{ durationsMs: Record<string, number> }>;
+    jobs: Array<{
+      sourceDurationsMs: Record<string, number>;
+      freshPackageDurationsMs: Record<string, number> | null;
+    }>;
   };
   assert.equal(record.workflow.job, "tasks-runtime (windows-node22)");
   assert.ok(record.jobs.length >= 10);
@@ -1808,10 +1827,17 @@ test("native-license-provenance callback budgets cover every callback and its sl
     "utf8",
   );
   for (const kind of kinds) {
-    const observed = record.jobs.map((job) => job.durationsMs[kind]);
+    // A job runs every callback from source and again from the fresh package;
+    // the package cohort is absent only when the source cohort did not finish.
+    const observed = record.jobs.flatMap((job) => [
+      job.sourceDurationsMs[kind],
+      ...(job.freshPackageDurationsMs
+        ? [job.freshPackageDurationsMs[kind]]
+        : []),
+    ]);
     assert.ok(
       observed.every((ms) => Number.isSafeInteger(ms) && ms! > 0),
-      `${kind}: every recorded Windows job has a duration`,
+      `${kind}: every recorded Windows cohort has a duration`,
     );
     const slowest = Math.max(...(observed as number[])),
       budget = provenanceCallbackTimeoutMs(
