@@ -99,6 +99,11 @@ export async function runProvenanceNodeStage(program, args, options) {
       child.stdout.destroy();
       child.stderr.destroy();
       if (child.connected) child.disconnect();
+      // Node emits "close" only once the IPC channel reads EOF, and a
+      // parent-side disconnect never does. Settle on the owner's exit instead,
+      // since an escaped descendant may also hold the channel open.
+      if (child.exitCode !== null || child.signalCode !== null) settle();
+      else child.once("exit", settle);
     }, timeout);
     const capture = (output, chunk) => {
       const room = Math.max(0, maxBuffer - bytes);
@@ -129,7 +134,10 @@ export async function runProvenanceNodeStage(program, args, options) {
         result = message;
       else stop(Error("Invalid provenance stage protocol"));
     });
-    child.on("close", () => {
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
       clearTimeout(deadline);
       clearTimeout(fallback);
       clearTimeout(hard);
@@ -151,7 +159,8 @@ export async function runProvenanceNodeStage(program, args, options) {
           });
         reject(Object.assign(error, output));
       } else resolve(output);
-    });
+    };
+    child.on("close", settle);
   });
 }
 

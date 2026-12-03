@@ -30,6 +30,7 @@ import {
   observeProvenanceBootstrap,
   assertProvenanceProcessGone,
   removeProvenanceNotice,
+  provenanceCallbackTimeoutMs,
   type ProvenanceReceipt,
 } from "./native-license-provenance-fixture.js";
 const exec = promisify(execFile);
@@ -102,7 +103,7 @@ async function rewritePolicy(
 
 test(
   "native-license-provenance broken acceptance",
-  { ...selected, timeout: 60000 },
+  { ...selected, timeout: provenanceCallbackTimeoutMs("broken") },
   async (t) => {
     const f = await provenanceFixture(t);
     await writeFile(
@@ -126,7 +127,7 @@ test(
 
 test(
   "native-license-provenance fixed acceptance",
-  { ...selected, timeout: 60000 },
+  { ...selected, timeout: provenanceCallbackTimeoutMs("fixed") },
   async (t) => {
     const f = await provenanceFixture(t),
       packed = await f.prepare();
@@ -179,7 +180,7 @@ test(
 
 test(
   "native-license-provenance near-miss acceptance",
-  { ...selected, timeout: 60000 },
+  { ...selected, timeout: provenanceCallbackTimeoutMs("near-miss") },
   async (t) => {
     const f = await provenanceFixture(t);
     await removeProvenanceNotice(f.npm);
@@ -219,7 +220,7 @@ test(
 
 test(
   "native-license-provenance prerequisite acceptance",
-  { ...selected, timeout: 120000 },
+  { ...selected, timeout: provenanceCallbackTimeoutMs("prerequisite") },
   async (t) => {
     const f = await provenanceFixture(t),
       missing = path.join(f.root, "selected-proof");
@@ -291,7 +292,7 @@ test(
 
 test(
   "native-license-provenance stale acceptance",
-  { ...selected, timeout: 90000 },
+  { ...selected, timeout: provenanceCallbackTimeoutMs("stale") },
   async (t) => {
     for (const input of ["source", "dependency"]) {
       const f = await provenanceFixture(t),
@@ -538,7 +539,7 @@ test(
 
 test(
   "native-license-provenance empty acceptance",
-  { ...selected, timeout: 90000 },
+  { ...selected, timeout: provenanceCallbackTimeoutMs("empty") },
   async (t) => {
     const f = await provenanceFixture(t);
     await rm(path.join(f.evidence, "scala2.json"));
@@ -594,7 +595,7 @@ test(
 
 test(
   "native-license-provenance privacy acceptance",
-  { ...selected, timeout: 120000 },
+  { ...selected, timeout: provenanceCallbackTimeoutMs("privacy") },
   async (t) => {
     const f = await provenanceFixture(t),
       packed = await f.prepare();
@@ -770,7 +771,7 @@ test(
 
 test(
   "native-license-provenance lifecycle acceptance",
-  { ...selected, timeout: 90000 },
+  { ...selected, timeout: provenanceCallbackTimeoutMs("lifecycle") },
   async (t) => {
     // The pinned synthetic inspection executable never returns metadata. It only
     // proves the real auditor reached its child before cancellation/deadline.
@@ -848,7 +849,7 @@ test(
 
 test(
   "native-license-provenance installed acceptance",
-  { ...selected, timeout: 180000 },
+  { ...selected, timeout: provenanceCallbackTimeoutMs("installed") },
   async (t) => {
     const f = await provenanceFixture(t),
       archiveRoot = path.join(f.root, "archive"),

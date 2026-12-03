@@ -1396,6 +1396,7 @@ test("provenance fresh stage rejects incomplete source before launch and changed
   }
 });
 
+const provenanceTimeoutControlMs = 8000;
 test("provenance fresh stage preserves actual child failures timeouts malformed output and capture cleanup", async (t) => {
   const directory = await realpath(await fixture(t, {})),
     program = path.join(
@@ -1444,9 +1445,16 @@ test("provenance fresh stage preserves actual child failures timeouts malformed 
                 assert.equal(options.timeout, 720000);
                 // The actual child transport receives a short synthetic deadline only
                 // in this timeout control. The production stage retains 720 seconds.
+                // The owner keeps a quarter of its deadline (at most 5 s) to reap
+                // its child after the deadline. 8 s leaves 2 s; 1 s would leave
+                // 250 ms, less than a loaded runner needs to stop and reap a Node
+                // child, and the hard path would report cleanup unavailable.
                 return execute(executable, args, {
                   ...options,
-                  timeout: kind === "timeout" ? 1000 : options.timeout,
+                  timeout:
+                    kind === "timeout"
+                      ? provenanceTimeoutControlMs
+                      : options.timeout,
                 });
               },
             },
@@ -1682,6 +1690,152 @@ test("provenance stage owner enforces exact output and fixed command boundaries"
     ),
     { code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER" },
   );
+});
+
+test(
+  "provenance stage owner settles at its hard deadline while an escaped holder keeps its channels open",
+  {
+    skip:
+      process.platform === "win32" &&
+      "POSIX descriptor inheritance control; Windows owners are covered by the nested timeout controls",
+    timeout: 30000,
+  },
+  async (t) => {
+    // The preload runs inside the forked stage owner before it can report
+    // ready. It hands the owner's stdout, stderr and IPC descriptors to a
+    // holder outside the owner's process group, then never yields to the
+    // owner. Killing the owner therefore closes none of the three channels.
+    const directory = await realpath(
+      await fixture(t, {
+        "scripts/verify-native-provenance-runtime-package.mjs":
+          "process.exit(0)",
+        "holder.mjs": `import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';
+const env={...process.env};for(const key of ['NODE_OPTIONS','NODE_CHANNEL_FD','NODE_CHANNEL_SERIALIZATION_MODE'])delete env[key];
+const holder=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{env,detached:true,stdio:['ignore','inherit','inherit','inherit']});
+writeFileSync(new URL('./holder.json.pid',import.meta.url),JSON.stringify(holder.pid));
+setInterval(()=>{},1000);await new Promise(()=>{});`,
+      }),
+    );
+    const holderPid = path.join(directory, "holder.json.pid");
+    t.after(async () => {
+      const pid = JSON.parse(
+        await readFile(holderPid, "utf8").catch(() => "0"),
+      );
+      if (Number.isSafeInteger(pid) && pid > 0)
+        try {
+          process.kill(pid, "SIGKILL");
+        } catch {
+          // Already gone.
+        }
+    });
+    const timeout = 2700,
+      started = Date.now(),
+      result = stageApi.runProvenanceNodeStage(
+        process.execPath,
+        [
+          path.join(
+            directory,
+            "scripts/verify-native-provenance-runtime-package.mjs",
+          ),
+          "--development",
+        ],
+        {
+          cwd: directory,
+          env: {
+            ...process.env,
+            NODE_OPTIONS: `--import=${pathToFileURL(path.join(directory, "holder.mjs")).href}`,
+          },
+          timeout,
+          maxBuffer: 4 * 1048576,
+        },
+      );
+    result.catch(() => {});
+    let unsettled: ReturnType<typeof setTimeout> | undefined;
+    const settled = await Promise.race([
+      result.then(
+        () => ({ state: "resolved" }) as const,
+        (error: Error) => ({ state: "rejected", error }) as const,
+      ),
+      new Promise<{ state: "unsettled" }>((resolve) => {
+        unsettled = setTimeout(
+          () => resolve({ state: "unsettled" }),
+          timeout + 10000,
+        );
+      }),
+    ]);
+    clearTimeout(unsettled);
+    const elapsed = Date.now() - started;
+    const pid = JSON.parse(await readFile(holderPid, "utf8"));
+    assert.ok(Number.isSafeInteger(pid) && pid > 0);
+    // The holder still owns the channels, so only the hard path can settle.
+    assert.doesNotThrow(() => process.kill(pid, 0));
+    assert.equal(settled.state, "rejected");
+    assert.equal(
+      settled.state === "rejected" && settled.error.message,
+      "Provenance stage cleanup unavailable",
+    );
+    assert.ok(
+      elapsed >= timeout,
+      `settled before the hard deadline: ${elapsed}`,
+    );
+  },
+);
+
+test("native-license-provenance callback budgets cover every callback and its slowest hosted Windows run", async () => {
+  const { provenanceCallbackBudgetsMs, provenanceCallbackTimeoutMs } =
+    await import("./native-license-provenance-fixture.js");
+  const kinds = api.provenanceRuntimeKinds as string[];
+  assert.deepEqual(
+    Object.keys(provenanceCallbackBudgetsMs).sort(),
+    [...kinds].sort(),
+  );
+  const record = JSON.parse(
+    await readFile(
+      path.join(
+        root,
+        "docs/measurements/native-provenance-windows-budget-2026-12-03.json",
+      ),
+      "utf8",
+    ),
+  ) as {
+    workflow: { job: string };
+    jobs: Array<{ durationsMs: Record<string, number> }>;
+  };
+  assert.equal(record.workflow.job, "tasks-runtime (windows-node22)");
+  assert.ok(record.jobs.length >= 10);
+  const source = await readFile(
+    path.join(root, "test/gate-native-license-provenance.test.ts"),
+    "utf8",
+  );
+  for (const kind of kinds) {
+    const observed = record.jobs.map((job) => job.durationsMs[kind]);
+    assert.ok(
+      observed.every((ms) => Number.isSafeInteger(ms) && ms! > 0),
+      `${kind}: every recorded Windows job has a duration`,
+    );
+    const slowest = Math.max(...(observed as number[])),
+      budget = provenanceCallbackTimeoutMs(
+        kind as keyof typeof provenanceCallbackBudgetsMs,
+        "win32",
+      );
+    assert.ok(
+      budget >= 1.25 * slowest,
+      `${kind}: Windows budget ${budget} ms is below 1.25 x ${slowest} ms`,
+    );
+    // The callback must take its limit from the table, not a literal.
+    const declarations = source.split(
+      `"native-license-provenance ${kind} acceptance",`,
+    );
+    assert.equal(declarations.length, 2, kind);
+    assert.match(
+      declarations[1]!,
+      new RegExp(
+        `^\\s*\\{ \\.\\.\\.selected, timeout: provenanceCallbackTimeoutMs\\("${kind}"\\) \\}`,
+        "u",
+      ),
+      kind,
+    );
+  }
 });
 
 test("installed provenance command checks use actual portable arguments and reject source fallback or output-only claims", async () => {
