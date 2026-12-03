@@ -23,6 +23,8 @@ BUDGET={'jobSeconds':18000,'preparationStepSeconds':1620,'observeStepSeconds':14
 LIMITS={'wholeSeconds':BUDGET['controllerWindowSeconds'],'configureSeconds':900,'buildSeconds':BUDGET['controllerWindowSeconds'],'stripSeconds':300,'packSeconds':600,
         'logBytes':64*1024**2,'sampledRssBytes':6*GIB,'minimumFreeBytes':2*GIB,'admissionFreeBytes':12*GIB,
         'outputBytes':8*GIB,'outputFiles':50000,'sdkBytes':16*GIB,'sdkFiles':300000,'captureBytes':2*GIB,'captureEntries':52000}
+PRODUCER_PHASES=('configure','build-install','strip','pack')
+SELECTED_SDK_VERSION=(15<<16)|(5<<8)
 DEVELOPER_DIR='/Applications/Xcode_16.4.app/Contents/Developer'
 CONFIGURE=['-S','.','-B','out-arm64','-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_INSTALL_PREFIX=out-arm64/install','-DCMAKE_OSX_ARCHITECTURES=arm64']
 BUILD=['--build','out-arm64','-v','--config','Release','--target','install']
@@ -461,6 +463,15 @@ def freeze_output(root,build_uid):
  for p in entries:os.lchown(p,0,0)
  os.chown(root,0,0)
 
+def relocatable_links(install):
+ """PACK moves install alone, so every link must stay relative and inside it."""
+ for folder,dirs,files in os.walk(install,followlinks=False):
+  for name in dirs+files:
+   p=Path(folder)/name
+   if p.is_symlink():
+    target=os.readlink(p);need(not os.path.isabs(target),'Installed symlink is absolute')
+    need(install in p.resolve(strict=True).parents,'Installed symlink escapes the packaged tree')
+
 def macho_identity(path,kind):
  path=Path(path);pin=physical_file(path)
  with path.open('rb') as stream:
@@ -478,6 +489,21 @@ def macho_identity(path,kind):
    offset+=length
   need(offset==len(commands) and len(versions)==1,'Ambiguous/missing actual build version')
  return {**pin,'cpuType':cpu,'cpuSubtype':subtype,'fileType':filetype,'buildVersion':versions[0],'binaryExecuted':False}
+
+def build_metadata(out,path,build_uid,maximum=4*1024**2):
+ """Read a configure-generated file the build UID wrote, without following links."""
+ path=Path(path);parent=path.parent.resolve(strict=True);need(parent==out or out in parent.parents,'Build metadata escaped the build directory')
+ path=parent/path.name;before=path.lstat()
+ need(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_uid==build_uid and before.st_size<=maximum,'Build metadata must be a bounded single-link regular file of the build UID')
+ descriptor=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+ with os.fdopen(descriptor,'rb') as stream:
+  opened=os.fstat(stream.fileno());need((opened.st_dev,opened.st_ino)==(before.st_dev,before.st_ino) and stat.S_ISREG(opened.st_mode),'Build metadata changed before open')
+  body=stream.read(maximum+1)
+ need(len(body)<=maximum,'Build metadata limit');return body
+
+def require_selected_sdk(binaries):
+ for name,row in binaries.items():need(row['buildVersion']['sdk']==SELECTED_SDK_VERSION,'Native output records another SDK: '+name)
+ return binaries
 
 def validate_cache(text,source,host):
  values={}
@@ -529,7 +555,7 @@ def observe(args):
  for file in [Path(__file__),Path(__file__).with_name('capsule.py')]:
   target=work/'control'/file.name;target.write_bytes(read_physical(file.resolve()));target.chmod(0o444)
  native=Native(work,host);deadline=native.started+LIMITS['wholeSeconds']
- result={'schemaVersion':1,'selection':SELECTION,'host':host,'limits':LIMITS,'complete':False,'producerExecuted':False,'gateAComplete':False,'fullOriginalNoticeClosure':False,'historicalArtifactEquality':False,'upstreamTestsExecuted':False,'sourcePublicationAuthorized':False}
+ result={'schemaVersion':1,'selection':SELECTION,'host':host,'limits':LIMITS,'complete':False,'producerAttempted':False,'producerExecuted':False,'gateAComplete':False,'fullOriginalNoticeClosure':False,'historicalArtifactEquality':False,'upstreamTestsExecuted':False,'sourcePublicationAuthorized':False}
  atomic_json(work/'control'/'OWNERSHIP.json',{'selection':SELECTION,'work':str(work),'runId':host['runId'],'sourceCommit':host['sourceCommit'],'buildUid':host['buildUid'],'baselineBuildUidPids':sorted(native.baseline_nobody)})
  try:
   atomic_json(work/'capture'/'HOST.json',host)
@@ -558,20 +584,19 @@ def observe(args):
    match=re.fullmatch(' ([a-f0-9]{40}) ([A-Za-z0-9_./-]+)(?: \\(.*\\))?',line);need(match is not None,'Submodule checkout is incomplete or changed')
    need(match[2] not in observed,'Duplicate observed submodule');observed[match[2]]=match[1]
   need(observed=={r['mountPath']:r['commit'] for r in manifest['roots'][1:]},'Recursive submodule metadata differs')
-  result['producerExecuted']=True
+  result['producerAttempted']=True
   native.run('configure',[host['tools']['cmake']['path'],*CONFIGURE],env,source,LIMITS['configureSeconds'])
-  cache=(out/'CMakeCache.txt').read_text();generated=validate_cache(cache,source,host);atomic_json(work/'capture'/'SELECTED-CMAKE-INPUTS.json',generated)
-  for name in ['CMakeCache.txt']:
-   shutil.copyfile(out/name,work/'capture'/name)
-  for p in out.glob('CMakeFiles/*/CMake*Compiler.cmake'):
-   need(p.is_file() and p.stat().st_size<=4*1024**2,'Compiler metadata limit');shutil.copyfile(p,work/'capture'/p.name)
+  cache=build_metadata(out,out/'CMakeCache.txt',host['buildUid']);generated=validate_cache(cache.decode('utf-8'),source,host);atomic_json(work/'capture'/'SELECTED-CMAKE-INPUTS.json',generated)
+  (work/'capture'/'CMakeCache.txt').write_bytes(cache)
+  for p in sorted(out.glob('CMakeFiles/*/CMake*Compiler.cmake')):
+   target=work/'capture'/p.name;need(not os.path.lexists(target),'Duplicate compiler metadata name');target.write_bytes(build_metadata(out,p,host['buildUid']))
   native.run('build-install',[host['tools']['cmake']['path'],*BUILD],env,source,LIMITS['buildSeconds'])
   install=out/'install';need(install==install.resolve() and install.is_dir(),'Install path escaped build output')
   # Strip stays at the unprivileged build UID; the root pack phase follows quiescence.
   need(list(source.glob('out*/install'))==[install],'Original strip glob admitted another tree')
   native.run('strip',[host['tools']['find']['path'],'out-arm64/install/','-type','f','-perm','-u=x','-exec',host['tools']['strip']['path'],'-x','{}','+'],env,source,LIMITS['stripSeconds'])
   need(not [r for r in ps_rows() if r['uid']==host['buildUid'] and r['pid'] not in native.baseline_nobody],'Build UID not quiescent before pack')
-  freeze_output(out,host['buildUid'])
+  freeze_output(out,host['buildUid']);relocatable_links(install)
   frozen_paths=[str(out)]
   for folder,dirs,files in os.walk(out,followlinks=False):frozen_paths.extend(str(Path(folder)/x) for x in dirs+files)
   atomic_json(work/'control'/'frozen-output-paths.json',frozen_paths,mode=0o444)
@@ -592,16 +617,24 @@ def observe(args):
   output=input_catalog(source/'binaryen-version_132',LIMITS['outputBytes'],LIMITS['outputFiles'],deadline);atomic_json(work/'capture'/'OUTPUT.json',output)
   shutil.copyfile(archive,work/'capture'/archive.name)
   binaries={'wasm-opt':macho_identity(source/'binaryen-version_132'/'bin'/'wasm-opt',2),'libbinaryen':macho_identity(source/'binaryen-version_132'/'lib'/'libbinaryen.dylib',6)}
+  require_selected_sdk(binaries)
   need(time.monotonic()<deadline,'Native observation capture deadline')
   result.update(complete=True,artifact=artifact,nativeOutputs=binaries,sourceUnchanged=True,selectedSdkUnchanged=True,selectedToolchainUnchanged=True,toolsUnchanged=True,sourceNoticeBodiesRetained=True,buildTestsCompiledDefaultPreserved=True,packOrchestration='Original static packaging commands executed as controller root after all build-UID processes reaped and output ownership frozen. Archive ownership differs from historical publisher; no equality claimed.')
  except BaseException as error:
   result['failure']=type(error).__name__+': '+str(error)
   raise
- finally:
-  result['phases']=native.receipts;result['elapsedSeconds']=time.monotonic()-native.started
-  result['remainingBuildUidProcesses']=[r for r in ps_rows() if r['uid']==host['buildUid'] and r['pid'] not in native.baseline_nobody]
-  if result['remainingBuildUidProcesses']:result['complete']=False
-  atomic_json(work/'capture'/'TERMINAL.json',result)
+ finally:finish_terminal(result,native,host,work)
+ return result
+
+def finish_terminal(result,native,host,work):
+ """Always persist the terminal receipt; unknown quiescence is never complete."""
+ result['phases']=native.receipts;result['elapsedSeconds']=time.monotonic()-native.started
+ # A configure that never spawned is an attempt, not an executed producer.
+ result['producerExecuted']=any(r['phase'] in PRODUCER_PHASES and 'pid' in r for r in native.receipts)
+ try:result['remainingBuildUidProcesses']=[r for r in ps_rows() if r['uid']==host['buildUid'] and r['pid'] not in native.baseline_nobody]
+ except BaseException as error:result['remainingBuildUidProcesses']=None;result['processInspectionFailure']=type(error).__name__+': '+str(error)[:1024]
+ if result['remainingBuildUidProcesses'] is None or result['remainingBuildUidProcesses']:result['complete']=False
+ atomic_json(work/'capture'/'TERMINAL.json',result)
  return result
 
 def owned_marker(work,env):
@@ -643,6 +676,29 @@ def cleanup(work,env):
  finally:signal.setitimer(signal.ITIMER_REAL,0);signal.signal(signal.SIGALRM,previous)
  need(not work.exists(),'Owned workspace cleanup incomplete');return {'deleted':True,'namespace':str(work),'sdkOrToolInputsDeleted':False}
 
+class RunnerStop:
+ """Turn the first runner SIGTERM/SIGINT into an exception inside the active phase.
+
+ Inside owned teardown the stop is deferred, and the phase raises it once its
+ group is gone and its receipt is kept. Later signals are counted, not raised,
+ so a second one cannot abort that cleanup.
+ """
+ def __enter__(self):
+  self.received=[];self.previous={number:signal.getsignal(number) for number in (signal.SIGTERM,signal.SIGINT)}
+  for number in self.previous:signal.signal(number,self.stopped)
+  return self
+ def stopped(self,number,_frame):
+  self.received.append(number)
+  if len(self.received)>1:return
+  stop=InterruptedError('Operator/runner signal '+str(number))
+  if TEARDOWN['depth']:TEARDOWN['deferred']=stop;return
+  raise stop
+ def __exit__(self,kind,*_):
+  for number,handler in self.previous.items():signal.signal(number,handler)
+  stop=TEARDOWN['deferred'];TEARDOWN['deferred']=None
+  if stop is not None and kind is None:raise stop
+  return False
+
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('mode',choices=['validate','observe','stage-capture','cleanup']);p.add_argument('--capsule');p.add_argument('--sha256');p.add_argument('--bytes',type=int);p.add_argument('--work')
  a=p.parse_args()
@@ -652,12 +708,8 @@ def main():
  if a.mode=='validate':
   _,_,facts=load_capsule(Path(a.capsule),a.sha256,a.bytes);print(json.dumps({'selectedRoots':facts['roots'],'ordinaryFiles':facts['files'],'sourceExtracted':False,'producerExecuted':False}));return
  need(a.work,'Native observation requires a fresh owned work namespace')
- previous={number:signal.getsignal(number) for number in [signal.SIGTERM,signal.SIGINT]}
- def stopped(number,_frame):raise InterruptedError('Operator/runner signal '+str(number))
- for number in previous:signal.signal(number,stopped)
- try:
-  result=observe(a);print(json.dumps({k:v for k,v in result.items() if k!='phases'}));need(result['complete'],'Producer observation incomplete')
- finally:
-  for number,handler in previous.items():signal.signal(number,handler)
+ with RunnerStop():
+  result=observe(a)
+ print(json.dumps({k:v for k,v in result.items() if k!='phases'}));need(result['complete'],'Producer observation incomplete')
 
 if __name__=='__main__':main()

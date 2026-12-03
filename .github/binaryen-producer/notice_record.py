@@ -8,6 +8,7 @@ import argparse,hashlib,json,os,re,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from capsule import ROOTS,SELECTION,git_hash,load_capsule,need,pinned_object,read_physical,sha
+from metadata_tools import NOTICE
 
 RECORD='docs/measurements/binaryen132-source-notices/notices.v1.json'
 FOLDER='docs/measurements/binaryen132-source-notices'
@@ -19,6 +20,9 @@ def capsule_notices(manifest,objects,expected_roots=ROOTS):
  """Per-root notice rows in selection order, derived only from the validated capsule."""
  rows=[]
  for root in manifest['roots']:
+  # The listed notices must be exactly the ordinary files the intake pattern names.
+  named={f['path'] for f in root['files'] if f['mode']!='120000' and NOTICE.fullmatch(f['path'].rsplit('/',1)[-1])}
+  need({x['path'] for x in root['notices']}==named and len(root['notices'])==len(named),'Notice inventory differs from the named files of '+root['id'])
   notices=[]
   for notice in sorted(root['notices'],key=lambda x:x['path'].encode()):
    body=pinned_object(objects,notice['body'])
@@ -43,7 +47,7 @@ def existing_bodies(repository_root,folders):
 def generate(capsule,sha256,size,repository_root,existing=(),expected_roots=ROOTS):
  """Write each body not already retained elsewhere, then the record citing every body."""
  repository_root=Path(repository_root).resolve();manifest,objects,_=load_capsule(Path(capsule),sha256,size,expected_roots)
- folder=repository_root/FOLDER;need(not folder.exists(),'Fresh notice record folder required')
+ folder=repository_root/FOLDER;stage=folder.with_name('.'+folder.name+'.next');need(not folder.exists() and not stage.exists(),'Fresh notice record folder required')
  previous=existing_bodies(repository_root,existing);rows=capsule_notices(manifest,objects,expected_roots);writes={}
  bodies={git_hash('blob',pinned_object(objects,n['body'])):pinned_object(objects,n['body']) for r in manifest['roots'] for n in r['notices']}
  for row in rows:
@@ -53,10 +57,12 @@ def generate(capsule,sha256,size,repository_root,existing=(),expected_roots=ROOT
     cited=FOLDER+'/'+body_name(row['repository'],notice['path']);need(cited not in writes,'Notice body name collision');writes[cited]=bodies[notice['gitBlob']]
    notice['file']=cited
  record={'schemaVersion':1,'selection':SELECTION,'selectionSHA256':SELECTION_SHA256,'rule':RULE,'roots':rows,'namedNoticeFilesOnly':True,'fullOriginalNoticeClosure':False,'outputComponentRelationshipAssessed':False}
- folder.mkdir()
+ # Publish the bodies and the record together, or nothing.
+ stage.mkdir()
  for name,body in sorted(writes.items()):
-  with (repository_root/name).open('xb') as stream:stream.write(body)
- (repository_root/RECORD).write_text(json.dumps(record,indent=2)+'\n')
+  with (stage/Path(name).name).open('xb') as stream:stream.write(body)
+ (stage/Path(RECORD).name).write_text(json.dumps(record,indent=2)+'\n')
+ os.rename(stage,folder)
  return record
 
 def load_record(repository_root,record=RECORD):

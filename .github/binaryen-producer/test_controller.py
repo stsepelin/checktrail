@@ -1,5 +1,5 @@
 """Synthetic fixtures only. No upstream materialization, sudo or compiler runs."""
-import contextlib,copy,errno,gzip,hashlib,importlib.util,inspect,io,json,os,shutil,stat,struct,sys,tarfile,tempfile,types,unittest,uuid,zlib
+import contextlib,copy,errno,gzip,hashlib,importlib.util,inspect,io,json,os,shutil,signal,stat,struct,sys,tarfile,tempfile,time,types,unittest,uuid,zlib
 from pathlib import Path
 from unittest import mock
 
@@ -9,7 +9,7 @@ import capsule as c
 import controller as n
 import prepare_capsule as p
 
-def fixture():
+def fixture(extra_files=None):
  objects={};roots=[];expected=[]
  def pin(body):objects[c.sha(body)]=body;return {'bytes':len(body),'sha256':c.sha(body)}
  mounts=['.','modules/a','modules/b','modules/c','modules/d','modules/e','modules/f','modules/f/nested']
@@ -17,6 +17,7 @@ def fixture():
   files=[{'path':'LICENSE','mode':'100644','gitBlob':c.git_hash('blob',b'Original synthetic notice\n'),'body':pin(b'Original synthetic notice\n')},
          {'path':'bin/control','mode':'100755','gitBlob':c.git_hash('blob',b'inert bytes'),'body':pin(b'inert bytes')},
          {'path':'logical-link','mode':'120000','gitBlob':c.git_hash('blob',b'../../outside'),'body':pin(b'../../outside')}]
+  for path,body in (extra_files or {}).get(index,[]):files.append({'path':path,'mode':'100644','gitBlob':c.git_hash('blob',body),'body':pin(body)})
   links=[]
   if index==0:links=[{'path':mounts[x],'commit':roots[7-x]['commit']} for x in range(1,7)]
   elif index==6:links=[{'path':'nested','commit':roots[0]['commit']}]
@@ -349,6 +350,56 @@ class NativeContractTests(unittest.TestCase):
   self.assertEqual(json.loads((capture/'SOURCE-NOTICE-INDEX.json').read_text()),index)
   body=inspect.getsource(n.observe);first=body.index('retain_source_notices(')
   for later in ['materialize(','native.run(','permission_admission(']:self.assertLess(first,body.index(later),later)
+ def test_build_metadata_reads_only_bounded_physical_build_uid_files(self):
+  out=self.root/'out';(out/'CMakeFiles/3.0').mkdir(parents=True);owner=os.getuid()
+  cache=out/'CMakeCache.txt';cache.write_bytes(b'BUILD_TESTS:BOOL=ON\n');self.assertEqual(n.build_metadata(out,cache,owner),b'BUILD_TESTS:BOOL=ON\n')
+  nested=out/'CMakeFiles/3.0/CMakeCCompiler.cmake';nested.write_bytes(b'set(CMAKE_C_COMPILER_ID AppleClang)\n');self.assertEqual(n.build_metadata(out,nested,owner),b'set(CMAKE_C_COMPILER_ID AppleClang)\n')
+  host=self.root/'host-private.txt';host.write_bytes(b'host-only bytes')
+  linked=out/'CMakeFiles/3.0/CMakeCXXCompiler.cmake';linked.symlink_to(host)
+  hard=out/'CMakeFiles/3.0/CMakeASMCompiler.cmake';os.link(host,hard)
+  big=out/'big.cmake';big.write_bytes(b'x'*65)
+  for path,uid,maximum,message in [(linked,owner,4096,'single-link regular'),(hard,owner,4096,'single-link regular'),(cache,owner+1,4096,'single-link regular'),(big,owner,64,'single-link regular'),(host,owner,4096,'escaped the build directory')]:
+   with self.subTest(path=path.name,uid=uid),self.assertRaisesRegex(ValueError,message):n.build_metadata(out,path,uid,maximum)
+  fifo=out/'fifo.cmake';os.mkfifo(fifo)
+  with self.assertRaisesRegex(ValueError,'single-link regular'):n.build_metadata(out,fifo,owner)
+ def test_native_outputs_must_record_the_selected_sdk(self):
+  row=lambda sdk:{'buildVersion':{'minimumOS':11<<16,'sdk':sdk}}
+  self.assertEqual(n.SELECTED_SDK_VERSION,(15<<16)+(5<<8))
+  n.require_selected_sdk({'wasm-opt':row((15<<16)+(5<<8)),'libbinaryen':row((15<<16)+(5<<8))})
+  for name,sdk in [('libbinaryen',(14<<16)+(5<<8)),('wasm-opt',(15<<16)+(4<<8)),('libbinaryen',(15<<16)+(5<<8)+1)]:
+   with self.subTest(name=name,sdk=sdk),self.assertRaisesRegex(ValueError,'records another SDK: '+name):n.require_selected_sdk({'wasm-opt':row((15<<16)+(5<<8)),'libbinaryen':row((15<<16)+(5<<8)),name:row(sdk)})
+ def test_installed_links_must_survive_relocation_of_the_install_tree(self):
+  out=self.root/'out';install=out/'install';(install/'lib').mkdir(parents=True);(out/'sibling.dylib').write_bytes(b'build-tree only')
+  (install/'lib/libbinaryen.dylib').write_bytes(b'inert');(install/'lib/libbinaryen.1.dylib').symlink_to('libbinaryen.dylib')
+  n.relocatable_links(install)
+  (install/'lib/escape.dylib').symlink_to('../../sibling.dylib')
+  with self.assertRaisesRegex(ValueError,'escapes the packaged tree'):n.relocatable_links(install)
+  (install/'lib/escape.dylib').unlink();(install/'lib/absolute.dylib').symlink_to(install/'lib/libbinaryen.dylib')
+  with self.assertRaisesRegex(ValueError,'is absolute'):n.relocatable_links(install)
+ def test_terminal_receipt_survives_failed_process_inspection_and_derives_execution(self):
+  work=self.root/'work';(work/'capture').mkdir(parents=True)
+  native=types.SimpleNamespace(receipts=[{'phase':'network-denial','pid':11},{'phase':'configure','success':False,'primaryFailure':{'type':'ValueError'}}],started=time.monotonic(),baseline_nobody=set())
+  def failing():raise ValueError('synthetic process inventory failure')
+  with mock.patch.object(n,'ps_rows',failing):result=n.finish_terminal({'complete':True},native,{'buildUid':65533},work)
+  stored=json.loads((work/'capture/TERMINAL.json').read_text())
+  self.assertEqual(stored,json.loads(json.dumps(result)));self.assertFalse(stored['complete']);self.assertIsNone(stored['remainingBuildUidProcesses'])
+  self.assertIn('synthetic process inventory failure',stored['processInspectionFailure']);self.assertFalse(stored['producerExecuted'])
+  native.receipts[1]['pid']=12;(work/'capture/TERMINAL.json').unlink()
+  with mock.patch.object(n,'ps_rows',lambda:[]):result=n.finish_terminal({'complete':True},native,{'buildUid':65533},work)
+  self.assertTrue(result['producerExecuted']);self.assertTrue(result['complete'])
+ def test_runner_stop_defers_inside_owned_teardown_and_counts_later_signals(self):
+  before={number:signal.getsignal(number) for number in (signal.SIGTERM,signal.SIGINT)};reached=False
+  with self.assertRaisesRegex(InterruptedError,'signal '+str(int(signal.SIGTERM))):
+   with n.RunnerStop() as stop:
+    with n.owned_teardown():
+     os.kill(os.getpid(),signal.SIGTERM);os.kill(os.getpid(),signal.SIGINT)
+     reached=True
+    self.assertIsNotNone(n.TEARDOWN['deferred'])
+  self.assertTrue(reached);self.assertEqual(stop.received,[signal.SIGTERM,signal.SIGINT]);self.assertIsNone(n.TEARDOWN['deferred'])
+  with self.assertRaisesRegex(InterruptedError,'Operator/runner signal'):
+   with n.RunnerStop():
+    os.kill(os.getpid(),signal.SIGTERM);time.sleep(1);self.fail('outside teardown the first stop raises at once')
+  self.assertEqual({number:signal.getsignal(number) for number in before},before)
  def test_budget_declarations_fill_exactly_five_hours_and_bound_the_controller(self):
   b=n.BUDGET
   self.assertEqual(b['jobSeconds'],5*3600)

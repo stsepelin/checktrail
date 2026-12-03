@@ -25,6 +25,7 @@ const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
 type Step = {
+  id?: string;
   name?: string;
   uses?: string;
   run?: string;
@@ -70,7 +71,17 @@ function verifyBudget(workflow: Workflow, declared: Record<string, number>) {
   const preparation = steps.slice(0, observe);
   const finalization = steps.slice(observe + 1);
   assert.ok(preparation.every((step) => step.if === undefined));
-  assert.ok(finalization.every((step) => step.if === "always()"));
+  // Finalization runs after a build failure, but a root finalizer runs only
+  // once the helper cohort it imports was bound to the dispatched commit.
+  const trusted = "always() && steps.bind.outcome == 'success'";
+  assert.equal(steps.filter((step) => step.id === "bind").length, 1);
+  assert.ok(steps.findIndex((step) => step.id === "bind") < observe);
+  for (const step of finalization)
+    assert.equal(
+      step.if,
+      step.run?.includes("sudo") ? trusted : "always()",
+      step.name ?? step.uses,
+    );
   assert.equal(minutes(preparation) * 60, declared.preparationStepSeconds);
   assert.equal(
     steps[observe]!["timeout-minutes"]! * 60,
@@ -113,7 +124,15 @@ test("Binaryen producer step limits equal the controller's five-hour budget", ()
     ],
     [
       "conditional finalization",
-      (w: Workflow) => delete w.jobs.producer!.steps.at(-1)!.if,
+      (w: Workflow) => delete w.jobs.producer!.steps.at(-2)!.if,
+    ],
+    [
+      "root finalizer after a failed binding",
+      (w: Workflow) => (w.jobs.producer!.steps.at(-1)!.if = "always()"),
+    ],
+    [
+      "unbound trust step",
+      (w: Workflow) => delete w.jobs.producer!.steps[1]!.id,
     ],
     [
       "automatic trigger",
@@ -131,6 +150,20 @@ test("Binaryen producer step limits equal the controller's five-hour budget", ()
   );
 });
 
+test("Binaryen producer uploads a native capture only after staging accepted it", () => {
+  const steps = workflow.jobs.producer!.steps;
+  const exporting = steps.filter((step) =>
+    step.run?.includes("BINARYEN_CAPTURE_DIR="),
+  );
+  assert.equal(exporting.length, 1);
+  assert.ok(exporting[0]!.run!.includes("'stage-capture'"));
+  assert.match(exporting[0]!.run!, /if code==0 and os\.path\.isdir\(/u);
+  const upload = steps.findIndex((step) =>
+    step.uses?.startsWith("actions/upload-artifact@"),
+  );
+  assert.ok(steps.indexOf(exporting[0]!) < upload);
+});
+
 test("Binaryen producer binds exactly its first-party cohort and runs every control", () => {
   const files = readdirSync(folder, { withFileTypes: true })
     .filter((entry) => !entry.isDirectory())
@@ -146,13 +179,15 @@ test("Binaryen producer binds exactly its first-party cohort and runs every cont
     files.filter((name) => name.startsWith("test_")),
     modules,
   );
-  for (const module of modules)
-    assert.ok(
-      workflowText.includes(
-        `/usr/bin/python3 -I -S -B "$SCRIPT_ROOT/${module}"`,
-      ),
-      module,
-    );
+  const loop = /for module in ([a-z_. ]+); do\n/u.exec(workflowText);
+  assert.ok(loop, "the controls step iterates its modules");
+  assert.deepEqual(loop[1]!.split(" "), modules);
+  assert.ok(
+    workflowText.includes(
+      '/usr/bin/python3 -I -S -B "$SCRIPT_ROOT/$module" 2>&1',
+    ),
+  );
+  assert.ok(workflowText.includes("ran no tests or skipped some"));
 });
 
 test("Binaryen and Tree-sitter controllers keep one process-lifecycle implementation", () => {

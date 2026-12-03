@@ -34,6 +34,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
       - name: Bind the complete first-party helper cohort to the dispatched commit
+        id: bind
         timeout-minutes: 2
         shell: bash
         run: |
@@ -70,12 +71,15 @@ jobs:
           PY
       - name: Verify the synthetic controller and refusal controls
         timeout-minutes: 4
+        shell: bash
         run: |
-          /usr/bin/python3 -I -S -B "$SCRIPT_ROOT/test_controller.py"
-          /usr/bin/python3 -I -S -B "$SCRIPT_ROOT/test_lifecycle.py"
-          /usr/bin/python3 -I -S -B "$SCRIPT_ROOT/test_lifecycle_regression.py"
-          /usr/bin/python3 -I -S -B "$SCRIPT_ROOT/test_notice_record.py"
-          /usr/bin/python3 -I -S -B "$SCRIPT_ROOT/test_remote_intake.py"
+          set -euo pipefail
+          # unittest exits 0 for an empty or fully skipped suite; require executed tests.
+          for module in test_controller.py test_lifecycle.py test_lifecycle_regression.py test_notice_record.py test_remote_intake.py; do
+            output="$(/usr/bin/python3 -I -S -B "$SCRIPT_ROOT/$module" 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+            printf '%s\n' "$output"
+            /usr/bin/python3 -I -S -c 'import re,sys; t=sys.stdin.read(); sys.exit(0 if re.search(r"\nRan [1-9][0-9]* tests? in ",t) and re.search(r"\nOK\s*$",t) else 1)' <<<"$output" || { echo "$module ran no tests or skipped some"; exit 1; }
+          done
       - name: Acquire exact official source inputs as inert data
         timeout-minutes: 12
         run: >-
@@ -111,14 +115,13 @@ jobs:
           run=os.environ['GITHUB_RUN_ID'];nonce=os.environ['OBSERVATION_NONCE']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[a-z0-9]{8,32}',nonce)
           work='/private/tmp/checktrail-binaryen-'+run+'-'+nonce
-          with open(os.environ['GITHUB_ENV'],'a') as out:out.write('BINARYEN_CAPTURE_DIR='+work+'/capture\n')
           allowed=['PATH','DEVELOPER_DIR','GITHUB_ACTIONS','RUNNER_ENVIRONMENT','RUNNER_ARCH','GITHUB_RUN_ID','GITHUB_SHA','GITHUB_REPOSITORY','GITHUB_EVENT_NAME','ImageVersion','ImageOS','GITHUB_WORKSPACE','RUNNER_TEMP','GITHUB_ENV','GITHUB_OUTPUT','GITHUB_PATH','GITHUB_STATE','GITHUB_STEP_SUMMARY']
           native_env=[k+'='+os.environ[k] for k in allowed if k in os.environ]
           command=['sudo','-n','/usr/bin/env','-i',*native_env,'SUDO_UID='+str(os.getuid()),'/usr/bin/python3','-I','-B',str(root/'controller.py'),'observe','--capsule',str(capsule/'capsule.tar.gz'),'--sha256',receipt['capsule']['sha256'],'--bytes',str(receipt['capsule']['bytes']),'--work',work]
           raise SystemExit(subprocess.run(command,check=False).returncode)
           PY
       - name: Retain metadata, original selected source notices, bounded logs and native output
-        if: always()
+        if: always() && steps.bind.outcome == 'success'
         timeout-minutes: 3
         shell: bash
         run: |
@@ -128,8 +131,13 @@ jobs:
           run=os.environ['GITHUB_RUN_ID'];nonce=os.environ['OBSERVATION_NONCE']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[a-z0-9]{8,32}',nonce)
           root=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/os.environ['SCRIPT_ROOT']
-          command=['sudo','-n','/usr/bin/env','-i','PATH=/usr/bin:/bin','GITHUB_ACTIONS=true','GITHUB_EVENT_NAME=workflow_dispatch','GITHUB_RUN_ID='+run,'GITHUB_SHA='+os.environ['GITHUB_SHA'],'/usr/bin/python3','-I','-B',str(root/'controller.py'),'stage-capture','--work','/private/tmp/checktrail-binaryen-'+run+'-'+nonce]
-          raise SystemExit(subprocess.run(command,check=False).returncode)
+          work='/private/tmp/checktrail-binaryen-'+run+'-'+nonce
+          command=['sudo','-n','/usr/bin/env','-i','PATH=/usr/bin:/bin','GITHUB_ACTIONS=true','GITHUB_EVENT_NAME=workflow_dispatch','GITHUB_RUN_ID='+run,'GITHUB_SHA='+os.environ['GITHUB_SHA'],'/usr/bin/python3','-I','-B',str(root/'controller.py'),'stage-capture','--work',work]
+          code=subprocess.run(command,check=False).returncode
+          # Only a capture that staging accepted is handed to the upload.
+          if code==0 and os.path.isdir(work+'/capture'):
+              with open(os.environ['GITHUB_ENV'],'a') as out:out.write('BINARYEN_CAPTURE_DIR='+work+'/capture\n')
+          raise SystemExit(code)
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -146,7 +154,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Remove only the quiescent owned producer workspace
-        if: always()
+        if: always() && steps.bind.outcome == 'success'
         timeout-minutes: 3
         shell: bash
         run: |

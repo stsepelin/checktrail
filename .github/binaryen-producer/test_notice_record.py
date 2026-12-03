@@ -13,17 +13,17 @@ REPOSITORY=HERE.parent.parent
 class NoticeRecordTests(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory(prefix='checktrail-binaryen-notices-');self.root=Path(self.temp.name).resolve()
-  m,o,e=fixture()
-  # A second notice with distinct bytes in one Gitlink root, so the record is
-  # not a single repeated body.
-  extra=m['roots'][4]['files'][1];m['roots'][4]['notices'].append({'path':extra['path'],'body':extra['body']})
+  # One Gitlink root carries a second named file with its own bytes.
+  m,o,e=fixture({4:[('third_party/COPYING',b'Synthetic second notice 137\n')]})
+  copying=next(f for f in m['roots'][4]['files'] if f['path']=='third_party/COPYING')
+  m['roots'][4]['notices'].append({'path':copying['path'],'body':copying['body']})
   self.m,self.o,self.e=m,o,e
   existing=self.root/'docs/measurements/existing';existing.mkdir(parents=True);(existing/'kept-LICENSE.txt').write_bytes(b'Original synthetic notice\n')
  def tearDown(self):self.temp.cleanup()
  def capsule(self,m=None):
   body=archive(m or self.m,self.o);path=self.root/('capsule-'+c.sha(body)[:12]+'.tar.gz');path.write_bytes(body);return path,c.sha(body),len(body)
- def generate(self,**kw):
-  return r.generate(*self.capsule(),self.root,['docs/measurements/existing'],self.e,**kw)
+ def generate(self,existing=('docs/measurements/existing',)):
+  return r.generate(*self.capsule(),self.root,list(existing),self.e)
  def verify(self,m=None):
   return r.verify(*self.capsule(m),self.root,expected_roots=self.e)
 
@@ -32,22 +32,34 @@ class NoticeRecordTests(unittest.TestCase):
   self.assertEqual([x['id'] for x in record['roots']],[x[0] for x in self.e])
   files=[n['file'] for row in record['roots'] for n in row['notices']]
   self.assertEqual(files.count('docs/measurements/existing/kept-LICENSE.txt'),8)
-  self.assertEqual(sorted(p.name for p in (self.root/r.FOLDER).iterdir()),['notices.v1.json','source4-bin-control.txt'])
-  self.assertEqual((self.root/r.FOLDER/'source4-bin-control.txt').read_bytes(),b'inert bytes')
+  self.assertEqual(sorted(p.name for p in (self.root/r.FOLDER).iterdir()),['notices.v1.json','source4-third_party-COPYING.txt'])
+  self.assertEqual((self.root/r.FOLDER/'source4-third_party-COPYING.txt').read_bytes(),b'Synthetic second notice 137\n')
+  self.assertFalse((self.root/r.FOLDER).with_name('.'+r.FOLDER.rsplit('/',1)[1]+'.next').exists())
   result=self.verify();self.assertEqual((result['roots'],result['notices']),(8,9));self.assertTrue(result['boundToCommittedRecord'])
+ def test_without_existing_bodies_every_notice_is_retained_beside_the_record(self):
+  record=self.generate(existing=())
+  self.assertEqual(len({n['file'] for row in record['roots'] for n in row['notices']}),9)
+  self.assertEqual(len(list((self.root/r.FOLDER).iterdir())),10);self.assertEqual(self.verify()['notices'],9)
  def test_capsule_notice_order_is_not_part_of_the_binding(self):
   self.generate();reordered=copy.deepcopy(self.m);reordered['roots'][4]['notices'].reverse()
   self.assertEqual(self.verify(reordered)['notices'],9)
- def test_a_missing_added_or_changed_capsule_notice_refuses(self):
-  self.generate()
-  removed=copy.deepcopy(self.m);removed['roots'][4]['notices'].pop()
-  added=copy.deepcopy(self.m);added['roots'][2]['notices'].append({'path':'bin/control','body':added['roots'][2]['files'][1]['body']})
-  for label,changed in [('removed',removed),('added',added)]:
-   with self.subTest(label),self.assertRaisesRegex(ValueError,'differ from the committed public record'):self.verify(changed)
+ def test_capsule_notice_lists_must_equal_the_named_files(self):
+  omitted=copy.deepcopy(self.m);omitted['roots'][4]['notices'].pop()
+  unnamed=copy.deepcopy(self.m);unnamed['roots'][2]['notices'].append({'path':'bin/control','body':unnamed['roots'][2]['files'][1]['body']})
+  for label,changed in [('omitted',omitted),('unnamed',unnamed)]:
+   with self.subTest(label),self.assertRaisesRegex(ValueError,'Notice inventory differs'):r.generate(*self.capsule(changed),self.root,[],self.e)
+  self.assertFalse((self.root/r.FOLDER).exists())
+ def test_a_record_missing_or_adding_a_notice_refuses(self):
+  self.generate();path=self.root/r.RECORD;original=json.loads(path.read_text())
+  missing=copy.deepcopy(original);missing['roots'][4]['notices'].pop()
+  extra=copy.deepcopy(original);extra['roots'][2]['notices'].append(copy.deepcopy(extra['roots'][2]['notices'][0]))
+  for label,value in [('missing',missing),('extra',extra)]:
+   path.write_text(json.dumps(value))
+   with self.subTest(label),self.assertRaisesRegex(ValueError,'differ from the committed public record'):self.verify()
  def test_a_changed_retained_body_or_record_scope_refuses(self):
-  self.generate();body=self.root/r.FOLDER/'source4-bin-control.txt';body.write_bytes(b'inert bytez')
+  self.generate();body=self.root/r.FOLDER/'source4-third_party-COPYING.txt';body.write_bytes(b'Synthetic second notice 138\n')
   with self.assertRaisesRegex(ValueError,'Retained notice body differs'):self.verify()
-  body.write_bytes(b'inert bytes');self.verify()
+  body.write_bytes(b'Synthetic second notice 137\n');self.verify()
   path=self.root/r.RECORD;original=json.loads(path.read_text())
   for label,change,message in [
    ('closure',lambda v:v.update(fullOriginalNoticeClosure=True),'overstates'),
