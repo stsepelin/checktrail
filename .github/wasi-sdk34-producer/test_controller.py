@@ -1,7 +1,7 @@
 """Synthetic controls for the WASI SDK 34 producer controller.
 
 They run real child processes and real archives, never upstream code."""
-import copy, hashlib, importlib.util, io, json, os, resource, shutil, tarfile, tempfile, time, unittest
+import copy, hashlib, importlib.util, io, json, os, resource, shutil, subprocess, sys, tarfile, tempfile, time, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -105,27 +105,69 @@ class Phases(unittest.TestCase):
         self.assertEqual((record['outcome'], record['exitCode']), ('exited-zero', 0))
         self.assertIn(b'original-output-4127', (self.capture / 'quick.log').read_bytes())
 
-    # A descendant that outlives its leader leaves the group without a provable
-    # session on macOS, so the reused cleanup reports ownership unknown and the
-    # phase is refused; its receipt still names the leader's real exit.
-    def test_a_leader_that_exited_before_the_deadline_is_not_a_cutoff(self):
+    def held(self, name, script, deadline, grace, poll=0.2):
+        """Run a phase whose descendant outlives its leader. Whether cleanup can
+        prove the group is platform-specific: macOS gives a zombie leader no
+        readable session, so the phase is refused there, while Linux can tear
+        the group down. The leader's real exit is in the receipt either way."""
         phases = {}
-        with self.assertRaisesRegex(C.Refusal, 'cleanup incomplete'):
-            C.run_phase(self.capture, 'held-output', ['/bin/sh', '-c', '(sleep 3) & exit 37'], {'PATH': '/usr/bin:/bin'}, self.capture,
-                        time.time() + 1.5, poll=0.2, grace=30, limits=limits_without_process_cap, phases=phases)
-        record = json.loads((self.capture / 'held-output.json').read_text())
+        try:
+            C.run_phase(self.capture, name, ['/bin/sh', '-c', script], {'PATH': '/usr/bin:/bin'}, self.capture, deadline, poll=poll,
+                        grace=grace, limits=limits_without_process_cap, phases=phases)
+        except C.Refusal as error:
+            self.assertIn('cleanup incomplete', str(error))
+            self.assertFalse(phases[name]['cleanupComplete'])
+        return json.loads((self.capture / (name + '.json')).read_text()), phases
+
+    def test_a_leader_that_exited_before_the_deadline_is_not_a_cutoff(self):
+        record, phases = self.held('held-output', '(sleep 3) & exit 37', time.time() + 1.5, 30)
         self.assertEqual((record['outcome'], record['exitCode']), ('exited-nonzero', 37))
-        self.assertEqual(phases['held-output']['outcome'], 'exited-nonzero')
         self.assertEqual(C.classify({'original-build': phases['held-output']}), 'original-command-failed')
 
     def test_output_held_after_the_leader_exits_ends_the_phase_after_grace(self):
         started = time.time()
-        with self.assertRaisesRegex(C.Refusal, 'cleanup incomplete'):
-            C.run_phase(self.capture, 'grace', ['/bin/sh', '-c', '(sleep 3) & exit 0'], {'PATH': '/usr/bin:/bin'}, self.capture,
-                        time.time() + 25, poll=0.2, grace=0.6, limits=limits_without_process_cap)
-        record = json.loads((self.capture / 'grace.json').read_text())
+        record, _ = self.held('grace', '(sleep 3) & exit 0', time.time() + 60, 0.6)
         self.assertEqual((record['outcome'], record['exitCode'], record.get('outputHeldAfterLeaderExit')), ('exited-zero', 0, True))
-        self.assertLess(time.time() - started, 15)
+        self.assertLess(time.time() - started, 30)
+
+    def test_an_exit_first_observed_after_the_deadline_is_not_credited(self):
+        # The leader ends 0.3 s after the deadline and a descendant writes 0.6 s
+        # after it, both inside one five-second poll interval.
+        record, _ = self.held('late-exit', '(sleep 1.6; echo late) & sleep 1.3', time.time() + 1.0, 30, poll=5)
+        self.assertEqual(record['outcome'], 'deadline-reached-while-running')
+        self.assertIn(record['leaderStateAtDeadline'], ('running', 'exited-after'))
+
+    def test_an_unreadable_leader_state_at_the_cutoff_does_not_count(self):
+        real = C.P.owned_group_frame
+        def flaky(pid, timeout=1):
+            if time.time() >= deadline:
+                raise subprocess.TimeoutExpired(['/bin/ps'], timeout)
+            return real(pid, timeout=timeout)
+        deadline = time.time() + 1.0
+        C.P.owned_group_frame = flaky
+        try:
+            record = C.run_phase(self.capture, 'unknown-state', ['/bin/sh', '-c', 'sleep 0.2; exec sleep 30'], {'PATH': '/usr/bin:/bin'},
+                                 self.capture, deadline, poll=0.2, limits=limits_without_process_cap)
+        except C.Refusal:
+            record = json.loads((self.capture / 'unknown-state.json').read_text())
+        finally:
+            C.P.owned_group_frame = real
+        self.assertEqual((record['outcome'], record['leaderStateAtDeadline']), ('deadline-reached-while-running', 'unknown'))
+        phases = {'original-build': {'outcome': record['outcome'], 'cleanupComplete': True, 'leaderStateAtDeadline': 'unknown'}}
+        result = {'phases': phases, 'outcome': C.classify(phases), 'window': Classification.window}
+        self.assertFalse(C.measurement(result)['counts'])
+
+    def test_a_descendant_in_another_group_of_the_session_voids_cleanup(self):
+        phases = {}
+        with self.assertRaisesRegex(C.Refusal, 'cleanup incomplete'):
+            # The descendant leaves the launch group but not the session.
+            escape = sys.executable + ' -I -S -c "import os,time; os.setpgid(0, 0); time.sleep(8)" & exit 0'
+            C.run_phase(self.capture, 'escaped', ['/bin/sh', '-c', escape], {'PATH': '/usr/bin:/bin'}, self.capture,
+                        time.time() + 20, poll=0.2, grace=0.3, limits=limits_without_process_cap, phases=phases)
+        record = json.loads((self.capture / 'escaped.json').read_text())
+        self.assertEqual(len(record['sessionSurvivors']), 1)
+        self.assertEqual(record['outcome'], 'exited-zero')
+        os.kill(record['sessionSurvivors'][0], 9)
 
     def test_a_phase_is_not_started_once_its_window_has_expired(self):
         with self.assertRaisesRegex(C.Refusal, 'Window expired'):
@@ -167,7 +209,8 @@ class Classification(unittest.TestCase):
         phases = {'original-build': self.phase('deadline-reached-while-running')}
         result = {'phases': phases, 'outcome': C.classify(phases), 'window': self.window}
         self.assertEqual(result['outcome'], 'window-exhausted')
-        self.assertEqual(C.measurement(result), dict(counts=True, kind='budget-exhaustion', reason=None, **self.window))
+        self.assertEqual(C.measurement(result), dict(counts=True, kind='budget-exhaustion', reason=None,
+                                                     provisionalUntil='CLEANUP.json withinCleanupReserve', **self.window))
 
     def test_a_cutoff_with_unproved_cleanup_does_not_count(self):
         phases = {'original-build': self.phase('deadline-reached-while-running', clean=False)}
@@ -201,6 +244,49 @@ class Classification(unittest.TestCase):
 
     def test_a_stop_before_the_window_is_not_a_measurement(self):
         self.assertFalse(C.measurement({'phases': {}, 'outcome': 'preparation-refused'})['counts'])
+
+
+class Cleanup(unittest.TestCase):
+    def test_the_build_tree_goes_first_and_the_evidence_records_when(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        work = Path(temporary.name)
+        for name in ('source/build/x', 'tools/rust/bin', 'capture'):
+            (work / name).mkdir(parents=True)
+        (work / 'OWNERSHIP.json').write_text('{}')
+        (work / 'finalize-link').symlink_to('/usr/bin/true')
+        now = time.time()
+        window = {'jobDeadlineEpoch': now + 1000, 'reserveSeconds': {'capture': 300, 'upload': 300, 'cleanup': 600, 'jobCompletion': 300}}
+        (work / 'capture/WINDOW.json').write_text(json.dumps(window))
+        value = C.remove_work_tree(work)
+        self.assertEqual(sorted(p.name for p in work.iterdir()), ['OWNERSHIP.json', 'capture'])
+        self.assertEqual(value['removed'], ['finalize-link', 'source', 'tools'])
+        self.assertTrue(value['withinCleanupReserve'])
+        self.assertEqual(json.loads((work / 'capture/CLEANUP.json').read_text())['cleanupDeadlineEpoch'], now + 400)
+        self.assertTrue(Path('/usr/bin/true').exists())
+
+    def test_cleanup_past_its_reserve_keeps_the_measurement_from_counting(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        work = Path(temporary.name)
+        (work / 'capture').mkdir()
+        window = {'jobDeadlineEpoch': time.time() + 599, 'reserveSeconds': {'capture': 300, 'upload': 300, 'cleanup': 600, 'jobCompletion': 300}}
+        (work / 'capture/WINDOW.json').write_text(json.dumps(window))
+        late = C.remove_work_tree(work)
+        self.assertFalse(late['withinCleanupReserve'])
+        result = {'measurement': {'counts': True}}
+        self.assertFalse(C.counts_after_cleanup(result, late))
+        self.assertTrue(C.counts_after_cleanup(result, dict(late, withinCleanupReserve=True)))
+        self.assertFalse(C.counts_after_cleanup({'measurement': {'counts': False}}, dict(late, withinCleanupReserve=True)))
+
+
+class HostTools(unittest.TestCase):
+    def test_a_pinned_host_tool_version_is_enforced(self):
+        actual = C.host_tools({'hostTools': ['python3'], 'hostToolVersions': {}})['python3']['version']
+        self.assertTrue(actual.startswith('Python 3.'))
+        self.assertEqual(C.host_tools({'hostTools': ['python3'], 'hostToolVersions': {'python3': actual}})['python3']['version'], actual)
+        with self.assertRaisesRegex(C.Refusal, 'version differs'):
+            C.host_tools({'hostTools': ['python3'], 'hostToolVersions': {'python3': 'Python 3.0.1'}})
 
 
 class Finalize(unittest.TestCase):
@@ -323,15 +409,24 @@ class Outputs(unittest.TestCase):
         self.assertEqual(C.compare_inventories(rows[0], rows[1])['identicalMembers'], 2)
 
     def test_required_members_and_version_decide_completeness(self):
-        selected = {'root': 'sdk', 'version': '34.0\n', 'requiredMembers': [{'path': 'VERSION', 'type': 'file'}, {'path': 'bin/clang', 'type': 'symlink'}]}
+        clang = {'path': 'bin/clang', 'type': 'symlink', 'target': 'clang-23'}
+        compiler = {'path': 'bin/clang-23', 'type': 'file', 'executable': True}
+        selected = {'root': 'sdk', 'version': '34.0\n', 'requiredMembers': [{'path': 'VERSION', 'type': 'file', 'executable': False}, compiler, clang]}
         version = hashlib.sha256(b'34.0\n').hexdigest()
-        complete = [{'path': 'sdk/VERSION', 'type': 'file', 'sha256': version}, {'path': 'sdk/bin/clang', 'type': 'symlink', 'target': 'clang-23'}]
-        self.assertTrue(C.required_members(complete, selected)['complete'])
+        rows = {'VERSION': {'path': 'sdk/VERSION', 'type': 'file', 'bytes': 5, 'mode': 0o644, 'sha256': version},
+                'clang-23': {'path': 'sdk/bin/clang-23', 'type': 'file', 'bytes': 7337, 'mode': 0o755, 'sha256': '3' * 64},
+                'clang': {'path': 'sdk/bin/clang', 'type': 'symlink', 'mode': 0o777, 'target': 'clang-23'}}
+        def check(**changes):
+            return C.required_members([dict(rows[k], **changes.get(k, {})) for k in rows], selected)
+        self.assertTrue(check()['complete'])
         self.assertFalse(C.required_members([], selected)['complete'])
-        wrong_type = [complete[0], {'path': 'sdk/bin/clang', 'type': 'file', 'sha256': '1' * 64}]
-        self.assertEqual(C.required_members(wrong_type, selected)['missing'], [{'path': 'bin/clang', 'type': 'symlink'}])
-        other_version = [{'path': 'sdk/VERSION', 'type': 'file', 'sha256': '2' * 64}, complete[1]]
-        self.assertEqual(C.required_members(other_version, selected)['versionMatches'], False)
+        self.assertEqual(check(clang={'type': 'file', 'bytes': 9, 'sha256': '1' * 64})['missing'], [clang])
+        self.assertEqual(check(VERSION={'sha256': '2' * 64})['versionMatches'], False)
+        self.assertEqual(check(**{'clang-23': {'bytes': 0}})['missing'], [compiler, clang])
+        self.assertEqual(check(**{'clang-23': {'mode': 0o644}})['missing'], [compiler, clang])
+        self.assertEqual(check(clang={'target': 'clang-22'})['missing'], [clang])
+        dangling = C.required_members([rows['VERSION'], rows['clang']], dict(selected, requiredMembers=[clang]))
+        self.assertEqual(dangling['missing'], [clang])
 
     def test_member_inventory_reads_the_built_component_linker(self):
         temporary = tempfile.TemporaryDirectory()

@@ -539,6 +539,9 @@
     },
     "runsOn": "macos-15"
   },
+  "hostToolVersions": {
+    "gtar": "tar (GNU tar) 1.35"
+  },
   "hostTools": [
     "git",
     "python3",
@@ -653,84 +656,104 @@
     "members": 18244,
     "requiredMembers": [
       {
+        "executable": false,
         "path": "VERSION",
         "type": "file"
       },
       {
-        "path": "bin/clang",
-        "type": "symlink"
-      },
-      {
+        "executable": true,
         "path": "bin/clang-23",
         "type": "file"
       },
       {
-        "path": "bin/wasm-ld",
-        "type": "symlink"
-      },
-      {
+        "executable": true,
         "path": "bin/lld",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "bin/wasm-component-ld",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "bin/lldb",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "bin/llvm-ar",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "lib/libLLVM.23.1-wasi-sdk.dylib",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "lib/libclang-cpp.23.1-wasi-sdk.dylib",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "lib/liblldb.23.1.0-wasi-sdk.dylib",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "lib/libedit.0.dylib",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "lib/libxml2.16.1.2.dylib",
         "type": "file"
       },
       {
+        "executable": false,
         "path": "lib/clang/23/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a",
         "type": "file"
       },
       {
+        "executable": false,
         "path": "share/cmake/wasi-sdk-p1.cmake",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "share/misc/config.sub",
         "type": "file"
       },
       {
+        "executable": true,
         "path": "share/misc/config.guess",
         "type": "file"
       },
       {
+        "executable": false,
         "path": "share/wasi-sysroot/include/wasm32-wasip1/stdio.h",
         "type": "file"
       },
       {
+        "executable": false,
         "path": "share/wasi-sysroot/lib/wasm32-wasip1/libc.a",
         "type": "file"
       },
       {
+        "executable": false,
         "path": "share/wasi-sysroot/lib/wasm32-wasip2/libc.a",
         "type": "file"
+      },
+      {
+        "path": "bin/clang",
+        "target": "clang-23",
+        "type": "symlink"
+      },
+      {
+        "path": "bin/wasm-ld",
+        "target": "lld",
+        "type": "symlink"
       }
     ],
     "root": "wasi-sdk-34.0-arm64-macos",

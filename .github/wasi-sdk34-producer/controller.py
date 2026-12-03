@@ -293,13 +293,44 @@ class Stop(Exception):
     """A runner signal; raised inside the active phase so its group is torn down."""
 
 
-def leader_exited(process):
+def leader_exited(process, timeout=5):
     """Whether the Popen leader has exited, read from process state without
-    reaping it: the unreaped leader is what authorizes signalling its group."""
+    reaping it: the unreaped leader is what authorizes signalling its group.
+    None means the process table could not be read, which a loaded runner can
+    cause; the caller decides what an unknown state may not be credited as."""
     if process.returncode is not None:
         return True
-    rows = [r for r in P.owned_group_frame(process.pid)['members'] if r['pid'] == process.pid]
+    try:
+        rows = [r for r in P.owned_group_frame(process.pid, timeout=timeout)['members'] if r['pid'] == process.pid]
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
     return not rows or rows[0]['state'].startswith('Z')
+
+
+def session_survivors(sid, uids, seconds=5.0):
+    """Live processes still in the phase's session after group cleanup.
+
+    A tool can move work into another process group without leaving the
+    session; the reused cleanup sees only the launch group. Membership is read
+    with getsid() for processes of the allowed accounts only, so unrelated
+    processes of the shared runner account are never attributed to the phase."""
+    end = time.monotonic() + seconds
+    while True:
+        survivors = []
+        query = subprocess.run(['/bin/ps', '-axo', 'pid=,uid=,stat='], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5)
+        need(query.returncode == 0 and len(query.stdout) <= 2 * 1024 ** 2, 'Process query failed or exceeded its bound')
+        for line in query.stdout.decode().splitlines():
+            fields = line.split()
+            if len(fields) != 3 or int(fields[1]) & 0xffffffff not in uids or fields[2].startswith('Z') or int(fields[0]) == os.getpid():
+                continue
+            try:
+                if os.getsid(int(fields[0])) == sid:
+                    survivors.append(int(fields[0]))
+            except (ProcessLookupError, PermissionError):
+                continue
+        if not survivors or time.monotonic() >= end:
+            return survivors
+        time.sleep(0.2)
 
 
 def run_phase(capture, name, argv, env, cwd, deadline, account=None, log_limit=256 * 1024 ** 2, poll=1.0, limits=P.child_limits,
@@ -335,16 +366,18 @@ def run_phase(capture, name, argv, env, cwd, deadline, account=None, log_limit=2
         with log.open('xb') as stream:
             while selector.get_map():
                 now = time.time()
-                if exited_at is None and leader_exited(process):
+                if exited_at is None and leader_exited(process) is True:
                     exited_at = now
                 if exited_at is not None and now - exited_at >= grace:
                     record['outputHeldAfterLeaderExit'] = True
                     break
                 if now >= deadline:
-                    if exited_at is None and not leader_exited(process):
+                    if exited_at is None:
+                        state = leader_exited(process)
+                        record['leaderStateAtDeadline'] = {True: 'exited-after', False: 'running', None: 'unknown'}[state]
                         record['outcome'] = 'deadline-reached-while-running'
                     break
-                for key, _ in selector.select(timeout=poll):
+                for key, _ in selector.select(timeout=max(0.0, min(poll, deadline - time.time()))):
                     body = os.read(key.fileobj.fileno(), 65536)
                     if not body:
                         selector.unregister(key.fileobj)
@@ -354,11 +387,21 @@ def run_phase(capture, name, argv, env, cwd, deadline, account=None, log_limit=2
                     written += len(body)
             stream.flush()
             os.fsync(stream.fileno())
-        if record['outcome'] is None:
-            while not leader_exited(process) and time.time() < deadline:
-                time.sleep(min(poll, 0.2))
-            if not leader_exited(process):
-                record['outcome'] = 'deadline-reached-while-running'
+        if record['outcome'] is None and exited_at is None:
+            while time.time() < deadline:
+                if leader_exited(process) is True:
+                    exited_at = time.time()
+                    break
+                time.sleep(max(0.0, min(poll, 0.2, deadline - time.time())))
+        # An exit is credited to the window only if it was observed inside it.
+        if record['outcome'] is None and (exited_at is None or exited_at > deadline):
+            record['outcome'] = 'deadline-reached-while-running'
+            if exited_at is None:
+                state = leader_exited(process)
+                record['leaderStateAtDeadline'] = {True: 'exited-after', False: 'running', None: 'unknown'}[state]
+            else:
+                record['leaderStateAtDeadline'] = 'exited-after'
+        record['leaderExitObservedEpoch'] = exited_at
     except BaseException as error:
         stop = error
         record['outcome'] = 'interrupted'
@@ -367,6 +410,13 @@ def run_phase(capture, name, argv, env, cwd, deadline, account=None, log_limit=2
         selector.close()
         record['ownedProcessCleanup'] = P.cleanup_owned(process, allowed, seconds=10)
         process.stdout.close()
+        try:
+            record['sessionSurvivors'] = session_survivors(process.pid, allowed)
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            record['sessionSurvivors'] = None
+            record['sessionObservationError'] = type(error).__name__
+        if record['sessionSurvivors'] != []:
+            record['ownedProcessCleanup'] = dict(record['ownedProcessCleanup'], complete=False)
         record['exitCode'] = process.returncode
         if record['outcome'] is None:
             # The leader exited; cleanup reaped it and now holds its status.
@@ -527,11 +577,16 @@ def run_context(env):
 
 
 def host_tools(inputs):
+    """Resolve and identify each host tool; a tool with a pinned version is
+    refused before the build window when its version line differs."""
     tools = {}
     for name in inputs['hostTools']:
         path = shutil.which(name, path='/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin')
         need(path is not None, 'Host tool unavailable: ' + name)
-        tools[name] = {'path': path, **P.physical_file(path)}
+        version = P.quick([path, '--version'], timeout=30).splitlines()[0]
+        expected = inputs['hostToolVersions'].get(name)
+        need(expected is None or version == expected, 'Host tool version differs: ' + name + ': ' + version)
+        tools[name] = {'path': path, 'version': version, **P.physical_file(path)}
     return tools
 
 
@@ -686,7 +741,7 @@ def failure_outcome(window, phases):
 
 
 def summary(record):
-    return {k: record.get(k) for k in ('outcome', 'exitCode', 'startedEpoch', 'endedEpoch', 'elapsedSeconds', 'deadlineEpoch')} | {
+    return {k: record.get(k) for k in ('outcome', 'exitCode', 'startedEpoch', 'endedEpoch', 'elapsedSeconds', 'deadlineEpoch', 'leaderStateAtDeadline')} | {
         'cleanupComplete': record['ownedProcessCleanup']['complete']}
 
 
@@ -703,16 +758,31 @@ def classify(phases):
 
 
 def measurement(result):
-    """Summarize what the run can count as under the section 2a rules."""
+    """Summarize what the run can count as under the section 2a rules.
+
+    The value is provisional: it becomes final only when CLEANUP.json, written
+    before the upload, shows the work tree removed inside its reserve."""
+    value = measurement_before_cleanup(result)
+    value['provisionalUntil'] = 'CLEANUP.json withinCleanupReserve'
+    return value
+
+
+def counts_after_cleanup(result, cleanup_record):
+    return result['measurement']['counts'] is True and cleanup_record.get('withinCleanupReserve') is True
+
+
+def measurement_before_cleanup(result):
     window = result.get('window')
     if window is None:
         return {'counts': False, 'reason': 'stopped before the original command window'}
     phases = [p for k, p in result['phases'].items() if k.startswith('original-')]
     clean = all(p['cleanupComplete'] for p in phases)
     if result['outcome'] == 'window-exhausted':
-        return {'counts': clean, 'kind': 'budget-exhaustion', 'windowSeconds': window['windowSeconds'],
+        # A leader whose state could not be read at the deadline may have exited in time.
+        known = all(p.get('leaderStateAtDeadline') != 'unknown' for p in phases)
+        return {'counts': clean and known, 'kind': 'budget-exhaustion', 'windowSeconds': window['windowSeconds'],
                 'preparationSeconds': window['preparationSeconds'], 'finalizationReserveSeconds': window['finalizationReserveSeconds'],
-                'reason': None if clean else 'owned process cleanup incomplete at the cutoff'}
+                'reason': None if clean and known else 'owned process cleanup incomplete or leader state unknown at the cutoff'}
     if result['outcome'] == 'completed':
         complete = result.get('outputs', {}).get('completeness', {}).get('complete') is True
         return {'counts': clean and complete, 'kind': 'original-commands-completed-in-window',
@@ -767,12 +837,27 @@ def cargo_control(capture, inputs, lock, vendor, env, runner, deadline, phases):
     need(observed == lock, 'Cargo resolved differently from the reconstruction')
 
 
+def usable(member, by_path, root):
+    """A required file is non-empty and, where the publisher's is executable,
+    executable; a required link has the publisher's target, which resolves to
+    a usable file in the same archive."""
+    row = by_path.get(root + '/' + member['path'], {})
+    if row.get('type') != member['type']:
+        return False
+    if member['type'] == 'file':
+        return row.get('bytes', 0) > 0 and (not member.get('executable') or bool(row['mode'] & 0o111))
+    if row.get('target') != member['target']:
+        return False
+    target = by_path.get(root + '/' + os.path.normpath(os.path.join(os.path.dirname(member['path']), member['target'])), {})
+    return target.get('type') == 'file' and target.get('bytes', 0) > 0 and bool(target['mode'] & 0o111)
+
+
 def required_members(rows, selected):
-    """The selected SDK's essential members, each with the publisher's member
-    type, and the VERSION text the original Git checkout determines."""
+    """The selected SDK's essential members, usable as the publisher's are, and
+    the VERSION text the original Git checkout determines."""
     by_path = {r['path']: r for r in rows}
     root = selected['root']
-    missing = [m for m in selected['requiredMembers'] if by_path.get(root + '/' + m['path'], {}).get('type') != m['type']]
+    missing = [m for m in selected['requiredMembers'] if not usable(m, by_path, root)]
     version = by_path.get(root + '/VERSION', {})
     expected = hashlib.sha256(selected['version'].encode()).hexdigest()
     return {'requiredMembers': len(selected['requiredMembers']), 'missing': missing, 'versionMatches': version.get('sha256') == expected,
@@ -796,15 +881,57 @@ def capture_outputs(source, capture, publisher, inputs, deadline):
     return value
 
 
-def cleanup(work_arg):
-    env = dict(os.environ)
+def owned_namespace(work_arg, env):
     work = run_context(env)
     need(Path(work_arg) == work, 'Foreign cleanup namespace')
     if not os.path.lexists(work):
-        return {'deleted': False, 'reason': 'namespace never created'}
+        return None
     need(work == work.resolve(strict=True) and work.lstat().st_uid == 0, 'Root-owned namespace required')
     marker = json.loads((work / 'OWNERSHIP.json').read_bytes())
     need(marker['run'] == env['GITHUB_RUN_ID'] and marker['attempt'] == env['GITHUB_RUN_ATTEMPT'] and marker['work'] == str(work), 'Ownership marker differs')
+    return work
+
+
+def remove_work_tree(work):
+    """Remove everything the run created except its evidence, then record when.
+
+    This runs before the upload, so the retained evidence says whether the
+    build tree was gone inside the reserve that leaves time for the upload and
+    the job's completion. A measurement counts only with that confirmation."""
+    started = time.time()
+    capture = work / 'capture'
+    removed = []
+    for item in sorted(work.iterdir()):
+        if item.name in ('capture', 'OWNERSHIP.json'):
+            continue
+        if item.is_dir() and not item.is_symlink():
+            shutil.rmtree(item)
+        else:
+            item.unlink()
+        removed.append(item.name)
+    remaining = sorted(p.name for p in work.iterdir())
+    need(set(remaining) <= {'capture', 'OWNERSHIP.json'}, 'Work tree not fully removed')
+    window = json.loads((capture / 'WINDOW.json').read_bytes()) if (capture / 'WINDOW.json').is_file() else None
+    ended = time.time()
+    limit = None if window is None else window['jobDeadlineEpoch'] - window['reserveSeconds']['upload'] - window['reserveSeconds']['jobCompletion']
+    value = {'removed': removed, 'startedEpoch': started, 'endedEpoch': ended, 'workTreeRemoved': True,
+             'cleanupDeadlineEpoch': limit, 'withinCleanupReserve': limit is not None and ended <= limit}
+    write_json(capture / 'CLEANUP.json', value)
+    return value
+
+
+def cleanup(work_arg):
+    work = owned_namespace(work_arg, dict(os.environ))
+    if work is None:
+        return {'deleted': False, 'reason': 'namespace never created'}
+    return remove_work_tree(work)
+
+
+def discard(work_arg):
+    """After the upload, drop the retained copy of the evidence itself."""
+    work = owned_namespace(work_arg, dict(os.environ))
+    if work is None:
+        return {'deleted': False, 'reason': 'namespace never created'}
     shutil.rmtree(work)
     return {'deleted': not os.path.lexists(work)}
 
@@ -817,12 +944,14 @@ def main():
     produce.add_argument('--sha256', required=True)
     produce.add_argument('--job-start-epoch', required=True, type=int)
     sub.add_parser('cleanup').add_argument('work')
+    sub.add_parser('discard').add_argument('work')
     args = parser.parse_args()
     if args.mode == 'run':
         result = run(Path(args.inputs), args.sha256, args.job_start_epoch)
         print(json.dumps({'outcome': result['outcome'], 'failure': result['failure'], 'measurement': result['measurement']}))
         return 0 if result['outcome'] == 'completed' and result['measurement']['counts'] else 1
-    print(json.dumps(cleanup(args.work)))
+    value = cleanup(args.work) if args.mode == 'cleanup' else discard(args.work)
+    print(json.dumps(value))
     return 0
 
 

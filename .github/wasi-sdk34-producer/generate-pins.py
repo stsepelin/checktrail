@@ -94,17 +94,17 @@ SELECTED = {
     'bytes': 180322002, 'sha256': '9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9',
     'members': 18244, 'version': '34.0\nwasi-libc: 2e6fb9d8ee0c\nllvm: 895aa2c896ad\nllvm-version: 23.1.0\nconfig: f992bcc08219\n',
     'root': 'wasi-sdk-34.0-arm64-macos',
-    # Essential members of the published archive, with their member types; a
-    # completed build must produce each of them. Byte equality is not required.
-    'requiredMembers': [{'path': p, 'type': t} for p, t in [
-        ('VERSION', 'file'), ('bin/clang', 'symlink'), ('bin/clang-23', 'file'), ('bin/wasm-ld', 'symlink'), ('bin/lld', 'file'),
-        ('bin/wasm-component-ld', 'file'), ('bin/lldb', 'file'), ('bin/llvm-ar', 'file'),
-        ('lib/libLLVM.23.1-wasi-sdk.dylib', 'file'), ('lib/libclang-cpp.23.1-wasi-sdk.dylib', 'file'),
-        ('lib/liblldb.23.1.0-wasi-sdk.dylib', 'file'), ('lib/libedit.0.dylib', 'file'), ('lib/libxml2.16.1.2.dylib', 'file'),
-        ('lib/clang/23/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a', 'file'), ('share/cmake/wasi-sdk-p1.cmake', 'file'),
-        ('share/misc/config.sub', 'file'), ('share/misc/config.guess', 'file'),
-        ('share/wasi-sysroot/include/wasm32-wasip1/stdio.h', 'file'), ('share/wasi-sysroot/lib/wasm32-wasip1/libc.a', 'file'),
-        ('share/wasi-sysroot/lib/wasm32-wasip2/libc.a', 'file')]],
+    # Essential members of the published archive as the publisher ships them:
+    # executable files stay executable and links keep their targets. A completed
+    # build must produce each of them usable; byte equality is not required.
+    'requiredMembers': [{'path': p, 'type': 'file', 'executable': x} for p, x in [
+        ('VERSION', False), ('bin/clang-23', True), ('bin/lld', True), ('bin/wasm-component-ld', True), ('bin/lldb', True),
+        ('bin/llvm-ar', True), ('lib/libLLVM.23.1-wasi-sdk.dylib', True), ('lib/libclang-cpp.23.1-wasi-sdk.dylib', True),
+        ('lib/liblldb.23.1.0-wasi-sdk.dylib', True), ('lib/libedit.0.dylib', True), ('lib/libxml2.16.1.2.dylib', True),
+        ('lib/clang/23/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a', False), ('share/cmake/wasi-sdk-p1.cmake', False),
+        ('share/misc/config.sub', True), ('share/misc/config.guess', True), ('share/wasi-sysroot/include/wasm32-wasip1/stdio.h', False),
+        ('share/wasi-sysroot/lib/wasm32-wasip1/libc.a', False), ('share/wasi-sysroot/lib/wasm32-wasip2/libc.a', False)]]
+    + [{'path': 'bin/clang', 'type': 'symlink', 'target': 'clang-23'}, {'path': 'bin/wasm-ld', 'type': 'symlink', 'target': 'lld'}],
 }
 # Crate source directories embedded in the published bin/wasm-component-ld, read
 # as data from the pinned archive: a partial direct observation of the original
@@ -126,6 +126,9 @@ HOST = {
                  'rust': '1.96.0', 'cmake': '4.3.4', 'ninja': '1.13.2', 'git': '2.54.0'},
 }
 HOST_TOOLS = ['git', 'python3', 'pkg-config', 'gtar']
+# The finalize substitution rests on GNU tar 1.35, the version ubuntu-24.04 ships;
+# the other host tools are identified and recorded, not pinned.
+HOST_TOOL_VERSIONS = {'gtar': 'tar (GNU tar) 1.35'}
 BUDGET = {
     'jobMinutes': 300, 'setupAllowanceSeconds': 180, 'preparationCeilingSeconds': 3600, 'minimumWindowSeconds': 3600,
     'reserveSeconds': {'capture': 300, 'upload': 300, 'cleanup': 600, 'jobCompletion': 300}, 'finalizationReserveSeconds': 1500,
@@ -193,7 +196,7 @@ def inputs():
                   'resolutionEvidence': EVIDENCE, 'resolutionEvidenceSHA256': sha256((HERE / EVIDENCE).read_bytes()),
                   'root': {'name': root['name'], 'version': root['version'], 'sha256': root['sha256']},
                   'crates': sorted(crates, key=lambda c: (c['name'], c['version'])), 'embeddedInPublisherBinary': EMBEDDED},
-        'environment': ENVIRONMENT, 'host': HOST, 'hostTools': HOST_TOOLS, 'budget': BUDGET,
+        'environment': ENVIRONMENT, 'host': HOST, 'hostTools': HOST_TOOLS, 'hostToolVersions': HOST_TOOL_VERSIONS, 'budget': BUDGET,
         'notices': {'retained': notices(), 'discoverIn': DISCOVER}, 'deviations': DEVIATIONS,
         'sourceBuildClaimed': False, 'gateAComplete': False,
     }
