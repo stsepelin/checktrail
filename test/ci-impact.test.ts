@@ -33,6 +33,17 @@ const { addedMeasurementRecordAdmission } = await import(
   new URL("../../scripts/plan-ci-impact.mjs", import.meta.url).href
 );
 const root = new URL("../../", import.meta.url);
+// A planner child run against this repository rebuilds the whole native input
+// contract before it routes anything, so its run time is CPU-bound work that
+// grows with host load (about 2 s idle, and up to about 30 s per child on a
+// loaded macOS runner). This bound only stops a hung child; it is not part of
+// any routing property under test.
+const repositoryPlannerChildMs = 120000;
+// A child stopped by that bound has a null status; report how it ended.
+const childEnd = (result: ReturnType<typeof spawnSync>) =>
+  JSON.stringify({ signal: result.signal, error: result.error?.message }) +
+  "\n" +
+  String(result.stderr);
 const workflow = parse(
   await readFile(new URL(".github/workflows/ci.yml", root), "utf8"),
 );
@@ -2383,11 +2394,11 @@ process.on("exit",()=>fs.writeFileSync(${JSON.stringify(marker)},JSON.stringify(
         cwd: root,
         env,
         encoding: "utf8",
-        timeout: 30000,
+        timeout: repositoryPlannerChildMs,
         maxBuffer: 1024 * 1024,
       },
     );
-    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.status, 0, childEnd(result));
     const actual = JSON.parse(result.stdout);
     assert.equal(actual.mode, expectedMode, variant + ": " + actual.reason);
     const observed = JSON.parse(await readFile(marker, "utf8"));
@@ -2694,9 +2705,15 @@ process.on("exit",()=>fs.writeFileSync(${JSON.stringify(marker)},JSON.stringify(
         pathToFileURL(loader).href,
         fileURLToPath(new URL("scripts/plan-ci-impact.mjs", root)),
       ],
-      { cwd: root, env, encoding: "utf8", timeout: 30000, maxBuffer: 1048576 },
+      {
+        cwd: root,
+        env,
+        encoding: "utf8",
+        timeout: repositoryPlannerChildMs,
+        maxBuffer: 1048576,
+      },
     );
-    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.status, 0, childEnd(result));
     const actual = JSON.parse(result.stdout);
     assert.equal(actual.mode, "affected", variant + ": " + actual.reason);
     assert.equal(actual.baseline !== null, expectedMode === "affected");
