@@ -32,6 +32,9 @@ class Signatures(unittest.TestCase):
    with self.subTest(row=row),self.assertRaisesRegex(ValueError,'Publisher signature refused'):C.parse_gpg_status(status(*GOOD,row))
   with self.assertRaisesRegex(ValueError,'Exactly one good'):C.parse_gpg_status(status('NEWSIG'))
   with self.assertRaisesRegex(ValueError,'Exactly one good'):C.parse_gpg_status(status(*GOOD,*GOOD[3:5]))
+ def test_good_status_rows_from_a_failed_gnupg_run_are_refused(self):
+  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],2,status(*GOOD).encode(),b'')),self.assertRaisesRegex(ValueError,'exited 2'):C.gpg_verify('/synthetic/gpg',Path('/synthetic/home'),Path('/synthetic/f'),Path('/synthetic/f.asc'))
+  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,status(*GOOD).encode(),b'')):self.assertEqual(C.gpg_verify('/synthetic/gpg',Path('/h'),Path('/f'),Path('/f.asc'))['primaryKeyFingerprint'],PRIMARY)
  def test_status_text_on_other_lines_cannot_forge_a_signature(self):
   with self.assertRaisesRegex(ValueError,'Exactly one good'):C.parse_gpg_status('gpg: [GNUPG:] VALIDSIG '+PRIMARY+' x x x x x x x x x '+PRIMARY+'\n')
 
@@ -92,8 +95,11 @@ class Budget(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'controller defect'):C.window(b,1_787_000_000,1_787_000_000+b['preparationLimitSeconds']+1)
   with self.assertRaisesRegex(ValueError,'not after now'):C.window(b,1_787_000_100,1_787_000_000)
 
-def sequence_result(phases,failure=None,complete=False):
- return {'sequence':{'phases':[{'phase':n,'exitCode':c} for n,c in phases],'failure':failure,'originalCommandsComplete':complete},'distComplete':complete,'quiescence':{'quiescent':True},'finishedBeforeWindowEnd':True}
+def sequence_result(phases,failure=None,complete=False,stops=None):
+ stops=stops or {}
+ rows=[{'phase':n,'exitCode':c,**({'stoppedBy':stops[n][0],'stop':{'quiescent':stops[n][1]}} if n in stops else {})} for n,c in phases]
+ return {'sequence':{'phases':[{'phase':n,'exitCode':c} for n,c in phases],'failure':failure,'originalCommandsComplete':complete},'phases':rows,'distComplete':complete,'quiescence':{'quiescent':True},'finishedBeforeWindowEnd':True}
+WINDOW={'type':'BudgetWindowExhausted','reason':'x'}
 
 class Classification(unittest.TestCase):
  def test_complete_quiescent_dist_inside_the_window_is_source_built(self):
@@ -103,15 +109,24 @@ class Classification(unittest.TestCase):
   self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
   r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',0)],complete=True);r['quiescence']['quiescent']=False
   self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
- def test_window_stop_during_dist_is_budget_exhaustion(self):
-  r=sequence_result([('configure',0),('prepare-attempt-2',0),('original-dist',None)],{'type':'BudgetWindowExhausted','reason':'x'})
+ def test_dist_stopped_at_the_window_with_nothing_left_running_is_budget_exhaustion(self):
+  r=sequence_result([('configure',0),('prepare-attempt-2',0),('original-dist',-15)],WINDOW,stops={'original-dist':('window',True)})
   self.assertEqual(C.classify(r),'budget-exhausted')
- def test_window_stop_before_prepare_passed_is_not_exhaustion(self):
-  r=sequence_result([('configure',0),('prepare-attempt-1',None)],{'type':'BudgetWindowExhausted','reason':'x'})
+ def test_exhaustion_needs_the_dist_stop_itself_and_quiescence(self):
+  r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',-15)],WINDOW,stops={'original-dist':('window',False)})
   self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
- def test_a_nonzero_exit_is_a_command_failure(self):
+  r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',-15)],WINDOW,stops={'original-dist':('window',True)});r['quiescence']['quiescent']=False
+  self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
+  r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',0),('sccache-stop',None)],WINDOW,stops={'sccache-stop':('window',True)})
+  self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
+  r=sequence_result([('configure',0),('prepare-attempt-1',None)],WINDOW,stops={'prepare-attempt-1':('window',True)})
+  self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
+ def test_the_terminal_command_failure_decides_command_failed(self):
   r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',1)],{'type':'ValueError','reason':'Original full default dist failed'})
   self.assertEqual(C.classify(r),'original-command-failed')
+ def test_a_recovered_prepare_exit_does_not_explain_a_missing_archive(self):
+  r=sequence_result([('configure',0),('prepare-attempt-1',2),('prepare-attempt-2',0),('original-dist',0),('sccache-stop',0)],complete=True);r['distComplete']=False
+  self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
 
 class Account(types.SimpleNamespace):pass
 
@@ -137,13 +152,12 @@ class Runner(unittest.TestCase):
   def spawn(*a,**k):held.append(real(*a,**k));return held[-1]
   run=C.make_runner({'PATH':'/usr/bin:/bin'},self.account,logs,self.root,window_end,state,self.stopper(held));return run,logs,spawn
  def test_dist_still_running_at_the_window_end_is_stopped_as_exhaustion(self):
-  # sequence.py hands dist the rest of the window less its 30 second report reserve,
-  # so the dist limit arrives just before the window end itself.
-  state=self.state();run,logs,spawn=self.runner(time.time()+32.5,state);self.p['dist']=['/bin/sh','-c','echo "Building stage1 compiler artifacts (stage0 -> stage1)"; exec sleep 60']
+  # The sequence offers dist less than the window; the runner holds dist to the window end itself.
+  end=time.time()+3.5;state=self.state();run,logs,spawn=self.runner(end,state);self.p['dist']=['/bin/sh','-c','echo "Building stage1 compiler artifacts (stage0 -> stage1)"; exec sleep 60']
   with mock.patch.object(C.subprocess,'Popen',side_effect=spawn):
    started=time.monotonic()
-   with self.assertRaisesRegex(C.BudgetWindowExhausted,'original-dist'):run(self.p['dist'],self.root,2.5)
-  self.assertLess(time.monotonic()-started,30);row=state['phases'][0];self.assertEqual((row['phase'],row['stoppedBy']),('original-dist','window'));self.assertEqual(self.stops,[os.getuid()])
+   with self.assertRaisesRegex(C.BudgetWindowExhausted,'original-dist'):run(self.p['dist'],self.root,0.5)
+  self.assertLess(time.monotonic()-started,30);row=state['phases'][0];self.assertEqual((row['phase'],row['stoppedBy'],row['deadlineEpoch']),('original-dist','window',end));self.assertGreaterEqual(row['stopEpoch'],end);self.assertEqual(self.stops,[os.getuid()])
   self.assertEqual([s['line'] for s in logs.steps],['Building stage1 compiler artifacts (stage0 -> stage1)'])
  def test_configure_reaching_its_own_limit_is_a_phase_timeout_not_exhaustion(self):
   state=self.state();run,_,spawn=self.runner(time.time()+600,state);self.p['configure']=['/bin/sh','-c','exec sleep 60']
@@ -154,6 +168,10 @@ class Runner(unittest.TestCase):
   with mock.patch.object(C.subprocess,'Popen',side_effect=spawn):
    started=time.monotonic();self.assertEqual(run(self.p['configure'],self.root,600),0)
   self.assertLess(time.monotonic()-started,25);self.assertEqual(self.stops,[]);self.assertEqual(state['phases'][0]['exitCode'],0)
+ def test_a_dist_that_exited_while_a_daemon_held_the_pipe_is_not_exhaustion(self):
+  state=self.state();run,_,spawn=self.runner(time.time()+2.0,state);self.p['dist']=['/bin/sh','-c','(sleep 30 &) ; exit 0']
+  with mock.patch.object(C.subprocess,'Popen',side_effect=spawn):self.assertEqual(run(self.p['dist'],self.root,600),0)
+  row=state['phases'][0];self.assertEqual(row['exitCode'],0);self.assertNotIn('stoppedBy',row);self.assertLess(row['exitEpoch'],row['deadlineEpoch']);self.assertEqual(self.stops,[])
  def test_exit_codes_and_prepare_attempts_are_recorded_per_phase(self):
   state=self.state();run,_,spawn=self.runner(time.time()+600,state);self.p['prepare']=['/bin/sh','-c','exit 3']
   with mock.patch.object(C.subprocess,'Popen',side_effect=spawn):
@@ -188,14 +206,14 @@ class Orchestration(unittest.TestCase):
     try:os.killpg(process.pid,signal.SIGKILL)
     except (ProcessLookupError,PermissionError):pass
    return {'quiescent':True,'survivors':[],'signalsSent':len(held),'seconds':0}
-  with mock.patch.object(C,'context',return_value=self.c),mock.patch.object(C,'root_for',return_value=self.root),mock.patch.object(C,'validate_profile',return_value=p),mock.patch.object(C,'read_job_clock',return_value=job),mock.patch.object(C,'build_account',return_value=account),mock.patch.object(C,'stop_build_account',side_effect=stop),mock.patch.object(C.subprocess,'Popen',side_effect=spawn),mock.patch.object(C,'MINIMUM_WINDOW_SECONDS',1),mock.patch.object(C,'HEARTBEAT_SECONDS',3600),mock.patch('sys.stdout',new_callable=__import__('io').StringIO):
+  with mock.patch.object(C,'context',return_value=self.c),mock.patch.object(C,'root_for',return_value=self.root),mock.patch.object(C,'validate_profile',return_value=p),mock.patch.object(C,'read_job_clock',return_value=job),mock.patch.object(C,'build_account',return_value=account),mock.patch.object(C,'stop_build_account',side_effect=stop),mock.patch.object(C,'build_rows',return_value=[]),mock.patch.object(C.subprocess,'Popen',side_effect=spawn),mock.patch.object(C,'MINIMUM_WINDOW_SECONDS',1),mock.patch.object(C,'HEARTBEAT_SECONDS',3600),mock.patch('sys.stdout',new_callable=__import__('io').StringIO):
    code=C.build(types.SimpleNamespace(job_clock='/synthetic/clock'))
   for process in held:process.wait(timeout=10)
   return code,json.loads((self.root/'receipts/BUILD.json').read_bytes()),stopped
  def test_a_dist_still_running_at_the_window_end_is_recorded_as_measured_exhaustion(self):
-  code,r,stopped=self.run_build(['/bin/sh','-c','echo "Building LLVM for aarch64-apple-darwin"; exec sleep 45'],36.5)
+  code,r,stopped=self.run_build(['/bin/sh','-c','echo "Building LLVM for aarch64-apple-darwin"; exec sleep 45'],4.5)
   self.assertEqual((code,r['classification']),(2,'budget-exhausted'));self.assertEqual([x['phase'] for x in r['phases']][:3],['configure','prepare-attempt-1','original-dist'])
-  dist=r['phases'][2];self.assertEqual(dist['stoppedBy'],'window');self.assertLess(dist['stopEpoch'],r['window']['windowEndEpoch']);self.assertGreater(dist['stopEpoch'],r['window']['windowEndEpoch']-40)
+  dist=r['phases'][2];self.assertEqual(dist['stoppedBy'],'window');self.assertGreaterEqual(dist['stopEpoch'],r['window']['windowEndEpoch']);self.assertLess(dist['stopEpoch'],r['window']['windowEndEpoch']+5)
   self.assertEqual(r['sequence']['failure']['type'],'BudgetWindowExhausted');self.assertIn('Building LLVM for aarch64-apple-darwin',[x['line'] for x in r['stepLines']])
   self.assertEqual(r['generatedConfiguration']['bytes'],8);self.assertFalse(r['distComplete']);self.assertTrue(stopped)
  def test_a_complete_dist_inside_the_window_is_source_built_with_its_catalog(self):
@@ -204,6 +222,13 @@ class Orchestration(unittest.TestCase):
   self.assertEqual((code,r['classification']),(0,'source-built'));self.assertTrue(r['finishedBeforeWindowEnd'])
   self.assertEqual({x['file']:x['bytes'] for x in r['distInventory']},{n:len(n) for n in names})
   self.assertEqual([(x['phase'],x['exitCode']) for x in r['phases']],[('configure',0),('prepare-attempt-1',0),('original-dist',0),('sccache-stop',0)])
+ def test_empty_selected_archives_are_not_source_built(self):
+  names=profile()['minimumSDKArtifactNames'];make='mkdir -p build/dist && '+' && '.join(': > build/dist/'+n for n in names)
+  code,r,_=self.run_build(['/bin/sh','-c',make],600)
+  self.assertEqual((code,r['classification'],r['distComplete']),(1,'controller-or-infrastructure-defect',False))
+ def test_a_linked_dist_is_refused_before_any_ownership_change(self):
+  code,r,_=self.run_build(['/bin/sh','-c','mkdir -p build && ln -s /usr/bin build/dist'],600)
+  self.assertEqual((code,r['classification']),(1,'controller-or-infrastructure-defect'));self.assertIn('real directory',r['distRefusal']['reason']);self.assertIsNone(r['distInventory'])
  def test_a_dist_missing_a_selected_archive_is_not_source_built(self):
   names=profile()['minimumSDKArtifactNames'];make='mkdir -p build/dist && printf x > build/dist/'+names[0]
   code,r,_=self.run_build(['/bin/sh','-c',make],600)
@@ -221,10 +246,59 @@ class Stop(unittest.TestCase):
    result=C.stop_build_account(4294967294,frozenset({7}),seconds=15.2)
   self.assertEqual(sent[:2],[(41001,int(signal.SIGTERM)),(41002,int(signal.SIGTERM))]);self.assertIn((41002,int(signal.SIGKILL)),sent)
   self.assertFalse(result['quiescent']);self.assertEqual([r['pid'] for r in result['survivors']],[41002])
+ def test_an_unavailable_process_inventory_never_reads_as_quiescent(self):
+  for rc,out in [(1,b''),(0,b''),(1,b'  41001 41001 -2 12 sleep\n'),(0,b'garbage line\n')]:
+   with self.subTest(rc=rc,out=out),mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],rc,out,b'')),self.assertRaises(ValueError):C.build_rows(4294967294)
+  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,b'  41001 41001 -2 12 sleep 9\n  41002 41002 501 9 zsh\n',b'')):
+   self.assertEqual(C.build_rows(4294967294),[{'pid':41001,'pgid':41001,'rssKiB':12}])
+  with mock.patch.object(C,'build_rows',side_effect=ValueError('Process inventory unavailable')):
+   self.assertEqual(C.guarded_stop(C.stop_build_account,4294967294,frozenset())['quiescent'],False)
  def test_the_controller_account_is_never_signalled(self):
   with mock.patch.object(C,'build_rows',side_effect=AssertionError('listed')),mock.patch.object(C.os,'kill',side_effect=AssertionError('signalled')):
    with self.assertRaisesRegex(ValueError,'controller account'):C.stop_build_account(os.getuid(),frozenset())
    with self.assertRaisesRegex(ValueError,'controller account'):C.stop_build_account(os.getuid()|0x100000000,frozenset())
+
+class Outputs(unittest.TestCase):
+ def setUp(self):self.tmp=tempfile.TemporaryDirectory();self.source=Path(self.tmp.name).resolve();(self.source/'build/dist').mkdir(parents=True);self.limits={'captureBytes':1024,'captureFiles':10}
+ def tearDown(self):self.tmp.cleanup()
+ def test_real_single_link_files_are_listed(self):
+  (self.source/'build/dist/rustc.tar.xz').write_bytes(b'r'*37);self.assertEqual(C.physical_tree(self.source,self.source/'build/dist',self.limits,time.time()+60),[{'file':'rustc.tar.xz','bytes':37}])
+ def test_a_linked_output_root_member_or_directory_is_refused(self):
+  outside=self.source/'outside';outside.mkdir();(outside/'x').write_bytes(b'x')
+  (self.source/'build/dist/link').symlink_to(outside/'x')
+  with self.assertRaisesRegex(ValueError,'Unsupported output member'):C.physical_tree(self.source,self.source/'build/dist',self.limits,time.time()+60)
+  (self.source/'build/dist/link').unlink();(self.source/'build/dist/dir').symlink_to(outside)
+  with self.assertRaisesRegex(ValueError,'Linked output directory'):C.physical_tree(self.source,self.source/'build/dist',self.limits,time.time()+60)
+  (self.source/'build/dist/dir').unlink();os.link(outside/'x',self.source/'build/dist/hard')
+  with self.assertRaisesRegex(ValueError,'Unsupported output member'):C.physical_tree(self.source,self.source/'build/dist',self.limits,time.time()+60)
+  os.unlink(self.source/'build/dist/hard');(self.source/'build/dist').rmdir();(self.source/'build/dist').symlink_to(outside)
+  with self.assertRaisesRegex(ValueError,'real directory'):C.physical_tree(self.source,self.source/'build/dist',self.limits,time.time()+60)
+ def test_capture_limits_bound_the_inventory(self):
+  (self.source/'build/dist/a').write_bytes(b'a'*1025)
+  with self.assertRaisesRegex(ValueError,'capture limits'):C.physical_tree(self.source,self.source/'build/dist',self.limits,time.time()+60)
+ def test_receipt_copies_are_bounded_before_reading(self):
+  big=self.source/'metrics.json';big.write_bytes(b'{}'+b' '*100)
+  self.assertIn('refused',C.copy_bounded(big,self.source/'copy.json',64));self.assertFalse((self.source/'copy.json').exists())
+  self.assertEqual(C.copy_bounded(big,self.source/'copy.json',4096)['bytes'],102);self.assertIsNone(C.copy_bounded(self.source/'absent.json',self.source/'x',64))
+
+class Tools(unittest.TestCase):
+ def test_selected_tools_are_bound_by_the_bytes_the_build_path_resolves(self):
+  with tempfile.TemporaryDirectory() as folder:
+   first=Path(folder)/'first';second=Path(folder)/'second';first.mkdir();second.mkdir()
+   for where,body in [(first,b'#!/bin/sh\necho first-make 4127\n'),(second,b'#!/bin/sh\necho second-make\n')]:(where/'make').write_bytes(body);(where/'make').chmod(0o755)
+   rows=C.tool_identities(str(first)+':'+str(second))
+  self.assertEqual(set(rows),set(C.TOOLS));self.assertEqual(rows['make']['sha256'],hashlib.sha256(b'#!/bin/sh\necho first-make 4127\n').hexdigest());self.assertIsNone(rows['xar'])
+
+class Volumes(unittest.TestCase):
+ def test_this_runs_volume_is_found_by_name_and_ambiguity_is_refused(self):
+  calls=[]
+  def quick(argv,**k):calls.append(argv);return subprocess.CompletedProcess(argv,0,b'',b'')
+  volume={'kind':'apfs-volume','mount':'/synthetic/case-work'}
+  with mock.patch.object(C,'apfs_volumes',side_effect=[['disk3s9'],[]]),mock.patch.object(C,'quick',side_effect=quick):self.assertEqual(C.remove_volume(volume,'rust198-1-1')['deleted'],['disk3s9'])
+  self.assertEqual(calls,[['/usr/sbin/diskutil','apfs','deleteVolume','disk3s9']])
+  with mock.patch.object(C,'apfs_volumes',return_value=['disk3s9','disk3s10']),mock.patch.object(C,'quick',side_effect=AssertionError('no deletion')),self.assertRaisesRegex(ValueError,'Ambiguous'):C.remove_volume(volume,'rust198-1-1')
+  with mock.patch.object(C,'apfs_volumes',side_effect=[['disk3s9'],['disk3s9']]),mock.patch.object(C,'quick',side_effect=quick),self.assertRaisesRegex(ValueError,'still present'):C.remove_volume(volume,'rust198-1-1')
+  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],1,b'',b'')),self.assertRaisesRegex(ValueError,'inventory unavailable'):C.apfs_volumes('rust198-1-1')
 
 class Logs(unittest.TestCase):
  def test_step_lines_split_across_reads_are_kept_and_bytes_capped(self):

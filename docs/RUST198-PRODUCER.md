@@ -6,8 +6,9 @@ upstream `dist-aarch64-apple` recipe recorded in
 [`profile.json`](../.github/native-rust198/profile.json). It runs as one job on a
 standard `macos-15` hosted runner, started only by a manual dispatch of
 [`native-rust198-producer.yml`](../.github/workflows/native-rust198-producer.yml)
-on `main`. The operator's dispatch is the execution authority. A model or MCP
-argument cannot start it.
+on `main`. The operator's dispatch is the execution authority. Both jobs are
+gated on `refs/heads/main`, and the carrier refuses any other ref again. A model
+or MCP argument cannot start it.
 
 The build is upstream code running with the privileges of the build account
 (`nobody`). Account separation keeps the build from rewriting the root-owned
@@ -35,7 +36,10 @@ jobStart - setupAllowance + jobSeconds - finalizationReserve - stopMargin
 ```
 
 The window length is that end minus the moment the build step starts, so the
-recorded preparation time is subtracted from it. All four post-build steps run
+recorded preparation time is subtracted from it. The dist command is supervised
+to exactly this end, which is also the end the receipt records. A command that
+has already exited is never reported as stopped, even while a daemon it started
+still holds its output pipe. All four post-build steps run
 under `if: always()`, so the reserve is exactly their limits: it can only be
 exceeded by a step overrunning its own limit, which section 2a classifies as a
 controller defect and not as exhaustion.
@@ -49,8 +53,10 @@ are refused.
 The build receipt records the job clock, the preparation seconds, the window
 start and end, every phase's start, end and exit, the bootstrap step-timing
 lines, a per-minute resource timeline (free space, build RSS, swap, load) and
-the stopping cause. The GitHub job and step timestamps are retrieved
-separately after the run.
+the stopping cause. Preparation also records each selected host tool
+(`admission.TOOLS`) that the build's search path resolves, with its bytes and
+SHA-256. The GitHub job and step timestamps are retrieved separately after the
+run.
 
 ## Outcomes
 
@@ -58,16 +64,26 @@ separately after the run.
 
 - `source-built`: configure, prepare and dist exited 0, the cache server stopped,
   every build-account process is gone, the selected rustc, cargo and rust-std
-  dist archives exist, and all of it finished before the window end. The step
-  exits 0 and the whole `build/dist` directory is uploaded with its catalog.
-- `budget-exhausted`: configure and a prepare attempt passed and the original
-  command was still running when the window closed. The carrier stopped it; that
-  stop is the measured exhaustion. The step exits 2.
-- `original-command-failed`: an original command exited nonzero (a defect to
-  repair under plan section 5.5).
+  dist archives exist and are nonempty, and dist exited before the window end.
+  The output tree must contain only real directories and single-link regular
+  files, inside the profile's capture limits. It is checked before the controller
+  takes ownership of it. The step exits 0. The whole `build/dist` directory is
+  copied, verified against its catalog and only then exposed for upload.
+- `budget-exhausted`: the dist command itself was still running when the window
+  closed. The carrier stopped it and observed no remaining build-account process;
+  that stop is the measured exhaustion. The step exits 2.
+- `original-command-failed`: the sequence ended on an original command's nonzero
+  exit. A prepare attempt that a later retry recovered does not count. This is a
+  defect to repair under plan section 5.5.
 - `controller-or-infrastructure-defect`: anything else, such as a stop before
-  prepare passed, a late finish or a surviving build process. This is neither a
-  build nor a measurement.
+  prepare passed, a late finish, a surviving build process or an unavailable
+  process listing. This is neither a build nor a measurement.
+
+Cleanup signals only build-account processes that were not present when the
+build began; that baseline is written before the first command starts. When no
+build started, cleanup signals nothing. It finds this run's volume by its unique
+name, whatever stage the journal reached. If the volume's outcome is unknown, it
+keeps the namespace rather than recursively deleting a possible live mount.
 
 ## Input verification
 

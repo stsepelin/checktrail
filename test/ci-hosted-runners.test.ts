@@ -27,6 +27,11 @@ const allowed = new Set([
   "macos-26",
   "windows-2025",
 ]);
+// Original producers keep the exact macOS 15 host their recipe selected.
+const macos15Jobs = new Map([
+  ["native-tree027-producer.yml", ["producer"]],
+  ["native-rust198-producer.yml", ["producer", "xcode-notices"]],
+]);
 function verifyLabels(workflow: Workflow, filename?: string) {
   for (const [id, job] of Object.entries(workflow.jobs)) {
     const runner = job["runs-on"];
@@ -39,8 +44,8 @@ function verifyLabels(workflow: Workflow, filename?: string) {
       assert.ok(
         label !== undefined &&
           (allowed.has(label) ||
-            (filename === "native-tree027-producer.yml" &&
-              id === "producer" &&
+            (filename !== undefined &&
+              macos15Jobs.get(filename)?.includes(id) === true &&
               label === "macos-15")),
         `${id} has an unselected runner: ${label}`,
       );
@@ -100,6 +105,39 @@ test("Tree-sitter original producer alone retains its selected macOS 15 runner",
     changed.jobs.producer!["runs-on"] = label;
     assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
   }
+});
+
+test("Rust 1.98 producer and notice jobs alone retain the selected macOS 15 runner", () => {
+  const filename = "native-rust198-producer.yml";
+  const workflow = workflows.get(filename)!;
+  assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
+  assert.deepEqual(Object.keys(workflow.jobs), ["producer", "xcode-notices"]);
+  verifyLabels(workflow, filename);
+  for (const wrongName of [
+    undefined,
+    "native-tree027-producer.yml",
+    filename + ".extra",
+    "prefix-" + filename,
+  ]) {
+    assert.throws(
+      () => verifyLabels(workflow, wrongName),
+      /unselected runner/u,
+    );
+  }
+  const wrongJob = structuredClone(workflow);
+  wrongJob.jobs["notices-extra"] = wrongJob.jobs["xcode-notices"]!;
+  assert.throws(() => verifyLabels(wrongJob, filename), /unselected runner/u);
+  for (const id of ["producer", "xcode-notices"])
+    for (const label of ["macos-15-intel", "macos-15-large", "macos-26"]) {
+      const changed = structuredClone(workflow);
+      changed.jobs[id]!["runs-on"] = label;
+      if (label === "macos-26") verifyLabels(changed, filename);
+      else
+        assert.throws(
+          () => verifyLabels(changed, filename),
+          /unselected runner/u,
+        );
+    }
 });
 
 test("the pinned actionlint compatibility declaration allows only the two exact hosted labels", async () => {

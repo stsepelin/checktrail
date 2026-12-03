@@ -15,7 +15,7 @@ still running when the window closes is stopped; that stop is the measured exhau
 from pathlib import Path
 import argparse,gzip,hashlib,json,os,platform,plistlib,pwd,re,selectors,shutil,signal,stat,subprocess,sys,time
 HERE=Path(__file__).resolve().parent;sys.path.insert(0,str(HERE))
-from admission import case_probe,read_once
+from admission import TOOLS,case_probe,read_once
 from profile_constants import EXPECTED_CONFIGURE,EXPECTED_DIST,EXPECTED_INPUTS
 
 WORKFLOW='.github/workflows/native-rust198-producer.yml'
@@ -182,7 +182,7 @@ def download(url,out,limit):
 
 def gpg_verify(gpg,home,file,signature):
  r=quick([gpg,'--homedir',str(home),'--batch','--no-autostart','--no-tty','--status-fd','1','--verify',str(signature),str(file)],timeout=300)
- return parse_gpg_status(r.stdout.decode(errors='replace'))
+ value=parse_gpg_status(r.stdout.decode(errors='replace'));need(r.returncode==0,'GnuPG verification exited '+str(r.returncode));return value
 
 def import_key(gpg,home,key):
  home.mkdir(mode=0o700);body=read_once(key,RUST_KEY_BYTES,'Pinned Rust release key')[0];need(len(body)==RUST_KEY_BYTES and sha256(body)==RUST_KEY_SHA256,'Pinned Rust release key bytes')
@@ -256,7 +256,7 @@ def prepare(args):
   gpg=tool('gpg');record['gpg']={'path':gpg,'version':quick([gpg,'--version']).stdout.decode().splitlines()[0]}
   record['verification']=acquire(p,downloads,gpg,root/'gnupg');mark('acquire-and-verify')
   sccache=install_sccache(root,downloads);account=build_account();record['buildAccount']={'name':'nobody','uid':account.pw_uid,'gid':account.pw_gid}
-  record['rosetta']=rosetta(sccache);mark('sccache-rosetta')
+  record['rosetta']=rosetta(sccache);record['toolIdentities']=tool_identities(build_path(sccache));mark('sccache-rosetta-tools')
   volume=create_volume(root,c);record['volume']=volume;mark('volume')
   import materializer as M
   archives={pin['id']:downloads/pin['url'].rsplit('/',1)[1] for pin in p['inputs']}
@@ -280,9 +280,21 @@ def read_job_clock(path):
 
 # ---- original commands ----------------------------------------------------------
 
+def build_path(sccache):
+ return ':'.join([XCODE['app']+'/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin',str(Path(sccache).parent),'/opt/homebrew/bin','/usr/local/bin','/usr/bin','/bin','/usr/sbin','/sbin'])
+
+def tool_identities(path):
+ """The selected host tools the build's search path resolves, bound by their bytes."""
+ rows={}
+ for name in TOOLS:
+  found=shutil.which(name,path=path)
+  if not found:rows[name]=None;continue
+  real=Path(found).resolve(strict=True);n,h=digest_file(real);rows[name]={'path':found,'resolved':str(real),'bytes':n,'sha256':h}
+ return rows
+
 def build_environment(mount,host,sccache):
- state=Path(mount)/'state';tools=XCODE['app']+'/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin'
- return {'PATH':':'.join([tools,str(Path(sccache).parent),'/opt/homebrew/bin','/usr/local/bin','/usr/bin','/bin','/usr/sbin','/sbin']),'HOME':str(state/'home'),'TMPDIR':str(state/'tmp')+'/','CARGO_HOME':str(state/'cargo'),'SCCACHE_DIR':str(state/'sccache'),'SCCACHE_IDLE_TIMEOUT':'0','CARGO_NET_OFFLINE':'true','CARGO_REGISTRIES_CRATES_IO_PROTOCOL':'sparse','RUST_BACKTRACE':'1','GIT_CONFIG_NOSYSTEM':'1','GIT_TERMINAL_PROMPT':'0','DEVELOPER_DIR':host['developerDir'],'SDKROOT':host['sdkPath'],'MACOSX_DEPLOYMENT_TARGET':'11.0','MACOSX_STD_DEPLOYMENT_TARGET':'11.0','DIST_REQUIRE_ALL_TOOLS':'1','CODEGEN_BACKENDS':'llvm,cranelift','LANG':'en_US.UTF-8','LC_ALL':'en_US.UTF-8','CI':'true'}
+ state=Path(mount)/'state'
+ return {'PATH':build_path(sccache),'HOME':str(state/'home'),'TMPDIR':str(state/'tmp')+'/','CARGO_HOME':str(state/'cargo'),'SCCACHE_DIR':str(state/'sccache'),'SCCACHE_IDLE_TIMEOUT':'0','CARGO_NET_OFFLINE':'true','CARGO_REGISTRIES_CRATES_IO_PROTOCOL':'sparse','RUST_BACKTRACE':'1','GIT_CONFIG_NOSYSTEM':'1','GIT_TERMINAL_PROMPT':'0','DEVELOPER_DIR':host['developerDir'],'SDKROOT':host['sdkPath'],'MACOSX_DEPLOYMENT_TARGET':'11.0','MACOSX_STD_DEPLOYMENT_TARGET':'11.0','DIST_REQUIRE_ALL_TOOLS':'1','CODEGEN_BACKENDS':'llvm,cranelift','LANG':'en_US.UTF-8','LC_ALL':'en_US.UTF-8','CI':'true'}
 
 def phase_name(argv,profile,counter):
  if argv==profile['configure']:return 'configure'
@@ -308,10 +320,12 @@ class Logs:
   lines=[l for l in self.tail.decode('utf-8','replace').splitlines() if l.strip()];return lines[-1][:200] if lines else ''
 
 def build_rows(uid,baseline=()):
- r=quick(['/bin/ps','-axo','pid=,pgid=,uid=,rss=,command='],timeout=30);rows=[]
- for line in r.stdout.decode(errors='replace').splitlines():
-  parts=line.split(None,4)
-  if len(parts)>=4 and (int(parts[2])&0xffffffff)==(uid&0xffffffff) and int(parts[0]) not in baseline:rows.append({'pid':int(parts[0]),'pgid':int(parts[1]),'rssKiB':int(parts[3])})
+ r=quick(['/bin/ps','-axo','pid=,pgid=,uid=,rss=,command='],timeout=30);text=r.stdout.decode(errors='replace')
+ # An empty or failed listing is not evidence that no build process remains.
+ need(r.returncode==0 and text.strip(),'Process inventory unavailable');rows=[]
+ for line in text.splitlines():
+  parts=line.split(None,4);need(len(parts)>=4 and all(re.fullmatch('-?[0-9]+',v) for v in parts[:4]),'Malformed process inventory row')
+  if (int(parts[2])&0xffffffff)==(uid&0xffffffff) and int(parts[0]) not in baseline:rows.append({'pid':int(parts[0]),'pgid':int(parts[1]),'rssKiB':int(parts[3])})
  return rows
 
 def stop_build_account(uid,baseline,seconds=60):
@@ -329,25 +343,39 @@ def stop_build_account(uid,baseline,seconds=60):
  survivors=build_rows(uid,baseline)
  return {'signalsSent':len(signals),'survivors':survivors,'quiescent':not survivors,'seconds':time.monotonic()-started}
 
+def guarded_stop(stopper,uid,baseline):
+ try:return stopper(uid,baseline)
+ except Exception as error:return {'quiescent':False,'error':{'type':type(error).__name__,'reason':str(error)[:512]}}
+
 def sample(volume,uid,baseline):
  swap=quick(['/usr/sbin/sysctl','-n','vm.swapusage'],timeout=10).stdout.decode().strip();load=quick(['/usr/sbin/sysctl','-n','vm.loadavg'],timeout=10).stdout.decode().strip()
  rows=build_rows(uid,baseline);return {'t':round(time.time(),1),'volumeFreeBytes':shutil.disk_usage(volume).free,'buildRssBytes':sum(r['rssKiB'] for r in rows)*1024,'buildProcesses':len(rows),'swap':swap[:120],'load':load[:60]}
+
+def phase_limit(name,started,seconds,window_end):
+ """The deadline that supervises a phase, and whether reaching it is the window closing.
+ Dist always runs to the window end itself; the cache shutdown keeps its own short limit."""
+ if name=='original-dist':return window_end,True
+ if name=='sccache-stop':return started+seconds,False
+ limit=min(started+seconds,window_end);return limit,limit==window_end
 
 def make_runner(env,account,logs,folder,window_end,state,stopper):
  counter={'prepare':0};baseline=state['baseline']
  # Root switches to the build account; a caller already running as it keeps its identity.
  identity={'user':account.pw_uid,'group':account.pw_gid,'extra_groups':[]} if account.pw_uid!=os.getuid() else {}
  def run(argv,cwd,seconds):
-  name=phase_name(argv,state['profile'],counter);started=time.time();limit=min(started+seconds,window_end);row={'phase':name,'argv':argv,'startEpoch':started,'secondsLimit':seconds}
+  name=phase_name(argv,state['profile'],counter);started=time.time();limit,closes=phase_limit(name,started,seconds,window_end);row={'phase':name,'argv':argv,'startEpoch':started,'deadlineEpoch':limit,'deadlineIsWindowEnd':closes}
   state['phase']=name;state['phases'].append(row)
   process=subprocess.Popen(argv,cwd=str(cwd),env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True,**identity)
   selector=selectors.DefaultSelector();selector.register(process.stdout,selectors.EVENT_READ);stop=None;exited=None
   with open(folder/(name+'.log'),'xb') as stream:
    while True:
     now=time.time()
-    # The sequence gives the dist command the rest of the window, less its own
-    # 30 second report reserve, so reaching that limit is the window closing.
-    if now>=limit:stop='window' if name=='original-dist' or limit>=window_end else 'phase-limit';break
+    if exited is None and process.poll() is not None:exited=now;row['exitEpoch']=now
+    if exited is not None:
+     # The command has ended; a daemon it started (the cache server) may still hold
+     # the pipe, so drain briefly. A deadline here can no longer stop the command.
+     if not selector.get_map() or now-exited>=10:break
+    elif now>=limit:stop='window' if closes else 'phase-limit';break
     if now>=state['nextSample']:
      state['nextSample']=now+SAMPLE_SECONDS
      try:
@@ -355,24 +383,19 @@ def make_runner(env,account,logs,folder,window_end,state,stopper):
      except Exception as error:state['sampleErrors']+=1;state['lastSampleError']=type(error).__name__
     if now>=state['nextHeartbeat']:
      state['nextHeartbeat']=now+HEARTBEAT_SECONDS;print(json.dumps({'phase':name,'phaseSeconds':round(now-started),'windowRemainingSeconds':round(window_end-now),'logBytes':logs.spent,'last':logs.last_line()}),flush=True)
-    events=selector.select(timeout=1)
-    for key,_ in events:
+    for key,_ in selector.select(timeout=0.2 if exited is not None else 1):
      body=os.read(key.fileobj.fileno(),65536)
      if body:logs.feed(stream,body)
      else:selector.unregister(key.fileobj)
-    if process.poll() is not None:
-     # A daemon the command started (the cache server) may keep the pipe open.
-     exited=exited or time.time()
-     if not selector.get_map() or time.time()-exited>=10:break
   selector.close();process.stdout.close()
   if stop:
-   row['stopEpoch']=time.time();row['stoppedBy']=stop;row['stop']=stopper(account.pw_uid,baseline)
+   row['stopEpoch']=time.time();row['stoppedBy']=stop;row['stop']=guarded_stop(stopper,account.pw_uid,baseline)
    try:process.wait(timeout=10)
    except subprocess.TimeoutExpired:pass
    row.update(exitCode=process.returncode,endEpoch=time.time(),seconds=time.time()-started)
    if stop=='window':raise BudgetWindowExhausted('Original command still running at the budget window end: '+name)
    raise PhaseTimeout('Original per-command limit reached: '+name)
-  code=process.wait(timeout=30);row.update(exitCode=code,endEpoch=time.time(),seconds=time.time()-started);return code
+  code=process.wait(timeout=30);row.update(exitCode=code,endEpoch=row['exitEpoch'],seconds=row['exitEpoch']-started);return code
  return run
 
 def progress(source):
@@ -380,25 +403,39 @@ def progress(source):
  b=Path(source)/'build'/TARGET;paths={'llvmFinished':b/'llvm/llvm-finished-building','stage1Rustc':b/'stage1/bin/rustc','stage2Rustc':b/'stage2/bin/rustc','stage2ToolsBin':b/'stage2-tools-bin','lldFinished':b/'lld/lld-finished-building','enzymeBuild':b/'enzyme','distDirectory':Path(source)/'build/dist'}
  return {k:os.path.lexists(v) for k,v in paths.items()}
 
-def catalog(folder):
- rows=[]
- for p in sorted(folder.rglob('*')):
-  s=p.lstat()
-  if stat.S_ISREG(s.st_mode):n,h=digest_file(p);rows.append({'file':p.relative_to(folder).as_posix(),'bytes':n,'sha256':h})
-  elif not stat.S_ISDIR(s.st_mode):rows.append({'file':p.relative_to(folder).as_posix(),'type':'non-regular'})
+def physical_tree(source,folder,limits,deadline):
+ """Every entry under a quiescent build-account output: real directories and single-link
+ regular files only, inside the profile's capture limits, before root changes anything."""
+ q=source;need(stat.S_ISDIR(os.lstat(q).st_mode),'Output path component is a real directory')
+ for part in folder.relative_to(source).parts:q=q/part;need(stat.S_ISDIR(os.lstat(q).st_mode),'Output path component is a real directory: '+part)
+ rows=[];total=0
+ def refuse(error):raise ValueError('Output traversal failed: '+type(error).__name__)
+ for top,dirs,files in os.walk(folder,followlinks=False,onerror=refuse):
+  for name in dirs:need(stat.S_ISDIR(os.lstat(os.path.join(top,name)).st_mode),'Linked output directory refused')
+  for name in files:
+   p=Path(top)/name;s=os.lstat(p);need(stat.S_ISREG(s.st_mode) and s.st_nlink==1,'Unsupported output member: '+p.relative_to(folder).as_posix())
+   total+=s.st_size;need(total<=limits['captureBytes'] and len(rows)<limits['captureFiles'] and time.time()<deadline,'Output capture limits')
+   rows.append({'file':p.relative_to(folder).as_posix(),'bytes':s.st_size})
+ return rows
+
+def catalog(folder,rows,deadline):
+ for row in rows:need(time.time()<deadline,'Output catalog deadline');row['bytes'],row['sha256']=digest_file(folder/row['file'])
  return rows
 
 def copy_bounded(src,dst,limit):
- if not src.is_file() or src.is_symlink():return None
- body=src.read_bytes()[:limit+1];need(len(body)<=limit,'Bounded copied build receipt: '+src.name);dst.write_bytes(body);return {'bytes':len(body),'sha256':sha256(body)}
+ if not os.path.lexists(src):return None
+ try:body=read_once(src,limit,'Bounded copied build receipt')[0]
+ except (OSError,ValueError) as error:return {'refused':str(error)[:200]}
+ dst.write_bytes(body);return {'bytes':len(body),'sha256':sha256(body)}
 
+COMMAND_FAILURES=frozenset(['Original configure failed','Original prepare attempts exhausted','Original full default dist failed'])
 def classify(result):
- failure=result['sequence'].get('failure') or {}
- if result['sequence'].get('originalCommandsComplete') is True and result.get('distComplete') is True and result['quiescence']['quiescent'] and result['finishedBeforeWindowEnd']:return 'source-built'
- if failure.get('type')=='BudgetWindowExhausted':
-  done=[r['phase'] for r in result['sequence'].get('phases',[]) if r.get('exitCode')==0]
-  if 'configure' in done and any(n.startswith('prepare-attempt-') for n in done):return 'budget-exhausted'
- if any(r.get('exitCode') not in (0,None) for r in result['sequence'].get('phases',[])):return 'original-command-failed'
+ sequence=result['sequence'];failure=sequence.get('failure') or {};quiet=result['quiescence'].get('quiescent') is True
+ dist=[r for r in result['phases'] if r['phase']=='original-dist']
+ if sequence.get('originalCommandsComplete') is True and result.get('distComplete') is True and quiet and result['finishedBeforeWindowEnd']:return 'source-built'
+ # Measurement credit needs the dist command itself stopped at the window end and nothing left running.
+ if failure.get('type')=='BudgetWindowExhausted' and dist and dist[-1].get('stoppedBy')=='window' and dist[-1]['stop'].get('quiescent') is True and quiet:return 'budget-exhausted'
+ if failure.get('type')=='ValueError' and failure.get('reason') in COMMAND_FAILURES:return 'original-command-failed'
  return 'controller-or-infrastructure-defect'
 
 def build(args):
@@ -407,28 +444,37 @@ def build(args):
  job_start=read_job_clock(args.job_clock);need(job_start==prep['jobStartEpoch'],'Same job first-step clock');w=window(p['budget'],job_start,time.time())
  account=build_account();source=Path(prep['materialization']['source']);sccache=root/'tools/sccache';env=build_environment(prep['volume']['mount'],prep['host'],sccache)
  folder=root/'receipts/logs';folder.mkdir(mode=0o755);logs=Logs(folder);baseline=frozenset(r['pid'] for r in build_rows(account.pw_uid))
+ # Cleanup reads this to tell processes the run started from ones that were already there.
+ write_json(root/'receipts/PROCESS-BASELINE.json',{'uid':account.pw_uid,'pids':sorted(baseline),'epoch':time.time()})
  state={'profile':p,'phases':[],'phase':None,'timeline':[],'volume':prep['volume']['mount'],'nextSample':0,'nextHeartbeat':time.time()+HEARTBEAT_SECONDS,'sampleErrors':0,'baseline':baseline}
  run=make_runner(env,account,logs,folder,w['windowEndEpoch'],state,stop_build_account)
  print(json.dumps({'window':w}),flush=True)
- profile={**p,'bounds':{**p['bounds'],'nativeSeconds':w['windowSeconds']}};report=root/'receipts/original-phases.json'
+ # The runner supervises every deadline; the sequence's own deadline sits past the window.
+ profile={**p,'bounds':{**p['bounds'],'nativeSeconds':w['windowEndEpoch']-time.time()+120}};report=root/'receipts/original-phases.json'
  sequence=None;error=None
- try:sequence=S.run_sequence(profile,source,str(sccache),report,run)
+ try:sequence=S.run_sequence(profile,source,str(sccache),report,run,clock=time.time)
  except BaseException as e:error={'type':type(e).__name__,'reason':str(e)[:1024]}
- end=time.time();quiet=stop_build_account(account.pw_uid,baseline)
- result={'context':c,'window':w,'sequence':sequence or {'failure':error,'phases':[]},'controllerFailure':error,'phases':state['phases'],'buildEndEpoch':end,'finishedBeforeWindowEnd':end<w['windowEndEpoch'],'quiescence':quiet,'timeline':state['timeline'],'sampleErrors':state['sampleErrors'],'logBytes':logs.spent,'logBytesRetainedPerPhaseCap':LOG_BYTES,'stepLines':logs.steps,'stepLinesOmitted':logs.stepsOmitted,'progress':progress(source),'environment':env,'buildAccount':prep['buildAccount']}
+ end=time.time();quiet=guarded_stop(stop_build_account,account.pw_uid,baseline)
+ dist_rows=[r for r in state['phases'] if r['phase']=='original-dist' and r.get('exitCode')==0 and 'stoppedBy' not in r]
+ result={'context':c,'window':w,'sequence':sequence or {'failure':error,'phases':[]},'controllerFailure':error,'phases':state['phases'],'buildEndEpoch':end,'finishedBeforeWindowEnd':bool(dist_rows) and dist_rows[-1]['exitEpoch']<w['windowEndEpoch'],'quiescence':quiet,'timeline':state['timeline'],'sampleErrors':state['sampleErrors'],'logBytes':logs.spent,'logBytesRetainedCap':LOG_BYTES,'stepLines':logs.steps,'stepLinesOmitted':logs.stepsOmitted,'progress':progress(source),'environment':env,'buildAccount':prep['buildAccount']}
  (folder/'TAIL.log').write_bytes(logs.tail)
  copies=root/'receipts/build-files';copies.mkdir(mode=0o755)
  result['buildMetrics']=copy_bounded(source/'build/metrics.json',copies/'metrics.json',METRICS_BYTES)
  result['generatedConfiguration']=copy_bounded(source/'bootstrap.toml',copies/'bootstrap.toml',1024**2) or copy_bounded(source/'config.toml',copies/'config.toml',1024**2)
- dist=source/'build/dist'
- if quiet['quiescent'] and dist.is_dir():
-  # The controller (root) takes the quiescent outputs from the build account before hashing.
-  chown_tree(dist,os.getuid(),os.getgid());result['distInventory']=catalog(dist);names={r['file'] for r in result['distInventory']}
-  result['distComplete']=bool(sequence and sequence.get('originalCommandsComplete')) and all(n in names for n in p['minimumSDKArtifactNames'])
- else:result['distInventory']=None;result['distComplete']=False
+ result.update(distInventory=None,distComplete=False)
+ if quiet.get('quiescent') is True and sequence and sequence.get('originalCommandsComplete') is True:
+  dist=source/'build/dist';deadline=w['windowEndEpoch']+p['budget']['stopMarginSeconds']-30
+  try:
+   rows=physical_tree(source,dist,p['bounds'],deadline)
+   # The controller (root) takes the validated quiescent outputs before hashing them.
+   for top,dirs,files in os.walk(dist,followlinks=False):
+    for name in [top,*[os.path.join(top,n) for n in dirs+files]]:os.lchown(name,os.getuid(),os.getgid())
+   result['distInventory']=catalog(dist,rows,deadline);sizes={r['file']:r['bytes'] for r in rows}
+   result['distComplete']=all(sizes.get(n,0)>0 for n in p['minimumSDKArtifactNames'])
+  except (OSError,ValueError) as e:result['distRefusal']={'type':type(e).__name__,'reason':str(e)[:512]}
  result['classification']=classify(result);result['sourceBuildHistoricalPublisherEqualityClaimed']=False
  write_json(root/'receipts/BUILD.json',result)
- print(json.dumps({'classification':result['classification'],'phases':[{k:r.get(k) for k in ['phase','exitCode','seconds','stoppedBy']} for r in state['phases']],'progress':result['progress'],'quiescent':quiet['quiescent']}),flush=True)
+ print(json.dumps({'classification':result['classification'],'phases':[{k:r.get(k) for k in ['phase','exitCode','seconds','stoppedBy']} for r in state['phases']],'progress':result['progress'],'quiescent':quiet.get('quiescent')}),flush=True)
  # Only a source build ends the step green; a measured exhaustion is retained, not passed.
  return {'source-built':0,'budget-exhausted':2}.get(result['classification'],1)
 
@@ -444,33 +490,54 @@ def finalize(args):
     with open(p,'rb') as src,open(out,'xb') as sink,gzip.GzipFile(filename='',fileobj=sink,mode='wb',mtime=0) as z:shutil.copyfileobj(src,z,1024**2)
    else:shutil.copyfile(p,out)
    n,h=digest_file(p);rows.append({'file':relative,'bytes':n,'sha256':h,'uploadedAs':out.relative_to(upload).as_posix()})
- build_receipt=receipts/'BUILD.json';dist_upload=root/'dist-upload';classification=None
+ build_receipt=receipts/'BUILD.json';classification=None;dist_published=False
  if build_receipt.is_file():
   value=read_json(build_receipt,512*1024**2);classification=value['classification']
   if classification=='source-built':
-   dist=Path(read_json(receipts/'PREPARE.json')['materialization']['source'])/'build/dist';dist_upload.mkdir(mode=0o755)
+   dist=Path(read_json(receipts/'PREPARE.json')['materialization']['source'])/'build/dist';staging=root/'dist-staging';staging.mkdir(mode=0o755)
    for row in value['distInventory']:
-    target=dist_upload/row['file'];target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(dist/row['file'],target);need(digest_file(target)==(row['bytes'],row['sha256']),'Uploaded dist copy equals its catalog row')
- manifest={'context':c,'files':rows,'classification':classification,'finalizeSeconds':time.time()-started,'finalizeEndEpoch':time.time()}
- print(json.dumps({'manifestSHA256':write_json(upload/'MANIFEST.json',manifest),'classification':classification,'files':len(rows)}),flush=True);return 0
+    target=staging/row['file'];target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(dist/row['file'],target,follow_symlinks=False);need(digest_file(target)==(row['bytes'],row['sha256']),'Uploaded dist copy equals its catalog row')
+   # Only a completely verified copy appears at the uploaded path.
+   os.rename(staging,root/'dist-upload');dist_published=True
+ manifest={'context':c,'files':rows,'classification':classification,'distPublished':dist_published,'finalizeSeconds':time.time()-started,'finalizeEndEpoch':time.time()}
+ print(json.dumps({'manifestSHA256':write_json(upload/'MANIFEST.json',manifest),'classification':classification,'files':len(rows),'distPublished':dist_published}),flush=True);return 0
+
+def apfs_volumes(name):
+ r=quick(['/usr/sbin/diskutil','apfs','list','-plist'],timeout=120);need(r.returncode==0 and r.stdout,'APFS volume inventory unavailable')
+ return [v['DeviceIdentifier'] for c in plistlib.loads(r.stdout).get('Containers',[]) for v in c.get('Volumes',[]) if v.get('Name')==name]
+
+def remove_volume(volume,name):
+ """Remove this run's volume found by its unique name, whatever stage the journal reached."""
+ mount=volume['mount']
+ if volume['kind']=='sparse-image':
+  if os.path.ismount(mount):
+   info=plistlib.loads(quick(['/usr/sbin/diskutil','info','-plist',mount]).stdout);need(info.get('VolumeName')==name,'Mounted volume is this run\'s image')
+   need(quick(['/usr/bin/hdiutil','detach','-force',mount],timeout=240).returncode==0,'Owned image detach')
+  need(not os.path.ismount(mount),'Owned image still mounted');return {'kind':'sparse-image','detached':True}
+ devices=apfs_volumes(name);need(len(devices)<=1,'Ambiguous volume name')
+ for device in devices:need(quick(['/usr/sbin/diskutil','apfs','deleteVolume',device],timeout=240).returncode==0,'Owned APFS volume deletion')
+ need(not apfs_volumes(name) and not os.path.ismount(mount),'Owned APFS volume still present');return {'kind':'apfs-volume','deleted':devices}
 
 def cleanup(args):
  c=context();root=root_for(c);result={'context':c,'startEpoch':time.time()}
  if not root.exists():print(json.dumps({**result,'namespaceAbsent':True}));return 0
  need(root==root.resolve(strict=True) and root.lstat().st_uid==0,'Root-owned run namespace')
- account=build_account();result['buildAccountStop']=stop_build_account(account.pw_uid,frozenset())
- v=root/'VOLUME.json';ok=True
+ account=build_account();baseline_file=root/'receipts/PROCESS-BASELINE.json';ok=True
+ if baseline_file.is_file():
+  baseline=read_json(baseline_file);need(baseline['uid']==account.pw_uid,'Process baseline for the build account')
+  result['buildAccountStop']=guarded_stop(stop_build_account,account.pw_uid,frozenset(baseline['pids']))
+ else:
+  # No original command was launched, so no build-account process belongs to this run.
+  try:result['buildAccountStop']={'signalsSent':0,'unattributedProcesses':build_rows(account.pw_uid),'quiescent':None}
+  except ValueError as error:result['buildAccountStop']={'quiescent':False,'error':str(error)[:200]}
+ if result['buildAccountStop'].get('quiescent') is False:ok=False
+ v=root/'VOLUME.json'
  if v.is_file():
-  volume=read_json(v);need(volume['name']=='rust198-'+c['GITHUB_RUN_ID']+'-'+c['GITHUB_RUN_ATTEMPT'],'This run\'s own volume')
-  if volume.get('device'):
-   info=plistlib.loads(quick(['/usr/sbin/diskutil','info','-plist',volume['device']]).stdout or plistlib.dumps({}))
-   if info.get('VolumeName')==volume['name']:
-    argv=['/usr/sbin/diskutil','apfs','deleteVolume',volume['device']] if volume['kind']=='apfs-volume' else ['/usr/bin/hdiutil','detach','-force',volume['mount']]
-    r=quick(argv,timeout=240);result['volumeRemoval']={'argv':argv,'exitCode':r.returncode};ok=ok and r.returncode==0
-   else:result['volumeRemoval']={'skipped':'device no longer names this run\'s volume'}
-  else:result['volumeRemoval']={'skipped':'volume never mounted','stage':volume.get('stage')};ok=volume.get('stage')=='requested' and volume.get('kind')=='apfs-volume'
- if ok and result['buildAccountStop']['quiescent']:
-  shutil.rmtree(root);result['namespaceRemoved']=not root.exists()
+  volume=read_json(v);name='rust198-'+c['GITHUB_RUN_ID']+'-'+c['GITHUB_RUN_ATTEMPT'];need(volume['name']==name,'This run\'s own volume')
+  try:result['volumeRemoval']=remove_volume(volume,name)
+  except (OSError,ValueError,plistlib.InvalidFileException) as error:result['volumeRemoval']={'failure':str(error)[:300]};ok=False
+ # An unknown volume outcome keeps the namespace: removing it could descend into a live mount.
+ if ok and not os.path.ismount(root/'case-work'):shutil.rmtree(root);result['namespaceRemoved']=not root.exists()
  else:result['namespaceRemoved']=False
  result['endEpoch']=time.time();print(json.dumps(result,sort_keys=True),flush=True);return 0 if result['namespaceRemoved'] else 1
 
