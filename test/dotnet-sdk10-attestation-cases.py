@@ -141,6 +141,17 @@ SOURCE_FILES = {
 }
 
 
+def pin_inventories(sources):
+    """Point the verifier's inventory pins at these synthetic inventories."""
+    for source in sources:
+        source['noticeFilesSha256'] = m.canonical_digest(sorted([name, value['sha256']] for name, value in source['files'].items()))
+        source['noticeFiles'] = len(source['files'])
+        m.SOURCE_INVENTORY_SHA256[source['tag']] = m.canonical_digest(source['files'])
+
+
+SYNTHETIC_HEADING_ONLY = [{'line': 36, 'text': 'License notice for synthetic corefx', 'withinSection': 'License notice for Synthetic Alpha'}]
+
+
 def section_rows():
     return [{'title': '(preamble)', 'line': 1, 'sha256': '1' * 64, 'sourceMember': m.TAG + ':THIRD-PARTY-NOTICES.txt', 'match': 'identical-section'},
             {'title': 'License notice for Synthetic Alpha', 'line': 11, 'sha256': '2' * 64, 'sourceMember': m.SHARED_TAG + ':src/x/THIRD-PARTY-NOTICES.TXT',
@@ -153,7 +164,7 @@ def sections_row():
     return {'member': 'ThirdPartyNotices.txt', 'bytes': 4099, 'sha256': 'b' * 64, 'lfSha256': 'b' * 64, 'relation': 'sections',
             'origin': {'sourceMember': TPN_ORIGIN, 'relation': 'different'}, 'sections': 3, 'sectionsMatched': 2,
             'matchedBy': {'identical-section': 1, 'body-contained': 1}, 'unmatchedSections': ['License notice for Synthetic Widget'],
-            'sectionsSha256': m.canonical_digest(rows), 'sectionRows': rows, 'inputSections': input_section_rows(), 'headingOnlyLines': []}
+            'sectionsSha256': m.canonical_digest(rows), 'sectionRows': rows, 'inputSections': input_section_rows(), 'headingOnlyLines': copy.deepcopy(SYNTHETIC_HEADING_ONLY)}
 
 
 def input_section_rows():
@@ -166,7 +177,7 @@ def input_section_rows():
 def tpn_identical_row():
     return {'member': 'ThirdPartyNotices.txt', 'bytes': 4099, 'sha256': 'b' * 64, 'lfSha256': 'b' * 64, 'relation': 'byte-identical',
             'sourceMembers': [TPN_ORIGIN], 'origin': {'sourceMember': TPN_ORIGIN, 'relation': 'byte-identical'}, 'inputSections': input_section_rows(),
-            'headingOnlyLines': [{'line': 36, 'text': 'License notice for synthetic corefx', 'withinSection': 'License notice for Synthetic Alpha'}]}
+            'headingOnlyLines': copy.deepcopy(SYNTHETIC_HEADING_ONLY)}
 
 
 def notice_members():
@@ -221,6 +232,12 @@ def shared_source():
                           'gpgv': validsig(created=SHARED_SIGNED_AT), 'fingerprintAsserted': True,
                           'mutationControl': {'mutation': 'synthetic', 'changed': badsig(), 'restored': validsig(created=SHARED_SIGNED_AT)}},
             'binding': dict(m.SHARED_BINDING_FILE, member=m.SHARED_BINDING_MEMBER, dependencies=copy.deepcopy(list(m.SHARED_BINDING_ROWS)))}
+
+
+for _tag in SOURCE_FILES:
+    m.SOURCE_INVENTORY_SHA256[_tag] = m.canonical_digest(SOURCE_FILES[_tag])
+m.INPUT_SECTIONS_SHA256 = {'b' * 64: {'inputSections': m.canonical_digest(input_section_rows()),
+                                      'headingOnlyLines': m.canonical_digest(SYNTHETIC_HEADING_ONLY)}}
 
 
 def valid_record():
@@ -1525,10 +1542,17 @@ class SharedSourceRecordControls(unittest.TestCase):
         summary = m.check_record(resolve(valid_record()))
         self.assertEqual((summary['unresolved'], summary['a05Closed']), (1, False))
 
+    def setUp(self):
+        self.saved_pins = (dict(m.SOURCE_INVENTORY_SHA256), copy.deepcopy(m.INPUT_SECTIONS_SHA256))
+
+    def tearDown(self):
+        m.SOURCE_INVENTORY_SHA256.clear()
+        m.SOURCE_INVENTORY_SHA256.update(self.saved_pins[0])
+        m.INPUT_SECTIONS_SHA256 = self.saved_pins[1]
+
     def with_other_identical_file(self, record):
-        source = record['notices']['sources'][0]
-        source['files']['THIRD-PARTY-NOTICES.txt'] = inventory_row(4099, 'b' * 64)
-        source['noticeFilesSha256'] = m.canonical_digest(sorted([name, value['sha256']] for name, value in source['files'].items()))
+        record['notices']['sources'][0]['files']['THIRD-PARTY-NOTICES.txt'] = inventory_row(4099, 'b' * 64)
+        pin_inventories(record['notices']['sources'])
         return record
 
     def test_notice_identical_to_another_source_file_than_its_origin(self):
@@ -1541,11 +1565,9 @@ class SharedSourceRecordControls(unittest.TestCase):
     def test_origin_claimed_identical_while_its_recorded_file_differs(self):
         record = resolve(valid_record())
         record['notices']['sources'][1]['files'][m.NOTICE_ORIGINS[0]['sourceMember']]['sha256'] = 'c' * 64
-        source = record['notices']['sources'][1]
-        source['noticeFilesSha256'] = m.canonical_digest(sorted([name, value['sha256']] for name, value in source['files'].items()))
+        pin_inventories(record['notices']['sources'])
         for row in tpn_rows(record):
             row['relation'] = 'text-identical-after-line-ending-normalisation'
-            row['normalisedSha256'] = 'b' * 64
             row['sourceMembers'] = [m.TAG + ':THIRD-PARTY-NOTICES.txt']
         record = self.with_other_identical_file(record)
         self.refused(record, 'Unreconciled notice is not an unresolved input: ThirdPartyNotices.txt')
@@ -1590,11 +1612,79 @@ class SharedSourceRecordControls(unittest.TestCase):
         record['notices']['archives'][0]['members'][0]['bytes'] = 1116
         self.refused(record, 'Byte-identical notice differs from its recorded source member')
 
-    def test_normalised_claim_contradicted_by_the_inventory(self):
+    def test_line_ending_claim_contradicted_by_the_inventory(self):
         record = valid_record()
         row = [row for row in record['notices']['archives'][0]['members'] if row['member'] == WINDOWS_DESKTOP_TPN][0]
-        row['normalisedSha256'] = 'c' * 64
-        self.refused(record, 'Normalised notice text differs from its recorded source member')
+        row['lfSha256'] = 'c' * 64
+        self.refused(record, 'Line-ending-converted notice differs from its recorded source member')
+
+    def test_line_ending_claim_on_a_source_matching_only_after_normalisation(self):
+        record = valid_record()
+        record['notices']['sources'][0]['files']['LICENSE.TXT']['lfSha256'] = '5' * 64
+        pin_inventories(record['notices']['sources'])
+        row = [row for row in record['notices']['archives'][0]['members'] if row['member'] == WINDOWS_DESKTOP_TPN][0]
+        row['sourceMembers'] = [WINDOWS_DESKTOP_ORIGIN, m.TAG + ':LICENSE.TXT']
+        self.refused(record, 'Line-ending-converted notice differs from its recorded source member: v10.0.401:LICENSE.TXT')
+
+    def test_inventory_differing_from_its_pin(self):
+        record = valid_record()
+        record['notices']['sources'][1]['files']['LICENSE.TXT']['lfSha256'] = '5' * 64
+        self.refused(record, 'Source notice inventory of v10.0.112 differs from its pin')
+
+    def test_inventory_from_another_scan_with_its_own_count_and_digest(self):
+        record = valid_record()
+        source = record['notices']['sources'][0]
+        source['files']['LICENSE-2.TXT'] = inventory_row(1115, '5' * 64)
+        source['noticeFiles'] = len(source['files'])
+        source['noticeFilesSha256'] = m.canonical_digest(sorted([name, value['sha256']] for name, value in source['files'].items()))
+        self.refused(record, 'Source notice inventory of v10.0.401 differs from its pin')
+
+    def test_input_marked_missing_while_in_the_inventory(self):
+        record = valid_record()
+        record['notices']['generatorInputs'][-1]['missing'] = True
+        self.refused(record, 'Notice regenerator input presence differs from the source notice inventory')
+
+    def test_input_absent_from_the_inventory_without_its_missing_mark(self):
+        record = valid_record()
+        del record['notices']['sources'][1]['files'][m.TPN_INPUTS[-1][1]]
+        pin_inventories(record['notices']['sources'])
+        self.refused(record, 'Notice regenerator input presence differs from the source notice inventory')
+
+    def test_input_attribution_changed(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[1]['inputSections'][0]['inputMember'] = m.SHARED_TAG + ':' + m.TPN_INPUTS[-1][1]
+        self.refused(record, 'Notice section provenance rows differ from their pin')
+
+    def test_heading_only_lines_changed(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[0]['headingOnlyLines'][0]['line'] = 37
+        self.refused(record, 'Notice section provenance rows differ from their pin')
+
+    def test_standalone_license_reconciled_by_sections(self):
+        record = resolve(valid_record())
+        for archive in record['notices']['archives']:
+            archive['members'][0] = dict(sections_row(), member='LICENSE.txt', sectionRows=[dict(section_rows()[0])], sections=1, sectionsMatched=1,
+                                         matchedBy={'identical-section': 1, 'body-contained': 0}, unmatchedSections=[])
+            del archive['members'][0]['origin']
+            archive['members'][0]['sectionsSha256'] = m.canonical_digest(archive['members'][0]['sectionRows'])
+        self.refused(record, 'A standalone notice is reconciled only as a whole file: LICENSE.txt')
+
+    def test_standalone_sections_do_not_reconcile_a_notice(self):
+        row = {'relation': 'sections', 'sections': 1, 'sectionsMatched': 1, 'unmatchedSections': []}
+        self.assertFalse(m.notice_reconciled(dict(row, member='sdk/10.0.401/Sdks/X/LICENSE.txt')))
+        self.assertTrue(m.notice_reconciled(dict(row, member='sdk/10.0.401/Sdks/X/THIRD-PARTY-NOTICES.TXT')))
+
+    def test_standalone_license_is_not_split_into_sections(self):
+        source = {m.TAG + ':THIRD-PARTY-NOTICES.txt': b'Intro\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend\n'}
+        row = m.reconcile_notice('LICENSE.txt', b'Intro\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend 2\n', source)
+        self.assertEqual(row['relation'], 'unmatched')
+        row = m.reconcile_notice('ThirdPartyNotices.txt', b'Intro\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend 2\n', source)
+        self.assertEqual(row['relation'], 'sections')
+
+    def test_trailing_space_is_not_a_line_ending_difference(self):
+        source = {m.TAG + ':LICENSE.TXT': b'MIT 137\n'}
+        self.assertEqual(m.reconcile_notice('LICENSE.txt', b'MIT 137 \n', source)['relation'], 'unmatched')
+        self.assertEqual(m.reconcile_notice('LICENSE.txt', b'MIT 137\r\n', source)['relation'], 'text-identical-after-line-ending-normalisation')
 
     def test_section_row_source_absent_from_the_inventory(self):
         record = valid_record()
@@ -1633,25 +1723,16 @@ class SharedSourceRecordControls(unittest.TestCase):
         del tpn_rows(record)[0]['headingOnlyLines']
         self.refused(record, 'Generated notice lacks its section provenance rows')
 
-    def test_route_claiming_identity_for_section_matches(self):
+    def test_route_claiming_section_matches_for_identities(self):
         record = resolve(valid_record())
-        record['notices']['origins'] = [row for row in record['notices']['origins']]
-        for archive in record['notices']['archives']:
-            archive['members'][0] = dict(sections_row(), member='LICENSE.txt', sectionRows=[dict(section_rows()[0])], sections=1, sectionsMatched=1,
-                                         matchedBy={'identical-section': 1, 'body-contained': 0}, unmatchedSections=[])
-            del archive['members'][0]['origin']
-            archive['members'][0]['sectionsSha256'] = m.canonical_digest(archive['members'][0]['sectionRows'])
+        record['requirements']['completeNoticesReconciledWithSource']['route'] = m.NOTICES_SECTION_ROUTE
         self.refused(record, 'Notice route differs from the matches recorded')
 
-    def test_route_for_section_matches_is_accepted(self):
-        record = self.with_other_identical_file(resolve(valid_record()))
-        for archive in record['notices']['archives']:
-            archive['members'][0] = dict(sections_row(), member='LICENSE.txt', sectionRows=[dict(section_rows()[0])], sections=1, sectionsMatched=1,
-                                         matchedBy={'identical-section': 1, 'body-contained': 0}, unmatchedSections=[])
-            del archive['members'][0]['origin']
-            archive['members'][0]['sectionsSha256'] = m.canonical_digest(archive['members'][0]['sectionRows'])
-        record['requirements']['completeNoticesReconciledWithSource']['route'] = m.NOTICES_SECTION_ROUTE
-        self.assertEqual(m.check_record(record)['unresolved'], 1)
+    def test_route_derived_from_section_matches(self):
+        notices = {'archives': [{'members': [{'relation': 'byte-identical'}, {'relation': 'sections'}]}]}
+        self.assertEqual(m.notices_route(notices), m.NOTICES_SECTION_ROUTE)
+        notices['archives'][0]['members'][1]['relation'] = 'text-identical-after-line-ending-normalisation'
+        self.assertEqual(m.notices_route(notices), m.NOTICES_ROUTE)
 
     def test_origin_evidence_failure_names_the_build_step(self):
         origin = dict(notice_origin_rows()[0], statementFound=False)
@@ -1662,9 +1743,7 @@ class SharedSourceRecordControls(unittest.TestCase):
 
     def test_notice_identical_to_its_origin_and_another_file_is_accepted(self):
         record = resolve(valid_record())
-        record['notices']['sources'][0]['files']['THIRD-PARTY-NOTICES.txt'] = inventory_row(4099, 'b' * 64)
-        source = record['notices']['sources'][0]
-        source['noticeFilesSha256'] = m.canonical_digest(sorted([name, value['sha256']] for name, value in source['files'].items()))
+        self.with_other_identical_file(record)
         for row in tpn_rows(record):
             row['sourceMembers'] = [m.TAG + ':THIRD-PARTY-NOTICES.txt', TPN_ORIGIN]
         self.assertEqual(m.check_record(record)['unresolved'], 1)
@@ -1766,6 +1845,8 @@ class SharedSourceRecordControls(unittest.TestCase):
     def test_input_section_naming_an_input_absent_from_the_release(self):
         record = resolve(valid_record())
         record['notices']['generatorInputs'][0]['missing'] = True
+        del record['notices']['sources'][1]['files'][m.TPN_INPUTS[0][1]]
+        pin_inventories(record['notices']['sources'])
         self.refused(record, 'Notice section provenance row is inconsistent')
 
     def test_input_section_matched_without_an_input(self):
@@ -1783,6 +1864,7 @@ class SharedSourceRecordControls(unittest.TestCase):
         for row in tpn_rows(record):
             for item in row['inputSections']:
                 item.update(inputMember=None, match=None)
+        m.INPUT_SECTIONS_SHA256['b' * 64]['inputSections'] = m.canonical_digest(tpn_rows(record)[0]['inputSections'])
         self.assertEqual(m.check_record(record)['unresolved'], 1)
 
     def test_heading_only_line_without_a_line_number(self):
@@ -2367,32 +2449,55 @@ class RepositoryControls(unittest.TestCase):
 
     def test_policy_pin_block_not_closed(self):
         self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  ],\n  arguments: ["nuget", "verify"],\n', b'')
-        self.refused('Pin array verifierPins is not closed')
+        self.refused('Pin source object fsharpNugetPolicy is not closed')
 
     def test_policy_pin_block_closed_early_by_a_later_list(self):
         self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  ],\n  arguments', b'  arguments')
-        self.refused('Pin array verifierPins has an entry the parser does not recognise')
+        self.refused('Pin source object fsharpNugetPolicy is not closed')
 
     def test_policy_pins_replaced_by_an_expression_beside_a_commented_array(self):
         path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
         self.edit(path, b'  verifierPins: [', b'  verifierPins: selectedPins,\n  /* verifierPins: [')
         self.edit(path, b'  ],\n  arguments', b'  ], */\n  arguments')
-        self.refused('Pin array verifierPins is missing or repeated')
+        self.refused('Pin array verifierPins is not a literal array')
 
     def test_policy_pins_only_in_a_block_comment(self):
         path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
         self.edit(path, b'  verifierPins: [', b'  /*\n  verifierPins: [')
         self.edit(path, b'  ],\n  arguments', b'  ],\n  */\n  arguments')
-        self.refused('Pin array verifierPins is commented out')
+        self.refused('Pin array verifierPins is missing or repeated')
 
     def test_policy_pins_on_a_line_comment(self):
         self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  verifierPins: [', b'  // verifierPins: [')
-        self.refused('Pin array verifierPins is commented out')
+        self.refused('Pin array verifierPins is missing or repeated')
 
     def test_policy_pins_belonging_to_another_object(self):
         path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
         self.edit(path, b'export const fsharpNugetPolicy = {\n', b'export const fsharpNugetPolicy = {};\nexport const otherPolicy = {\n')
-        self.refused('Pin array verifierPins is not a property of fsharpNugetPolicy')
+        self.refused('Pin array verifierPins is missing or repeated')
+
+    def test_policy_pins_moved_to_a_helper_after_the_policy(self):
+        path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
+        self.edit(path, b'  verifierPins: [', b'  verifierPins: selectedPins,\n};\nconst helper = {\n  verifierPins: [')
+        self.refused('Pin array verifierPins is not a literal array')
+
+    def test_policy_pins_in_a_nested_object(self):
+        path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
+        self.edit(path, b'  verifierPins: [', b'  nested: { verifierPins: [')
+        self.edit(path, b'  ],\n  arguments', b'  ] },\n  arguments')
+        self.refused('Pin array verifierPins is missing or repeated')
+
+    def test_policy_pins_overridden_later_in_the_object(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  arguments:', b'  verifierPins: selectedPins,\n  arguments:')
+        self.refused('Pin array verifierPins is missing or repeated')
+
+    def test_policy_spreading_another_object(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  arguments:', b'  ...overrides,\n  arguments:')
+        self.refused('Pin source object fsharpNugetPolicy spreads another value')
+
+    def test_policy_with_a_closed_comment_before_the_pins_is_accepted(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  verifierPins: [', b'  /* verifierPins: [old] */\n  verifierPins: [')
+        self.assertTrue(m.cross_check(self.record, self.root))
 
     def test_section_rows_differing_from_the_retained_copy(self):
         self.record['notices']['archives'][1]['members'][1]['inputSections'][1]['line'] = 4
@@ -2411,6 +2516,10 @@ class RepositoryControls(unittest.TestCase):
                          ['(preamble)', 'License notice for Alpha'])
         self.assertEqual(self.record['notices']['archives'][0]['members'][1]['headingOnlyLines'][0]['line'], 8)
         self.assertTrue(m.cross_check(self.record, self.root))
+
+    def test_pin_array_not_closed(self):
+        self.edit(m.PIN_SETS['dotnet-formatter-sdk']['path'], b'] as const;', b'];')
+        self.refused('Pin array dotnetFormatterSdkPins is not closed')
 
     def test_policy_pin_added(self):
         self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  ],\n',

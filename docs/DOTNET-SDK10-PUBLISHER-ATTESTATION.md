@@ -24,7 +24,7 @@ and every archive notice is reconciled:
   the signer certificate and the trust root pinned, and both files list the
   SHA-512 of each selected archive.
 - **Notices.** Every notice-named member of both archives is byte-identical,
-  or identical after line-ending normalisation, to a notice file of one of the
+  or identical after line-ending conversion, to a notice file of one of the
   two signed source releases. The two third-party notice files are identical
   to the files the publisher's build ships under their names.
 
@@ -126,7 +126,8 @@ equality, and `gateAComplete` is `false`.
      (`fsharpNugetPolicy.verifierPins`). `check-record --repository`
      refuses the record when the two lists differ. The pins are read only as
      a literal array property of the exported `fsharpNugetPolicy` object; a
-     commented-out, repeated or non-literal property is refused.
+     commented-out, repeated, nested or non-literal property is refused, and so is
+     an object that spreads another value into itself.
 9. **Binary half, through CMS.** `releases-index.json`, `releases.json` and
    `release.json` each name a detached CMS (PKCS#7) signature
    (`*.20261110162603.p7s`). `openssl cms -verify -binary` checks each one over
@@ -196,7 +197,7 @@ outcomes makes `verify` refuse until the verifier is extended.
 | `sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT` (2765 bytes) | identical after CRLF to LF conversion to `v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT` (2703 bytes) | `src/wpf/packaging/Directory.Build.props`                       |
 | `LICENSE.txt`                                                                             | byte-identical to `v10.0.401:src/sdk/LICENSE.TXT` and others                                      | not pinned                                                      |
 | the six SourceLink and Build.Tasks.Git `LICENSE.txt` files                                | byte-identical to `v10.0.401:LICENSE.TXT` and others                                              | not pinned                                                      |
-| `sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/LICENSE.TXT`                          | identical after line-ending normalisation to `v10.0.401:src/sdk/LICENSE.TXT` and others           | not pinned                                                      |
+| `sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/LICENSE.TXT`                          | identical after line-ending conversion to `v10.0.401:LICENSE.TXT` and others                      | not pinned                                                      |
 
 The record pins how the two third-party notice files are produced. Each one
 counts as reconciled only by identity with the file its build step ships:
@@ -303,14 +304,16 @@ notice-named files of both signed source archives (93 in `v10.0.401`, 198 in
 `v10.0.112`), named `tag:path`, in this order:
 
 1. byte identity;
-2. text identity after line-ending normalisation;
-3. for third-party notice files, section by section, with the publisher's
+2. identity after line-ending conversion: CRLF and CR changed to LF, and
+   nothing else (no BOM, whitespace or blank-line changes);
+3. for third-party notice files only, section by section, with the publisher's
    TPN grammar above. Any text before the first header counts as a section of
    its own. A section matches a section with identical text, or a source
    notice file that contains its body lines in order, with whitespace runs
    collapsed and separator rules dropped. A section without body text never
    matches. The per-section rows are kept, and `check-record` derives the
-   counts, the unmatched titles and the digest from them.
+   counts, the unmatched titles and the digest from them. A standalone
+   license is reconciled only as a whole file.
 
 A notice with a pinned origin is also compared with its origin file alone.
 It counts only when the bytes are equal or differ only in line endings (CRLF
@@ -321,8 +324,12 @@ ships it was found, and, for the Windows Desktop notice, when the
 The record keeps the inventory of both releases' notice files, each with its
 size, SHA-256, LF-converted SHA-256 and normalised-text SHA-256.
 `check-record` refuses a matched source member that is not in the inventory,
-and a claimed identity that the inventory contradicts. It also derives the
-recorded verification route from the kinds of match used.
+and a claimed identity that the inventory contradicts. Each release's
+complete inventory is pinned by digest in the verifier, so an inventory from
+another scan is refused even with its own count and digest. The provenance
+rows and heading-only lines of the generated notice are pinned the same way.
+`check-record` also derives the recorded verification route from the kinds
+of match used.
 
 The notice-named members of each archive are pinned as a list of ten, so a
 dropped row is refused. A notice too large to read is recorded as unread and

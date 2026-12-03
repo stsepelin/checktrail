@@ -227,13 +227,22 @@ REQUIREMENTS = (
     'completeNoticesReconciledWithSource',
     'a02DependencyClosed',
 )
-NOTICES_ROUTE = ('Every notice-named member of both archives is byte-identical, or identical after line-ending normalisation, to a notice '
+NOTICES_ROUTE = ('Every notice-named member of both archives is byte-identical, or identical after line-ending conversion, to a notice '
                  'file of the signed v10.0.401 or v10.0.112 source release; each notice whose producing build step is known is identical '
                  'to the file that step ships.')
 NOTICES_SECTION_ROUTE = ('Every notice-named member of both archives is identical to, or reconciled section by section with, the notice files '
                          'of the signed v10.0.401 or v10.0.112 source release; each notice whose producing build step is known is identical '
                          'to the file that step ships.')
 ORIGIN_RELATIONS = ('byte-identical', 'identical-after-line-ending-conversion')
+# canonical_digest of each release's complete notice inventory, as verify records it.
+SOURCE_INVENTORY_SHA256 = {'v10.0.401': 'de1a039dfa7008f064f8c466fa3ab5fa1ce1065e4d2e8b597e0f06943106b500',
+                           'v10.0.112': '7f11c851874d76f33403a21826255627f110939dac634f1595889e5d7074961d'}
+# canonical_digest of the provenance rows and heading-only lines verify derives
+# for a generated notice, by the notice's SHA-256.
+INPUT_SECTIONS_SHA256 = {'2dc8f8c5a39401e928b5784ab564eb8b3ceb99ead3df8f260e0cab7e0bbecc7a': {
+    'inputSections': '3a504e93c4719ac30babb1ae43870100e7f84700ef523000b69e07b2957ad1b2',
+    'headingOnlyLines': '888624044773856d494d81d5885795a0168b168d90b09264bdc7019909913399'}}
+THIRD_PARTY_NOTICE_NAME = re.compile(r'^THIRD-?PARTY-?NOTICES?([._-].*)?$', re.I)
 BINARY_BLOCK_REASON = ('No verifying OpenPGP signature by the pinned .NET release key covers the SDK archives: the archives '
                        'have no .sig or .asc, the per-release release.json and the checksum file have no .sig, and the '
                        '.sig files of releases-index.json and releases.json, created before the 10.0.401 release, do not '
@@ -720,12 +729,12 @@ def reconcile_notice(member, raw, source_notices):
     exact = sorted(path for path, body in source_notices.items() if sha256(body) == digest)
     if exact:
         return {'member': member, 'bytes': len(raw), 'sha256': digest, 'relation': 'byte-identical', 'sourceMembers': exact}
-    text = normalise_text(raw)
-    same = sorted(path for path, body in source_notices.items() if normalise_text(body) == text)
+    converted = lf_bytes(raw)
+    same = sorted(path for path, body in source_notices.items() if lf_bytes(body) == converted)
     if same:
         return {'member': member, 'bytes': len(raw), 'sha256': digest, 'relation': 'text-identical-after-line-ending-normalisation',
-                'normalisedSha256': sha256(text.encode('utf-8')), 'sourceMembers': same}
-    sections = notice_sections(raw)
+                'lfSha256': sha256(converted), 'sourceMembers': same}
+    sections = notice_sections(raw) if is_third_party_notice(member) else []
     if sections:
         identical, bodies = {}, {}
         for path, body in sorted(source_notices.items()):
@@ -907,9 +916,15 @@ def body_lines(text):
     return result
 
 
+def is_third_party_notice(member):
+    return THIRD_PARTY_NOTICE_NAME.match(member.rsplit('/', 1)[-1]) is not None
+
+
 def notice_reconciled(row):
+    """Whole-file identity, or, for a third-party notice file only, every section matched."""
     return row['relation'] in ('byte-identical', 'text-identical-after-line-ending-normalisation') or (
-        row['relation'] == 'sections' and row['sections'] > 0 and not row['unmatchedSections'] and row['sectionsMatched'] == row['sections'])
+        row['relation'] == 'sections' and is_third_party_notice(row['member']) and row['sections'] > 0 and not row['unmatchedSections']
+        and row['sectionsMatched'] == row['sections'])
 
 
 # ------------------------------------------------------------ pin sets
@@ -936,6 +951,68 @@ def array_pins(text, name, head=None, tail='] as const;'):
         position = found.end()
 
 
+def code_tokens(text):
+    """(offset, character) of the TypeScript text outside comments and string literals."""
+    index, quote = 0, None
+    while index < len(text):
+        char = text[index]
+        if quote:
+            if char == '\\':
+                index += 2
+                continue
+            if char == quote:
+                quote = None
+            index += 1
+            continue
+        if text.startswith('//', index):
+            index = text.find('\n', index)
+            index = len(text) if index < 0 else index
+            continue
+        if text.startswith('/*', index):
+            close = text.find('*/', index + 2)
+            require(close >= 0, 'Unclosed comment in a pin source')
+            index = close + 2
+            continue
+        if char in '"\'`':
+            quote = char
+        yield index, char
+        index += 1
+
+
+def object_property_pins(text, owner, name):
+    """The literal array of one direct property of an exported object, read as data.
+
+    The property must appear once among the object's direct properties, outside
+    comments, with an array literal as its value; the object may not spread
+    another value into itself.
+    """
+    head = 'export const ' + owner + ' = {'
+    require(text.count(head) == 1, 'Pin array %s is missing or repeated' % name)
+    start = text.index(head) + len(head)
+    depth, properties, spreads, end = 1, [], 0, None
+    tokens = [(offset, char) for offset, char in code_tokens(text) if offset >= start]
+    for position, (offset, char) in enumerate(tokens):
+        if char in '{[(':
+            depth += 1
+        elif char in '}])':
+            depth -= 1
+            if depth == 0:
+                end = offset
+                break
+        elif depth == 1 and text.startswith('...', offset):
+            spreads += 1
+        elif depth == 1 and text.startswith(name, offset) and not (text[offset - 1].isalnum() or text[offset - 1] in '_$.'):
+            after = text[offset + len(name):].lstrip(' \t')
+            if after.startswith(':'):
+                properties.append(offset)
+    require(end is not None, 'Pin source object %s is not closed' % owner)
+    require(len(properties) == 1, 'Pin array %s is missing or repeated' % name)
+    require(spreads == 0, 'Pin source object %s spreads another value' % owner)
+    value = text[properties[0] + len(name):].lstrip(' \t')[1:].lstrip()
+    require(value.startswith('['), 'Pin array %s is not a literal array' % name)
+    return array_pins(text[properties[0]:end], name, head=name + ':' + text[properties[0] + len(name) + 1:].split('[', 1)[0] + '[', tail=']')
+
+
 def repository_pin_sets(root):
     root = Path(root)
     result = {}
@@ -944,14 +1021,7 @@ def repository_pin_sets(root):
         if 'array' in spec:
             pins = array_pins(text, spec['array'])
         elif 'block' in spec:
-            owner = 'export const ' + spec['owner'] + ' = {'
-            require(text.count(owner) == 1 and text.count(spec['block'] + ':') == 1, 'Pin array %s is missing or repeated' % spec['block'])
-            head = spec['block'] + ': ['
-            require(head in text and text.index(owner) < text.index(head) and 'export const' not in text[text.index(owner) + len(owner):text.index(head)],
-                    'Pin array %s is not a property of %s' % (spec['block'], spec['owner']))
-            line = text[text.rfind('\n', 0, text.index(head)) + 1:text.index(head)]
-            require(not line.strip() and '/*' not in text[text.index(owner):text.index(head)], 'Pin array %s is commented out' % spec['block'])
-            pins = array_pins(text, spec['block'], head=head, tail='],')
+            pins = object_property_pins(text, spec['owner'], spec['block'])
         elif 'json' in spec:
             files = find_key(json.loads(text), spec['json'])
             require(isinstance(files, dict), 'Pin set %s is missing' % name)
@@ -1980,11 +2050,12 @@ def check_record(record):
                     require({k: inventory[member][k] for k in ('bytes', 'sha256')} == {k: row.get(k) for k in ('bytes', 'sha256')},
                             'Byte-identical notice differs from its recorded source member: ' + member)
                 elif row['relation'] == 'text-identical-after-line-ending-normalisation':
-                    require(inventory[member]['normalisedSha256'] == row.get('normalisedSha256'),
-                            'Normalised notice text differs from its recorded source member: ' + member)
+                    require(inventory[member]['lfSha256'] == row.get('lfSha256'),
+                            'Line-ending-converted notice differs from its recorded source member: ' + member)
             if row['relation'] in ('byte-identical', 'text-identical-after-line-ending-normalisation'):
                 require(row['sourceMembers'], 'Reconciled notice without a source member')
             if row['relation'] == 'sections':
+                require(is_third_party_notice(row['member']), 'A standalone notice is reconciled only as a whole file: ' + row['member'])
                 check_section_rows(row)
                 for item in row['sectionRows']:
                     require(item['sourceMember'] is None or item['sourceMember'] in inventory,
@@ -2086,6 +2157,8 @@ def check_source_inventory(notices):
             require(is_notice_name(name) and isinstance(value.get('bytes'), int)
                     and all(digest.fullmatch(str(value.get(key))) is not None for key in ('sha256', 'lfSha256', 'normalisedSha256')),
                     'Source notice inventory row is malformed: ' + name)
+        require(canonical_digest(files) == SOURCE_INVENTORY_SHA256.get(source.get('tag')),
+                'Source notice inventory of %s differs from its pin' % source.get('tag'))
     return source_inventory(notices)
 
 
@@ -2111,8 +2184,12 @@ def check_notice_origins(notices):
             == [(name, None if path is None else SHARED_TAG + ':' + path) for name, path in TPN_INPUTS], 'Notice regenerator inputs differ from their pins')
     files = source_inventory(notices)
     for row in inputs:
-        if row['sourceMember'] is not None and not row.get('missing'):
-            require(row['sourceMember'] in files and {k: row.get(k) for k in ('bytes', 'sha256')} == {k: files[row['sourceMember']][k] for k in ('bytes', 'sha256')},
+        if row['sourceMember'] is None:
+            continue
+        present = row['sourceMember'] in files
+        require(bool(row.get('missing')) is not present, 'Notice regenerator input presence differs from the source notice inventory: ' + row['sourceMember'])
+        if present:
+            require({k: row.get(k) for k in ('bytes', 'sha256')} == {k: files[row['sourceMember']][k] for k in ('bytes', 'sha256')},
                     'Notice regenerator input differs from its recorded source notice file: ' + row['sourceMember'])
     return {row['archiveMember']: row for row in origins}
 
@@ -2143,6 +2220,9 @@ def check_input_sections(row, notices):
         require(isinstance(item.get('line'), int) and not isinstance(item['line'], bool) and item['line'] > 0
                 and HEADING_WORDING.match(str(item.get('text'))) is not None and isinstance(item.get('withinSection'), str),
                 'Heading-only notice line is malformed')
+    pins = INPUT_SECTIONS_SHA256.get(row.get('sha256'))
+    require(pins is not None and canonical_digest(row['inputSections']) == pins['inputSections']
+            and canonical_digest(row.get('headingOnlyLines')) == pins['headingOnlyLines'], 'Notice section provenance rows differ from their pin')
 
 
 def cross_check(record, root):
