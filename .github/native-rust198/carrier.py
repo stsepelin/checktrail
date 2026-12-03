@@ -13,7 +13,7 @@ workflow, and stopMargin bounds stopping the build and writing its receipt. A co
 still running when the window closes is stopped; that stop is the measured exhaustion.
 """
 from pathlib import Path
-import argparse,gzip,hashlib,json,os,platform,plistlib,pwd,re,selectors,shutil,signal,stat,subprocess,sys,time
+import argparse,collections,gzip,hashlib,json,os,platform,plistlib,pwd,re,selectors,shutil,signal,stat,subprocess,sys,time
 HERE=Path(__file__).resolve().parent;sys.path.insert(0,str(HERE))
 from admission import TOOLS,case_probe,read_once
 from profile_constants import EXPECTED_CONFIGURE,EXPECTED_DIST,EXPECTED_INPUTS
@@ -38,6 +38,7 @@ STEP_LINES=40000
 TIMELINE_ROWS=600
 METRICS_BYTES=64*1024**2
 HEARTBEAT_SECONDS=300
+DISK_RESERVE_BYTES=3*GIB
 SAMPLE_SECONDS=60
 MINIMUM_WINDOW_SECONDS=3600
 FINALIZATION_STEPS=('Finalize the bounded receipts','Upload the receipts','Upload the original dist outputs','Remove only this run\'s volume, processes and controller')
@@ -45,6 +46,8 @@ STEP_PREFIXES=('Building ','Dist ','Assembling ','Documenting ','Uplifting ','Co
 
 class BudgetWindowExhausted(Exception):
  """The original command was still running when the budget window closed."""
+class DiskReserveReached(Exception):
+ """Free space fell below the receipt reserve; an infrastructure stop, not exhaustion."""
 class PhaseTimeout(Exception):
  """A configure or prepare attempt reached the original per-command limit."""
 
@@ -148,6 +151,8 @@ def context():
  c={k:os.environ.get(k,'') for k in ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_EVENT_NAME','GITHUB_REPOSITORY','GITHUB_WORKFLOW_REF']}
  need(re.fullmatch('[1-9][0-9]{0,19}',c['GITHUB_RUN_ID']) and re.fullmatch('[1-9][0-9]{0,4}',c['GITHUB_RUN_ATTEMPT']) and re.fullmatch('[0-9a-f]{40}',c['GITHUB_SHA']),'Actual run context')
  need(c['GITHUB_EVENT_NAME']=='workflow_dispatch' and c['GITHUB_REF']=='refs/heads/main' and c['GITHUB_REPOSITORY']==REPOSITORY and c['GITHUB_WORKFLOW_REF'].startswith(REPOSITORY+'/'+WORKFLOW+'@refs/heads/main'),'Operator dispatch of the reviewed workflow on main')
+ # One measured attempt per dispatch: a repaired retry is a new reviewed dispatch, not a rerun.
+ need(c['GITHUB_RUN_ATTEMPT']=='1','First attempt of a fresh dispatch')
  need(os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and os.environ.get('RUNNER_ARCH')=='ARM64','Standard GitHub-hosted arm64 runner')
  return c
 
@@ -228,6 +233,8 @@ def create_volume(root,c):
  write_json(root/'VOLUME.json',{**state,'stage':'requested'})
  r=quick(['/usr/sbin/diskutil','apfs','addVolume',container,'APFSX',name,'-mountpoint',str(mount)],timeout=300)
  if r.returncode!=0:
+  # A refusal is not proof that nothing was created: a named volume left behind stays this run's APFS volume.
+  need(not apfs_volumes(name),'APFS volume creation failed after creating a volume: cleanup removes it by name')
   # A host that refuses another volume in its container gets an owned sparse image.
   image=root/'case-work.sparseimage';state={'kind':'sparse-image','image':str(image),'name':name,'mount':str(mount),'addVolumeRefusal':r.stderr.decode(errors='replace')[:500]};write_json(root/'VOLUME.json',{**state,'stage':'requested'})
   need(quick(['/usr/bin/hdiutil','create','-type','SPARSE','-size','120g','-fs','Case-sensitive APFS','-volname',name,str(image)],timeout=300).returncode==0,'Owned sparse image creation')
@@ -305,11 +312,15 @@ def phase_name(argv,profile,counter):
 
 class Logs:
  """Bounded per-phase logs, a rolling tail and the bootstrap step lines."""
- def __init__(self,folder):self.folder=folder;self.spent=0;self.tail=b'';self.steps=[];self.stepsOmitted=0;self.last=b''
+ def __init__(self,folder):self.folder=folder;self.spent=0;self.chunks=collections.deque();self.held=0;self.steps=[];self.stepsOmitted=0;self.last=b''
+ @property
+ def tail(self):return b''.join(self.chunks)[-TAIL_BYTES:]
  def feed(self,stream,body):
   room=LOG_BYTES-self.spent
   if room>0:stream.write(body[:room])
-  self.spent+=len(body);self.tail=(self.tail+body)[-TAIL_BYTES:]
+  self.spent+=len(body);self.chunks.append(body);self.held+=len(body)
+  # Whole chunks leave only while the rest still covers the tail, so no read copies the tail.
+  while self.held-len(self.chunks[0])>=TAIL_BYTES:self.held-=len(self.chunks.popleft())
   for line in (self.last+body).split(b'\n')[:-1]:
    text=line.decode('utf-8','replace').rstrip('\r')
    if text.startswith(STEP_PREFIXES):
@@ -317,15 +328,16 @@ class Logs:
     else:self.stepsOmitted+=1
   self.last=(self.last+body).rsplit(b'\n',1)[-1][-65536:]
  def last_line(self):
-  lines=[l for l in self.tail.decode('utf-8','replace').splitlines() if l.strip()];return lines[-1][:200] if lines else ''
+  recent=b''.join(list(self.chunks)[-64:])[-65536:];lines=[l for l in recent.decode('utf-8','replace').splitlines() if l.strip()];return lines[-1][:200] if lines else ''
 
 def build_rows(uid,baseline=()):
- r=quick(['/bin/ps','-axo','pid=,pgid=,uid=,rss=,command='],timeout=30);text=r.stdout.decode(errors='replace')
+ r=quick(['/bin/ps','-axo','pid=,pgid=,uid=,rss=,stat=,command='],timeout=30);text=r.stdout.decode(errors='replace')
  # An empty or failed listing is not evidence that no build process remains.
  need(r.returncode==0 and text.strip(),'Process inventory unavailable');rows=[]
  for line in text.splitlines():
-  parts=line.split(None,4);need(len(parts)>=4 and all(re.fullmatch('-?[0-9]+',v) for v in parts[:4]),'Malformed process inventory row')
-  if (int(parts[2])&0xffffffff)==(uid&0xffffffff) and int(parts[0]) not in baseline:rows.append({'pid':int(parts[0]),'pgid':int(parts[1]),'rssKiB':int(parts[3])})
+  parts=line.split(None,5);need(len(parts)>=5 and all(re.fullmatch('-?[0-9]+',v) for v in parts[:4]),'Malformed process inventory row')
+  # A zombie runs nothing and writes nothing; it only waits for its parent to reap it.
+  if (int(parts[2])&0xffffffff)==(uid&0xffffffff) and int(parts[0]) not in baseline and not parts[4].startswith('Z'):rows.append({'pid':int(parts[0]),'pgid':int(parts[1]),'rssKiB':int(parts[3])})
  return rows
 
 def stop_build_account(uid,baseline,seconds=60):
@@ -381,6 +393,8 @@ def make_runner(env,account,logs,folder,window_end,state,stopper):
      try:
       if len(state['timeline'])<TIMELINE_ROWS:state['timeline'].append({**sample(state['volume'],account.pw_uid,baseline),'phase':name})
      except Exception as error:state['sampleErrors']+=1;state['lastSampleError']=type(error).__name__
+     # Keep room to write the receipts and stage the upload; a full disk would lose why the run ended.
+     if exited is None and min(shutil.disk_usage(p).free for p in state['reserveRoots'])<DISK_RESERVE_BYTES:stop='disk-reserve';break
     if now>=state['nextHeartbeat']:
      state['nextHeartbeat']=now+HEARTBEAT_SECONDS;print(json.dumps({'phase':name,'phaseSeconds':round(now-started),'windowRemainingSeconds':round(window_end-now),'logBytes':logs.spent,'last':logs.last_line()}),flush=True)
     for key,_ in selector.select(timeout=0.2 if exited is not None else 1):
@@ -389,11 +403,17 @@ def make_runner(env,account,logs,folder,window_end,state,stopper):
      else:selector.unregister(key.fileobj)
   selector.close();process.stdout.close()
   if stop:
-   row['stopEpoch']=time.time();row['stoppedBy']=stop;row['stop']=guarded_stop(stopper,account.pw_uid,baseline)
+   row['stopEpoch']=time.time();row['stoppedBy']=stop
+   try:os.killpg(process.pid,signal.SIGTERM)
+   except (ProcessLookupError,PermissionError):pass
+   try:process.wait(timeout=15)
+   except subprocess.TimeoutExpired:pass
+   row['stop']=guarded_stop(stopper,account.pw_uid,baseline)
    try:process.wait(timeout=10)
    except subprocess.TimeoutExpired:pass
    row.update(exitCode=process.returncode,endEpoch=time.time(),seconds=time.time()-started)
    if stop=='window':raise BudgetWindowExhausted('Original command still running at the budget window end: '+name)
+   if stop=='disk-reserve':raise DiskReserveReached('Backing disk reserve reached during '+name)
    raise PhaseTimeout('Original per-command limit reached: '+name)
   code=process.wait(timeout=30);row.update(exitCode=code,endEpoch=row['exitEpoch'],seconds=row['exitEpoch']-started);return code
  return run
@@ -422,6 +442,12 @@ def catalog(folder,rows,deadline):
  for row in rows:need(time.time()<deadline,'Output catalog deadline');row['bytes'],row['sha256']=digest_file(folder/row['file'])
  return rows
 
+def physical_components(source,relative):
+ """Each directory between the source root and a build-authored file is a real directory."""
+ q=source;need(stat.S_ISDIR(os.lstat(q).st_mode),'Receipt path component is a real directory')
+ for part in Path(relative).parts[:-1]:q=q/part;need(stat.S_ISDIR(os.lstat(q).st_mode),'Receipt path component is a real directory: '+part)
+ return source/relative
+
 def copy_bounded(src,dst,limit):
  if not os.path.lexists(src):return None
  try:body=read_once(src,limit,'Bounded copied build receipt')[0]
@@ -446,7 +472,7 @@ def build(args):
  folder=root/'receipts/logs';folder.mkdir(mode=0o755);logs=Logs(folder);baseline=frozenset(r['pid'] for r in build_rows(account.pw_uid))
  # Cleanup reads this to tell processes the run started from ones that were already there.
  write_json(root/'receipts/PROCESS-BASELINE.json',{'uid':account.pw_uid,'pids':sorted(baseline),'epoch':time.time()})
- state={'profile':p,'phases':[],'phase':None,'timeline':[],'volume':prep['volume']['mount'],'nextSample':0,'nextHeartbeat':time.time()+HEARTBEAT_SECONDS,'sampleErrors':0,'baseline':baseline}
+ state={'profile':p,'phases':[],'phase':None,'timeline':[],'volume':prep['volume']['mount'],'nextSample':0,'nextHeartbeat':time.time()+HEARTBEAT_SECONDS,'sampleErrors':0,'baseline':baseline,'reserveRoots':[prep['volume']['mount'],str(root)]}
  run=make_runner(env,account,logs,folder,w['windowEndEpoch'],state,stop_build_account)
  print(json.dumps({'window':w}),flush=True)
  # The runner supervises every deadline; the sequence's own deadline sits past the window.
@@ -459,9 +485,14 @@ def build(args):
  result={'context':c,'window':w,'sequence':sequence or {'failure':error,'phases':[]},'controllerFailure':error,'phases':state['phases'],'buildEndEpoch':end,'finishedBeforeWindowEnd':bool(dist_rows) and dist_rows[-1]['exitEpoch']<w['windowEndEpoch'],'quiescence':quiet,'timeline':state['timeline'],'sampleErrors':state['sampleErrors'],'logBytes':logs.spent,'logBytesRetainedCap':LOG_BYTES,'stepLines':logs.steps,'stepLinesOmitted':logs.stepsOmitted,'progress':progress(source),'environment':env,'buildAccount':prep['buildAccount']}
  (folder/'TAIL.log').write_bytes(logs.tail)
  copies=root/'receipts/build-files';copies.mkdir(mode=0o755)
- result['buildMetrics']=copy_bounded(source/'build/metrics.json',copies/'metrics.json',METRICS_BYTES)
- result['generatedConfiguration']=copy_bounded(source/'bootstrap.toml',copies/'bootstrap.toml',1024**2) or copy_bounded(source/'config.toml',copies/'config.toml',1024**2)
- result.update(distInventory=None,distComplete=False)
+ result.update(distInventory=None,distComplete=False,buildMetrics=None,generatedConfiguration=None)
+ # Build-authored files are read only once nothing of the build account can still change them.
+ if quiet.get('quiescent') is True:
+  def collect(relative,name,limit):
+   try:return copy_bounded(physical_components(source,relative),copies/name,limit)
+   except (OSError,ValueError) as e:return {'refused':str(e)[:200]}
+  result['buildMetrics']=collect('build/metrics.json','metrics.json',METRICS_BYTES)
+  result['generatedConfiguration']=collect('bootstrap.toml','bootstrap.toml',1024**2) or collect('config.toml','config.toml',1024**2)
  if quiet.get('quiescent') is True and sequence and sequence.get('originalCommandsComplete') is True:
   dist=source/'build/dist';deadline=w['windowEndEpoch']+p['budget']['stopMarginSeconds']-30
   try:
@@ -495,8 +526,11 @@ def finalize(args):
   value=read_json(build_receipt,512*1024**2);classification=value['classification']
   if classification=='source-built':
    dist=Path(read_json(receipts/'PREPARE.json')['materialization']['source'])/'build/dist';staging=root/'dist-staging';staging.mkdir(mode=0o755)
+   # Staging sits on the case-insensitive host volume, where case-only name pairs would collide.
+   folded=[r['file'].casefold() for r in value['distInventory']];need(len(set(folded))==len(folded),'Dist names that differ only in case cannot be staged')
    for row in value['distInventory']:
     target=staging/row['file'];target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(dist/row['file'],target,follow_symlinks=False);need(digest_file(target)==(row['bytes'],row['sha256']),'Uploaded dist copy equals its catalog row')
+   staged=sorted(p.relative_to(staging).as_posix() for p in staging.rglob('*') if p.is_file());need(staged==sorted(r['file'] for r in value['distInventory']),'Staged dist equals its catalog')
    # Only a completely verified copy appears at the uploaded path.
    os.rename(staging,root/'dist-upload');dist_published=True
  manifest={'context':c,'files':rows,'classification':classification,'distPublished':dist_published,'finalizeSeconds':time.time()-started,'finalizeEndEpoch':time.time()}

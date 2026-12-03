@@ -139,7 +139,7 @@ class Runner(unittest.TestCase):
    except (ProcessLookupError,PermissionError):pass
    process.wait()
   self.tmp.cleanup()
- def state(self):return {'profile':self.p,'phases':[],'phase':None,'timeline':[],'volume':str(self.root),'nextSample':time.time()+3600,'nextHeartbeat':time.time()+3600,'sampleErrors':0,'baseline':frozenset()}
+ def state(self):return {'profile':self.p,'phases':[],'phase':None,'timeline':[],'volume':str(self.root),'nextSample':time.time()+3600,'nextHeartbeat':time.time()+3600,'sampleErrors':0,'baseline':frozenset(),'reserveRoots':[str(self.root)]}
  def stopper(self,process):
   def stop(uid,baseline):
    self.stops.append(uid)
@@ -177,6 +177,22 @@ class Runner(unittest.TestCase):
   with mock.patch.object(C.subprocess,'Popen',side_effect=spawn):
    self.assertEqual(run(self.p['prepare'],self.root,600),3);self.assertEqual(run(self.p['prepare'],self.root,600),3)
   self.assertEqual([(r['phase'],r['exitCode']) for r in state['phases']],[('prepare-attempt-1',3),('prepare-attempt-2',3)])
+ def test_falling_below_the_disk_reserve_stops_as_infrastructure_not_exhaustion(self):
+  state=self.state();state['nextSample']=0;run,_,spawn=self.runner(time.time()+600,state);self.p['dist']=['/bin/sh','-c','exec sleep 60']
+  with mock.patch.object(C,'sample',return_value={}),mock.patch.object(C,'DISK_RESERVE_BYTES',1<<62),mock.patch.object(C.subprocess,'Popen',side_effect=spawn):
+   with self.assertRaises(C.DiskReserveReached):run(self.p['dist'],self.root,600)
+  self.assertEqual(state['phases'][0]['stoppedBy'],'disk-reserve')
+  state=self.state();state['nextSample']=0;run,_,spawn=self.runner(time.time()+600,state);self.p['configure']=['/bin/sh','-c','sleep 1.5; exit 0']
+  with mock.patch.object(C,'sample',return_value={}),mock.patch.object(C,'DISK_RESERVE_BYTES',1),mock.patch.object(C.subprocess,'Popen',side_effect=spawn):self.assertEqual(run(self.p['configure'],self.root,600),0)
+ def test_the_stopped_dist_child_is_reaped_before_quiescence_is_judged(self):
+  seen=[]
+  def stop(uid,baseline):
+   seen.append(held[-1].returncode);return {'quiescent':True,'survivors':[],'signalsSent':0,'seconds':0}
+  held=self.held;real=subprocess.Popen
+  def spawn(*a,**k):held.append(real(*a,**k));return held[-1]
+  run=C.make_runner({'PATH':'/usr/bin:/bin'},self.account,C.Logs(self.root),self.root,time.time()+1.5,self.state(),stop);self.p['dist']=['/bin/sh','-c','exec sleep 60']
+  with mock.patch.object(C.subprocess,'Popen',side_effect=spawn),self.assertRaises(C.BudgetWindowExhausted):run(self.p['dist'],self.root,600)
+  self.assertEqual(seen,[-signal.SIGTERM])
  def test_an_unknown_command_is_refused(self):
   run,_,_=self.runner(time.time()+600,self.state())
   with self.assertRaisesRegex(ValueError,'Unknown original command'):run(['/bin/true'],self.root,5)
@@ -253,6 +269,14 @@ class Stop(unittest.TestCase):
    self.assertEqual(C.build_rows(4294967294),[{'pid':41001,'pgid':41001,'rssKiB':12}])
   with mock.patch.object(C,'build_rows',side_effect=ValueError('Process inventory unavailable')):
    self.assertEqual(C.guarded_stop(C.stop_build_account,4294967294,frozenset())['quiescent'],False)
+ def test_a_zombie_is_not_a_running_build_process(self):
+  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,b'  41001 41001 -2 0 Z <defunct>\n  41003 41003 -2 12 S sleep 9\n',b'')):
+   self.assertEqual([r['pid'] for r in C.build_rows(4294967294)],[41003])
+  child=subprocess.Popen(['/bin/sh','-c','exit 7']);deadline=time.time()+10
+  try:
+   while time.time()<deadline and not any(int(l.split()[0])==child.pid and l.split()[1].startswith('Z') for l in subprocess.run(['/bin/ps','-axo','pid=,stat='],capture_output=True,text=True).stdout.splitlines() if l.strip()):time.sleep(0.05)
+   self.assertNotIn(child.pid,[r['pid'] for r in C.build_rows(os.getuid())])
+  finally:child.wait()
  def test_the_controller_account_is_never_signalled(self):
   with mock.patch.object(C,'build_rows',side_effect=AssertionError('listed')),mock.patch.object(C.os,'kill',side_effect=AssertionError('signalled')):
    with self.assertRaisesRegex(ValueError,'controller account'):C.stop_build_account(os.getuid(),frozenset())
@@ -276,6 +300,11 @@ class Outputs(unittest.TestCase):
  def test_capture_limits_bound_the_inventory(self):
   (self.source/'build/dist/a').write_bytes(b'a'*1025)
   with self.assertRaisesRegex(ValueError,'capture limits'):C.physical_tree(self.source,self.source/'build/dist',self.limits,time.time()+60)
+ def test_a_linked_receipt_directory_is_refused(self):
+  outside=self.source/'outside';outside.mkdir();(outside/'metrics.json').write_bytes(b'{"x":1}')
+  (self.source/'linked').symlink_to(outside)
+  with self.assertRaisesRegex(ValueError,'real directory: linked'):C.physical_components(self.source,'linked/metrics.json')
+  self.assertEqual(C.physical_components(self.source,'build/dist'),self.source/'build/dist')
  def test_receipt_copies_are_bounded_before_reading(self):
   big=self.source/'metrics.json';big.write_bytes(b'{}'+b' '*100)
   self.assertIn('refused',C.copy_bounded(big,self.source/'copy.json',64));self.assertFalse((self.source/'copy.json').exists())
@@ -290,6 +319,14 @@ class Tools(unittest.TestCase):
   self.assertEqual(set(rows),set(C.TOOLS));self.assertEqual(rows['make']['sha256'],hashlib.sha256(b'#!/bin/sh\necho first-make 4127\n').hexdigest());self.assertIsNone(rows['xar'])
 
 class Volumes(unittest.TestCase):
+ def test_a_failed_volume_creation_that_left_a_volume_is_not_replaced_by_an_image(self):
+  with tempfile.TemporaryDirectory() as folder:
+   root=Path(folder).resolve();calls=[]
+   def quick(argv,**k):calls.append(argv[:3]);return subprocess.CompletedProcess(argv,1,b'',b'mount failed')
+   with mock.patch.object(C,'container_of',return_value=('disk3','APFS')),mock.patch.object(C,'quick',side_effect=quick),mock.patch.object(C,'apfs_volumes',return_value=['disk3s9']):
+    with self.assertRaisesRegex(ValueError,'after creating a volume'):C.create_volume(root,{'GITHUB_RUN_ID':'4413','GITHUB_RUN_ATTEMPT':'1'})
+   self.assertNotIn(['/usr/bin/hdiutil','create','-type'],calls);self.assertEqual(json.loads((root/'VOLUME.json').read_bytes())['kind'],'apfs-volume')
+
  def test_this_runs_volume_is_found_by_name_and_ambiguity_is_refused(self):
   calls=[]
   def quick(argv,**k):calls.append(argv);return subprocess.CompletedProcess(argv,0,b'',b'')
@@ -300,7 +337,39 @@ class Volumes(unittest.TestCase):
   with mock.patch.object(C,'apfs_volumes',side_effect=[['disk3s9'],['disk3s9']]),mock.patch.object(C,'quick',side_effect=quick),self.assertRaisesRegex(ValueError,'still present'):C.remove_volume(volume,'rust198-1-1')
   with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],1,b'',b'')),self.assertRaisesRegex(ValueError,'inventory unavailable'):C.apfs_volumes('rust198-1-1')
 
+class Staging(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name).resolve();self.dist=self.root/'source/build/dist';self.dist.mkdir(parents=True);(self.root/'receipts').mkdir()
+  self.c={'GITHUB_RUN_ID':'4413','GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':'b'*40}
+ def tearDown(self):self.tmp.cleanup()
+ def finalize(self,names):
+  rows=[]
+  for n in names:
+   body=('member '+n).encode();rows.append({'file':n,'bytes':len(body),'sha256':hashlib.sha256(body).hexdigest()})
+   if not (self.dist/n).exists():(self.dist/n).write_bytes(body)
+  C.write_json(self.root/'receipts/BUILD.json',{'classification':'source-built','distInventory':rows});C.write_json(self.root/'receipts/PREPARE.json',{'materialization':{'source':str(self.root/'source')}})
+  with mock.patch.object(C,'context',return_value=self.c),mock.patch.object(C,'root_for',return_value=self.root),mock.patch('sys.stdout',new_callable=__import__('io').StringIO):return C.finalize(None)
+ def test_a_verified_dist_is_published_whole(self):
+  self.assertEqual(self.finalize(['rustc-1.98.0-aarch64-apple-darwin.tar.xz','cargo-1.98.0-aarch64-apple-darwin.tar.xz']),0)
+  self.assertEqual(sorted(p.name for p in (self.root/'dist-upload').iterdir()),['cargo-1.98.0-aarch64-apple-darwin.tar.xz','rustc-1.98.0-aarch64-apple-darwin.tar.xz'])
+ def test_case_only_name_pairs_are_refused_before_publication(self):
+  with self.assertRaisesRegex(ValueError,'differ only in case'):self.finalize(['Rust.tar.xz','rust.tar.xz'])
+  self.assertFalse((self.root/'dist-upload').exists())
+
+class Context(unittest.TestCase):
+ def env(self,attempt):return {'GITHUB_RUN_ID':'4413','GITHUB_RUN_ATTEMPT':attempt,'GITHUB_SHA':'c'*40,'GITHUB_REF':'refs/heads/main','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REPOSITORY':C.REPOSITORY,'GITHUB_WORKFLOW_REF':C.REPOSITORY+'/'+C.WORKFLOW+'@refs/heads/main','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_ARCH':'ARM64'}
+ def test_only_the_first_attempt_of_a_main_dispatch_runs(self):
+  with mock.patch.dict(os.environ,self.env('1'),clear=True):self.assertEqual(C.context()['GITHUB_RUN_ATTEMPT'],'1')
+  with mock.patch.dict(os.environ,self.env('2'),clear=True),self.assertRaisesRegex(ValueError,'First attempt'):C.context()
+  e=self.env('1');e['GITHUB_REF']='refs/heads/agent/x'
+  with mock.patch.dict(os.environ,e,clear=True),self.assertRaisesRegex(ValueError,'on main'):C.context()
+
 class Logs(unittest.TestCase):
+ def test_the_tail_keeps_the_latest_bytes_without_copying_per_read(self):
+  with tempfile.TemporaryFile() as stream,mock.patch.object(C,'TAIL_BYTES',1000):
+   logs=C.Logs(Path('.'));body=b''.join(b'line %05d\n'%i for i in range(5000))
+   for i in range(0,len(body),37):logs.feed(stream,body[i:i+37])
+   self.assertEqual(logs.tail,body[-1000:]);self.assertLess(logs.held,1000+37);self.assertEqual(logs.last_line(),'line 04999')
  def test_step_lines_split_across_reads_are_kept_and_bytes_capped(self):
   with tempfile.TemporaryFile() as stream,mock.patch.object(C,'LOG_BYTES',40):
    logs=C.Logs(Path('.'));logs.feed(stream,b'noise\nBuil');logs.feed(stream,b'ding LLVM for aarch64-apple-darwin\n  finished in 1234.567 seconds\nx')

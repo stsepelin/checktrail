@@ -56,7 +56,10 @@ test("the Rust producer runs only on a manual dispatch with read-only contents",
   ]);
   for (const job of Object.values(workflow.jobs)) {
     assert.equal(job["runs-on"], "macos-15");
-    assert.equal(job.if, "github.ref == 'refs/heads/main'");
+    assert.equal(
+      job.if,
+      "github.ref == 'refs/heads/main' && github.run_attempt == '1'",
+    );
     for (const step of job.steps) {
       if (step.uses) assert.match(step.uses, /^[a-z-]+\/[a-z-]+@[0-9a-f]{40}$/);
       assert.equal(typeof step["timeout-minutes"], "number");

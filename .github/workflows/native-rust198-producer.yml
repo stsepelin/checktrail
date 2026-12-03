@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   producer:
-    # The carrier also refuses any other ref; this keeps the job from starting at all.
-    if: github.ref == 'refs/heads/main'
+    # One fresh dispatch on main per attempt; the carrier refuses anything else again.
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: macos-15
     # The section 2a budget. The carrier closes the original command window early
     # enough that the four finalization steps below fit inside it at their limits.
@@ -40,7 +40,7 @@ jobs:
           import hashlib,json,os,pathlib,re,stat
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt)
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/native-rust198'
-          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='12aab775ecf1605c6c589457d9c654098993a348aec74f3c0c67fc55a8c6df37'
+          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='e89e729d8dcb16d0031f2c2beb960357cb21e87d946f6835633a8bf4e06f4f3e'
           rows=json.loads(raw);names=[r['file'] for r in rows];assert len(names)==len(set(names))
           assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}==set(names)|{'PUBLIC-COHORT.json'}
           destination=pathlib.Path('/private/tmp')/('checktrail-rust198-controller-'+run+'-'+attempt);assert not os.path.lexists(destination)
@@ -112,7 +112,7 @@ jobs:
   xcode-notices:
     # The selected Xcode 26.2 notice bodies, sealed to the operator's public recipient
     # by the existing custody controller. This short job is outside the producer budget.
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: macos-15
     timeout-minutes: 10
     steps:

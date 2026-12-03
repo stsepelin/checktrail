@@ -7,7 +7,8 @@ upstream `dist-aarch64-apple` recipe recorded in
 standard `macos-15` hosted runner, started only by a manual dispatch of
 [`native-rust198-producer.yml`](../.github/workflows/native-rust198-producer.yml)
 on `main`. The operator's dispatch is the execution authority. Both jobs are
-gated on `refs/heads/main`, and the carrier refuses any other ref again. A model
+gated on `refs/heads/main` and on the first run attempt, and the carrier refuses
+anything else again. A repaired retry is a new reviewed dispatch, not a rerun. A model
 or MCP argument cannot start it.
 
 The build is upstream code running with the privileges of the build account
@@ -77,7 +78,8 @@ run.
   defect to repair under plan section 5.5.
 - `controller-or-infrastructure-defect`: anything else, such as a stop before
   prepare passed, a late finish, a surviving build process or an unavailable
-  process listing. This is neither a build nor a measurement.
+  process listing, or free space falling below the 3 GiB receipt reserve on
+  either disk the run writes. This is neither a build nor a measurement.
 
 Cleanup signals only build-account processes that were not present when the
 build began; that baseline is written before the first command starts. When no
