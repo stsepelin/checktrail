@@ -1,8 +1,10 @@
 """Synthetic controls for the GCC 12 publisher-attestation verifier and record check.
 
-Every archive, stanza, keyring and image layer here is built in memory. No
-network, container, compiler or project code runs. The first argument names
-the directory holding gcc12-attestation.py, so a changed copy can be tested.
+Every archive, stanza, keyring and image layer here is built in memory, except
+that the CommittedRecord cases read the committed record and the repository
+records it is bound to. No network, container, compiler or project code runs.
+The first argument names the directory holding gcc12-attestation.py and the
+committed record, so a changed copy can be tested.
 """
 import copy
 import gzip
@@ -16,6 +18,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import urllib.error
 from unittest import mock
 
 DIRECTORY = Path(sys.argv[1]).resolve()
@@ -114,18 +117,75 @@ LIBC_BODY = b'synthetic libc'
 IMAGE_PACKAGES = ('gcc-12', 'gcc-12-base', 'libgcc-s1')
 
 
-def check(record, consumers=None):
-    return m.check_record(record, CONSUMERS if consumers is None else consumers, IMAGE_PACKAGES, ())
+LOADER_BODY = b'synthetic loader'
+ORIG = 'gcc-12_12.2.0.orig.tar.gz'
+GCC_COMPONENT = 'gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz'
+NEWLIB_COMPONENT = 'gcc-12-12.2.0/newlib-4.1.0.tar.xz'
+NOTICE_BODIES = {(GCC_COMPONENT, 'gcc-12.2.0/' + name): ('synthetic %s text\n' % name).encode() for name in m.UPSTREAM_REQUIRED_NOTICES + m.COMPONENT_REQUIRED_NOTICES}
+NOTICE_BODIES[(NEWLIB_COMPONENT, 'newlib-4.1.0/COPYING.NEWLIB')] = b'synthetic newlib notice\n'
+COMPONENT_SHA = {GCC_COMPONENT: '4' * 64, NEWLIB_COMPONENT: '5' * 64}
+PATH_FILTER_TEXT = 'path-exclude /usr/share/doc/*\npath-include /usr/share/doc/*/copyright\npath-exclude /usr/share/lintian/overrides/*\n'
+
+
+def synthetic_manifest():
+    """Written out independently of the verifier's own listing helper."""
+    manifest = {}
+    for component in (GCC_COMPONENT, NEWLIB_COMPONENT):
+        members = sorted(member for (c, member) in NOTICE_BODIES if c == component)
+        listing = ''.join('%s  %d  %s\n' % (sha(NOTICE_BODIES[(component, member)]), len(NOTICE_BODIES[(component, member)]), member) for member in members)
+        manifest[component] = {'nestedArchiveSha256': COMPONENT_SHA[component], 'listingSha256': sha(listing.encode()), 'members': tuple(members)}
+    return manifest
+
+
+def filter_pins(text=PATH_FILTER_TEXT):
+    return (dict(path='/etc/dpkg/dpkg.cfg.d/synthetic', **m.identity(text.encode())),)
+
+
+def check(record, consumers=None, image_packages=IMAGE_PACKAGES, transaction_packages=(), path_filter_files=None):
+    return m.check_record(record, CONSUMERS if consumers is None else consumers, image_packages, transaction_packages, notice_manifest=synthetic_manifest(),
+                          path_filter_files=filter_pins() if path_filter_files is None else path_filter_files)
 CONSUMERS = [{'id': 'synthetic-consumer', 'entryPoints': ['/usr/bin/gcc'], 'candidateEntryPoints': ['/usr/bin/cc'],
               'unresolved': [('headers-read', 'No retained header list.')]}]
+
+GCC_HOPS = [{'path': '/usr/bin/gcc', 'physicalPath': '/usr/bin/gcc', 'linkname': 'gcc-12', 'owner': DEFAULTS},
+            {'path': '/usr/bin/gcc-12', 'physicalPath': '/usr/bin/gcc-12', 'linkname': 'x86_64-linux-gnu-gcc-12', 'owner': GCC12}]
+
+
+def loaded_libraries():
+    return [{'name': m.PROGRAM_INTERPRETER, 'requestedPath': m.PROGRAM_INTERPRETER, 'path': '/usr/lib64/ld-linux-x86-64.so.2', 'owner': LIBC,
+             'bytes': len(LOADER_BODY), 'sha256': sha(LOADER_BODY),
+             'symlinkHops': [{'path': '/lib64', 'physicalPath': '/lib64', 'linkname': 'usr/lib64', 'owner': None}]},
+            {'name': 'libc.so.6', 'requestedPath': '/lib/x86_64-linux-gnu/libc.so.6', 'path': '/usr/lib/x86_64-linux-gnu/libc.so.6', 'owner': LIBC,
+             'bytes': len(LIBC_BODY), 'sha256': sha(LIBC_BODY),
+             'symlinkHops': [{'path': '/lib', 'physicalPath': '/lib', 'linkname': 'usr/lib', 'owner': None}]}]
 
 
 def entry_point():
     return {'invocation': '/usr/bin/gcc', 'resolvedPath': '/usr/bin/x86_64-linux-gnu-gcc-12', 'owner': GCC12, 'bytes': len(DRIVER), 'sha256': sha(DRIVER),
-            'symlinkHops': [{'path': '/usr/bin/gcc', 'physicalPath': '/usr/bin/gcc', 'linkname': 'gcc-12', 'owner': DEFAULTS},
-                            {'path': '/usr/bin/gcc-12', 'physicalPath': '/usr/bin/gcc-12', 'linkname': 'x86_64-linux-gnu-gcc-12', 'owner': GCC12}],
-            'loadedLibraries': [{'name': 'libc.so.6', 'path': '/usr/lib/x86_64-linux-gnu/libc.so.6', 'owner': LIBC, 'bytes': len(LIBC_BODY), 'sha256': sha(LIBC_BODY),
-                                 'symlinkHops': [{'path': '/lib', 'physicalPath': '/lib', 'linkname': 'usr/lib', 'owner': None}]}]}
+            'symlinkHops': copy.deepcopy(GCC_HOPS), 'loadedLibraries': loaded_libraries()}
+
+
+def candidate_entry_point():
+    """``cc`` reaches the driver through absolute alternatives links before the relative gcc links."""
+    entry = dict(entry_point(), invocation='/usr/bin/cc')
+    entry['symlinkHops'] = [{'path': '/usr/bin/cc', 'physicalPath': '/usr/bin/cc', 'linkname': '/etc/alternatives/cc', 'owner': None},
+                            {'path': '/etc/alternatives/cc', 'physicalPath': '/etc/alternatives/cc', 'linkname': '/usr/bin/gcc', 'owner': None}] + entry['symlinkHops']
+    return entry
+
+
+def package_row(name, role, installed=True):
+    raw = make_deb(name, VERSION, 'amd64', {'./usr/share/doc/gcc-12-base/copyright': b'Synthetic copyright\n'})
+    stanza = stanza_for(raw, name, VERSION)
+    filename = m.fields(stanza)['Filename']
+    row = {'package': name, 'version': VERSION, 'architecture': 'amd64', 'source': 'gcc-12', 'role': role, 'filename': filename,
+           'url': m.ARCHIVE_ROOT + filename, 'acquiredFrom': m.ARCHIVE_ROOT + filename, 'bytes': len(raw), 'sha256': sha(raw), 'signedIndex': m.INDEXES[0],
+           'stanza': stanza, 'stanzaSha256': m.stanza_sha256(stanza), 'controlMatchesStanza': True, 'consumedFiles': [], 'consumerEdges': [],
+           'installedInImage': installed,
+           'notice': {'archivePackage': 'gcc-12-base', 'linkChain': ([] if name == 'gcc-12-base' else [{'archive': name, 'member': '/usr/share/doc/' + name, 'type': 'symlink', 'linkname': 'gcc-12-base'}]) +
+                      [{'archive': 'gcc-12-base', 'member': '/usr/share/doc/gcc-12-base/copyright', 'type': 'file', 'bytes': 20, 'sha256': sha(b'Synthetic copyright\n')}]}}
+    if installed:
+        row['imageComparison'] = {'regularFiles': 1, 'symlinks': 1, 'absentByDpkgPathExclude': [], 'allPresentByteIdenticalAndTargetsMatch': True}
+    return row
 
 
 def close(record):
@@ -140,15 +200,7 @@ def valid_record():
     """A record that passes check_record, built from synthetic archives."""
     packages = []
     for name, role, consumed in (('gcc-12', 'selected', True), ('gcc-12-base', 'notice-link-target', False), ('libgcc-s1', 'installed-consumption-unresolved', False)):
-        raw = make_deb(name, VERSION, 'amd64', {'./usr/share/doc/gcc-12-base/copyright': b'Synthetic copyright\n'})
-        stanza = stanza_for(raw, name, VERSION)
-        filename = m.fields(stanza)['Filename']
-        row = {'package': name, 'version': VERSION, 'architecture': 'amd64', 'source': 'gcc-12', 'role': role, 'filename': filename,
-               'url': m.ARCHIVE_ROOT + filename, 'bytes': len(raw), 'sha256': sha(raw), 'signedIndex': m.INDEXES[0], 'stanza': stanza,
-               'stanzaSha256': m.stanza_sha256(stanza), 'controlMatchesStanza': True, 'consumedFiles': [], 'consumerEdges': [], 'installedInImage': True,
-               'imageComparison': {'regularFiles': 1, 'symlinks': 1, 'absentByDpkgPathExclude': [], 'allPresentByteIdenticalAndTargetsMatch': True},
-               'notice': {'archivePackage': 'gcc-12-base', 'linkChain': ([] if name == 'gcc-12-base' else [{'archive': name, 'member': '/usr/share/doc/' + name, 'type': 'symlink', 'linkname': 'gcc-12-base'}]) +
-                          [{'archive': 'gcc-12-base', 'member': '/usr/share/doc/gcc-12-base/copyright', 'type': 'file', 'bytes': 20, 'sha256': sha(b'Synthetic copyright\n')}]}}
+        row = package_row(name, role)
         if consumed:
             body = DRIVER
             row['consumedFiles'] = [{'path': '/usr/bin/x86_64-linux-gnu-gcc-12', 'physicalPath': '/usr/bin/x86_64-linux-gnu-gcc-12', 'type': 'file', 'bytes': len(body),
@@ -157,17 +209,23 @@ def valid_record():
                                      'consumers': ['synthetic-consumer'], 'use': ['symlink-on-executed-path']}]
             row['consumerEdges'] = ['synthetic-consumer']
         packages.append(row)
+    # Near misses kept in the valid record: a fetch served by the pinned
+    # snapshot, and an absence that the recorded path-exclude rules explain.
+    packages[1]['acquiredFrom'] = m.SNAPSHOT_ARCHIVE_ROOT + packages[1]['filename']
+    packages[2]['imageComparison']['absentByDpkgPathExclude'] = ['/usr/share/lintian/overrides/libgcc-s1']
     dsc = b'synthetic descriptor'
     debian = b'synthetic debian tarball'
     orig = b'synthetic orig tarball'
-    names = {'dsc': 'gcc-12_%s.dsc' % VERSION, 'debian': 'gcc-12_%s.debian.tar.xz' % VERSION, 'orig': 'gcc-12_12.2.0.orig.tar.gz'}
+    names = {'dsc': 'gcc-12_%s.dsc' % VERSION, 'debian': 'gcc-12_%s.debian.tar.xz' % VERSION, 'orig': ORIG}
     sources_stanza = ('Package: gcc-12\nVersion: %s\nDirectory: pool/main/g/gcc-12\nChecksums-Sha256:\n %s %d %s\n %s %d %s\n %s %d %s'
                       % (VERSION, sha(dsc), len(dsc), names['dsc'], sha(orig), len(orig), names['orig'], sha(debian), len(debian), names['debian']))
     signatures = [{'signingFingerprint': k, 'primaryFingerprint': v} for k, v in sorted(m.EXPECTED_SIGNATURES.items())]
     indexes = []
     for path in m.INDEXES:
         canonical, compressed = {'bytes': 100, 'sha256': 'a' * 64}, {'bytes': 10, 'sha256': 'b' * 64}
-        indexes.append({'path': path, 'compressed': dict(compressed, path=path + '.xz', url=m.ARCHIVE_ROOT + 'dists/bookworm/' + path.rsplit('/', 1)[0] + '/by-hash/SHA256/' + 'b' * 64),
+        relative = 'dists/bookworm/' + path.rsplit('/', 1)[0] + '/by-hash/SHA256/' + 'b' * 64
+        root = m.SNAPSHOT_ARCHIVE_ROOT if path == m.INDEXES[1] else m.ARCHIVE_ROOT
+        indexes.append({'path': path, 'compressed': dict(compressed, path=path + '.xz', url=m.ARCHIVE_ROOT + relative, acquiredFrom=root + relative),
                         'canonical': dict(canonical, path=path),
                         'inReleaseLines': [m.line_for('a' * 64, 100, path), m.line_for('b' * 64, 10, path + '.xz')], 'boundInInRelease': True})
     record = {
@@ -175,26 +233,35 @@ def valid_record():
         'sourceBuildClaimed': False, 'reproductionClaimed': False, 'historicalByteEqualityClaimed': False,
         'image': {'reference': m.IMAGE, 'manifestSha256': m.IMAGE_MANIFEST_SHA256, 'configSha256': m.IMAGE_CONFIG_SHA256,
                   'layers': [{'digest': 'sha256:' + '1' * 64, 'bytes': 10, 'diffId': 'sha256:' + '2' * 64}],
-                  'dpkgStatus': {'path': '/var/lib/dpkg/status', 'bytes': 10, 'sha256': '3' * 64}},
+                  'dpkgStatus': {'path': '/var/lib/dpkg/status', 'bytes': 10, 'sha256': '3' * 64},
+                  'dpkgPathFilter': {'files': [dict(path='/etc/dpkg/dpkg.cfg.d/synthetic', text=PATH_FILTER_TEXT, **m.identity(PATH_FILTER_TEXT.encode()))],
+                                     'rules': [{'rule': 'path-exclude', 'pattern': '/usr/share/doc/*'}, {'rule': 'path-include', 'pattern': '/usr/share/doc/*/copyright'},
+                                               {'rule': 'path-exclude', 'pattern': '/usr/share/lintian/overrides/*'}]}},
         'consumers': [{'id': 'synthetic-consumer', 'executedEntryPoints': [entry_point()],
-                       'candidateEntryPoints': [dict(entry_point(), invocation='/usr/bin/cc')]}],
+                       'candidateEntryPoints': [candidate_entry_point()]}],
         'archiveKeyring': dict(m.ARCHIVE_KEYRING, signingKeys=[{'primaryFingerprint': v, 'userIds': [], 'subkeyFingerprints': [k] if k != v else []} for k, v in m.EXPECTED_SIGNATURES.items()]),
         'signedRelease': dict(m.IN_RELEASE, codename='bookworm', suite='oldstable', signatures=signatures, fingerprintsAsserted=True, gpgvExitCode=0,
                               mutationControl={'mutation': 'Origin: Debian -> Origin: Xebian', 'changedExitCode': 1, 'changedBadSignatureReported': True, 'restoredExitCode': 0}),
         'indexes': indexes,
         'packages': packages,
         'source': {'sourcesStanza': sources_stanza, 'sourcesStanzaSha256': m.stanza_sha256(sources_stanza),
-                   'dsc': {'name': names['dsc'], 'bytes': len(dsc), 'sha256': sha(dsc)},
-                   'archives': [{'name': names[k], 'bytes': len(v), 'sha256': sha(v), 'dscRow': {'bytes': len(v), 'sha256': sha(v)}, 'matchedBeforeRead': True}
+                   'dsc': {'name': names['dsc'], 'bytes': len(dsc), 'sha256': sha(dsc), 'url': m.ARCHIVE_ROOT + 'pool/main/g/gcc-12/' + names['dsc'],
+                           'acquiredFrom': m.SNAPSHOT_ARCHIVE_ROOT + 'pool/main/g/gcc-12/' + names['dsc']},
+                   'archives': [{'name': names[k], 'bytes': len(v), 'sha256': sha(v), 'dscRow': {'bytes': len(v), 'sha256': sha(v)}, 'matchedBeforeRead': True,
+                                 'url': m.ARCHIVE_ROOT + 'pool/main/g/gcc-12/' + names[k], 'acquiredFrom': m.ARCHIVE_ROOT + 'pool/main/g/gcc-12/' + names[k]}
                                 for k, v in (('debian', debian), ('orig', orig))],
                    'recipe': dict(m.RECIPE_PIN, archive=names['debian'])},
         'sourceNotices': [{'archive': names['debian'], 'member': member, 'bytes': 1, 'sha256': 'c' * 64} for member in m.DEBIAN_NOTICES] +
-                         [{'archive': names['orig'], 'member': 'gcc-12-12.2.0/gcc-12.2.0-dfsg.tar.xz/gcc-12.2.0/' + n, 'bytes': 1, 'sha256': 'd' * 64}
-                          for n in m.UPSTREAM_REQUIRED_NOTICES + m.COMPONENT_REQUIRED_NOTICES],
+                         [{'archive': names['orig'], 'nestedArchive': component, 'nestedArchiveSha256': COMPONENT_SHA[component],
+                           'member': component + '/' + member, 'bytes': len(body), 'sha256': sha(body)}
+                          for (component, member), body in sorted(NOTICE_BODIES.items())],
         'childEdges': [
             {'path': '/lib', 'type': 'symlink', 'linkname': 'usr/lib', 'owner': None, 'producerRecord': None},
             {'path': '/usr/bin/gcc', 'type': 'symlink', 'linkname': 'gcc-12', 'owner': dict(DEFAULTS, sourceVersion='1.203'), 'producerRecord': None},
             {'path': '/usr/lib/x86_64-linux-gnu/libc.so.6', 'type': 'file', 'bytes': len(LIBC_BODY), 'sha256': sha(LIBC_BODY),
+             'owner': dict(LIBC, sourceVersion='2.36-9+deb12u13'), 'producerRecord': m.CHILD_PRODUCER_RECORDS[('glibc', '2.36-9+deb12u13')]},
+            {'path': '/lib64', 'type': 'symlink', 'linkname': 'usr/lib64', 'owner': None, 'producerRecord': None},
+            {'path': '/usr/lib64/ld-linux-x86-64.so.2', 'type': 'file', 'bytes': len(LOADER_BODY), 'sha256': sha(LOADER_BODY),
              'owner': dict(LIBC, sourceVersion='2.36-9+deb12u13'), 'producerRecord': m.CHILD_PRODUCER_RECORDS[('glibc', '2.36-9+deb12u13')]}],
         'unresolvedInputs': [{'consumer': 'synthetic-consumer', 'input': 'headers-read', 'reason': 'No retained header list.'},
                              {'consumer': 'image', 'input': 'package:libgcc-s1', 'reason': 'No retained record of its use.'}, dict(m.SOURCE_NOTICE_GAP)],
@@ -222,11 +289,12 @@ class Record(unittest.TestCase):
         record = close(valid_record())
         with self.assertRaisesRegex(m.Refused, 'differ from the pinned image'):
             check(record, consumers)
-        self.assertEqual(m.check_record(record, consumers, ('gcc-12', 'gcc-12-base'), ())['a04Closed'], True)
+        self.assertEqual(check(record, consumers, ('gcc-12', 'gcc-12-base'))['a04Closed'], True)
 
     def test_unresolved_input_forces_a04_open(self):
         record = valid_record()
-        record['requirements'] = {name: {'state': 'verified'} for name in m.REQUIREMENTS}
+        record['requirements'] = dict({name: {'state': 'verified'} for name in m.REQUIREMENTS},
+                                      completeNoticesOfSelectedPackagesAndSource={'state': 'not-verified', 'reason': 'x'})
         record['a04Closed'] = record['classificationAttained'] = True
         self.refused(record, 'Unresolved inputs reported as a resolved inventory')
         record['requirements']['consumerInventoryResolved'] = {'state': 'not-verified', 'reason': 'x'}
@@ -236,7 +304,7 @@ class Record(unittest.TestCase):
         record = close(valid_record())
         record['requirements']['a02DependencyClosed'] = {'state': 'not-verified', 'reason': 'A02 open'}
         with self.assertRaisesRegex(m.Refused, 'a04Closed must be true only'):
-            m.check_record(record, [dict(CONSUMERS[0], unresolved=[])], ('gcc-12', 'gcc-12-base'), ())
+            check(record, [dict(CONSUMERS[0], unresolved=[])], ('gcc-12', 'gcc-12-base'))
 
     def test_package_with_unresolved_consumption_must_stay_an_unresolved_input(self):
         record = valid_record()
@@ -317,6 +385,9 @@ class Record(unittest.TestCase):
         self.refused(record, 'identity differs from its consumed file at /usr/bin/x86_64-linux-gnu-gcc-12')
         record = valid_record()
         record['consumers'][0]['executedEntryPoints'][0]['symlinkHops'][0]['linkname'] = 'gcc-13'
+        self.refused(record, 'two targets for the symlink /usr/bin/gcc')
+        record = valid_record()
+        record['consumers'][0]['executedEntryPoints'][0]['symlinkHops'][0]['owner'] = dict(DEFAULTS, package='gcc-other')
         self.refused(record, 'identity differs from its child edge at /usr/bin/gcc')
         record = valid_record()
         record['childEdges'][2]['owner'] = dict(LIBC, package='libc6-other', sourceVersion='2.36-9+deb12u13')
@@ -456,6 +527,7 @@ class Record(unittest.TestCase):
         item = record['packages'][0]['consumedFiles'][0]
         item['imageSha256'], item['byteIdentical'] = 'f' * 64, False
         record['consumers'][0]['executedEntryPoints'][0]['sha256'] = 'f' * 64
+        record['consumers'][0]['candidateEntryPoints'][0]['sha256'] = 'f' * 64
         self.refused(record, 'Byte mismatch reported as verified')
 
     def test_tarball_not_matching_descriptor_is_refused(self):
@@ -734,6 +806,584 @@ class Operator(unittest.TestCase):
             self.assertEqual(list(Path(directory).iterdir()), [])
         self.assertEqual(run.call_count + urlopen.call_count, 0)
         self.assertIn('need --operator-trust-execution', stderr.getvalue())
+
+
+def restanza(row, old, new):
+    require_one = row['stanza'].count(old)
+    assert require_one == 1, old
+    row['stanza'] = row['stanza'].replace(old, new)
+    row['stanzaSha256'] = m.stanza_sha256(row['stanza'])
+
+
+def transaction_record():
+    """A consumer whose package transaction installs one gcc-12 package outside the image."""
+    record = valid_record()
+    row = package_row('lib32gcc-s1', 'consumer-transaction-consumption-unresolved', installed=False)
+    row['consumerEdges'] = ['synthetic-consumer']
+    record['packages'].append(row)
+    record['consumers'][0]['transactionPackages'] = ['lib32gcc-s1']
+    record['unresolvedInputs'].append({'consumer': 'synthetic-consumer', 'input': 'package:lib32gcc-s1', 'reason': 'Transaction member, use not retained.'})
+    return record, [dict(CONSUMERS[0], transactionPackages=['lib32gcc-s1'])]
+
+
+class Hardening(unittest.TestCase):
+    def refused(self, record, message, **arguments):
+        with self.assertRaisesRegex(m.Refused, message):
+            check(record, **arguments)
+
+    def test_symlink_chain_must_reach_the_file_it_claims(self):
+        record = valid_record()
+        entry = record['consumers'][0]['candidateEntryPoints'][0]
+        entry['symlinkHops'] = entry['symlinkHops'][2:]
+        self.refused(record, 'Symlink chain of /usr/bin/cc for synthetic-consumer has hops its resolution never reaches')
+        record = valid_record()
+        entry = record['consumers'][0]['executedEntryPoints'][0]
+        entry['resolvedPath'] = '/usr/bin/x86_64-linux-gnu-g++-12'
+        self.refused(record, 'does not reach its resolved path /usr/bin/x86_64-linux-gnu-g\\+\\+-12')
+        # libc claimed at its unresolved alias, with the edges moved to match:
+        # only the /lib link the candidate chain still records exposes it.
+        record = valid_record()
+        library = record['consumers'][0]['executedEntryPoints'][0]['loadedLibraries'][1]
+        library['symlinkHops'], library['path'] = [], '/lib/x86_64-linux-gnu/libc.so.6'
+        record['childEdges'] = [edge for edge in record['childEdges'] if edge['path'] != '/lib']
+        next(edge for edge in record['childEdges'] if edge['path'].endswith('libc.so.6'))['path'] = '/lib/x86_64-linux-gnu/libc.so.6'
+        self.refused(record, 'passes over the recorded symlink /lib$')
+        # A consistent chain through a link outside the system directories,
+        # recorded as its own child edge, is still not a loader lookup.
+        record = valid_record()
+        library = record['consumers'][0]['executedEntryPoints'][0]['loadedLibraries'][1]
+        library['requestedPath'] = '/opt/synthetic/libc.so.6'
+        library['symlinkHops'] = [{'path': '/opt/synthetic', 'physicalPath': '/opt/synthetic', 'linkname': '/usr/lib/x86_64-linux-gnu', 'owner': None}]
+        record['childEdges'] = [edge for edge in record['childEdges'] if edge['path'] != '/lib']
+        record['childEdges'].append(dict(record['childEdges'][0], path='/opt/synthetic', type='symlink', linkname='/usr/lib/x86_64-linux-gnu', owner=None,
+                                         producerRecord=None, bytes=None, sha256=None))
+        for key in ('bytes', 'sha256'):
+            del record['childEdges'][-1][key]
+        self.refused(record, 'libc.so.6 was not looked up in a system library directory')
+
+    def test_library_found_in_a_later_system_directory_is_accepted(self):
+        record = valid_record()
+        for entry in record['consumers'][0]['executedEntryPoints'] + record['consumers'][0]['candidateEntryPoints']:
+            library = entry['loadedLibraries'][1]
+            library['requestedPath'], library['symlinkHops'] = '/usr/lib/x86_64-linux-gnu/libc.so.6', []
+        record['childEdges'] = [edge for edge in record['childEdges'] if edge['path'] != '/lib']
+        self.assertFalse(check(record)['a04Closed'])
+
+    def test_executed_driver_needs_loader_and_libc_evidence(self):
+        record = valid_record()
+        record['consumers'][0]['executedEntryPoints'][0]['loadedLibraries'] = []
+        self.refused(record, 'lacks loader closure evidence for /lib64/ld-linux-x86-64.so.2')
+        record = valid_record()
+        del record['consumers'][0]['executedEntryPoints'][0]['loadedLibraries'][1]
+        self.refused(record, 'lacks loader closure evidence for libc.so.6')
+        record = valid_record()
+        record['consumers'][0]['executedEntryPoints'][0]['loadedLibraries'][1]['owner'] = dict(LIBC, source='musl')
+        self.refused(record, 'Loaded libc.so.6 for /usr/bin/gcc is not owned by a glibc package')
+        record = valid_record()
+        loaded = record['consumers'][0]['executedEntryPoints'][0]['loadedLibraries']
+        loaded.append(copy.deepcopy(loaded[1]))
+        self.refused(record, 'Library libc.so.6 is loaded twice')
+
+    def test_loader_closure_in_another_order_is_accepted(self):
+        record = valid_record()
+        for entry in record['consumers'][0]['executedEntryPoints'] + record['consumers'][0]['candidateEntryPoints']:
+            entry['loadedLibraries'].reverse()
+        self.assertFalse(check(record)['a04Closed'])
+        record['consumers'][0]['candidateEntryPoints'][0]['loadedLibraries'].reverse()
+        self.refused(record, 'Observations of /usr/bin/x86_64-linux-gnu-gcc-12 disagree')
+
+    def test_notices_reported_verified_with_an_open_gap_are_refused(self):
+        record = valid_record()
+        record['requirements']['completeNoticesOfSelectedPackagesAndSource'] = {'state': 'verified'}
+        self.refused(record, 'Notices are reported verified while a notice reconciliation gap')
+        record = valid_record()
+        record['requirements']['completeNoticesOfSelectedPackagesAndSource'] = {'state': 'verified'}
+        record['unresolvedInputs'] = [row for row in record['unresolvedInputs'] if row != m.SOURCE_NOTICE_GAP]
+        self.refused(record, 'or an unresolved package selection is open')
+
+    def test_notice_inventory_is_bound_to_each_component_manifest(self):
+        record = valid_record()
+        record['sourceNotices'] = [row for row in record['sourceNotices'] if row.get('nestedArchive') != NEWLIB_COMPONENT]
+        self.refused(record, 'Notices of gcc-12-12.2.0/newlib-4.1.0.tar.xz differ from its pinned manifest')
+        record = valid_record()
+        next(row for row in record['sourceNotices'] if row['member'].endswith('COPYING.NEWLIB'))['bytes'] = 137
+        self.refused(record, 'Notice bytes of gcc-12-12.2.0/newlib-4.1.0.tar.xz differ')
+        record = valid_record()
+        next(row for row in record['sourceNotices'] if row.get('nestedArchive') == NEWLIB_COMPONENT)['nestedArchiveSha256'] = '6' * 64
+        self.refused(record, 'Component tarball differs from its pin: gcc-12-12.2.0/newlib-4.1.0.tar.xz')
+        record = valid_record()
+        record['sourceNotices'].append(dict(record['sourceNotices'][-1], nestedArchive='gcc-12-12.2.0/gm2-20220506.tar.xz',
+                                            member='gcc-12-12.2.0/gm2-20220506.tar.xz/gm2/gcc/m2/COPYING3'))
+        self.refused(record, 'outside the pinned component manifest')
+
+    def test_notice_rows_in_another_order_are_accepted(self):
+        record = valid_record()
+        record['sourceNotices'].reverse()
+        self.assertFalse(check(record)['a04Closed'])
+
+    def test_every_package_row_names_the_selected_source_version_and_architecture(self):
+        record = valid_record()
+        row = record['packages'][2]
+        restanza(row, 'Architecture: amd64', 'Architecture: i386')
+        row['architecture'] = 'i386'
+        self.refused(record, 'Package row is not a gcc-12 12.2.0-14\\+deb12u1 amd64 binary: libgcc-s1')
+        record = valid_record()
+        row = record['packages'][2]
+        restanza(row, 'Source: gcc-12', 'Source: gcc-13')
+        restanza(row, 'Version: ' + VERSION, 'Version: 13.1.0-6')
+        row.update(source='gcc-13', version='13.1.0-6')
+        self.refused(record, 'Package row is not a gcc-12 12.2.0-14\\+deb12u1 amd64 binary: libgcc-s1')
+        record = valid_record()
+        restanza(record['packages'][2], 'Source: gcc-12', 'Source: gcc-12 (12.2.0-14)')
+        self.refused(record, 'Stanza names another source version for libgcc-s1')
+
+    def test_stanza_naming_the_same_source_version_is_accepted(self):
+        record = valid_record()
+        restanza(record['packages'][2], 'Source: gcc-12', 'Source: gcc-12 (%s)' % VERSION)
+        self.assertFalse(check(record)['a04Closed'])
+
+    def test_transaction_packages_reconcile_with_consumer_edges(self):
+        record, consumers = transaction_record()
+        self.assertFalse(check(record, consumers, transaction_packages=('lib32gcc-s1',))['a04Closed'])
+        record, consumers = transaction_record()
+        record['packages'][-1]['consumerEdges'] = []
+        self.refused(record, 'Consumer edges of lib32gcc-s1 differ', consumers=consumers, transaction_packages=('lib32gcc-s1',))
+        record, consumers = transaction_record()
+        record['consumers'][0]['transactionPackages'] = []
+        self.refused(record, 'Consumer transaction packages differ from the fixed consumer list', consumers=consumers, transaction_packages=('lib32gcc-s1',))
+        record, consumers = transaction_record()
+        consumers = [dict(consumers[0], transactionPackages=['lib32gcc-s1', 'lib32synthetic1'])]
+        record['consumers'][0]['transactionPackages'] = ['lib32gcc-s1', 'lib32synthetic1']
+        self.refused(record, 'Consumer transactions differ from the pinned transaction inventory', consumers=consumers, transaction_packages=('lib32gcc-s1',))
+        record, consumers = transaction_record()
+        record['consumers'][0]['transactionPackages'] = []
+        self.refused(record, 'Consumer transactions differ from the pinned transaction inventory', consumers=[CONSUMERS[0]], transaction_packages=('lib32gcc-s1',))
+        record, consumers = transaction_record()
+        record['unresolvedInputs'][-1]['consumer'] = 'image'
+        self.refused(record, 'Unresolved input for lib32gcc-s1 names other consumers', consumers=consumers, transaction_packages=('lib32gcc-s1',))
+        record = valid_record()
+        record['packages'][0]['consumerEdges'] = []
+        self.refused(record, 'Consumer edges of gcc-12 differ')
+
+    def test_claimed_absence_must_follow_the_recorded_path_filter(self):
+        record = valid_record()
+        record['packages'][2]['imageComparison']['absentByDpkgPathExclude'].append('/usr/share/doc/gcc-12-base/copyright')
+        self.refused(record, 'Claimed absence of libgcc-s1 is not a recorded dpkg path-exclude: /usr/share/doc/gcc-12-base/copyright')
+        record = valid_record()
+        record['packages'][0]['imageComparison']['absentByDpkgPathExclude'] = ['/usr/bin/x86_64-linux-gnu-gcc-ar-12']
+        self.refused(record, 'not a recorded dpkg path-exclude: /usr/bin/x86_64-linux-gnu-gcc-ar-12')
+        record = valid_record()
+        record['image']['dpkgPathFilter']['rules'].append({'rule': 'path-exclude', 'pattern': '/usr/bin/*'})
+        self.refused(record, 'rules differ from the recorded configuration')
+        record = valid_record()
+        changed = PATH_FILTER_TEXT + 'path-exclude /usr/bin/*\n'
+        record['image']['dpkgPathFilter']['files'][0]['text'] = changed
+        record['image']['dpkgPathFilter']['rules'] = m.dpkg_path_filter([changed])[1]
+        self.refused(record, 'text differs from its file identity')
+        record = valid_record()
+        record['image']['dpkgPathFilter'] = {'files': [dict(path='/etc/dpkg/dpkg.cfg.d/synthetic', text=changed, **m.identity(changed.encode()))],
+                                             'rules': m.dpkg_path_filter([changed])[1]}
+        record['packages'][0]['imageComparison']['absentByDpkgPathExclude'] = ['/usr/bin/x86_64-linux-gnu-gcc-ar-12']
+        self.refused(record, 'dpkg path filter files differ from the pinned image configuration')
+        self.assertFalse(check(record, path_filter_files=filter_pins(changed))['a04Closed'])
+        record = valid_record()
+        text = PATH_FILTER_TEXT + 'path-exclude /usr/bin/*\n'
+        record['image']['dpkgPathFilter'] = {'files': [dict(path='/etc/dpkg/dpkg.cfg.d/synthetic', text=text, **m.identity(text.encode()))],
+                                             'rules': m.dpkg_path_filter([text])[1]}
+        record['packages'][0]['imageComparison']['absentByDpkgPathExclude'] = ['/usr/bin/x86_64-linux-gnu-gcc-12']
+        record['packages'][0]['consumedFiles'][0]['path'] = '/usr/bin/x86_64-linux-gnu-gcc-12'
+        self.refused(record, 'A consumed file of gcc-12 is claimed absent: /usr/bin/x86_64-linux-gnu-gcc-12', path_filter_files=filter_pins(text))
+
+    def test_library_owner_must_match_its_child_edge_owner(self):
+        record = valid_record()
+        for entry in record['consumers'][0]['executedEntryPoints'] + record['consumers'][0]['candidateEntryPoints']:
+            entry['loadedLibraries'][1]['owner'] = dict(LIBC, version='2.36-9+deb12u99')
+        self.refused(record, 'identity differs from its child edge at /usr/lib/x86_64-linux-gnu/libc.so.6')
+        record = valid_record()
+        record['consumers'][0]['executedEntryPoints'][0]['symlinkHops'][1]['owner'] = dict(GCC12, version='12.2.0-14')
+        self.refused(record, 'identity differs from its consumed file at /usr/bin/gcc-12')
+
+    def test_one_installed_package_has_one_source_identity(self):
+        record = valid_record()
+        edge = next(edge for edge in record['childEdges'] if edge['path'] == '/usr/lib/x86_64-linux-gnu/libc.so.6')
+        edge['owner'] = dict(edge['owner'], sourceVersion='2.36-9+deb12u99')
+        edge['producerRecord'] = None
+        self.refused(record, 'Child edges give the installed package libc6 2.36-9\\+deb12u13 two source identities')
+
+    def test_claimed_absence_must_be_a_canonical_path(self):
+        record = valid_record()
+        record['packages'][0]['imageComparison']['absentByDpkgPathExclude'] = ['/usr/share/doc/../../bin/x86_64-linux-gnu-gcc-12']
+        self.refused(record, 'Claimed absence of gcc-12 is not a canonical absolute path')
+        record = valid_record()
+        record['packages'][2]['imageComparison']['absentByDpkgPathExclude'] = ['/usr/share/lintian/overrides//libgcc-s1']
+        self.refused(record, 'Claimed absence of libgcc-s1 is not a canonical absolute path')
+
+    def test_notice_hash_must_be_a_string(self):
+        record = valid_record()
+        next(row for row in record['sourceNotices'] if row['member'] == 'debian/copyright.in')['sha256'] = int('1' * 64)
+        self.refused(record, 'Source notice without a byte identity: debian/copyright.in')
+
+    def test_unresolved_package_rows_are_unique_and_known(self):
+        record = valid_record()
+        record['unresolvedInputs'].insert(0, {'consumer': 'synthetic-consumer', 'input': 'package:libgcc-s1', 'reason': 'A second, contradicting row.'})
+        self.refused(record, 'Package has more than one unresolved input: libgcc-s1')
+        record = valid_record()
+        record['unresolvedInputs'].append({'consumer': 'image', 'input': 'package:libsynthetic9', 'reason': 'Not in the record.'})
+        self.refused(record, 'Unresolved input names a package outside the record: libsynthetic9')
+
+    def test_every_source_notice_row_carries_a_byte_identity(self):
+        record = valid_record()
+        row = next(row for row in record['sourceNotices'] if row['member'] == 'debian/copyright')
+        del row['bytes'], row['sha256']
+        self.refused(record, 'Source notice without a byte identity: debian/copyright')
+        record = valid_record()
+        next(row for row in record['sourceNotices'] if row['member'].endswith('COPYING.NEWLIB'))['bytes'] = 24.5
+        self.refused(record, 'Source notice without a byte identity: .*COPYING.NEWLIB')
+        record = valid_record()
+        next(row for row in record['sourceNotices'] if row['member'] == 'debian/copyright')['sha256'] = 'E' * 64
+        self.refused(record, 'Source notice without a byte identity: debian/copyright')
+
+    def test_acquisition_source_must_be_the_archive_or_its_pinned_snapshot(self):
+        record = valid_record()
+        record['packages'][0]['acquiredFrom'] = 'https://mirror.example.invalid/debian/' + record['packages'][0]['filename']
+        self.refused(record, 'gcc-12 was acquired from neither the archive nor its pinned snapshot')
+        record = valid_record()
+        record['source']['archives'][1]['acquiredFrom'] = 'https://snapshot.debian.org/archive/debian/20260101T000000Z/pool/main/g/gcc-12/' + ORIG
+        self.refused(record, 'orig.tar.gz was acquired from neither')
+        record = valid_record()
+        record['source']['dsc']['url'] = record['source']['dsc']['acquiredFrom']
+        self.refused(record, 'dsc is not named by its archive pool path')
+        record = valid_record()
+        record['indexes'][0]['compressed']['acquiredFrom'] = record['indexes'][1]['compressed']['acquiredFrom']
+        self.refused(record, 'main/binary-amd64/Packages was acquired from neither')
+
+
+class Served(object):
+    def __init__(self, body, declared=None):
+        self.body = body
+        self.headers = {'Content-Length': str(len(body) if declared is None else declared)}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exception):
+        return False
+
+    def read(self, size):
+        return self.body[:size]
+
+
+class Fallback(unittest.TestCase):
+    relative = 'pool/main/g/gcc-12/gcc-12_%s_amd64.deb' % VERSION
+    body = b'synthetic archive bytes 137.75'
+
+    def fetch(self, responses):
+        calls = []
+
+        def urlopen(request, timeout):
+            calls.append(request.full_url)
+            value = responses.get(request.full_url, urllib.error.URLError('synthetic: no route'))
+            if isinstance(value, Exception):
+                raise value
+            return Served(value)
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(m.urllib.request, 'urlopen', urlopen):
+            target = Path(directory) / 'archive.deb'
+            try:
+                data, url = m.fetch_pinned(self.relative, target, 1024, m.identity(self.body))
+                return data, url, calls, target.read_bytes()
+            except m.Refused as error:
+                return error, None, calls, target.exists()
+
+    def test_unavailable_archive_falls_back_to_the_pinned_snapshot(self):
+        primary, snapshot = m.ARCHIVE_ROOT + self.relative, m.SNAPSHOT_ARCHIVE_ROOT + self.relative
+        data, url, calls, written = self.fetch({primary: urllib.error.HTTPError(primary, 404, 'Not Found', {}, None), snapshot: self.body})
+        self.assertEqual((data, url, calls, written), (self.body, snapshot, [primary, snapshot], self.body))
+
+    def test_available_archive_is_used_without_the_snapshot(self):
+        primary = m.ARCHIVE_ROOT + self.relative
+        data, url, calls, written = self.fetch({primary: self.body})
+        self.assertEqual((url, calls, written), (primary, [primary], self.body))
+
+    def test_changed_bytes_are_refused_not_replaced_by_the_snapshot(self):
+        primary, snapshot = m.ARCHIVE_ROOT + self.relative, m.SNAPSHOT_ARCHIVE_ROOT + self.relative
+        error, _, calls, written = self.fetch({primary: self.body + b'!', snapshot: self.body})
+        self.assertRegex(str(error), 'differs from its signed pin')
+        self.assertEqual((calls, written), ([primary], False))
+
+    def test_connection_lost_during_the_read_falls_back_to_the_snapshot(self):
+        primary, snapshot = m.ARCHIVE_ROOT + self.relative, m.SNAPSHOT_ARCHIVE_ROOT + self.relative
+
+        class Reset(Served):
+            def read(self, size):
+                raise ConnectionResetError('synthetic reset')
+        calls = []
+
+        def urlopen(request, timeout):
+            calls.append(request.full_url)
+            return Reset(b'') if request.full_url == primary else Served(self.body)
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(m.urllib.request, 'urlopen', urlopen):
+            data, url = m.fetch_pinned(self.relative, Path(directory) / 'archive.deb', 1024, m.identity(self.body))
+        self.assertEqual((data, url, calls), (self.body, snapshot, [primary, snapshot]))
+
+    def test_body_shorter_than_declared_falls_back_to_the_snapshot(self):
+        primary, snapshot = m.ARCHIVE_ROOT + self.relative, m.SNAPSHOT_ARCHIVE_ROOT + self.relative
+        calls = []
+
+        def urlopen(request, timeout):
+            calls.append(request.full_url)
+            return Served(self.body[:9], declared=len(self.body)) if request.full_url == primary else Served(self.body)
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(m.urllib.request, 'urlopen', urlopen):
+            data, url = m.fetch_pinned(self.relative, Path(directory) / 'archive.deb', 1024, m.identity(self.body))
+        self.assertEqual((data, url, calls), (self.body, snapshot, [primary, snapshot]))
+
+    def test_download_over_its_limit_is_refused_not_retried(self):
+        primary = m.ARCHIVE_ROOT + self.relative
+        error, _, calls, written = self.fetch({primary: self.body * 64, m.SNAPSHOT_ARCHIVE_ROOT + self.relative: self.body})
+        self.assertRegex(str(error), 'Download exceeds its limit')
+        self.assertEqual((calls, written), ([primary], False))
+
+    def test_both_unavailable_is_refused(self):
+        error, _, calls, written = self.fetch({})
+        self.assertIsInstance(error, m.Refused)
+        self.assertRegex(str(error), 'Neither the archive nor its snapshot served')
+        self.assertEqual((len(calls), written), (2, False))
+
+    def test_unsafe_relative_path_is_refused(self):
+        with self.assertRaisesRegex(m.Refused, 'Unsafe archive path'):
+            m.archive_urls('pool/../../etc/passwd')
+
+
+class Whiteouts(unittest.TestCase):
+    def test_same_layer_whiteout_hides_only_lower_entries_in_either_order(self):
+        for upper in ({'/usr/bin/tool': b'upper tool 137', '/usr/bin/.wh.tool': b''}, {'/usr/bin/.wh.tool': b'', '/usr/bin/tool': b'upper tool 137'}):
+            view = view_of({'/usr/bin/tool': b'lower tool', '/usr/bin/other': b'lower other'}, upper)
+            self.assertEqual(view.entries['/usr/bin/tool']['sha256'], sha(b'upper tool 137'))
+            self.assertEqual(view.entries['/usr/bin/tool']['layer'], 1)
+            self.assertIn('/usr/bin/other', view.entries)
+
+    def test_opaque_directory_keeps_same_layer_children_in_either_order(self):
+        for upper in ({'/opt/kit/new': b'new 137', '/opt/kit/.wh..wh..opq': b''}, {'/opt/kit/.wh..wh..opq': b'', '/opt/kit/new': b'new 137'}):
+            view = view_of({'/opt/kit/old': b'old', '/opt/other': b'kept'}, upper)
+            self.assertNotIn('/opt/kit/old', view.entries)
+            self.assertEqual(view.entries['/opt/kit/new']['sha256'], sha(b'new 137'))
+            self.assertIn('/opt/other', view.entries)
+
+    def test_whiteout_in_a_later_layer_still_hides_the_file(self):
+        view = view_of({'/usr/bin/tool': b'lower tool'}, {'/usr/bin/tool': b'middle tool'}, {'/usr/bin/.wh.tool': b''})
+        self.assertNotIn('/usr/bin/tool', view.entries)
+
+
+class References(unittest.TestCase):
+    pins = {'docs/synthetic-producer.json': {('sourcePackage',): 'glibc', ('sourceVersion',): '2.36-9+deb12u13', ('stages', 0, 'image'): m.IMAGE},
+            'docs/synthetic-catalog.json#profiles.glibc': {('profiles', 'glibc', 'sourceVersion'): '2.36-9+deb12u14'}}
+
+    def write(self, root, name, document):
+        (Path(root) / 'docs').mkdir(exist_ok=True)
+        (Path(root) / name).write_text(json.dumps(document))
+
+    def test_referenced_record_must_keep_its_identity_fields(self):
+        document = {'sourcePackage': 'glibc', 'sourceVersion': '2.36-9+deb12u13', 'stages': [{'image': m.IMAGE}], 'observedAt': '2026-11-17'}
+        with tempfile.TemporaryDirectory() as root:
+            self.write(root, 'docs/synthetic-producer.json', document)
+            m.check_referenced_record(root, 'docs/synthetic-producer.json', self.pins)
+            self.write(root, 'docs/synthetic-producer.json', dict(document, observedAt='2026-12-01', notes='unrelated change'))
+            m.check_referenced_record(root, 'docs/synthetic-producer.json', self.pins)
+            self.write(root, 'docs/synthetic-producer.json', dict(document, sourceVersion='2.36-9+deb12u99'))
+            with self.assertRaisesRegex(m.Refused, 'differs from its identity at sourceVersion'):
+                m.check_referenced_record(root, 'docs/synthetic-producer.json', self.pins)
+            self.write(root, 'docs/synthetic-producer.json', dict(document, stages=[]))
+            with self.assertRaisesRegex(m.Refused, 'differs from its identity at stages.0.image'):
+                m.check_referenced_record(root, 'docs/synthetic-producer.json', self.pins)
+            with self.assertRaisesRegex(m.Refused, 'has no pinned identity'):
+                m.check_referenced_record(root, 'docs/other.json', self.pins)
+
+    def test_fragment_reference_needs_its_member(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.write(root, 'docs/synthetic-catalog.json', {'profiles': {'glibc': {'sourceVersion': '2.36-9+deb12u14'}}})
+            m.check_referenced_record(root, 'docs/synthetic-catalog.json#profiles.glibc', self.pins)
+            self.write(root, 'docs/synthetic-catalog.json', {'profiles': {'glibc-u13': {'sourceVersion': '2.36-9+deb12u14'}}})
+            with self.assertRaisesRegex(m.Refused, 'lacks docs/synthetic-catalog.json#profiles.glibc'):
+                m.check_referenced_record(root, 'docs/synthetic-catalog.json#profiles.glibc', self.pins)
+
+    def test_child_producer_record_names_the_owning_source_and_version(self):
+        owner = {'source': 'binutils', 'sourceVersion': '2.40-2'}
+        m.check_producer_names({'selectedProfile': 'original-debian-binutils-2.40-2-build-v1'}, owner, 'x')
+        with self.assertRaisesRegex(m.Refused, 'selects another profile'):
+            m.check_producer_names({'selectedProfile': 'original-debian-binutils-2.41-1-build-v1'}, owner, 'x')
+        with self.assertRaisesRegex(m.Refused, 'names another source or version'):
+            m.check_producer_names({'sourcePackage': 'binutils', 'sourceVersion': '2.40-3'}, owner, 'x')
+        with self.assertRaisesRegex(m.Refused, 'names no source and version'):
+            m.check_producer_names({'observedAt': '2026-11-16'}, owner, 'x')
+
+
+RECORD_PATH = DIRECTORY / 'gcc12-publisher-attestation.v1.json'
+REPOSITORY = DIRECTORY.parents[1]
+
+
+class CommittedRecord(unittest.TestCase):
+    """Tampered copies of the committed record, checked against the real pins and repository records."""
+
+    def setUp(self):
+        self.record = json.loads(RECORD_PATH.read_text())
+
+    def outcome(self, record, root=REPOSITORY):
+        m.check_record(record)
+        return m.cross_check(record, root)
+
+    def refused(self, record, message, root=REPOSITORY):
+        with self.assertRaisesRegex(m.Refused, message):
+            self.outcome(record, root)
+
+    def consumer(self, record, name):
+        return next(row for row in record['consumers'] if row['id'] == name)
+
+    def test_committed_record_and_reordered_pins_are_accepted(self):
+        self.assertTrue(self.outcome(self.record))
+        self.record['nodeProfilePinsReused'].reverse()
+        self.assertTrue(self.outcome(self.record))
+
+    def test_swapped_gcc_and_gxx_resolutions_are_refused(self):
+        first, second = self.consumer(self.record, 'node-22.16.0-original-build')['executedEntryPoints']
+        for key in ('resolvedPath', 'bytes', 'sha256', 'owner'):
+            first[key], second[key] = second[key], first[key]
+        self.refused(self.record, 'Symlink chain of /usr/bin/gcc for node-22.16.0-original-build does not reach its resolved path /usr/bin/x86_64-linux-gnu-g\\+\\+-12')
+
+    def test_empty_loader_closure_with_its_edges_dropped_is_refused(self):
+        drivers = {entry['resolvedPath'] for row in self.record['consumers'] for entry in row['executedEntryPoints']}
+        for row in self.record['consumers']:
+            for entry in row['executedEntryPoints'] + row['candidateEntryPoints']:
+                if entry['resolvedPath'] in drivers:
+                    entry['loadedLibraries'] = []
+        self.record['childEdges'] = [edge for edge in self.record['childEdges'] if edge['kind'] == 'symlink-on-executed-path']
+        self.refused(self.record, 'lacks loader closure evidence for /lib64/ld-linux-x86-64.so.2')
+
+    def changed_repository(self, name, change, message):
+        """A copy of every repository record the check reads, with one of them changed."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            references = {m.VERIFIER_PATH, 'scripts/producer-qualification/c-producer-profiles.v1.json', 'scripts/producer-qualification/node-original.v1.json',
+                          'scripts/producer-qualification/binutils.v1.json', 'scripts/producer-qualification/binutils-image-identity.v1.json'}
+            references |= {name.split('#', 1)[0] for row in self.record['consumers'] for name in row['records']}
+            references |= {item['producerRecord'].split('#', 1)[0] for row in self.record['consumers'] for item in row['sourceBuiltInputs']}
+            for reference in references:
+                (root / reference).parent.mkdir(parents=True, exist_ok=True)
+                (root / reference).write_bytes((REPOSITORY / reference).read_bytes())
+            self.assertTrue(self.outcome(self.record, root))
+            document = json.loads((root / name).read_text())
+            change(document)
+            (root / name).write_text(json.dumps(document))
+            self.refused(self.record, message, root)
+
+    def test_changed_identity_of_a_referenced_record_is_refused(self):
+        self.changed_repository('docs/measurements/glibc-u13-original-producer-2026-11-17.json', lambda document: document.update(sourceVersion='2.36-9+deb12u99'),
+                                'glibc-u13-original-producer-2026-11-17.json differs from its identity at sourceVersion')
+
+    def test_catalog_naming_another_image_is_refused(self):
+        self.changed_repository('scripts/producer-qualification/c-producer-profiles.v1.json', lambda document: document.update(image='docker.io/library/debian:bookworm'),
+                                'c-producer-profiles.v1.json#profiles.glibc differs from its identity at image')
+
+    def test_duplicate_transaction_pin_is_refused(self):
+        def duplicate(document):
+            files = document['profiles']['glibc-u13']['files']
+            row = next(row for row in files if row.get('package') == 'lib32asan8')
+            files.insert(0, dict(row, sha256='137' + '0' * 61))
+        self.changed_repository('scripts/producer-qualification/c-producer-profiles.v1.json', duplicate, 'Profile glibc-u13 pins lib32asan8 more than once')
+
+    def test_libc_edge_with_another_source_version_is_refused(self):
+        edge = next(edge for edge in self.record['childEdges'] if edge['path'] == '/usr/lib/x86_64-linux-gnu/libc.so.6')
+        edge['owner'] = dict(edge['owner'], sourceVersion='2.36-9+deb12u99')
+        edge['producerRecord'], edge['producerBinding'] = None, 'no producer record for this source and version in the repository'
+        self.refused(self.record, 'Child edges give the installed package libc6 2.36-9\\+deb12u13 two source identities')
+
+    def test_later_library_directory_when_an_earlier_one_resolves_is_refused(self):
+        driver = '/usr/bin/x86_64-linux-gnu-gcc-12'
+        for row in self.record['consumers']:
+            for entry in row['executedEntryPoints'] + row['candidateEntryPoints']:
+                if entry['resolvedPath'] == driver:
+                    library = next(library for library in entry['loadedLibraries'] if library['name'] == 'libc.so.6')
+                    library['requestedPath'], library['symlinkHops'] = '/usr/lib/x86_64-linux-gnu/libc.so.6', []
+        # The loader's own chain still records /lib, so the earlier lookup resolves.
+        self.refused(self.record, 'Loaded library libc.so.6 of /usr/bin/gcc for node-22.16.0-original-build is found in /lib/x86_64-linux-gnu before /usr/lib/x86_64-linux-gnu')
+
+    def test_disagreeing_candidate_observations_are_refused(self):
+        entry = next(entry for entry in self.consumer(self.record, 'node-22.16.0-original-build')['candidateEntryPoints']
+                     if entry['invocation'] == '/usr/lib/gcc/x86_64-linux-gnu/12/cc1')
+        entry['owner'], entry['loadedLibraries'] = None, []
+        self.refused(self.record, 'Observations of /usr/lib/gcc/x86_64-linux-gnu/12/cc1 disagree')
+
+    def test_changed_node_default_lookups_are_refused(self):
+        self.changed_repository('scripts/producer-qualification/node-original.v1.json', lambda document: document.update(compilerDefaultLookups=[{'name': 'gcc', 'role': 'tool-gcc'}]),
+                                'node-original.v1.json differs from its identity at compilerDefaultLookups')
+
+    def test_emptied_source_built_compiler_fragment_is_refused(self):
+        self.changed_repository('docs/measurements/artifact-identities-2026-10-21/provider-fiat-wrapper-source-rebuilds.json',
+                                lambda document: document.update(ocamlCompilerSourceBuildFollowUp={}),
+                                '#ocamlCompilerSourceBuildFollowUp differs from its identity at ocamlCompilerSourceBuildFollowUp.frozenBuildRecipe')
+
+    def test_transaction_dropped_from_one_glibc_profile_is_refused(self):
+        def drop(document):
+            files = document['profiles']['glibc-u13']['files']
+            files[:] = [row for row in files if row.get('package') != 'lib32asan8']
+        self.changed_repository('scripts/producer-qualification/c-producer-profiles.v1.json', drop,
+                                'Transaction packages of glibc-2.36-9\\+deb12u13-debian-build differ from its profile glibc-u13')
+
+    def test_changed_transaction_pin_in_one_glibc_profile_is_refused(self):
+        def change(document):
+            next(row for row in document['profiles']['glibc-u13']['files'] if row.get('package') == 'lib32asan8')['sha256'] = '137' + '0' * 61
+        self.changed_repository('scripts/producer-qualification/c-producer-profiles.v1.json', change,
+                                'lib32asan8 differs from the transaction pin of profile glibc-u13')
+
+    def test_child_edge_bound_to_a_record_of_another_producer_is_refused(self):
+        other = 'docs/measurements/binutils-original-producer-2026-11-16.json'
+        for edge in self.record['childEdges']:
+            if edge['producerRecord']:
+                edge['producerRecord'] = other
+        with mock.patch.dict(m.CHILD_PRODUCER_RECORDS, {('glibc', '2.36-9+deb12u13'): other}):
+            self.refused(self.record, 'Child producer record docs/measurements/binutils-original-producer-2026-11-16.json selects another profile')
+
+    def test_dropped_newlib_and_gm2_notices_are_refused(self):
+        self.record['sourceNotices'] = [row for row in self.record['sourceNotices'] if 'newlib' not in row.get('nestedArchive', '') and 'gm2' not in row.get('nestedArchive', '')]
+        self.refused(self.record, 'Notices of gcc-12-12.2.0/gm2-20220506.tar.xz differ from its pinned manifest')
+
+    def test_notices_reported_verified_with_their_gap_open_are_refused(self):
+        self.record['requirements']['completeNoticesOfSelectedPackagesAndSource'] = {'state': 'verified'}
+        self.refused(self.record, 'Notices are reported verified')
+
+    def test_row_from_another_source_is_refused(self):
+        row = next(row for row in self.record['packages'] if row['package'] == 'libatomic1')
+        restanza(row, 'Source: gcc-12', 'Source: gcc-13')
+        restanza(row, 'Version: ' + VERSION, 'Version: 13.1.0-6')
+        row.update(source='gcc-13', version='13.1.0-6')
+        self.refused(self.record, 'Package row is not a gcc-12 12.2.0-14\\+deb12u1 amd64 binary: libatomic1')
+
+    def test_changed_transaction_edges_are_refused(self):
+        next(row for row in self.record['packages'] if row['package'] == 'lib32asan8')['consumerEdges'] = ['node-22.16.0-original-build']
+        self.refused(self.record, 'Consumer edges of lib32asan8 differ')
+
+    def test_transaction_moved_off_one_consumer_is_refused(self):
+        moved = self.consumer(self.record, 'glibc-2.36-9+deb12u14-debian-build')
+        kept = 'glibc-2.36-9+deb12u13-debian-build'
+        names = set(moved['transactionPackages'])
+        moved['transactionPackages'] = []
+        for row in self.record['packages']:
+            if row['package'] in names:
+                row['consumerEdges'] = [kept]
+        for row in self.record['unresolvedInputs']:
+            if row['input'][len('package:'):] in names:
+                row['consumer'] = kept
+        self.refused(self.record, 'Consumer transaction packages differ from the fixed consumer list for glibc-2.36-9\\+deb12u14-debian-build')
+
+    def test_assembler_and_linker_candidates_are_compared_with_the_node_pins(self):
+        for row in self.record['consumers']:
+            for entry in row['candidateEntryPoints']:
+                if entry['invocation'] == '/usr/bin/as':
+                    entry['sha256'] = '137' + '0' * 61
+        self.refused(self.record, 'tool-as pin differs from the image file evidence')
+
+    def test_absence_outside_the_path_filter_is_refused(self):
+        row = next(row for row in self.record['packages'] if row['package'] == 'gcc-12')
+        row['imageComparison']['absentByDpkgPathExclude'].append('/usr/bin/x86_64-linux-gnu-gcc-ar-12')
+        self.refused(self.record, 'not a recorded dpkg path-exclude: /usr/bin/x86_64-linux-gnu-gcc-ar-12')
 
 
 if __name__ == '__main__':
