@@ -75,6 +75,7 @@ def validate_profiles(value):
     need(budget['finalizationReserveSeconds'] == sum(reserve.values()) > 0, 'reserve must equal its bounded finalization steps')
     need(budget['jobTimeoutMinutes'] * 60 <= budget['budgetSeconds'], 'job limit exceeds the budget')
     need(budget['setupAllowanceSeconds'] > 0, 'setup allowance must be declared')
+    need(0 < budget['logKeepBytes'] <= budget['logBytesPerStream'], 'kept log prefix within the stream bound')
     need('observeTeardownSeconds' in reserve, 'the reserve covers teardown after a cutoff')
     longest = budget['budgetSeconds'] - budget['setupAllowanceSeconds'] - budget['finalizationReserveSeconds']
     need(budget['observeStepTimeoutMinutes'] * 60 >= longest + reserve['observeTeardownSeconds'],
@@ -248,12 +249,26 @@ def find_named(root, name, limit_entries, skip=('.git',)):
     return sorted(found)
 
 
-def locate_output(root, declared, limit_entries):
-    """The declared path, or else the single same-named file in the copy; several are ambiguous."""
-    root = pathlib.Path(root); target = root / declared
-    if target.is_file() and not target.is_symlink():
+def contained_regular(root, relative):
+    """A regular file under root reached without any symbolic link on its path."""
+    root = pathlib.Path(root); current = root
+    for part in safe_relative(relative).split('/'):
+        current = current / part
+        if current.is_symlink():
+            return False
+    return current.is_file() and current.resolve().is_relative_to(root.resolve())
+
+
+def locate_output(root, declared, limit_entries, exact=False):
+    """The declared path, or else the single same-named file in the copy; several are ambiguous.
+
+    An exact output, such as a native library whose prebuilt copy is checked in, is
+    accepted only at its declared path."""
+    if contained_regular(root, declared):
         return {'path': declared, 'candidates': [declared]}
-    candidates = find_named(root, declared.split('/')[-1], limit_entries)
+    if exact:
+        return {'path': None, 'candidates': []}
+    candidates = [c for c in find_named(root, declared.split('/')[-1], limit_entries) if contained_regular(root, c)]
     return {'path': candidates[0] if len(candidates) == 1 else None, 'candidates': candidates}
 
 
@@ -297,16 +312,30 @@ def classify_outputs(rows):
             'publisherByteDifferentOutputs': sorted(r['path'] for r in rows if r['present'] and not r.get('publisherByteEqual'))}
 
 
-def facet_outcomes(stages, outputs, window):
-    stopped = [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and s['required']]
+def expected_required(profile):
+    names = [s['name'] for s in profile['stages'] if s['required']]
+    if 'images' in profile:
+        names += ['target-' + t for image in profile['images'] for t in image['targets']]
+    return names
+
+
+def facet_outcomes(stages, outputs, window, expected):
+    """Completion needs a successful row for every expected required stage.
+
+    Exhaustion is only a required original command that was running when the
+    window ended; a stage the window prevented from starting is not one."""
+    stopped = [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and s['required'] and s['started']]
     controller = [s['name'] for s in stages if s['stopReason'] not in (None, 'window-exhausted')]
-    required_ok = all(s['exitCode'] == 0 and s['stopReason'] is None for s in stages if s['required'])
+    rows = {s['name']: s for s in stages}
+    required_ok = bool(expected) and all(n in rows and rows[n]['exitCode'] == 0 and rows[n]['stopReason'] is None for n in expected)
     source_build = required_ok and not stopped and not controller and outputs['requiredOutputsPresent']
     return {
         'originalCommandsCompleted': required_ok and not stopped and not controller,
         'sourceBuildFacet': source_build,
         'measuredBudgetExhaustion': bool(stopped) and not controller,
         'exhaustedStages': stopped,
+        'unstartedAtWindowEnd': [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and not s['started']],
+        'missingExpectedStages': [n for n in expected if n not in rows],
         'exhaustedOptionalStages': [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and not s['required']],
         'controllerStoppedStages': controller,
         'budgetAligned': window['budgetSeconds'] == 18000 and window['windowSeconds'] > 0,
@@ -379,6 +408,10 @@ def prepare(args):
     for sub in ('control', 'downloads', 'tools', 'pristine', 'copies', 'logs'):
         (work / sub).mkdir(parents=True, mode=0o755)
     work.chmod(0o755)
+    # Ownership is recorded from the first allocation, so cleanup can recover a failed preparation.
+    marker = {'producer': args.producer, 'runId': ctx['run'], 'attempt': ctx['attempt'], 'head': ctx['head'],
+              'work': str(work), 'buildUser': None, 'state': 'preparing'}
+    write_json(work / 'control' / 'OWNERSHIP.json', marker)
     key = (HERE / profiles['publisherKey']['file']).read_text()
     raw_key = dearmor(key)
     need(primary_fingerprint(raw_key) == profiles['publisherKey']['primaryFingerprint'], 'committed key is not the pinned publisher key')
@@ -419,6 +452,8 @@ def prepare(args):
         'status': quick(git + ['status', '--porcelain']).stdout.decode(),
     }
     need(observed == {'head': source['commit'], 'tree': source['tree'], 'tagObject': source['tagObject'], 'tagCommit': source['commit'], 'tagType': 'tag', 'status': ''}, 'source identity differs from its pins')
+    need_absent_user()
+    marker['buildUser'] = BUILD_USER; write_json(work / 'control' / 'OWNERSHIP.json', marker)
     quick(['useradd', '--home-dir', str(work / 'home'), '--create-home', '--shell', '/bin/bash', '--user-group', BUILD_USER])
     if profile['dockerGroup']:
         quick(['usermod', '-aG', 'docker', BUILD_USER])
@@ -427,13 +462,20 @@ def prepare(args):
         os.chown(work / sub, account.pw_uid, account.pw_gid)
     need(not [r for r in process_rows() if r['uid'] == account.pw_uid], 'new build user already has processes')
     host = host_facts(profile)
-    marker = {'producer': args.producer, 'runId': ctx['run'], 'attempt': ctx['attempt'], 'head': ctx['head'],
-              'work': str(work), 'buildUser': BUILD_USER, 'buildUid': account.pw_uid, 'buildGid': account.pw_gid,
+    marker.update({'state': 'prepared', 'buildUid': account.pw_uid, 'buildGid': account.pw_gid,
               'dockerGid': grp.getgrnam('docker').gr_gid if profile['dockerGroup'] else None,
               'startedEpoch': started, 'preparedEpoch': time.time(), 'inputs': inputs, 'toolRoots': roots,
-              'source': observed, 'host': host, 'baselineContainers': containers() if shutil.which('docker') else []}
+              'source': observed, 'host': host, 'baselineContainers': containers() if shutil.which('docker') else []})
     write_json(work / 'control' / 'OWNERSHIP.json', marker)
     print(json.dumps({'prepared': args.producer, 'preparationSeconds': round(marker['preparedEpoch'] - started, 1)}))
+
+
+def need_absent_user():
+    try:
+        pwd.getpwnam(BUILD_USER)
+    except KeyError:
+        return
+    raise Refusal('build user already exists on this runner')
 
 
 def host_facts(profile):
@@ -529,9 +571,15 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
         row['cutoffAt'] = utc(time.time()) if row['stopReason'] else None
         row['ownedProcessCleanup'] = common.cleanup_owned(p, {marker['buildUid']}, seconds=30)
     row['exitCode'] = p.returncode
+    if row['stopReason'] is None and max(out.stat().st_size, err.stat().st_size) > budget['logBytesPerStream']:
+        row['stopReason'] = 'log-bound'
     row['reapedBuildUser'] = (reap or reap_build_user)(marker['buildUid'])
     if marker.get('dockerGid') is not None:
         row['containers'] = remove_new_containers(marker['baselineContainers'])
+    if row['reapedBuildUser']['remaining'] or row.get('containers', {}).get('remaining'):
+        row['teardownIncomplete'] = True
+        if row['stopReason'] is None:
+            row['stopReason'] = 'teardown-incomplete'
     row.update(startedAt=utc(start), finishedAt=utc(time.time()), elapsedSeconds=round(time.monotonic() - mono, 3),
                stdout=file_identity(out), stderr=file_identity(err))
     return row
@@ -574,10 +622,10 @@ def run_profile(common, marker, profile, producer, deadline, logs, home, budget,
         env = build_environment(profile, stage, marker['toolRoots'], home)
         row = run_stage(common, marker, stage['name'], stage['argv'], copy / stage['cwd'], env, deadline, logs, budget, groups)
         row['required'] = stage['required']; row['copy'] = copy.name; stages.append(row)
-        if row['stopReason'] == 'window-exhausted':
-            break
+        if row['stopReason'] in ('window-exhausted', 'teardown-incomplete'):
+            return
         if stage['required'] and row['exitCode'] != 0 and any(s['copy'] == 'same' for s in profile['stages'][len(stages):]):
-            break
+            return
     if producer != 'jline-native':
         return
     reason = None
@@ -586,57 +634,82 @@ def run_profile(common, marker, profile, producer, deadline, logs, home, budget,
     else:
         for h in profile['headers']:
             path = copy / h['path']
-            found = file_identity(path) if path.is_file() and not path.is_symlink() else None
+            found = file_identity(path) if contained_regular(copy, h['path']) else None
             headers.append({'path': h['path'], 'observed': found, 'matchesPin': found == {'bytes': h['bytes'], 'sha256': h['sha256']}})
         if not all(h['matchesPin'] for h in headers):
             reason = 'JNI header differs from its jdk-11+28 pin'
     if reason:
-        stages += not_run_targets(profile, reason)
+        stages += not_run_targets([t for image in profile['images'] for t in image['targets']], reason)
     else:
-        stages += native_targets(common, marker, profile, copy, deadline, logs, budget, groups, home, copies)
+        native_targets(common, marker, profile, copy, deadline, logs, budget, groups, home, copies, stages)
 
 
-def not_run_targets(profile, reason):
+def not_run_targets(targets, reason, stop=None):
     """Every selected target stays a required row, so an unrun target cannot read as complete."""
-    return [{'name': 'target-' + t, 'target': t, 'started': False, 'exitCode': None, 'stopReason': None, 'required': True, 'notRunReason': reason}
-            for image in profile['images'] for t in image['targets']]
+    return [{'name': 'target-' + t, 'target': t, 'started': False, 'exitCode': None, 'stopReason': stop, 'required': True, 'notRunReason': reason}
+            for t in targets]
 
 
-def native_targets(common, marker, profile, copy, deadline, logs, budget, groups, home, copies):
-    rows = []
+def record_image(work, name):
+    """Remember every image reference and tag this job created, for cleanup to prove absent."""
+    path = pathlib.Path(work) / 'control' / 'IMAGES.json'
+    names = json.loads(path.read_text()) if path.exists() else []
+    if name not in names:
+        write_json(path, names + [name])
+
+
+def remove_prebuilt(copy, profile, target):
+    """Delete the checked-in library a target must recreate, so only a new file counts."""
+    removed = []
+    for o in profile['outputs']:
+        if o.get('target') == target and contained_regular(copy, o['path']):
+            (copy / o['path']).unlink(); removed.append(o['path'])
+    return removed
+
+
+def native_targets(common, marker, profile, copy, deadline, logs, budget, groups, home, copies, stages):
     env = build_environment(profile, {}, marker['toolRoots'], home)
     for image in profile['images']:
+        copies.update({'target-' + t: copy.name for t in image['targets']})
         if time.monotonic() >= deadline:
-            for target in image['targets']:
-                rows.append({'name': 'target-' + target, 'target': target, 'started': False, 'exitCode': None, 'stopReason': 'window-exhausted', 'required': True})
+            stages += not_run_targets(image['targets'], 'the window ended before its image was pulled', 'window-exhausted')
             continue
+        record_image(marker['work'], image['reference']); created = [image['reference']]
         pull = run_stage(common, marker, 'pull-' + image['variable'], ['docker', 'pull', image['reference']], copy / 'native', env, deadline, logs, budget, groups)
-        pull['required'] = False; pull['image'] = image['reference']; rows.append(pull)
+        pull['required'] = False; pull['image'] = image['reference']; stages.append(pull)
+        if pull['stopReason'] == 'teardown-incomplete':
+            stages += not_run_targets(image['targets'], 'teardown of the pull did not complete')
+            return
         inspect = quick(['docker', 'image', 'inspect', '--format', '{{json .RepoDigests}} {{.Id}}', image['reference']], check=False)
         pull['imageId'] = inspect.stdout.decode().strip() if inspect.returncode == 0 else None
         pull['digestPresent'] = inspect.returncode == 0 and image['reference'] in inspect.stdout.decode()
-        tags = []
-        if pull['digestPresent'] and image.get('wrapper'):
+        blocked = None if pull['digestPresent'] else 'declared image unavailable'
+        if blocked is None and image.get('wrapper'):
             gen = run_stage(common, marker, 'wrapper-' + image['variable'], ['make', image['wrapper']], copy / 'native', env, deadline, logs, budget, groups)
-            gen['required'] = False; rows.append(gen)
-            wrapper = copy / 'native' / image['wrapper']
-            if gen['exitCode'] == 0 and wrapper.is_file() and not wrapper.is_symlink():
-                name = wrapper_image(wrapper.read_text(errors='replace'))
+            gen['required'] = False; stages.append(gen)
+            blocked = 'wrapper image not bound to the declared digest'
+            if gen['exitCode'] == 0 and gen['stopReason'] is None and contained_regular(copy / 'native', image['wrapper']):
+                name = wrapper_image((copy / 'native' / image['wrapper']).read_text(errors='replace'))
                 registry = quick(['docker', 'buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest.Digest}}', name], timeout=120, check=False)
-                quick(['docker', 'tag', image['reference'], name])
-                tags.append(name)
-                gen['wrapperImage'] = {'name': name, 'boundToDeclaredDigest': image['reference'],
+                record_image(marker['work'], name); created.append(name)
+                tagged = quick(['docker', 'tag', image['reference'], name], check=False)
+                gen['wrapperImage'] = {'name': name, 'boundToDeclaredDigest': image['reference'], 'tagExit': tagged.returncode,
                                        'registryDigestOfName': registry.stdout.decode().strip().strip('"') if registry.returncode == 0 else None}
+                if tagged.returncode == 0:
+                    blocked = None
         for target in image['targets']:
-            if not pull['digestPresent']:
-                rows.append({'name': 'target-' + target, 'target': target, 'started': False, 'exitCode': None, 'stopReason': None, 'required': True, 'notRunReason': 'declared image unavailable'})
+            if blocked:
+                stages += not_run_targets([target], blocked)
                 continue
+            removed = remove_prebuilt(copy, profile, target)
             row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', 'make ' + target, '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
-            row['required'] = True; row['target'] = target; rows.append(row)
-        for name in tags + [image['reference']]:
+            row['required'] = True; row['target'] = target; row['prebuiltRemovedBeforeRun'] = removed; stages.append(row)
+            if row['stopReason'] in ('window-exhausted', 'teardown-incomplete'):
+                rest = image['targets'][image['targets'].index(target) + 1:] + [t for later in profile['images'][profile['images'].index(image) + 1:] for t in later['targets']]
+                stages += not_run_targets(rest, 'an earlier stage ' + row['stopReason'], 'window-exhausted' if row['stopReason'] == 'window-exhausted' else None)
+                return
+        for name in created:
             quick(['docker', 'image', 'rm', '-f', name], timeout=300, check=False)
-        copies.update({r['name']: copy.name for r in rows})
-    return rows
 
 
 # ---------------------------------------------------------------- finalize
@@ -652,21 +725,34 @@ def finalize(args):
     stages = observation['stages']; copies = observation['copies']
     total = [0, 0]
 
-    def keep(source, relative):
-        size = source.stat().st_size
-        total[0] += size; total[1] += 1
-        need(total[0] <= budget['captureBytes'] and total[1] <= budget['captureFiles'], 'capture bound')
-        target = capture / 'files' / relative; target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target); target.chmod(0o644)
+    omitted = []
 
+    def keep(source, relative, prefix=None):
+        size = source.stat().st_size if prefix is None else min(prefix, source.stat().st_size)
+        if total[0] + size > budget['captureBytes'] or total[1] + 1 > budget['captureFiles']:
+            # The result is still written; an omitted file keeps its identity in the record.
+            omitted.append({'relative': relative, **file_identity(source)}); return
+        total[0] += size; total[1] += 1
+        target = capture / 'files' / relative; target.parent.mkdir(parents=True, exist_ok=True)
+        with open(source, 'rb') as src, open(target, 'xb') as dst:
+            remaining = size
+            while remaining:
+                block = src.read(min(remaining, 1 << 20))
+                need(block, 'file shrank while copied')
+                dst.write(block); remaining -= len(block)
+        target.chmod(0o644)
+
+    truncated = []
     for log in sorted((work / 'logs').iterdir()):
         need(log.is_file() and not log.is_symlink(), 'log is a regular file')
-        keep(log, 'logs/' + log.name)
+        if log.stat().st_size > budget['logKeepBytes']:
+            truncated.append({'log': log.name, **file_identity(log), 'keptBytes': budget['logKeepBytes']})
+        keep(log, 'logs/' + log.name, budget['logKeepBytes'])
     outputs = []
     for o in profile['outputs']:
         stage = o.get('stage') or ('target-' + o['target'] if 'target' in o else profile['stages'][-1]['name'])
         copy_name = copies.get(stage)
-        located = locate_output(work / 'copies' / copy_name, o['path'], budget['walkEntries']) if copy_name else {'path': None, 'candidates': []}
+        located = locate_output(work / 'copies' / copy_name, o['path'], budget['walkEntries'], exact='target' in o) if copy_name else {'path': None, 'candidates': []}
         present = located['path'] is not None
         path = work / 'copies' / copy_name / located['path'] if present else None
         row = {'path': o['path'], 'stage': stage, 'required': o['required'], 'present': present,
@@ -684,9 +770,10 @@ def finalize(args):
         names = set(profile.get('outputSearchNames', []))
         if names:
             for folder, dirs, files in os.walk(root, followlinks=False):
+                dirs[:] = [d for d in dirs if d != '.git']
                 for name in files:
-                    if name in names:
-                        full = pathlib.Path(folder) / name
+                    full = pathlib.Path(folder) / name
+                    if name in names and contained_regular(root, full.relative_to(root).as_posix()):
                         found_elsewhere.append({'copy': copy_name, 'path': full.relative_to(root).as_posix(), **file_identity(full)})
     tests = []
     for stage in profile['stages']:
@@ -710,7 +797,8 @@ def finalize(args):
               'host': marker['host'], 'window': window, 'stages': stages, 'headers': observation['headers'],
               'outputs': outputs, 'outputSummary': summary, 'outputsFoundByName': found_elsewhere,
               'testOutcomes': tests, 'observedToolIdentities': observed_tools,
-              'facetOutcomes': facet_outcomes(stages, summary, window) if window else {'originalCommandsCompleted': False, 'sourceBuildFacet': False, 'measuredBudgetExhaustion': False, 'reason': 'no observation window was opened'},
+              'truncatedLogs': truncated, 'omittedFromCapture': omitted, 'expectedRequiredStages': expected_required(profile),
+              'facetOutcomes': facet_outcomes(stages, summary, window, expected_required(profile)) if window else {'originalCommandsCompleted': False, 'sourceBuildFacet': False, 'measuredBudgetExhaustion': False, 'reason': 'no observation window was opened'},
               'finalizedAt': utc(time.time()), 'captureFiles': total[1], 'captureBytes': total[0],
               'sandboxClaimed': False}
     write_json(capture / 'RESULT.json', result)
@@ -719,41 +807,65 @@ def finalize(args):
 
 # ---------------------------------------------------------------- cleanup
 
+def image_names():
+    """Every local repository@digest and repository:tag, from a listing that must succeed."""
+    r = quick(['docker', 'image', 'ls', '--all', '--digests', '--no-trunc', '--format', '{{.Repository}}@{{.Digest}} {{.Repository}}:{{.Tag}}'], timeout=120)
+    return set(r.stdout.decode().split())
+
+
+def present_images(names, listing):
+    return sorted(n for n in names if n in listing)
+
+
 def cleanup(args):
     ctx = run_context(os.environ)
     work = work_root(ctx); capture = pathlib.Path(args.capture)
     record = {'work': str(work), 'workExisted': os.path.lexists(work)}
+    marker = {}
     if record['workExisted']:
-        marker = json.loads((work / 'control' / 'OWNERSHIP.json').read_text())
-        need(marker['runId'] == ctx['run'] and marker['attempt'] == ctx['attempt'] and marker['head'] == ctx['head'], 'foreign work root')
-        record['reapedBuildUser'] = reap_build_user(marker['buildUid'])
-        if marker.get('dockerGid') is not None:
-            record['containers'] = remove_new_containers(marker['baselineContainers'])
-            profile = load_profiles()['producers'][marker['producer']]
-            for image in profile['images']:
-                quick(['docker', 'image', 'rm', '-f', image['reference']], timeout=300, check=False)
-            record['declaredImagesAbsent'] = all(quick(['docker', 'image', 'inspect', i['reference']], check=False).returncode != 0 for i in profile['images'])
-        record['temporaryEntriesRemoved'] = remove_owned_temporary(marker['buildUid'])
+        path = work / 'control' / 'OWNERSHIP.json'
+        if path.is_file() and not path.is_symlink():
+            marker = json.loads(path.read_text())
+            need(marker['runId'] == ctx['run'] and marker['attempt'] == ctx['attempt'] and marker['head'] == ctx['head'], 'foreign work root')
+        record['preparationState'] = marker.get('state', 'no marker written')
+    try:
+        uid = pwd.getpwnam(BUILD_USER).pw_uid if marker.get('buildUser') else None
+    except KeyError:
+        uid = None
+    if uid is not None:
+        record['reapedBuildUser'] = reap_build_user(uid)
+        record['temporaryEntriesRemoved'] = remove_owned_temporary(uid)
+    if 'baselineContainers' in marker and marker.get('dockerGid') is not None:
+        record['containers'] = remove_new_containers(marker['baselineContainers'])
+    images_path = work / 'control' / 'IMAGES.json'
+    created = json.loads(images_path.read_text()) if images_path.is_file() else []
+    if created:
+        for name in created:
+            quick(['docker', 'image', 'rm', '-f', name], timeout=300, check=False)
+        record['createdImages'] = created
+        record['createdImagesPresent'] = present_images(created, image_names())
+    if marker.get('buildUser'):
         quick(['userdel', BUILD_USER], check=False)
+    if record['workExisted']:
         shutil.rmtree(work)
-    else:
-        try:
-            pwd.getpwnam(BUILD_USER)
-            quick(['userdel', BUILD_USER], check=False)
-        except KeyError:
-            pass
     try:
         pwd.getpwnam(BUILD_USER); user_absent = False
     except KeyError:
         user_absent = True
     record.update(workAbsent=not os.path.lexists(work), buildUserAbsent=user_absent, cleanedAt=utc(time.time()))
-    record['complete'] = record['workAbsent'] and record['buildUserAbsent'] and record.get('reapedBuildUser', {'remaining': 0})['remaining'] == 0 \
-        and not record.get('temporaryEntriesRemoved', {'remaining': []})['remaining'] \
-        and not record.get('containers', {'remaining': []})['remaining'] and record.get('declaredImagesAbsent', True)
+    record['complete'] = cleanup_complete(record)
     if capture.is_dir():
         write_json(capture / 'CLEANUP.json', record)
     print(json.dumps(record))
     need(record['complete'], 'cleanup incomplete; receipt retained')
+
+
+def cleanup_complete(record):
+    return (record['workAbsent'] and record['buildUserAbsent']
+            and record.get('reapedBuildUser', {'remaining': 0})['remaining'] == 0
+            and not record.get('temporaryEntriesRemoved', {'remaining': []})['remaining']
+            and not record.get('containers', {'remaining': []})['remaining']
+            and not record.get('createdImagesPresent', []))
 
 
 def main(argv=None):

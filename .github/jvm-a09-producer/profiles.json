@@ -19,7 +19,8 @@
     "captureBytes": 1073741824,
     "captureFiles": 20000,
     "walkEntries": 3000000,
-    "downloadBytes": 536870912
+    "downloadBytes": 536870912,
+    "logKeepBytes": 67108864
   },
   "publisherKey": {
     "file": "adoptium-public-key.asc",
@@ -222,7 +223,8 @@
       "deviations": [
         "Make runs under `script` so the recipe's `docker run -it` has a terminal on the hosted runner.",
         "Each target is invoked on its own (`make <target>`) instead of `make native-all`, so one target's failure is recorded without hiding the others.",
-        "Images are pulled by their declared digest before their targets, and removed after them to bound disk use. The dockcross wrapper names its image by tag; the controller tags the pinned digest with that name so the wrapper runs the declared image and records the tag's current registry digest."
+        "Images are pulled by their declared digest before their targets, and removed after them to bound disk use. The dockcross wrapper names its image by tag; the controller tags the pinned digest with that name so the wrapper runs the declared image and records the tag's current registry digest.",
+        "Before each target the controller deletes that target's checked-in prebuilt library from the build copy, so only a library the target recreates at the same path counts as its output."
       ],
       "tools": [],
       "dockerGroup": true,

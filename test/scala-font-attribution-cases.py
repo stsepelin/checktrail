@@ -187,16 +187,16 @@ LICENSE_OFL = ((14, 'http://scripts.sil.org/OFL'),)
 class Fixture(object):
     """A synthetic repository, acquired input directory and built record."""
 
-    def __init__(self, root):
+    def __init__(self, root, clean=False):
         self.root = Path(root)
         lato = build_sfnt(font_tables('Lato Hairline', 'Regular', LICENSE_OFL))
         lato_tables = F.parse_sfnt(lato)
         sans = build_sfnt(font_tables('Open Sans', 'Bold', LICENSE_APACHE))
         sans_web = build_sfnt(font_tables('Open Sans', 'Bold', LICENSE_APACHE, glyph=b'\x09\x08'))
         material = build_sfnt(font_tables('Material Icons', 'Regular'))
-        material_near = dict(F.parse_sfnt(material), post=b'\x00\x03\x00\x00post138')
+        material_near = dict(F.parse_sfnt(material), post=b'\x00\x03\x00\x00post' + (b'137' if clean else b'138'))
         sans_mtx = dict(F.parse_sfnt(sans), post=b'\x00\x03\x00\x00post138')
-        code = build_sfnt(font_tables('Source Code Pro', 'Bold', ((14, 'http://www.adobe.com/type/legal.html'),)))
+        code = build_sfnt(font_tables('Source Code Pro', 'Bold', LICENSE_OFL if clean else ((14, 'http://www.adobe.com/type/legal.html'),)))
         self.members = {
             'MaterialIcons-Regular.ttf': material,
             'lato-v11-latin-100.ttf': lato,
@@ -242,6 +242,13 @@ class Fixture(object):
         self.input = self.root / 'input'
         self.input.mkdir()
         (self.input / 'scala-compiler.jar').write_bytes(self.jar)
+        entries = []
+        for payload in self.payloads:
+            body = self.members[payload['member']]
+            (self.input / ('payload-' + sha(body))).write_bytes(body)
+            entries.append({'url': payload['url'], 'bytes': len(body), 'sha256': sha(body)})
+        entries.append({'url': 'https://example.invalid/unrelated137', 'bytes': 137, 'sha256': '5' * 64})
+        (self.input / 'ACQUIRED.json').write_bytes(F.acquisition_receipt(entries))
         (self.input / ('upstream-' + F.git_blob(sans))).write_bytes(sans)
         for body in self.notice_bodies.values():
             (self.input / ('upstream-' + F.git_blob(body))).write_bytes(body)
@@ -401,7 +408,7 @@ class Classification(unittest.TestCase):
         return {r['member']: r for r in (record or self.record)['members']}[PREFIX + name]
 
     def check(self, record):
-        return F.check(record, self.fixture.repository, self.fixture.notices)
+        return F.check(record, self.fixture.repository, self.fixture.notices, self.fixture.payloads, self.fixture.upstream)
 
     def test_built_states_are_exact(self):
         states = {r['member'][len(PREFIX):]: r['state'] for r in self.record['members']}
@@ -568,13 +575,108 @@ class Classification(unittest.TestCase):
         self.refused(lambda r: self.member(r, 'lato-v11-latin-100.ttf')['binding'].update(url=F.GSTATIC + 'lato/v11/other138.ttf'), 'earlier hosted binding not carried over')
 
     def test_earlier_exact_binding_must_be_carried_over(self):
-        self.refused(lambda r: self.member(r, 'MaterialIcons-Regular.ttf')['binding'].update(sha256='3' * 64), 'earlier exact binding not carried over')
+        self.refused(lambda r: self.member(r, 'MaterialIcons-Regular.ttf')['binding'].update(source='this-record'), 'earlier exact binding not carried over')
 
     def test_exact_source_blob_must_be_the_member(self):
-        self.refused(lambda r: self.member(r, 'open-sans-v13-latin-700.ttf')['binding'].update(gitBlobSha1='1' * 40), 'exact source differs')
+        self.refused(lambda r: self.member(r, 'MaterialIcons-Regular.ttf')['binding'].update(gitBlobSha1='1' * 40), 'exact source differs from the member')
 
     def test_other_compiler_is_refused(self):
         self.refused(lambda r: r['compiler'].update(sha256='2' * 64), 'another compiler JAR')
+
+    def test_build_refuses_hosted_bindings_without_acquisition_evidence(self):
+        (self.fixture.input / 'ACQUIRED.json').unlink()
+        with self.assertRaisesRegex(F.Refused, 'acquisition receipt missing'):
+            self.fixture.build()
+
+    def test_build_refuses_a_hosted_url_that_was_not_acquired(self):
+        entries = [e for e in json.loads((self.fixture.input / 'ACQUIRED.json').read_bytes()) if 'sourcecodepro' not in e['url']]
+        (self.fixture.input / 'ACQUIRED.json').write_bytes(F.acquisition_receipt(entries))
+        with self.assertRaisesRegex(F.Refused, 'hosted payload was not acquired'):
+            self.fixture.build()
+
+    def test_build_refuses_a_changed_or_missing_retained_payload(self):
+        body = self.fixture.members['source-code-pro-v6-latin-700.woff']
+        path = self.fixture.input / ('payload-' + sha(body))
+        path.write_bytes(body[:-1] + bytes((body[-1] ^ 1,)))
+        with self.assertRaisesRegex(F.Refused, 'retained hosted payload differs'):
+            self.fixture.build()
+        path.unlink()
+        with self.assertRaisesRegex(F.Refused, 'retained hosted payload missing'):
+            self.fixture.build()
+
+    def test_build_refuses_a_reformatted_acquisition_receipt(self):
+        path = self.fixture.input / 'ACQUIRED.json'
+        path.write_text(json.dumps(json.loads(path.read_bytes())))
+        with self.assertRaisesRegex(F.Refused, 'not in its canonical form'):
+            self.fixture.build()
+
+    def test_unrelated_acquisition_entry_is_a_valid_near_miss(self):
+        self.assertIn('https://example.invalid/unrelated137', [e['url'] for e in self.record['acquisition']['entries']])
+        self.assertEqual(self.state('source-code-pro-v6-latin-700.woff')['binding']['url'], F.GSTATIC + 'sourcecodepro/v6/synthetic137.woff')
+
+    def test_acquisition_entries_must_match_the_bound_receipt(self):
+        self.refused(lambda r: r['acquisition']['entries'][0].update(sha256='6' * 64), 'acquisition entries differ from the bound receipt')
+
+    def test_hosted_binding_must_appear_in_the_acquisition(self):
+        def mutate(r):
+            entries = [e for e in r['acquisition']['entries'] if 'sourcecodepro' not in e['url']]
+            raw = F.acquisition_receipt(entries)
+            r['acquisition'].update(entries=entries, sha256=sha(raw), bytes=len(raw))
+        self.refused(mutate, 'hosted payload was not acquired as the member')
+
+    def test_declared_hosted_url_cannot_move(self):
+        self.refused(lambda r: self.member(r, 'source-code-pro-v6-latin-700.woff')['binding'].update(url=F.GSTATIC + 'sourcecodepro/v6/other138.woff'), 'declared hosted payload binding missing or moved')
+
+    def test_declared_source_commit_cannot_change(self):
+        self.refused(lambda r: self.member(r, 'open-sans-v13-latin-700.ttf')['binding'].update(commit='0' * 40), 'exact source differs from its declared upstream file')
+        self.refused(lambda r: self.member(r, 'open-sans-v13-latin-700.ttf')['binding'].update(path='apache/opensans/OpenSans-Italic.ttf'), 'exact source differs from its declared upstream file')
+
+    def test_declared_source_binding_cannot_be_dropped(self):
+        def mutate(r):
+            row = self.member(r, 'open-sans-v13-latin-700.ttf')
+            row.update(state='unbound', reason='dropped')
+            del row['binding']
+        self.refused(mutate, 'declared upstream source binding missing')
+
+    def test_earlier_exact_source_tuple_cannot_change(self):
+        self.refused(lambda r: self.member(r, 'MaterialIcons-Regular.ttf')['binding'].update(path='iconfont/Other.ttf'), 'earlier exact source tuple differs')
+
+    def test_undeclared_this_record_binding_is_refused(self):
+        def mutate(r):
+            row = self.member(r, 'open-sans-v13-latin-700.woff')
+            row.update(state='bound-exact-source', binding={'source': 'this-record', 'repository': F.GOOGLE_FONTS, 'commit': '7' * 40, 'path': 'apache/opensans/x.woff', 'gitBlobSha1': row['gitBlobSha1'], 'sha256': row['sha256']})
+            del row['attribution']
+        self.refused(mutate, 'binding names no declared source or payload')
+
+    def test_binding_outside_the_earlier_records_is_refused(self):
+        def mutate(r):
+            row = self.member(r, 'open-sans-v13-latin-700.woff')
+            row.update(state='bound-primary-payload', binding={'source': 'earlier-record', 'url': F.GSTATIC + 'opensans/v13/synthetic139.woff', 'bytes': row['bytes'], 'sha256': row['sha256']})
+            del row['attribution']
+        self.refused(mutate, 'binding names no earlier record entry')
+
+    def test_retained_notice_license_must_be_known(self):
+        self.refused(lambda r: r['retainedNotices'][0].update(license='MIT'), 'retained notice family or license invalid')
+
+    def test_notice_gaps_are_recomputed(self):
+        def mutate(r):
+            r['noticeGaps']['embeddedReferenceDiffersFromRetainedNotice'] = []
+            r['completeNoticeClosureVerified'] = True
+        self.refused(mutate, 'notice gaps differ from the recomputed comparison')
+        self.refused(lambda r: self.member(r, 'source-code-pro-v6-latin-700.woff')['noticeCoverage'].update(embeddedReferenceMatchesNotice=True), 'notice reference comparison differs')
+        self.refused(lambda r: self.member(r, 'source-code-pro-v6-latin-700.woff')['noticeCoverage'].update(embeddedLicenseURLs=['http://scripts.sil.org/OFL']), 'notice coverage differs from the member')
+
+    def test_clean_fixture_closes_notices_and_refuses_understatement(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fixture = Fixture(temp, clean=True)
+            record = fixture.build()
+            self.assertEqual(record['partition']['unboundMembers'], [])
+            self.assertEqual(record['noticeGaps']['embeddedReferenceDiffersFromRetainedNotice'], [])
+            self.assertTrue(record['completeNoticeClosureVerified'])
+            F.check(record, fixture.repository, fixture.notices, fixture.payloads, fixture.upstream)
+            record['completeNoticeClosureVerified'] = False
+            with self.assertRaisesRegex(F.Refused, 'notice closure overclaimed or understated'):
+                F.check(record, fixture.repository, fixture.notices, fixture.payloads, fixture.upstream)
 
     def test_build_refuses_a_jar_that_differs_from_the_earlier_pin(self):
         (self.fixture.input / 'scala-compiler.jar').write_bytes(self.fixture.jar + b'\0')
@@ -591,18 +693,20 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn('--operator-trust-execution', result.stderr)
 
-    def test_check_record_accepts_and_refuses(self):
+    def test_check_record_uses_the_pinned_tuples_and_refuses_overclaims(self):
         with tempfile.TemporaryDirectory() as temp:
             fixture = Fixture(temp)
             record = fixture.build()
-            good = self.run_module('check-record', str(fixture.record_path), '--repository', str(fixture.repository))
-            self.assertEqual(good.returncode, 0, good.stderr)
-            self.assertEqual(json.loads(good.stdout)['unbound'], 1)
+            self.assertEqual(F.check(record, fixture.repository, fixture.notices, fixture.payloads, fixture.upstream)['unbound'], 1)
+            # The command line compares with the module's own pinned upstream
+            # files, which the synthetic Open Sans binding is not.
+            pinned = self.run_module('check-record', str(fixture.record_path), '--repository', str(fixture.repository))
+            self.assertEqual(pinned.returncode, 1)
+            self.assertIn('refused: exact source differs from its declared upstream file', pinned.stderr)
             record['gateAComplete'] = True
             fixture.record_path.write_text(json.dumps(record))
-            bad = self.run_module('check-record', str(fixture.record_path), '--repository', str(fixture.repository))
-            self.assertEqual(bad.returncode, 1)
-            self.assertIn('refused: gateAComplete must stay false', bad.stderr)
+            with self.assertRaisesRegex(F.Refused, 'gateAComplete must stay false'):
+                F.check(record, fixture.repository, fixture.notices, fixture.payloads, fixture.upstream)
 
 
 if __name__ == '__main__':

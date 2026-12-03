@@ -514,6 +514,7 @@ def acquire(arguments):
         body = fetch(row['url'], LIMITS['font'])
         expected = members[row['member']]
         require(body == expected, 'hosted payload differs from its member: ' + row['url'])
+        (output / ('payload-' + sha256(body))).write_bytes(body)
         receipts.append({'url': row['url'], 'bytes': len(body), 'sha256': sha256(body)})
     for row in UPSTREAM_FILES:
         url = 'https://raw.githubusercontent.com/google/fonts/' + row['commit'] + '/' + row['path']
@@ -521,8 +522,35 @@ def acquire(arguments):
         require(git_blob(body) == row['gitBlobSha1'], 'upstream file differs from its git blob: ' + row['path'])
         (output / ('upstream-' + row['gitBlobSha1'])).write_bytes(body)
         receipts.append({'url': url, 'bytes': len(body), 'sha256': sha256(body)})
-    (output / 'ACQUIRED.json').write_text(json.dumps(receipts, indent=2, sort_keys=True) + '\n')
+    (output / 'ACQUIRED.json').write_bytes(acquisition_receipt(receipts))
     return {'acquired': len(receipts) + 1}
+
+
+def acquisition_receipt(entries):
+    """The exact bytes acquire writes; the record binds them by SHA-256."""
+    return (json.dumps(entries, indent=2, sort_keys=True) + '\n').encode()
+
+
+def hosted_acquisition(source, payloads, by_name):
+    """Each newly claimed hosted payload must have been fetched, retained and compared."""
+    receipt = Path(source) / 'ACQUIRED.json'
+    require(receipt.is_file() and not receipt.is_symlink(), 'acquisition receipt missing; run acquire first')
+    raw = receipt.read_bytes()
+    entries = json.loads(raw)
+    require(acquisition_receipt(entries) == raw, 'acquisition receipt is not in its canonical form')
+    by_url = {}
+    for entry in entries:
+        require(entry['url'] not in by_url, 'acquisition receipt lists a URL twice')
+        by_url[entry['url']] = entry
+    for payload in payloads:
+        entry = by_url.get(payload['url'])
+        require(entry is not None, 'hosted payload was not acquired: ' + payload['url'])
+        path = Path(source) / ('payload-' + entry['sha256'])
+        require(path.is_file() and not path.is_symlink(), 'retained hosted payload missing: ' + payload['url'])
+        body = path.read_bytes()
+        row = by_name[MEMBER_PREFIX + payload['member']]
+        require(len(body) == entry['bytes'] and sha256(body) == entry['sha256'] == row['sha256'], 'retained hosted payload differs from its member: ' + payload['url'])
+    return {'receipt': 'ACQUIRED.json', 'bytes': len(raw), 'sha256': sha256(raw), 'entries': entries}
 
 
 def jar_members(path, partition):
@@ -539,7 +567,7 @@ def jar_members(path, partition):
     return out
 
 
-def classify(rows, partition, upstream_bodies, notices):
+def classify(rows, partition, upstream_bodies, notices, acquisition):
     by_name = {row['member']: row for row in rows}
     for name, earlier in list(partition['exact'].items()):
         row = by_name[name]
@@ -554,7 +582,8 @@ def classify(rows, partition, upstream_bodies, notices):
         if payload['earlier']:
             require(row.get('state') == 'bound-primary-payload', 'earlier payload not carried over')
             continue
-        row.update(state='bound-primary-payload', binding={'source': 'this-record', 'url': payload['url'], 'bytes': row['bytes'], 'sha256': row['sha256']})
+        entry = [e for e in acquisition['entries'] if e['url'] == payload['url']]
+        row.update(state='bound-primary-payload', binding={'source': 'this-record', 'url': payload['url'], 'bytes': entry[0]['bytes'], 'sha256': entry[0]['sha256']})
     for entry in UPSTREAM_FILES:
         if entry['kind'] != 'font':
             continue
@@ -638,9 +667,12 @@ def build(arguments):
         row = {'file': name, 'bytes': len(body), 'sha256': sha256(body), 'gitBlobSha1': entry['gitBlobSha1'], 'repository': GOOGLE_FONTS, 'commit': entry['commit'], 'path': entry['path'], 'family': entry['family'], 'license': entry['license']}
         retained.append(row)
         by_family[entry['family']] = row
-    classify(rows, partition, upstream, by_family)
+    by_name = {row['member']: row for row in rows}
+    acquisition = hosted_acquisition(source, [p for p in PRIMARY_PAYLOADS if not p['earlier']], by_name)
+    classify(rows, partition, upstream, by_family, acquisition)
     record = assemble(rows, partition, retained, arguments)
-    check(record, arguments.repository, notices_dir)
+    record['acquisition'] = acquisition
+    check(record, arguments.repository, notices_dir, PRIMARY_PAYLOADS, UPSTREAM_FILES)
     Path(arguments.output).write_text(json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + '\n')
     return summary(record)
 
@@ -676,7 +708,7 @@ def assemble(rows, partition, retained, arguments):
         'fontGenerationReproduced': False,
         'conversionOrSubsettingReproduced': False,
         'completeFontAttributionVerified': not unbound,
-        'completeNoticeClosureVerified': False,
+        'completeNoticeClosureVerified': not unbound and not differs and not no_notice,
         'gateAComplete': False,
         'inferenceInvoked': False,
         'fieldEvaluationExecuted': False,
@@ -687,10 +719,22 @@ def summary(record):
     return {'members': len(record['members']), 'counts': record['partition']['counts'], 'earlierRemainingCounts': record['partition']['earlierRemainingCounts'], 'unbound': len(record['partition']['unboundMembers']), 'completeFontAttributionVerified': record['completeFontAttributionVerified']}
 
 
-def check(record, repository, notices_dir):
-    """Data-only consistency check of a record; raises Refused on the first failure."""
+def check(record, repository, notices_dir, payloads=None, upstream=None):
+    """Data-only consistency check of a record; raises Refused on the first failure.
+
+    Bindings are compared with the earlier records and with the declared
+    PRIMARY_PAYLOADS and UPSTREAM_FILES tuples, never only with themselves.
+    """
+    payloads = PRIMARY_PAYLOADS if payloads is None else payloads
+    upstream = UPSTREAM_FILES if upstream is None else upstream
     require(record.get('schemaVersion') == SCHEMA_VERSION and record.get('profile') == PROFILE, 'record schema or profile differs')
     partition = earlier_partition(repository)
+    declared_hosted = {MEMBER_PREFIX + p['member']: p for p in payloads if not p['earlier']}
+    declared_sources = {MEMBER_PREFIX + e['member']: e for e in upstream if e['kind'] == 'font'}
+    acquisition = record.get('acquisition') or {}
+    entries = acquisition.get('entries')
+    require(type(entries) is list and sha256(acquisition_receipt(entries)) == acquisition.get('sha256') and len(acquisition_receipt(entries)) == acquisition.get('bytes'), 'acquisition entries differ from the bound receipt')
+    acquired = {e['url']: e for e in entries}
     compiler = record['compiler']
     require(compiler['bytes'] == partition['compiler']['bytes'] and compiler['sha256'] == partition['compiler']['sha256'], 'record names another compiler JAR')
     rows = record['members']
@@ -716,12 +760,6 @@ def check(record, repository, notices_dir):
             require(digest_of(row['tableDigests']) == row['sfntTablesSHA256'], 'table digests differ from the table-set digest')
         state = row['state']
         binding = row.get('binding') or {}
-        if row['member'] in partition['exact']:
-            earlier = partition['exact'][row['member']]
-            require(state == 'bound-exact-source' and binding.get('sha256') == earlier['sha256'] == row['sha256'], 'earlier exact binding not carried over')
-        if row['member'] in partition['hosted']:
-            earlier = partition['hosted'][row['member']]
-            require(state == 'bound-primary-payload' and binding.get('url') == earlier['primaryPayloadUrl'] and binding.get('sha256') == earlier['sha256'] == row['sha256'], 'earlier hosted binding not carried over')
         if state == 'bound-exact-source':
             require(binding.get('sha256') == row['sha256'] and binding.get('gitBlobSha1') == row['gitBlobSha1'], 'exact source differs from the member')
             require(re.fullmatch('[0-9a-f]{40}', binding.get('commit', '')) and binding.get('path'), 'exact source is not pinned to a commit and path')
@@ -750,6 +788,25 @@ def check(record, repository, notices_dir):
             require('binding' not in row and 'attribution' not in row, 'unbound member carries a binding')
         if state == 'attributed-embedded-notice':
             require(row.get('tableDigests') and 'name' in row['tableDigests'], 'undecoded member cannot be attributed')
+        if row['member'] in partition['exact']:
+            earlier = partition['exact'][row['member']]
+            require(state == 'bound-exact-source' and binding.get('source') == 'earlier-record' and binding.get('sha256') == earlier['sha256'] == row['sha256'], 'earlier exact binding not carried over')
+            require((binding.get('repository'), binding.get('commit'), binding.get('path'), binding.get('gitBlobSha1')) == (partition['materialUpstream']['repository'], partition['materialUpstream']['commit'], earlier['sourcePath'], earlier['gitBlobSha1']), 'earlier exact source tuple differs')
+        if row['member'] in partition['hosted']:
+            earlier = partition['hosted'][row['member']]
+            require(state == 'bound-primary-payload' and binding.get('source') == 'earlier-record' and binding.get('url') == earlier['primaryPayloadUrl'] and binding.get('sha256') == earlier['sha256'] == row['sha256'], 'earlier hosted binding not carried over')
+        if row['member'] in declared_sources:
+            entry = declared_sources[row['member']]
+            require(state == 'bound-exact-source' and binding.get('source') == 'this-record', 'declared upstream source binding missing')
+            require((binding.get('repository'), binding.get('commit'), binding.get('path'), binding.get('gitBlobSha1')) == (GOOGLE_FONTS, entry['commit'], entry['path'], entry['gitBlobSha1']), 'exact source differs from its declared upstream file')
+        if row['member'] in declared_hosted:
+            require(state == 'bound-primary-payload' and binding.get('source') == 'this-record' and binding.get('url') == declared_hosted[row['member']]['url'], 'declared hosted payload binding missing or moved')
+            entry = acquired.get(binding['url'])
+            require(entry is not None and entry['sha256'] == binding.get('sha256') == row['sha256'] and entry['bytes'] == binding.get('bytes') == row['bytes'], 'hosted payload was not acquired as the member')
+        if binding.get('source') == 'this-record':
+            require(row['member'] in declared_sources or row['member'] in declared_hosted, 'binding names no declared source or payload')
+        elif state in BINDING_STATES:
+            require(row['member'] in partition['exact'] or row['member'] in partition['hosted'], 'binding names no earlier record entry')
     files = set()
     for notice in record['retainedNotices']:
         path = Path(notices_dir) / notice['file']
@@ -759,9 +816,25 @@ def check(record, repository, notices_dir):
         require(re.fullmatch('[0-9a-f]{40}', notice['commit']), 'retained notice not pinned to a commit')
         files.add(notice['file'])
     require(len(files) == len(record['retainedNotices']), 'retained notice listed twice')
+    family_notices = {}
+    for notice in record['retainedNotices']:
+        require(notice['family'] not in family_notices and notice['license'] in FAMILY_LICENSE_URLS, 'retained notice family or license invalid')
+        family_notices[notice['family']] = notice
+    differs = []
+    without = set()
     for row in rows:
         coverage = row['noticeCoverage']
-        require(coverage['retainedNotice'] is None or coverage['retainedNotice'] in files, 'notice coverage names an unretained file')
+        family = family_of(row['member'])
+        notice = family_notices.get(family)
+        names = row.get('embeddedNames')
+        urls = sorted(names.get('licenseURL', [])) if names is not None else None
+        require(coverage.get('family') == family and coverage.get('retainedNotice') == (notice['file'] if notice else None) and coverage.get('embeddedLicenseURLs') == urls, 'notice coverage differs from the member and its family notice')
+        matches = (bool(urls) and all(u in FAMILY_LICENSE_URLS[notice['license']] for u in urls)) if notice is not None and names is not None else None
+        require(coverage.get('embeddedReferenceMatchesNotice') is matches, 'notice reference comparison differs from the recorded URLs')
+        if matches is False:
+            differs.append(row['member'])
+        if notice is None and family != 'Material Icons':
+            without.add(family)
     counts = {state: sum(1 for r in rows if r['state'] == state) for state in STATES}
     stated = record['partition']
     require(stated['counts'] == counts and stated['compilerFontFiles'] == len(rows), 'partition counts differ from the members')
@@ -774,8 +847,9 @@ def check(record, repository, notices_dir):
     require(sorted(stated['mtxBlock1PartialBindings']) == partial, 'partial MTX binding list differs')
     require(record['completeFontAttributionVerified'] is (not unbound), 'font attribution closure overclaimed or understated')
     gaps = record['noticeGaps']
-    notice_closed = not unbound and not gaps['embeddedReferenceDiffersFromRetainedNotice'] and all(r['noticeCoverage']['retainedNotice'] for r in rows if r['noticeCoverage']['family'] != 'Material Icons')
-    require(record['completeNoticeClosureVerified'] is False or notice_closed, 'notice closure overclaimed')
+    require(sorted(gaps['embeddedReferenceDiffersFromRetainedNotice']) == sorted(differs) and sorted(gaps['familiesWithoutRetainedNotice']) == sorted(without), 'notice gaps differ from the recomputed comparison')
+    notice_closed = not unbound and not differs and not without
+    require(record['completeNoticeClosureVerified'] is notice_closed, 'notice closure overclaimed or understated')
     for flag in ('fontGenerationReproduced', 'conversionOrSubsettingReproduced', 'gateAComplete', 'inferenceInvoked', 'fieldEvaluationExecuted'):
         require(record[flag] is False, flag + ' must stay false')
     return summary(record)

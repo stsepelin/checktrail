@@ -56,7 +56,7 @@ def archive_row(archive_id):
         'bytes': spec['bytes'], 'sha256': spec['sha256'], 'releaseAssetDigest': 'sha256:' + spec['sha256'],
         'checksumFile': {'sha256': spec['sha256'], 'matches': True, 'signed': False},
         'publisherMetadata': {'name': spec['name'] + '.json', 'bytes': 31362, 'sha256': '2c' * 32, 'releaseAssetDigest': 'sha256:' + '2c' * 32, 'signed': False},
-        'summary': {'entries': 137, 'byType': {'directory': 11, 'file': 113, 'symlink': 13}, 'manifestSha256': '5d' * 32},
+        'summary': copy.deepcopy(SUMMARY),
         'root': spec['root'],
         'releaseFile': {'bytes': 1605, 'sha256': '8d' * 32, 'fields': {'BUILD_SOURCE': 'git:' + m.RECIPE['commit'],
                                                                           'SOURCE': '.:git:' + source['commit'][:12]}},
@@ -80,11 +80,26 @@ def notices(archive_id):
 
 def variant(platform):
     spec = m.IMAGE_PLATFORMS[platform]
-    return {'platform': platform, 'manifest': spec['manifest'], 'config': 'sha256:' + '3e' * 32, 'archive': spec['archive'],
-            'layers': [{'digest': 'sha256:%064x' % 1370, 'bytes': 1370, 'diffId': 'sha256:%064x' % 1371}],
+    return {'platform': platform, 'manifest': spec['manifest'], 'config': CONFIGS[platform], 'archive': spec['archive'],
+            'layers': copy.deepcopy(LAYERS[platform]),
             'imageRoot': '/opt/java/openjdk', 'javaVersionEnv': 'jdk-25.0.4+7', 'archiveMembersCompared': 126, 'identical': 125,
             'differing': [], 'absentFromImage': ['lib/src.zip'], 'imageOnly': [], 'recipeNamesArchive': True, 'recipeRemovalObserved': True,
             'recipeRemoved': ['lib/src.zip'], 'viewSha256': '1c' * 32}
+
+
+# Synthetic inventories and layer chains; the verifier's pins are replaced by theirs, as the
+# real pins describe downloaded bytes these controls never read.
+SUMMARY = {'entries': 137, 'byType': {'directory': 11, 'file': 113, 'symlink': 13}, 'manifestSha256': '5d' * 32}
+LAYERS = {platform: [{'digest': 'sha256:%064x' % (1370 + index), 'bytes': 1370 + index, 'diffId': 'sha256:%064x' % (2740 + index)}
+                     for index in range(count)] for platform, count in (('amd64', 3), ('arm64', 2))}
+CONFIGS = {'amd64': 'sha256:' + '3e' * 32, 'arm64': 'sha256:' + '4f' * 32}
+for _platform, _spec in m.IMAGE_PLATFORMS.items():
+    _spec.update(config=CONFIGS[_platform], layers=len(LAYERS[_platform]), layerChainSha256=m.canonical_digest(LAYERS[_platform]))
+for _archive in m.ARCHIVES:
+    m.ARCHIVES[_archive]['summary'] = copy.deepcopy(SUMMARY)
+    _rows = notices(_archive)['members']
+    m.ARCHIVES[_archive]['notices'] = {'count': len(_rows), 'sha256': m.canonical_digest(_rows)}
+INDEX_RAW = b'{"manifests":[{"digest":"sha256:%064x"}],"schemaVersion":2}' % 1370
 
 
 def record():
@@ -108,7 +123,7 @@ def record():
         'pins': [{'name': name, 'path': s['path'], 'archive': s['archive'], 'pins': s['count'], 'matched': s['count'], 'missing': [],
                   'differing': [], 'pinsSha256': '6a' * 32} for name, s in sorted(m.PIN_SETS.items())],
         'notices': [notices(archive_id) for archive_id in sorted(m.ARCHIVES)],
-        'image': {'repository': m.IMAGE_REPOSITORY, 'index': m.IMAGE_INDEX, 'dockerfiles': ['scripts/synthetic-tools.Dockerfile'],
+        'image': {'repository': m.IMAGE_REPOSITORY, 'index': m.IMAGE_INDEX, 'indexFile': {'bytes': 2371, 'sha256': m.IMAGE_INDEX[7:]}, 'dockerfiles': ['scripts/synthetic-tools.Dockerfile'],
                   'variants': [variant(platform) for platform in sorted(m.IMAGE_PLATFORMS)]},
         'privateReceipts': [{'file': 'gpgv-status.json', 'bytes': 4959, 'sha256': '9f' * 32}],
         'remainingRowObligations': list(m.REMAINING_ROW_OBLIGATIONS),
@@ -333,9 +348,86 @@ class RecordChecks(unittest.TestCase):
         variant_of(value, 'arm64')['archiveMembersCompared'] = 125
         self.refused(value, 'comparison counts are inconsistent')
         value = record()
+        variant_of(value, 'arm64')['archiveMembersCompared'] = 127
+        variant_of(value, 'arm64')['identical'] = 126
+        self.refused(value, 'does not cover every archive member')
+
+    def test_archive_inventory_must_equal_its_pin(self):
+        value = record()
         archive_of(value, 'jdk25-aarch64-alpine')['summary']['byType']['file'] = 114
         archive_of(value, 'jdk25-aarch64-alpine')['summary']['entries'] = 138
-        self.refused(value, 'does not cover every archive member')
+        self.refused(value, 'inventory differs from its pin')
+
+    def test_empty_layer_list_is_refused(self):
+        value = record()
+        variant_of(value, 'amd64')['layers'] = []
+        self.refused(value, 'layer list is empty or truncated')
+
+    def test_truncated_layer_list_is_refused(self):
+        value = record()
+        variant_of(value, 'amd64')['layers'] = variant_of(value, 'amd64')['layers'][:2]
+        self.refused(value, 'layer list is empty or truncated')
+
+    def test_reordered_or_changed_layers_are_refused(self):
+        value = record()
+        variant_of(value, 'amd64')['layers'].reverse()
+        self.refused(value, 'layer chain differs from its pinned manifest and config')
+        value = record()
+        variant_of(value, 'arm64')['layers'][1]['diffId'] = 'sha256:' + '9a' * 32
+        self.refused(value, 'layer chain differs from its pinned manifest and config')
+
+    def test_malformed_layer_row_is_refused(self):
+        value = record()
+        variant_of(value, 'arm64')['layers'][0]['bytes'] = 0
+        self.refused(value, 'layer row is malformed')
+
+    def test_changed_config_is_refused(self):
+        value = record()
+        variant_of(value, 'arm64')['config'] = CONFIGS['amd64']
+        self.refused(value, 'config differs from its pin')
+
+    def test_layer_rows_with_reordered_keys_are_a_valid_near_miss(self):
+        value = record()
+        variant_of(value, 'amd64')['layers'] = [dict(reversed(list(layer.items()))) for layer in LAYERS['amd64']]
+        self.assertTrue(m.check_record(value)['consumedBinaryEdgesJoined'])
+
+    def test_index_bytes_must_match_the_pinned_digest(self):
+        value = record()
+        value['image']['indexFile']['sha256'] = '54' * 32
+        self.refused(value, 'Image index bytes differ')
+
+    def test_truncated_notice_inventory_is_refused(self):
+        value = record()
+        rows = [row for row in value['notices'] if row['archive'] == 'jdk25-x64-alpine'][0]
+        rows['members'] = [row for row in rows['members'] if row['member'] in m.REQUIRED_NOTICES['jdk25-x64-alpine']]
+        rows['legalMembers'] = sum(1 for row in rows['members'] if row['member'].startswith('legal/'))
+        self.refused(value, 'differs from the complete pinned inventory')
+
+    def test_changed_notice_identity_or_link_target_is_refused(self):
+        value = record()
+        rows = [row for row in value['notices'] if row['archive'] == 'jdk8-aarch64-linux'][0]
+        [row for row in rows['members'] if row['member'] == 'LICENSE'][0]['sha256'] = '4c' * 32
+        self.refused(value, 'differs from the complete pinned inventory')
+        value = record()
+        rows = [row for row in value['notices'] if row['archive'] == 'jdk25-aarch64-alpine'][0]
+        [row for row in rows['members'] if 'symlink' in row][0]['symlink'] = '../java.sql/LICENSE'
+        self.refused(value, 'differs from the complete pinned inventory')
+
+    def test_malformed_notice_rows_are_refused(self):
+        value = record()
+        rows = [row for row in value['notices'] if row['archive'] == 'jdk8-aarch64-linux'][0]
+        del [row for row in rows['members'] if row['member'] == 'NOTICE'][0]['sha256']
+        self.refused(value, 'notice file row is malformed')
+        value = record()
+        rows = [row for row in value['notices'] if row['archive'] == 'jdk25-aarch64-alpine'][0]
+        [row for row in rows['members'] if 'symlink' in row][0]['symlink'] = '/etc/LICENSE'
+        self.refused(value, 'notice link row is malformed')
+
+    def test_notice_rows_with_reordered_keys_are_a_valid_near_miss(self):
+        value = record()
+        rows = [row for row in value['notices'] if row['archive'] == 'jdk8-aarch64-linux'][0]
+        rows['members'] = [dict(reversed(list(row.items()))) for row in rows['members']]
+        self.assertTrue(m.check_record(value)['consumedBinaryEdgesJoined'])
 
     def test_image_naming_another_release_is_refused(self):
         value = record()
@@ -507,6 +599,51 @@ class DataHelpers(unittest.TestCase):
             m.H.apply_layer(view, upper, root=m.IMAGE_ROOT)
             self.assertNotIn('lib/src.zip', view)
             self.assertEqual(view['bin/java']['sha256'], sha(b'java-137'))
+
+    def test_index_is_parsed_only_after_its_digest_matches(self):
+        digest = 'sha256:' + sha(INDEX_RAW)
+        self.assertEqual(m.checked_index(INDEX_RAW, digest)['schemaVersion'], 2)
+        changed = INDEX_RAW.replace(b'"schemaVersion":2', b'"schemaVersion":3')
+        with self.assertRaisesRegex(m.Refused, 'Image index differs from its digest'):
+            m.checked_index(changed, digest)
+
+    def test_execution_provenance_requires_the_selected_repository_copies(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ran, selected = Path(folder) / 'ran', Path(folder) / 'selected'
+            for root in (ran, selected):
+                target = root / 'scripts/producer-qualification'
+                target.mkdir(parents=True)
+                for name in ('temurin-attestation.py', 'dotnet-sdk10-attestation.py'):
+                    (target / name).write_bytes((DIRECTORY / name).read_bytes())
+            verifier, helper = ran / m.VERIFIER_PATH, ran / m.HELPER_PATH
+            identities = m.execution_provenance(selected, verifier, helper)
+            self.assertEqual(identities[0]['sha256'], m.file_identity(verifier)['sha256'])
+            changed = selected / m.VERIFIER_PATH
+            changed.write_bytes(changed.read_bytes() + b'\n# selected checkout differs\n')
+            with self.assertRaisesRegex(m.Refused, 'running verifier differs'):
+                m.execution_provenance(selected, verifier, helper)
+            changed.write_bytes(verifier.read_bytes())
+            helper_copy = selected / m.HELPER_PATH
+            helper_copy.write_bytes(helper_copy.read_bytes() + b'\n# selected helper differs\n')
+            with self.assertRaisesRegex(m.Refused, 'loaded helper differs'):
+                m.execution_provenance(selected, verifier, helper)
+
+    def test_verify_refuses_another_checkout_before_any_work(self):
+        with tempfile.TemporaryDirectory() as folder:
+            selected = Path(folder) / 'selected'
+            target = selected / 'scripts/producer-qualification'
+            target.mkdir(parents=True)
+            for name in ('temurin-attestation.py', 'dotnet-sdk10-attestation.py'):
+                (target / name).write_bytes((DIRECTORY / name).read_bytes())
+            (target / 'temurin-attestation.py').write_bytes((DIRECTORY / 'temurin-attestation.py').read_bytes() + b'\n# other checkout\n')
+            scratch = Path(folder) / 'scratch'
+
+            class Arguments(object):
+                downloads, repository, record, private = folder, str(selected), str(Path(folder) / 'record.json'), str(Path(folder) / 'private')
+            Arguments.scratch = str(scratch)
+            with self.assertRaisesRegex(m.Refused, 'running verifier differs'):
+                m.verify(Arguments())
+            self.assertFalse(scratch.exists())
 
     def test_operator_steps_refuse_without_trust(self):
         with tempfile.TemporaryDirectory() as folder:

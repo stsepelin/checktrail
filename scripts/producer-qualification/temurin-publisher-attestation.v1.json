@@ -385,6 +385,10 @@
       "scripts/spotbugs-tools.Dockerfile"
     ],
     "index": "sha256:541729c21f9308a68cebbe5a0627e4cd465dfe8980fc03bac0b2feaee57daafd",
+    "indexFile": {
+      "bytes": 2681,
+      "sha256": "541729c21f9308a68cebbe5a0627e4cd465dfe8980fc03bac0b2feaee57daafd"
+    },
     "repository": "docker.io/library/eclipse-temurin",
     "variants": [
       {
@@ -2842,10 +2846,10 @@
     }
   ],
   "unresolvedInputs": [],
-  "verifiedAt": "2026-12-03T08:30:33Z",
+  "verifiedAt": "2026-12-03T09:48:10Z",
   "verifier": {
-    "bytes": 47464,
+    "bytes": 52217,
     "path": "scripts/producer-qualification/temurin-attestation.py",
-    "sha256": "d416eaccbb2501afc779280c29d05b288e4a646d045710677d7392fc95d87d0f"
+    "sha256": "26e0e537073db3e60b6de857886aa602f126d2d5b86c3f6236452abf698dd2cf"
   }
 }

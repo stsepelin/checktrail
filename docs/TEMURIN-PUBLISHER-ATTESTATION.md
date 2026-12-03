@@ -103,7 +103,11 @@ are not restated.
    Both are verified because CI builds these images on `ubuntu-26.04` (amd64)
    and `ubuntu-26.04-arm` runners, and the local consumers run arm64. The
    verifier then works through each variant as data:
-   - It checks every layer against its digest and its config `diff_id`.
+   - It parses the index only after its raw bytes match the pinned digest.
+   - It checks every layer against its digest and its config `diff_id`. The
+     config digest and the ordered layer chain (digest, size and `diff_id` of
+     each of the 5 layers) are pinned, so `check-record` refuses a variant
+     whose layer list is empty, truncated, reordered or changed.
    - It applies the layers in order, with whiteouts.
    - It compares the `/opt/java/openjdk` view with the signed archive, with the
      top directory stripped.
@@ -131,6 +135,12 @@ are not restated.
    and `release`. Each JDK 25 archive has 256 entries: `NOTICE`, `release`
    and 254 under `legal/`, of which 205 are links. This fills the `legal/`
    inventory that the J8 build record lacked.
+
+   The verifier pins each archive's complete entry summary and the digest and
+   count of its complete notice inventory. `verify` recomputes both from the
+   full archive member list, which is also retained privately. `check-record`
+   refuses an inventory that is truncated or has a changed file identity or
+   link target, even when the required notices remain.
 
 8. **SBOMs.** Adoptium publishes a CycloneDX SBOM per archive with its own
    `.sig`. All three SBOM signatures verify with the same key. They are
@@ -171,4 +181,6 @@ only program run, and it is not a sandbox.
 The verifier loads the OpenPGP, tar and layer helpers from
 [dotnet-sdk10-attestation.py](../scripts/producer-qualification/dotnet-sdk10-attestation.py).
 The record binds that helper by SHA-256 as well as its own verifier, so a
-change to either needs a regenerated record.
+change to either needs a regenerated record. `verify` hashes the verifier and
+helper that actually ran. Before any other work, it refuses to continue unless
+they equal the copies in the repository named by `--repository`.

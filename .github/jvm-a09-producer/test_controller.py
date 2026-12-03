@@ -42,6 +42,9 @@ class Profiles(unittest.TestCase):
     def test_observe_step_shorter_than_the_window_is_refused(self):
         self.refuses(lambda v: v['budget'].update(observeStepTimeoutMinutes=269), 'cutoff unmeasured')
 
+    def test_kept_log_prefix_above_the_stream_bound_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(logKeepBytes=v['budget']['logBytesPerStream'] + 1), 'kept log prefix')
+
     def test_job_limit_above_budget_is_refused(self):
         self.refuses(lambda v: v['budget'].update(jobTimeoutMinutes=301), 'job limit')
 
@@ -138,49 +141,67 @@ def outputs(present=True, equal=False):
 
 
 WINDOW = {'budgetSeconds': 18000, 'windowSeconds': 15943.25}
+EXPECTED = ['build']
 
 
 class Facets(unittest.TestCase):
     def test_completed_build_is_a_source_build_without_publisher_equality(self):
-        f = C.facet_outcomes([stage('build')], outputs(equal=False), WINDOW)
+        f = C.facet_outcomes([stage('build')], outputs(equal=False), WINDOW, EXPECTED)
         self.assertTrue(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
 
     def test_missing_required_output_is_not_a_source_build(self):
-        self.assertFalse(C.facet_outcomes([stage('build')], outputs(present=False), WINDOW)['sourceBuildFacet'])
+        self.assertFalse(C.facet_outcomes([stage('build')], outputs(present=False), WINDOW, EXPECTED)['sourceBuildFacet'])
 
     def test_failed_required_stage_is_not_a_source_build(self):
-        f = C.facet_outcomes([stage('build', exit_code=1)], outputs(), WINDOW)
+        f = C.facet_outcomes([stage('build', exit_code=1)], outputs(), WINDOW, EXPECTED)
         self.assertFalse(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
 
     def test_window_cutoff_is_measured_exhaustion(self):
-        f = C.facet_outcomes([stage('build', exit_code=-15, stop='window-exhausted')], outputs(present=False), WINDOW)
+        f = C.facet_outcomes([stage('build', exit_code=-15, stop='window-exhausted')], outputs(present=False), WINDOW, EXPECTED)
         self.assertTrue(f['measuredBudgetExhaustion']); self.assertFalse(f['sourceBuildFacet'])
 
     def test_optional_stage_cutoff_is_not_exhaustion(self):
-        f = C.facet_outcomes([stage('build'), stage('tests', exit_code=-15, stop='window-exhausted', required=False)], outputs(), WINDOW)
+        f = C.facet_outcomes([stage('build'), stage('tests', exit_code=-15, stop='window-exhausted', required=False)], outputs(), WINDOW, EXPECTED)
         self.assertFalse(f['measuredBudgetExhaustion']); self.assertTrue(f['sourceBuildFacet'])
         self.assertEqual(f['exhaustedOptionalStages'], ['tests'])
 
     def test_log_bound_stop_is_a_controller_stop_not_exhaustion(self):
-        f = C.facet_outcomes([stage('build', exit_code=-15, stop='log-bound')], outputs(), WINDOW)
+        f = C.facet_outcomes([stage('build', exit_code=-15, stop='log-bound')], outputs(), WINDOW, EXPECTED)
         self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['controllerStoppedStages'], ['build'])
 
     def test_required_stage_that_never_started_is_not_complete(self):
-        f = C.facet_outcomes([stage('build'), stage('target-x', exit_code=None, started=False)], outputs(), WINDOW)
+        f = C.facet_outcomes([stage('build'), stage('target-x', exit_code=None, started=False)], outputs(), WINDOW, ['build', 'target-x'])
         self.assertFalse(f['originalCommandsCompleted'])
 
+    def test_no_stage_rows_is_not_complete(self):
+        f = C.facet_outcomes([], outputs(), WINDOW, EXPECTED)
+        self.assertFalse(f['originalCommandsCompleted']); self.assertEqual(f['missingExpectedStages'], ['build'])
+
+    def test_missing_expected_target_row_is_not_complete(self):
+        f = C.facet_outcomes([stage('download-includes')], outputs(), WINDOW, ['download-includes', 'target-linux-x86'])
+        self.assertFalse(f['sourceBuildFacet'])
+
+    def test_stage_the_window_kept_from_starting_is_not_exhaustion(self):
+        f = C.facet_outcomes([stage('build'), stage('target-x', exit_code=None, stop='window-exhausted', started=False)], outputs(), WINDOW, ['build', 'target-x'])
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['unstartedAtWindowEnd'], ['target-x'])
+
+    def test_expected_stages_cover_every_native_target(self):
+        names = C.expected_required(PROFILES['producers']['jline-native'])
+        self.assertEqual(len(names), 16); self.assertEqual(names[0], 'download-includes')
+
     def test_failed_optional_tests_keep_the_source_build(self):
-        f = C.facet_outcomes([stage('build'), stage('tests', exit_code=1, required=False)], outputs(), WINDOW)
+        f = C.facet_outcomes([stage('build'), stage('tests', exit_code=1, required=False)], outputs(), WINDOW, EXPECTED)
         self.assertTrue(f['sourceBuildFacet'])
 
     def test_unrun_native_targets_keep_the_build_incomplete(self):
-        rows = C.not_run_targets(PROFILES['producers']['jline-native'], 'JNI header differs from its jdk-11+28 pin')
+        profile = PROFILES['producers']['jline-native']
+        rows = C.not_run_targets([t for image in profile['images'] for t in image['targets']], 'JNI header differs from its jdk-11+28 pin')
         self.assertEqual(len(rows), 15)
-        f = C.facet_outcomes([stage('download-includes')] + rows, outputs(), WINDOW)
+        f = C.facet_outcomes([stage('download-includes')] + rows, outputs(), WINDOW, C.expected_required(profile))
         self.assertFalse(f['originalCommandsCompleted']); self.assertFalse(f['sourceBuildFacet'])
 
     def test_no_facet_claims_publisher_attestation(self):
-        f = C.facet_outcomes([stage('build')], outputs(equal=True), WINDOW)
+        f = C.facet_outcomes([stage('build')], outputs(equal=True), WINDOW, EXPECTED)
         self.assertFalse(f['publisherAttestationClaimed']); self.assertFalse(f['gateAComplete'])
 
 
@@ -227,6 +248,40 @@ class Data(unittest.TestCase):
     def test_git_directory_is_not_searched(self):
         self.write('.git/objects/a.jar')
         self.assertIsNone(C.locate_output(self.root, 'target/a.jar', 100)['path'])
+
+    def test_output_behind_a_linked_directory_is_refused(self):
+        self.write('outside/target/a.jar')
+        (self.root / 'copy').mkdir(); (self.root / 'copy/target').symlink_to(self.root / 'outside/target')
+        self.assertFalse(C.contained_regular(self.root / 'copy', 'target/a.jar'))
+        self.assertIsNone(C.locate_output(self.root / 'copy', 'target/a.jar', 100)['path'])
+
+    def test_output_behind_a_link_inside_the_copy_is_refused(self):
+        self.write('copy/real/a.jar')
+        (self.root / 'copy/target').symlink_to(self.root / 'copy/real')
+        self.assertFalse(C.contained_regular(self.root / 'copy', 'target/a.jar'))
+        self.assertTrue(C.contained_regular(self.root / 'copy', 'real/a.jar'))
+
+    def test_exact_output_has_no_same_name_fallback(self):
+        self.write('elsewhere/libjlinenative.so')
+        self.assertIsNone(C.locate_output(self.root, 'native/x/libjlinenative.so', 100, exact=True)['path'])
+        self.assertEqual(C.locate_output(self.root, 'native/x/libjlinenative.so', 100)['path'], 'elsewhere/libjlinenative.so')
+
+    def test_only_the_target_prebuilt_library_is_removed(self):
+        profile = PROFILES['producers']['jline-native']
+        for o in profile['outputs']:
+            self.write(o['path'], b'prebuilt-4127')
+        removed = C.remove_prebuilt(self.root, profile, 'linux-x86')
+        self.assertEqual(removed, ['native/src/main/resources/org/jline/nativ/Linux/x86/libjlinenative.so'])
+        self.assertFalse((self.root / removed[0]).exists())
+        self.assertEqual(sum((self.root / o['path']).exists() for o in profile['outputs']), 14)
+
+    def test_cleanup_needs_every_created_image_absent_from_a_listing(self):
+        listing = {'dockcross/linux-x86:20240104-6eda627', 'ubuntu:24.04'}
+        self.assertEqual(C.present_images(['dockcross/linux-x86:20240104-6eda627', 'mcandre/snek@sha256:' + 'e' * 64], listing), ['dockcross/linux-x86:20240104-6eda627'])
+        record = {'workAbsent': True, 'buildUserAbsent': True, 'createdImagesPresent': ['dockcross/linux-x86:20240104-6eda627']}
+        self.assertFalse(C.cleanup_complete(record))
+        record['createdImagesPresent'] = []
+        self.assertTrue(C.cleanup_complete(record))
 
     def test_junit_totals_keep_failures_and_skips(self):
         body = (b'<testsuite name="T" tests="7" failures="1" errors="1" skipped="2">'
@@ -348,6 +403,17 @@ class Stages(unittest.TestCase):
     def test_command_after_the_window_never_starts(self):
         row = self.run_stage('late', ['/bin/sh', '-c', 'exit 0'], -1)
         self.assertEqual((row['started'], row['stopReason']), (False, 'window-exhausted'))
+
+    def test_log_bound_applies_after_a_fast_exit(self):
+        self.budget['logBytesPerStream'] = 2
+        row = self.run_stage('fast', ['/bin/sh', '-c', 'printf 01234567; exit 0'], 30)
+        self.assertEqual((row['exitCode'], row['stopReason']), (0, 'log-bound'))
+
+    def test_incomplete_teardown_stops_the_profile(self):
+        row = C.run_stage(self.common, self.marker, 'leftover', ['/bin/sh', '-c', 'exit 0'], self.work, {'PATH': '/usr/bin:/bin'},
+                          time.monotonic() + 30, self.work / 'logs', self.budget, identity={},
+                          reap=lambda uid: {'killed': [], 'remaining': 1})
+        self.assertEqual(row['stopReason'], 'teardown-incomplete'); self.assertTrue(row['teardownIncomplete'])
 
     def test_log_bound_stops_the_command(self):
         self.budget['logBytesPerStream'] = 4096

@@ -74,18 +74,27 @@ ARCHIVES = {
         'sbom': 'OpenJDK8U-sbom_aarch64_linux_hotspot_8u504b01.json', 'root': 'jdk8u504-b01/',
         'bytes': 102617391, 'sha256': '57b7ed8af9d48542bb49ff7894448040b17bea0a48b41677d11ecaec6129768d',
         'role': 'compiler of the scala-asm and diff-utils reconstructions',
+        'summary': {'entries': 489, 'byType': {'directory': 82, 'file': 405, 'symlink': 2},
+                    'manifestSha256': 'd9ee70f03a0340b2b1c3d909670468dbe8be3a9fa02fb16e58db25f65d30583e'},
+        'notices': {'count': 8, 'sha256': '2dff29337495a0fec66a87c66fc96e441fa3af76473e40dfaa6779d348e76bea'},
     },
     'jdk25-aarch64-alpine': {
         'row': 'J8', 'release': 'jdk-25.0.4+7', 'name': 'OpenJDK25U-jdk_aarch64_alpine-linux_hotspot_25.0.4_7.tar.gz',
         'sbom': 'OpenJDK25U-sbom_aarch64_alpine-linux_hotspot_25.0.4_7.json', 'root': 'jdk-25.0.4+7/',
         'bytes': 139141228, 'sha256': '3d1c5c7877e320c2cff8154cfca9af948089912b6efc6123bb21726b7055bc62',
         'role': 'JDK of the arm64 eclipse-temurin image variant',
+        'summary': {'entries': 482, 'byType': {'directory': 86, 'file': 191, 'symlink': 205},
+                    'manifestSha256': 'ff002b7638a64bb1136785436f9a7cb9d97a10d6d64b705b7e23f22b2c66990c'},
+        'notices': {'count': 256, 'sha256': 'da589a0b34eae68f78f527fd83c45c466bd2a93640ec82735081a3d5f82d046b'},
     },
     'jdk25-x64-alpine': {
         'row': 'J8', 'release': 'jdk-25.0.4+7', 'name': 'OpenJDK25U-jdk_x64_alpine-linux_hotspot_25.0.4_7.tar.gz',
         'sbom': 'OpenJDK25U-sbom_x64_alpine-linux_hotspot_25.0.4_7.json', 'root': 'jdk-25.0.4+7/',
         'bytes': 140331098, 'sha256': 'c6f3e9f975c130169283363bf0ef2fc55f45c36eacc909141ffa7189cd7bdcb7',
         'role': 'JDK of the amd64 eclipse-temurin image variant',
+        'summary': {'entries': 483, 'byType': {'directory': 86, 'file': 192, 'symlink': 205},
+                    'manifestSha256': '10ad8729a2f06483676d7c786ed9dcbe92b3ab9dbc23555f2fcba6bea80414ac'},
+        'notices': {'count': 256, 'sha256': '47fff5c504fad5d65180e53d63d0abbb9e2dbcddb3d1837ffb9e7c8dec1fb066'},
     },
 }
 
@@ -104,8 +113,12 @@ REGISTRY = 'https://registry-1.docker.io/v2/library/eclipse-temurin/'
 TOKEN_URL = 'https://auth.docker.io/token?service=registry.docker.io&scope=repository:library/eclipse-temurin:pull'
 IMAGE_INDEX = 'sha256:541729c21f9308a68cebbe5a0627e4cd465dfe8980fc03bac0b2feaee57daafd'
 IMAGE_PLATFORMS = {
-    'amd64': {'manifest': 'sha256:bdc24637366981ba82fc079777d683151ceff444f5eb37b4598bdb2a8051e6ae', 'archive': 'jdk25-x64-alpine'},
-    'arm64': {'manifest': 'sha256:683dab10d3ee670e9899e4f9bfa5bd88cf2b8e2e899b774e79a4b6d3e7399fc9', 'archive': 'jdk25-aarch64-alpine'},
+    'amd64': {'manifest': 'sha256:bdc24637366981ba82fc079777d683151ceff444f5eb37b4598bdb2a8051e6ae', 'archive': 'jdk25-x64-alpine',
+              'config': 'sha256:16c00f1e63f58c319388247132af12f08d903da754e78647d5aa81400b5042a5', 'layers': 5,
+              'layerChainSha256': '1c9191e04a6dfcd714167da4095ad69f9faf170e0eb7c5f6da9ea9eeb146fe12'},
+    'arm64': {'manifest': 'sha256:683dab10d3ee670e9899e4f9bfa5bd88cf2b8e2e899b774e79a4b6d3e7399fc9', 'archive': 'jdk25-aarch64-alpine',
+              'config': 'sha256:248eca6fc1a36c9c4e313908525ab65ca49b54a567476e0330209a9eaaa360ec', 'layers': 5,
+              'layerChainSha256': '44b6be7e44633b7aa0802c2e557c6ccfe54bf49fff4ad0fb01fc878500a08114'},
 }
 IMAGE_ROOT = 'opt/java/openjdk/'
 # The image recipe deletes this member after extracting the signed archive.
@@ -360,8 +373,49 @@ def running_verifier(repository):
     return dict(file_identity(root / VERIFIER_PATH), path=VERIFIER_PATH), dict(file_identity(root / HELPER_PATH), path=HELPER_PATH)
 
 
+def execution_provenance(repository, verifier_file=None, helper_file=None):
+    """Identities of the verifier and helper that actually ran, which must equal the selected repository's copies."""
+    ran = (dict(file_identity(verifier_file or __file__), path=VERIFIER_PATH), dict(file_identity(helper_file or H.__file__), path=HELPER_PATH))
+    selected = running_verifier(repository)
+    require(ran[0] == selected[0], 'The running verifier differs from the selected repository copy')
+    require(ran[1] == selected[1], 'The loaded helper differs from the selected repository copy')
+    return ran
+
+
+def checked_index(raw, digest=IMAGE_INDEX):
+    """The image index, parsed only after its raw bytes match the pinned digest."""
+    require(sha256(raw) == digest[7:], 'Image index differs from its digest')
+    return json.loads(raw)
+
+
+def check_layers(row, spec, label):
+    """The ordered layer chain of a variant must be complete and equal to its pinned manifest and config evidence."""
+    layers = row.get('layers')
+    require(isinstance(layers, list) and len(layers) == spec['layers'] > 0, label + ' layer list is empty or truncated')
+    for layer in layers:
+        require(sorted(layer) == ['bytes', 'diffId', 'digest'] and re.fullmatch(r'sha256:[0-9a-f]{64}', str(layer['digest']))
+                and re.fullmatch(r'sha256:[0-9a-f]{64}', str(layer['diffId'])) and isinstance(layer['bytes'], int) and layer['bytes'] > 0,
+                label + ' layer row is malformed')
+    require(row['config'] == spec['config'], label + ' config differs from its pin')
+    require(canonical_digest(layers) == spec['layerChainSha256'], label + ' layer chain differs from its pinned manifest and config')
+
+
+def check_notice_entries(row, spec, label):
+    """The complete notice inventory must equal the pinned inventory derived from the full archive entry list."""
+    for item in row['members']:
+        if 'symlink' in item:
+            require(sorted(item) == ['member', 'symlink'] and isinstance(item['symlink'], str) and item['symlink'] and not item['symlink'].startswith('/'),
+                    label + ' notice link row is malformed')
+        else:
+            require(sorted(item) == ['bytes', 'member', 'sha256'] and isinstance(item['bytes'], int) and item['bytes'] > 0
+                    and re.fullmatch(r'[0-9a-f]{64}', str(item['sha256'])), label + ' notice file row is malformed')
+    require(len(row['members']) == spec['notices']['count'] and canonical_digest(row['members']) == spec['notices']['sha256'],
+            label + ' notice inventory differs from the complete pinned inventory')
+
+
 def verify(arguments):
     downloads, scratch, root = Path(arguments.downloads), Path(arguments.scratch), Path(arguments.repository)
+    verifier, helper = execution_provenance(root)
     scratch.mkdir(mode=0o700)
     acquisition = json.loads((downloads / 'acquisition.json').read_text())['downloads']
     receipts = {}
@@ -398,7 +452,10 @@ def verify(arguments):
         pax, entries, kept = H.tar_entries(path, prefix=spec['root'], keep=lambda name: name == 'release', limit=1024**2)
         entries_by_id[archive_id] = entries
         release_raw = kept.get('release', b'')
+        require(H.entry_summary(entries) == spec['summary'], archive_id + ' inventory differs from its pin')
         notice_rows[archive_id] = notice_inventory(entries)
+        require(len(notice_rows[archive_id]) == spec['notices']['count'] and canonical_digest(notice_rows[archive_id]) == spec['notices']['sha256'],
+                archive_id + ' notice inventory differs from its pin')
         row = {
             'id': archive_id, 'row': spec['row'], 'role': spec['role'], 'release': spec['release'],
             'releasePublishedAt': releases[spec['release']]['publishedAt'], 'name': spec['name'], 'url': asset_url(archive_id, spec['name']),
@@ -424,7 +481,8 @@ def verify(arguments):
         outcome = match_pins(pin_sets[name], entries_by_id[spec['archive']])
         pins.append(dict(outcome, name=name, path=spec['path'], archive=spec['archive'], pinsSha256=canonical_digest(pin_sets[name])))
     dockerfiles = sorted('scripts/' + path.name for path in (root / 'scripts').glob('*.Dockerfile') if IMAGE_INDEX in path.read_text())
-    index = json.loads((downloads / 'image-index.json').read_bytes())
+    index_raw = (downloads / 'image-index.json').read_bytes()
+    index = checked_index(index_raw)
     variants, listing = [], {}
     for platform, spec in sorted(IMAGE_PLATFORMS.items()):
         named = [row for row in index['manifests'] if row['digest'] == spec['manifest']]
@@ -434,7 +492,8 @@ def verify(arguments):
         require(sha256(manifest_raw) == spec['manifest'][7:], platform + ' manifest differs from its digest')
         manifest = json.loads(manifest_raw)
         config_raw = (downloads / ('image-config-' + platform + '.json')).read_bytes()
-        require(sha256(config_raw) == manifest['config']['digest'][7:], platform + ' config differs from its digest')
+        require(sha256(config_raw) == manifest['config']['digest'][7:] and manifest['config']['digest'] == spec['config'],
+                platform + ' config differs from its digest or pin')
         config = json.loads(config_raw)
         diff_ids = config['rootfs']['diff_ids']
         require(len(diff_ids) == len(manifest['layers']), platform + ' layer and diff_id counts differ')
@@ -448,6 +507,7 @@ def verify(arguments):
         env = dict(item.split('=', 1) for item in config['config'].get('Env', []))
         comparison = compare_view(view, entries_by_id[spec['archive']])
         listing[platform] = sorted([name, row] for name, row in view.items())
+        require(len(layers) == spec['layers'] and canonical_digest(layers) == spec['layerChainSha256'], platform + ' layer chain differs from its pin')
         archive = ARCHIVES[spec['archive']]
         variants.append(dict(comparison, platform=platform, manifest=spec['manifest'], config=manifest['config']['digest'], layers=layers,
                              archive=spec['archive'], imageRoot='/' + IMAGE_ROOT.rstrip('/'), javaVersionEnv=env.get('JAVA_VERSION'),
@@ -463,7 +523,6 @@ def verify(arguments):
         raw = (json.dumps(value, indent=1, sort_keys=True) + '\n').encode()
         (private / name).write_bytes(raw)
         bound.append(dict(identity(raw), file=name))
-    verifier, helper = running_verifier(root)
     source = []
     for row_id, spec in sorted(SOURCE_RECORDS.items()):
         source.append(dict(row=row_id, release=spec['release'], repository=spec['sourceRepository'], tag=spec['tag'], commit=spec['commit'],
@@ -478,7 +537,7 @@ def verify(arguments):
         'key': key, 'archives': archives, 'source': source, 'pins': pins,
         'notices': [{'archive': archive_id, 'members': rows, 'legalMembers': sum(1 for row in rows if row['member'].startswith('legal/'))}
                     for archive_id, rows in sorted(notice_rows.items())],
-        'image': {'repository': IMAGE_REPOSITORY, 'index': IMAGE_INDEX, 'dockerfiles': dockerfiles, 'variants': variants},
+        'image': {'repository': IMAGE_REPOSITORY, 'index': IMAGE_INDEX, 'indexFile': identity(index_raw), 'dockerfiles': dockerfiles, 'variants': variants},
         'privateReceipts': bound, 'remainingRowObligations': list(REMAINING_ROW_OBLIGATIONS),
     }
     finish(record)
@@ -612,8 +671,7 @@ def check_record(record):
         sbom = row['sbom']
         require(sbom['name'] == spec['sbom'] and sbom['recordedNotRequired'] is True, archive_id + ' SBOM differs')
         check_signature(sbom['signature'], archive_id + ' SBOM')
-        summary = row['summary']
-        require(summary['entries'] == sum(summary['byType'].values()) and summary['entries'] > 0, archive_id + ' inventory is inconsistent')
+        require(row['summary'] == spec['summary'], archive_id + ' inventory differs from its pin')
         require(row['releaseFile']['bytes'] > 0, archive_id + ' release file is missing')
 
     notices = {row['archive']: row for row in record['notices']}
@@ -622,6 +680,7 @@ def check_record(record):
         members = [item['member'] for item in row['members']]
         require(members == sorted(set(members)) and all(is_notice(name) for name in members), archive_id + ' notice inventory is not a sorted notice set')
         require(row['legalMembers'] == sum(1 for name in members if name.startswith('legal/')), archive_id + ' legal member count differs')
+        check_notice_entries(row, ARCHIVES[archive_id], archive_id)
         release = [item for item in row['members'] if item['member'] == 'release']
         require(release and {k: release[0][k] for k in ('bytes', 'sha256')} == {k: archives[archive_id]['releaseFile'][k] for k in ('bytes', 'sha256')},
                 archive_id + ' release file differs from the notice inventory')
@@ -642,12 +701,14 @@ def check_record(record):
 
     image = record['image']
     require(image['repository'] == IMAGE_REPOSITORY and image['index'] == IMAGE_INDEX and image['dockerfiles'], 'Image index or consumer list differs')
+    require(image.get('indexFile', {}).get('sha256') == IMAGE_INDEX[7:], 'Image index bytes differ from the pinned digest')
     variants = {row['platform']: row for row in image['variants']}
     require(sorted(variants) == sorted(IMAGE_PLATFORMS) and len(variants) == len(image['variants']), 'Image variant set differs')
     for platform, row in variants.items():
         spec = IMAGE_PLATFORMS[platform]
         require(row['manifest'] == spec['manifest'] and row['archive'] == spec['archive'] and row['imageRoot'] == '/' + IMAGE_ROOT.rstrip('/'),
                 platform + ' variant differs from its pin')
+        check_layers(row, spec, platform)
         require(row['identical'] + len(row['differing']) + len(row['absentFromImage']) == row['archiveMembersCompared'], platform + ' comparison counts are inconsistent')
         counts = archives[spec['archive']]['summary']['byType']
         require(row['archiveMembersCompared'] == sum(value for kind, value in counts.items() if kind != 'directory'),

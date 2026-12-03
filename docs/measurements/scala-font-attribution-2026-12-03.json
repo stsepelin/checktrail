@@ -1,4 +1,81 @@
 {
+  "acquisition": {
+    "bytes": 3126,
+    "entries": [
+      {
+        "bytes": 81980,
+        "sha256": "8165616cb4ff92ed4ca4912e6b473b3e59807673cafb2ed225391f6711cb2932",
+        "url": "https://fonts.gstatic.com/s/lato/v11/v0SdcGFAl2aezM9Vq_aFTQ.ttf"
+      },
+      {
+        "bytes": 76144,
+        "sha256": "3a97d59e47833db84bbaf57e15d82130eda8dc5ab44b8def5300d0c5cb397a0a",
+        "url": "https://fonts.gstatic.com/s/lato/v11/zJY4gsxBiSo5L7tNutxFNg.ttf"
+      },
+      {
+        "bytes": 34156,
+        "sha256": "24b337181983cb1cff33d2bacf608a0568be59b83e505e26c8597cea5d2171c4",
+        "url": "https://fonts.gstatic.com/s/opensans/v13/cJZKeOuBrn4kERxqtaUH3aCWcynf_cDxXwCLxiixG1c.ttf"
+      },
+      {
+        "bytes": 15336,
+        "sha256": "e92a503bb36625e59f1885b430fc766a581115e888c9ad59690f950d3dffd920",
+        "url": "https://fonts.gstatic.com/s/sourcecodepro/v6/leqv3v-yTsJNC7nFznSMqVkQc6VGVFSmCnC_l7QZG60.woff"
+      },
+      {
+        "bytes": 27916,
+        "sha256": "9e64f607d7af1a484dedab1cc460f518f94b024860aaa395ae395e559c94a782",
+        "url": "https://fonts.gstatic.com/s/sourcecodepro/v6/mrl8jkM18OlOQN8JLgasD9zbP97U9sKh0jjxbPbfOKg.ttf"
+      },
+      {
+        "bytes": 18233,
+        "sha256": "f9fce0f46bc48827860c25afa8f3e1a0b51663adb79520e4fbdc65bde0e8db00",
+        "url": "https://fonts.gstatic.com/s/opensans/v13/cJZKeOuBrn4kERxqtaUH3fY6323mHUZFJMgTvxaG2iE.eot"
+      },
+      {
+        "bytes": 20248,
+        "sha256": "819747b05df4938922997e60e199603ecb04f4d987331ba5c3f7db30a835c3bd",
+        "url": "https://fonts.gstatic.com/s/opensans/v13/cJZKeOuBrn4kERxqtaUH3T8E0i7KZn-EPnyo3HZu7kw.woff"
+      },
+      {
+        "bytes": 15636,
+        "sha256": "d6248549c76287aeb3fa46c5cb443912bc5912e4c8ad035710b28bf27628dd97",
+        "url": "https://fonts.gstatic.com/s/sourcecodepro/v6/mrl8jkM18OlOQN8JLgasDxM0YzuT7MdOe03otPbuUS0.woff"
+      },
+      {
+        "bytes": 212760,
+        "sha256": "6cb918a707a06c4f98221d09344af4b98c9cb6184b13309a579caf0418d5eb74",
+        "url": "https://raw.githubusercontent.com/google/fonts/4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67/apache/opensans/OpenSans-Italic.ttf"
+      },
+      {
+        "bytes": 224452,
+        "sha256": "1b43de2449d39b65ff6f63315d4afda585f72fbbec2e3d9a56f59de6c75149d3",
+        "url": "https://raw.githubusercontent.com/google/fonts/4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67/apache/opensans/OpenSans-Bold.ttf"
+      },
+      {
+        "bytes": 213168,
+        "sha256": "3575d2afaaad69970380237a5d6357b6db241f53b77607482eaf9f299b8c07ec",
+        "url": "https://raw.githubusercontent.com/google/fonts/4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67/apache/opensans/OpenSans-BoldItalic.ttf"
+      },
+      {
+        "bytes": 11560,
+        "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+        "url": "https://raw.githubusercontent.com/google/fonts/4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67/apache/opensans/LICENSE.txt"
+      },
+      {
+        "bytes": 4407,
+        "sha256": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e",
+        "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/ofl/lato/OFL.txt"
+      },
+      {
+        "bytes": 4622,
+        "sha256": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae",
+        "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/ofl/sourcecodepro/OFL.txt"
+      }
+    ],
+    "receipt": "ACQUIRED.json",
+    "sha256": "33ff6ec65a89b53905233989798c4f5d96184d3f6c4ec9385a29ee387d7f5815"
+  },
   "compiler": {
     "artifact": "scala-compiler-2.13.18.jar",
     "bytes": 12343847,

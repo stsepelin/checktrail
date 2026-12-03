@@ -19,11 +19,9 @@
     "name": "checktrail-temurin25-fad0e5b5e78241be8d5ce3661b6cf2f5",
     "driver": "local",
     "createdAt": "2026-11-17T03:48:37Z",
-    "labels": {
-      "com.cointraffic.agent.cleanup": "disposable",
-      "com.cointraffic.agent.environment": "ct-jdk25-original-native-1117"
-    },
-    "attachedContainersBeforeDisposal": 0
+    "attachedContainersBeforeDisposal": 0,
+    "labelsRetainedPrivately": true,
+    "labelBinding": "The volume carries the local agent environment's disposable-cleanup label and the label of the 2026-11-17 task that ran the build; their values stay in the private receipt `inspect-before.json`."
   },
   "bindingToRecord": {
     "method": "Read-only mount (`:ro`, `--read-only`, `--network none`) in a container of the local node:22-alpine image (sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32), using only ls, stat, find and sha256sum. Nothing from the volume was executed.",
@@ -60,7 +58,7 @@
     "absentAfterRecheck": true,
     "volumesWithItsEnvironmentLabel": 0,
     "containersReferencingIt": 0,
-    "unrelatedVolumePreserved": "checktrail-producer-7d9ec258-faa2-421c-8c7b-3f30e803202b (created 2026-11-06, a different producer owner label) was left in place and is still listed."
+    "unrelatedVolumePreserved": "The only other local volume of this project, created 2026-11-06 for a different producer, was left in place and is still listed; its identity stays in the private receipts."
   },
   "privateReceipts": {
     "manifest": "RECEIPTS.sha256",
