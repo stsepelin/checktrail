@@ -52,7 +52,7 @@ PRINTED_PATH_LIMIT = 511
 PROBES = 5
 ACCESS = {0: 'read', 1: 'write', 2: 'read-write'}
 DIRECTORY_FLAGS = getattr(os, 'O_PATH', os.O_RDONLY) | os.O_DIRECTORY
-CONTAINER_ID = re.compile(r'(?:^|/)(?:docker-)?([0-9a-f]{64})(?:\.scope)?$')
+CONTAINER_COMPONENT = re.compile(r'^docker-([0-9a-f]{64})\.scope$|^([0-9a-f]{64})$')
 LIMITS = {
     'events': 400000,
     'traceBytes': 512 * 1024 * 1024,
@@ -113,8 +113,16 @@ def kernel_dev(value):
 
 
 def container_id(cgroup_path):
-    match = CONTAINER_ID.search(cgroup_path)
-    return match.group(1) if match else None
+    """The Docker container a cgroup belongs to: the last path component that
+    is a systemd scope "docker-ID.scope", or a bare ID directly under a
+    "docker" component (cgroupfs driver). Descendant cgroups belong to it."""
+    found = None
+    parts = cgroup_path.split('/')
+    for index, part in enumerate(parts):
+        match = CONTAINER_COMPONENT.match(part)
+        if match and (match.group(1) or (index > 0 and parts[index - 1] == 'docker')):
+            found = match.group(1) or match.group(2)
+    return found
 
 
 def truncated(name):
@@ -154,8 +162,9 @@ def parse_line(text):
                 'pathTruncated': truncated(path)}
     if kind == 'E':
         parts = body.split(' ')
-        require(len(parts) == 4 and all(p.isdigit() for p in parts[1:]), 'malformed end line')
-        return {'kind': 'end', 'opens': int(parts[1]), 'execs': int(parts[2]), 'scopes': int(parts[3])}
+        require(len(parts) == 5 and all(p.isdigit() for p in parts[1:]), 'malformed end line')
+        return {'kind': 'end', 'opens': int(parts[1]), 'execs': int(parts[2]), 'scopes': int(parts[3]),
+                'unresolvedPaths': int(parts[4]) != 0}
     raise Refused('unknown trace line')
 
 
@@ -190,9 +199,14 @@ def hash_in_root(root, path, dev, ino, limit=LIMITS['hashedFileBytes']):
         handle = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
     finally:
         os.close(directory)
-    with os.fdopen(handle, 'rb') as stream:
-        status = os.fstat(stream.fileno())
+    try:
+        status = os.fstat(handle)
         require(stat.S_ISREG(status.st_mode), 'traced path is not a regular file')
+        stream = os.fdopen(handle, 'rb')
+    except BaseException:
+        os.close(handle)
+        raise
+    with stream:
         major, minor = kernel_dev(dev)
         require((os.major(status.st_dev), os.minor(status.st_dev), status.st_ino) == (major, minor, ino),
                 'file at the traced path is not the traced inode')
@@ -381,6 +395,8 @@ class Recorder(object):
                 reasons.append('kernel recorded %d distinct execs, trace holds %d' % (self.end['execs'], self.counts['execs']))
             if self.end['scopes'] != self.counts['cgroups']:
                 reasons.append('kernel recorded %d container cgroups, trace holds %d' % (self.end['scopes'], self.counts['cgroups']))
+            if self.end['unresolvedPaths']:
+                reasons.append('an in-scope open had a path the kernel could not resolve into the buffer')
         if bpftrace_exit != 0:
             reasons.append('bpftrace exit %r' % (bpftrace_exit,))
         if not docker_events_alive:
@@ -467,7 +483,7 @@ def observe(output, header):
     signal.signal(signal.SIGINT, stop)
     ready_written = False
     open_streams = {'bpftrace', 'docker'}
-    while 'bpftrace' in open_streams:
+    while open_streams:
         try:
             tag, raw = lines.get(timeout=1)
         except queue.Empty:
@@ -475,11 +491,17 @@ def observe(output, header):
                 recorder.problem('bpftrace exited before stop')
                 docker_alive_at_stop.append(False)
                 stopping.set()
+            if 'bpftrace' not in open_streams and docker.poll() is None:
+                docker.terminate()
             continue
         if raw is None:
             open_streams.discard(tag)
             if tag == 'docker' and not stopping.is_set():
                 recorder.problem('docker event stream ended before stop')
+            if tag == 'bpftrace' and docker.poll() is None:
+                # The stop request is the boundary; rows the client already
+                # wrote are drained before the footer.
+                docker.terminate()
             continue
         if tag == 'docker':
             recorder.docker_event(raw)
@@ -610,6 +632,7 @@ def control(arguments):
     output = Path(arguments.output)
     require((output / 'ready.json').exists() and not (output / 'footer.json').exists(), 'the trace observer is not running')
     record = json.loads(Path(arguments.record).read_text())
+    require(arguments.image == record['image']['reference'], 'the control image is not the record\'s pinned image')
     pins = {}
     for consumer in record['consumers']:
         for entry in consumer.get('executedEntryPoints', []):
@@ -661,6 +684,10 @@ def summarize(rows):
     for kind, name in (('open', 'opens'), ('exec', 'execs'), ('cgroup', 'scopes')):
         if kernel.get(name) != len(keys[kind]):
             reasons.append('retained %d distinct %s rows, kernel recorded %r' % (len(keys[kind]), kind, kernel.get(name)))
+    docker_rows = sum(1 for row in rows if row['kind'] == 'container')
+    if docker_rows != (footer.get('counts') or {}).get('dockerEvents'):
+        reasons.append('retained %d Docker rows, the observer received %r' % (
+            docker_rows, (footer.get('counts') or {}).get('dockerEvents')))
     names, started = {}, set()
     for row in rows:
         if row['kind'] == 'container' and row.get('containerId'):
@@ -685,6 +712,10 @@ def summarize(rows):
         found = exe_paths.get((cgroup, identity['dev'], identity['ino']))
         return sorted(found)[0] if found else 'unresolved:%d:%d' % (identity['dev'], identity['ino'])
 
+    # A digest is taken at the first permitted open of a key; an inode that
+    # was also opened for writing may have changed after it was hashed.
+    writable = {(row['cgroup'], row['file']['dev'], row['file']['ino'])
+                for row in rows if row['kind'] == 'open' and row['access'] != 'read'}
     sets = {key: {'executed': {}, 'opened': {}, 'written': set()} for key in containers}
     for row in rows:
         if row['kind'] not in ('open', 'exec'):
@@ -703,7 +734,10 @@ def summarize(rows):
             identity = (row['path'], row['file']['dev'], row['file']['ino'])
             entry = target['opened'].setdefault(identity, {'access': set(), 'exec': False, 'openers': set(),
                                                            'content': row.get('content'),
-                                                           'pathTruncated': row['pathTruncated']})
+                                                           'pathTruncated': row['pathTruncated'],
+                                                           'openedForWriting': False})
+            entry['openedForWriting'] = entry['openedForWriting'] or (
+                (row['cgroup'], row['file']['dev'], row['file']['ino']) in writable)
             entry['access'].add(row['access'])
             entry['exec'] = entry['exec'] or row['exec']
             entry['openers'].add(exe_path(row['cgroup'], row['opener']))
@@ -718,7 +752,7 @@ def summarize(rows):
                          for path, entry in sorted(value['executed'].items())],
             'opened': [{'path': path, 'file': {'dev': dev, 'ino': ino}, 'access': sorted(entry['access']),
                         'exec': entry['exec'], 'openers': sorted(entry['openers']), 'content': entry['content'],
-                        'pathTruncated': entry['pathTruncated']}
+                        'pathTruncated': entry['pathTruncated'], 'openedForWriting': entry['openedForWriting']}
                        for (path, dev, ino), entry in sorted(value['opened'].items())],
             'written': sorted(value['written']),
         })
@@ -741,8 +775,9 @@ def main(argv):
     arguments = parser.parse_args(argv)
     try:
         if arguments.command == 'summarize':
-            print(json.dumps(summarize(read_trace(arguments.trace)), sort_keys=True))
-            return 0
+            summary = summarize(read_trace(arguments.trace))
+            print(json.dumps(summary, sort_keys=True))
+            return 0 if summary['complete'] else 1
         require(arguments.operator_trust_execution,
                 '%s needs --operator-trust-execution; project data and tool arguments cannot grant it' % arguments.command)
         return {'start': start, 'control': control, 'stop': stop_observer}[arguments.command](arguments)

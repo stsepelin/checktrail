@@ -12,9 +12,12 @@
 // The hook is where the security layer permits an open, so a row is a
 // permitted open, not proof that a byte was read. Each distinct (path, opened
 // inode, cgroup, opener executable, access mode, exec flag) is printed once,
-// so a path replaced during the build yields a row per inode. The END line
-// reports the in-kernel distinct counts, so the reader can prove that nothing
-// was dropped between kernel and user space.
+// so a path replaced during the build yields a row per inode. An in-scope open
+// whose path the kernel cannot resolve into the buffer cannot be filtered:
+// bpftrace reports the failed d_path as a helper error, which the reader
+// treats as incomplete, and an empty result also sets a flag. The END line
+// reports the in-kernel distinct counts and that flag, so the reader can prove that nothing was dropped between kernel
+// and user space.
 config = {
   max_strlen = 512;
   max_map_keys = 262144;
@@ -53,6 +56,9 @@ fexit:vmlinux:security_file_open
   $file = args.file;
   if ($file->f_inode->i_sb->s_magic == 0x794c7630) {
     $p = path($file->f_path, 512);
+    if (strlen($p) == 0) {
+      @unresolved = 1;
+    }
     if (strncmp($p, "/usr/", 5) == 0) {
       $e = curtask->mm->exe_file->f_inode;
       $a = $file->f_flags & 3;
@@ -69,8 +75,9 @@ fexit:vmlinux:security_file_open
 
 END
 {
-  printf("E %d %d %d\n", len(@opens), len(@execs), len(@scope));
+  printf("E %d %d %d %d\n", len(@opens), len(@execs), len(@scope), @unresolved);
   clear(@opens);
   clear(@execs);
   clear(@scope);
+  clear(@unresolved);
 }

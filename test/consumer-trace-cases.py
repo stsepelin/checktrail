@@ -74,7 +74,7 @@ def feed(rec, lines, attached=5, end=None):
     for line in lines:
         rec.bpftrace_line(printf(line) if not line.startswith('{') else line)
     if end is not False:
-        rec.bpftrace_line(printf(end or 'E %d %d 1\n' % (
+        rec.bpftrace_line(printf(end or 'E %d %d 1 0\n' % (
             sum(1 for line in set(lines) if line.startswith('O ')),
             sum(1 for line in set(lines) if line.startswith('X ')))))
 
@@ -93,12 +93,17 @@ class Parse(unittest.TestCase):
         self.assertEqual(m.parse_line(o_line('/usr/x', access=2))['access'], 'read-write')
         row = m.parse_line(x_line('/usr/bin/gcc'))
         self.assertEqual((row['exe'], row['invoked']), ({'dev': DEV, 'ino': 9001}, '/usr/bin/gcc'))
-        self.assertEqual(m.parse_line('E 3 2 1\n'), {'kind': 'end', 'opens': 3, 'execs': 2, 'scopes': 1})
+        self.assertEqual(m.parse_line('E 3 2 1 0\n'),
+                         {'kind': 'end', 'opens': 3, 'execs': 2, 'scopes': 1, 'unresolvedPaths': False})
+        self.assertTrue(m.parse_line('E 3 2 1 1\n')['unresolvedPaths'])
 
     def test_container_id_near_misses(self):
         for path in ('/system.slice/docker-%s.scope' % ID[:-1], '/system.slice/docker-%s.scope.bak' % ID,
-                     '/system.slice/docker-%s.scope' % ID.upper(), '/system.slice/containerd.service'):
+                     '/system.slice/docker-%s.scope' % ID.upper(), '/system.slice/containerd.service',
+                     '/system.slice/xdocker-%s.scope' % ID, '/kubepods/%s' % ID, '/docker-notes/%s' % ID):
             self.assertIsNone(m.container_id(path), path)
+        self.assertEqual(m.container_id('/system.slice/docker-%s.scope/workers' % ID), ID)
+        self.assertEqual(m.container_id('/scon/docker/%s/child' % ID), ID)
 
     def test_truncation_boundary(self):
         stem = '/usr/' + 'a' * 600
@@ -110,7 +115,7 @@ class Parse(unittest.TestCase):
     def test_malformed_refused(self):
         for line in ('B', 'B extra\n', 'C x /docker/a\n', 'C 9\n', o_line('/usr/x').replace(' 4242 ', ' 42a2 '),
                      o_line('/usr/x', access=3), o_line('/usr/x', executed=2), o_line('/usrlocal/x'),
-                     o_line('/etc/usr/x'), 'X 1 2 3\n', 'E 1 2\n', 'Q 1\n', ''):
+                     o_line('/etc/usr/x'), 'X 1 2 3\n', 'E 1 2\n', 'E 1 2 3\n', 'Q 1\n', ''):
             with self.assertRaises(m.Refused, msg=repr(line)):
                 m.parse_line(line)
 
@@ -139,14 +144,14 @@ class Footer(unittest.TestCase):
     def test_cross_cpu_duplicate_is_kept_once(self):
         rec, sink = recorder()
         lines = self.lines()
-        feed(rec, lines + [lines[2]], end='E 3 1 1\n')
+        feed(rec, lines + [lines[2]], end='E 3 1 1 0\n')
         footer = rec.footer(0, True)
         self.assertTrue(footer['complete'], footer['incompleteReasons'])
         self.assertEqual(footer['counts']['duplicates'], 1)
         self.assertEqual(sum(1 for row in sink.rows if row['kind'] == 'open'), 3)
 
     def test_kernel_count_mismatch(self):
-        for end in ('E 4 1 1\n', 'E 2 1 1\n', 'E 3 2 1\n', 'E 3 1 2\n'):
+        for end in ('E 4 1 1 0\n', 'E 2 1 1 0\n', 'E 3 2 1 0\n', 'E 3 1 2 0\n'):
             rec, _ = recorder()
             feed(rec, self.lines(), end=end)
             footer = rec.footer(0, True)
@@ -176,6 +181,13 @@ class Footer(unittest.TestCase):
         self.assertFalse(rec.footer(1, True)['complete'])
         self.assertFalse(rec.footer(0, False)['complete'])
         self.assertTrue(rec.footer(0, True)['complete'])
+
+    def test_unresolved_path_is_incomplete(self):
+        rec, _ = recorder()
+        feed(rec, self.lines(), end='E 3 1 1 1\n')
+        footer = rec.footer(0, True)
+        self.assertFalse(footer['complete'])
+        self.assertTrue(any('could not resolve' in reason for reason in footer['incompleteReasons']))
 
     def test_event_after_end(self):
         rec, _ = recorder()
@@ -308,10 +320,15 @@ class HashInRoot(unittest.TestCase):
         with self.assertRaises(OSError):
             m.hash_in_root(str(self.root), '/usr/lib64/gcc/crtbegin.o', self.dev, self.ino)
 
-    def test_non_regular_refused(self):
+    def test_non_regular_refused_without_leaking(self):
         status = os.stat(self.root / 'usr/lib/gcc')
-        with self.assertRaises((m.Refused, OSError)):
-            m.hash_in_root(str(self.root), '/usr/lib/gcc', self.dev, status.st_ino)
+        # Count descriptors: a leaked one sits above the lowest free number,
+        # because the walk closes its directory descriptors below it.
+        before = len(os.listdir('/dev/fd'))
+        for _ in range(5):
+            with self.assertRaisesRegex(m.Refused, 'not a regular file'):
+                m.hash_in_root(str(self.root), '/usr/lib/gcc', self.dev, status.st_ino)
+        self.assertEqual(len(os.listdir('/dev/fd')), before, 'a descriptor leaked')
 
     def test_non_canonical_refused(self):
         for path in ('usr/lib/gcc/crtbegin.o', '/usr/lib/gcc/../gcc/crtbegin.o', '/usr//lib/gcc/crtbegin.o',
@@ -457,6 +474,34 @@ class Summarize(unittest.TestCase):
         self.assertFalse(summary['complete'])
         self.assertIn('started container %s has no traced cgroup' % ('4e' * 32), summary['incompleteReasons'])
 
+    def test_retained_docker_rows_must_reproduce_the_footer(self):
+        rows = self.trace()
+        self.assertEqual(sum(1 for row in rows if row['kind'] == 'container'), 1)
+        dropped = [row for row in rows if row['kind'] != 'container']
+        summary = m.summarize(dropped)
+        self.assertFalse(summary['complete'])
+        self.assertIn('retained 0 Docker rows, the observer received 1', summary['incompleteReasons'])
+
+    def test_inode_also_opened_for_writing_is_flagged(self):
+        rows = self.trace()
+        header = [row for row in rows if row['kind'] == 'open' and row['path'].endswith('stddef.h')][0]
+        [container] = m.summarize(rows)['containers']
+        self.assertFalse([row for row in container['opened'] if row['path'].endswith('stddef.h')][0]['openedForWriting'])
+        writer = dict(header, access='read-write', opener={'dev': DEV, 'ino': 77})
+        writer.pop('content', None)
+        footer = dict(rows[-1], kernelCounts=dict(rows[-1]['kernelCounts'], opens=rows[-1]['kernelCounts']['opens'] + 1))
+        [container] = m.summarize(rows[:-1] + [writer, footer])['containers']
+        self.assertTrue([row for row in container['opened'] if row['path'].endswith('stddef.h')][0]['openedForWriting'])
+
+    def test_incomplete_summary_exits_nonzero(self):
+        rows = self.trace()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, 'trace.jsonl')
+            for retained, expected in ((rows, 0), ([row for row in rows if row['kind'] != 'exec'], 1)):
+                path.write_text(''.join(json.dumps(row) + '\n' for row in retained))
+                with mock.patch('sys.stdout'):
+                    self.assertEqual(m.main(['summarize', str(path)]), expected)
+
     def test_replaced_path_is_two_entries(self):
         rows = self.trace()
         opens = [row for row in rows if row['kind'] == 'open' and row['path'].endswith('stddef.h')]
@@ -525,6 +570,20 @@ class Stop(unittest.TestCase):
             self.assertEqual(self.run_stop(directory, 137), ('refused', [4242]))
             Path(directory, 'footer.json').write_text(json.dumps({'complete': True, 'incompleteReasons': []}))
             self.assertEqual(self.run_stop(directory, 137), (0, []))
+
+
+class ControlImage(unittest.TestCase):
+    def test_image_must_be_the_record_image(self):
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, 'ready.json').write_text('{}')
+            record = Path(directory, 'record.json')
+            record.write_text(json.dumps({'image': {'reference': 'docker.io/coqorg/coq@sha256:' + '1' * 64},
+                                          'consumers': []}))
+            arguments = type('A', (), {'output': directory, 'record': str(record),
+                                       'image': 'docker.io/coqorg/coq@sha256:' + '2' * 64})()
+            with mock.patch.object(m.subprocess, 'Popen', side_effect=AssertionError('docker started')):
+                with self.assertRaisesRegex(m.Refused, 'pinned image'):
+                    m.control(arguments)
 
 
 class OperatorTrust(unittest.TestCase):

@@ -225,25 +225,33 @@ variable or file, and no process in it is ptraced.
   container as a whole. Whether a file was opened for reading, writing or
   execution is kept separately.
 - **Content.** Every file opened with read access or for execution is hashed
-  once per container, through that container's `/proc/PID/root`, walking every
-  component without following a symlink, and only when the file reached is
-  the device and inode the kernel reported. A file that cannot be reached
-  that way, for example because its process has exited, is retried on the
-  next open of the same inode and otherwise recorded as unavailable with the
-  reason; it is never hashed from elsewhere.
+  once per container and inode, at the first open the kernel reports,
+  through that container's `/proc/PID/root`, walking every component without
+  following a symlink, and only when the file reached is the device and
+  inode the kernel reported. If the opening process is gone, the other
+  processes in its cgroup are tried; a file still unreachable is recorded as
+  unavailable with the reason, and is retried only if a later open of the
+  same inode produces a new kernel key. It is never hashed from elsewhere.
+  An inode the same container also opened for writing is flagged, because
+  its bytes may have changed after the hash.
 - **Completeness.** The kernel prints each distinct key once and reports the
   distinct counts when the observer stops. The trace is complete only when
   those counts equal the distinct events received, bpftrace attached all five
   probes and exited cleanly, every container Docker reported as started has
   a traced cgroup, and there were no lost events, helper errors, unparsed
-  lines, names that may have been cut at 511 bytes, or exceeded limits. A
-  key printed twice by two CPUs at once is kept once. `summarize` repeats
-  the count and container checks on the rows it actually reads.
+  lines, in-scope opens whose path the kernel could not resolve (bpftrace
+  reports these as `d_path` helper errors), names that
+  may have been cut at 511 bytes, or exceeded limits. A key printed twice by
+  two CPUs at once is kept once. Docker rows already written when the
+  observer is stopped are drained before the footer. `summarize` repeats the
+  count, Docker-row and container checks on the rows it actually reads, and
+  exits nonzero when they fail.
 - **Control.** Before the consumer's native step, a control container from
   the pinned image runs `/usr/bin/cat /usr/lib/os-release /etc/debian_version`.
-  The trace must show `cat` executed, the ELF interpreter opened for
-  execution and `libc.so.6` read by `cat`, with the loader and libc hashes
-  pinned in this record, and must not show `/etc/debian_version`.
+  The image must be this record's pinned image. The trace must show `cat`
+  executed, the ELF interpreter opened for execution and `libc.so.6` read by
+  `cat`, with the loader and libc hashes pinned in this record, and must not
+  show `/etc/debian_version`.
 
 The traced carriers are
 [consumer-trace-go-bootstrap.yml](../.github/workflows/consumer-trace-go-bootstrap.yml)
