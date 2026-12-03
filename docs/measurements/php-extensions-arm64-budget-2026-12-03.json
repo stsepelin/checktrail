@@ -10,8 +10,8 @@
   },
   "source": "Read-only GitHub REST API requests through gh api: Verify runs created on or after 2026-12-01, every attempt's jobs, and each php-extensions-arm64 job log. Stage durations are the intervals between the stage lines that scripts/verify-php-extensions-container.mjs prints; jobSeconds is the job's started_at to completed_at.",
   "selection": "Every php-extensions-arm64 job that ran and concluded success or cancelled. Rerun carry-overs whose stage durations repeat an earlier job's exactly are listed once.",
-  "observation": "The cancelled job's host steps (npm ci, build, image build) took their usual time, while each container stage ran 1.6 to 2.2 times its usual duration and kept progressing until the job limit. Every stage keeps its own 600-second (installed: 300-second) process deadline.",
-  "budgetRule": "The job limit is at least the slowest successful job scaled by the largest stage slowdown observed on the degraded runner, measured against the median successful stage.",
+  "observation": "The cancelled job's host steps (npm ci, build, image build) took their usual time. Its baseline and source container stages completed at 2.15 and 1.65 times their successful medians; the guards stage had run 1.57 times its median when the job limit cancelled it, and the regressions and installed stages never started. The stage lines show elapsed time, not progress inside the unfinished guards stage. Every stage keeps its own 600-second (installed: 300-second) process deadline.",
+  "budgetRule": "The job limit is at least the slowest successful job scaled by the largest slowdown of a stage that completed on the degraded runner, measured against the median successful stage. This extrapolates the completed stages to the whole job.",
   "jobs": [
     {
       "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46615615099/job/142534389903",
