@@ -1,0 +1,359 @@
+"""Synthetic controls for the A09 JVM producer controller; no upstream code runs."""
+import copy, importlib.util, io, json, os, pathlib, sys, tarfile, tempfile, time, unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('a09_controller', HERE / 'controller.py')
+C = importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
+PROFILES = json.loads((HERE / 'profiles.json').read_text())
+FPR = PROFILES['publisherKey']['primaryFingerprint']
+SUBKEY = '45B0F08FF61F64C1C1F61E173F4A517504A9CD61'
+
+
+def status(*rows):
+    return '\n'.join('[GNUPG:] ' + r for r in rows) + '\n'
+
+
+GOOD = status('NEWSIG', 'KEY_CONSIDERED ' + FPR + ' 0', 'SIG_ID x 2025-10-22 1761105211',
+              'GOODSIG 843C48A565F8F04B Adoptium', 'VALIDSIG ' + FPR + ' 2025-10-22 1761105211 0 4 0 1 10 00 ' + FPR)
+
+
+class Profiles(unittest.TestCase):
+    def mutated(self, change):
+        value = copy.deepcopy(PROFILES); change(value); return value
+
+    def refuses(self, change, message):
+        with self.assertRaisesRegex(C.Refusal, message):
+            C.validate_profiles(self.mutated(change))
+
+    def test_committed_profiles_are_valid(self):
+        self.assertEqual(sorted(C.load_profiles()['producers']), sorted(C.PRODUCERS))
+
+    def test_budget_above_five_hours_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(budgetSeconds=18001), 'five hours')
+
+    def test_reserve_that_differs_from_its_steps_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(finalizationReserveSeconds=1619), 'reserve must equal')
+
+    def test_reserve_without_teardown_is_refused(self):
+        def change(v):
+            r = v['budget']['finalizationReserveJustification']; r['finalizeStepSeconds'] += r.pop('observeTeardownSeconds')
+        self.refuses(change, 'teardown after a cutoff')
+
+    def test_observe_step_shorter_than_the_window_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(observeStepTimeoutMinutes=269), 'cutoff unmeasured')
+
+    def test_job_limit_above_budget_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(jobTimeoutMinutes=301), 'job limit')
+
+    def test_jdk_without_its_signature_is_refused(self):
+        self.refuses(lambda v: v['tools']['temurin-8u472-b08-x64'].update(signatureUrl='https://example.invalid/x.sig'), 'publisher signature')
+
+    def test_tool_without_hash_pin_is_refused(self):
+        self.refuses(lambda v: v['tools']['maven-3.9.8'].update(sha256='latest'), 'tool pin')
+
+    def test_unlisted_environment_is_refused(self):
+        self.refuses(lambda v: v['producers']['scala']['environment'].update(GITHUB_TOKEN='x'), 'environment allowlist')
+
+    def test_image_by_tag_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][0].update(reference='multiarch/crossbuild:latest'), 'pinned by digest')
+
+    def test_dropped_native_target_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][0]['targets'].pop(), '15 targets')
+
+    def test_stage_reusing_a_missing_copy_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline']['stages'][0].update(copy='same'), 'fresh copy')
+
+    def test_carrier_without_deviations_is_refused(self):
+        self.refuses(lambda v: v['producers']['scala-asm'].update(deviations=[]), 'deviations')
+
+    def test_output_leaving_the_copy_is_refused(self):
+        self.refuses(lambda v: v['producers']['scala-asm']['outputs'][0].update(path='../outside.jar'), 'path boundary')
+
+    def test_unknown_producer_is_refused(self):
+        self.refuses(lambda v: v['producers'].update(extra=v['producers']['jline']), 'selected producers')
+
+    def test_changed_wording_stays_valid(self):
+        C.validate_profiles(self.mutated(lambda v: v['producers']['scala'].update(originalRecipe='reworded but same pins')))
+
+
+class Signatures(unittest.TestCase):
+    def test_committed_key_is_the_pinned_primary(self):
+        raw = C.dearmor((HERE / PROFILES['publisherKey']['file']).read_text())
+        self.assertEqual(C.primary_fingerprint(raw), FPR)
+
+    def test_good_signature_by_pinned_primary_is_accepted(self):
+        self.assertEqual(C.parse_gpgv(GOOD, 0, FPR)['primaryFingerprint'], FPR)
+
+    def test_subkey_signature_under_the_pinned_primary_is_accepted(self):
+        text = GOOD.replace('VALIDSIG ' + FPR, 'VALIDSIG ' + SUBKEY)
+        self.assertEqual(C.parse_gpgv(text, 0, FPR)['validsigFingerprint'], SUBKEY)
+
+    def test_bad_signature_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'BADSIG'):
+            C.parse_gpgv(GOOD + status('BADSIG 843C48A565F8F04B Adoptium'), 1, FPR)
+
+    def test_other_primary_is_refused(self):
+        other = 'A' * 40
+        with self.assertRaisesRegex(C.Refusal, 'pinned publisher key'):
+            C.parse_gpgv(GOOD.replace(' 00 ' + FPR, ' 00 ' + other), 0, FPR)
+
+    def test_nonzero_exit_is_refused_even_with_goodsig(self):
+        with self.assertRaisesRegex(C.Refusal, 'exit 0'):
+            C.parse_gpgv(GOOD, 2, FPR)
+
+    def test_expired_key_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'EXPKEYSIG'):
+            C.parse_gpgv(GOOD + status('EXPKEYSIG 843C48A565F8F04B Adoptium'), 0, FPR)
+
+    def test_two_signatures_are_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'exactly one'):
+            C.parse_gpgv(GOOD + GOOD, 0, FPR)
+
+    def test_secret_key_packet_is_not_a_public_key(self):
+        with self.assertRaisesRegex(C.Refusal, 'first packet is a public key'):
+            C.primary_fingerprint(bytes([0x94, 0x09, 0x04]) + b'\0' * 8)
+
+
+class Budget(unittest.TestCase):
+    def test_window_subtracts_preparation_allowance_and_reserve(self):
+        w = C.window_seconds(PROFILES['budget'], 1000.0, 1137.75)
+        self.assertEqual(w['windowSeconds'], 18000 - 300 - 137.75 - 1620)
+        self.assertEqual(w['preparationSeconds'], 137.75)
+
+    def test_exhausted_preparation_leaves_no_window(self):
+        with self.assertRaisesRegex(C.Refusal, 'no original-command window'):
+            C.window_seconds(PROFILES['budget'], 0.0, 18000 - 300 - 1620)
+
+    def test_clock_moving_backwards_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'backwards'):
+            C.window_seconds(PROFILES['budget'], 50.0, 49.0)
+
+
+def stage(name, exit_code=0, stop=None, required=True, started=True):
+    return {'name': name, 'exitCode': exit_code, 'stopReason': stop, 'required': required, 'started': started}
+
+
+def outputs(present=True, equal=False):
+    return C.classify_outputs([{'path': 'a.jar', 'required': True, 'present': present, 'publisherByteEqual': equal}])
+
+
+WINDOW = {'budgetSeconds': 18000, 'windowSeconds': 15943.25}
+
+
+class Facets(unittest.TestCase):
+    def test_completed_build_is_a_source_build_without_publisher_equality(self):
+        f = C.facet_outcomes([stage('build')], outputs(equal=False), WINDOW)
+        self.assertTrue(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
+
+    def test_missing_required_output_is_not_a_source_build(self):
+        self.assertFalse(C.facet_outcomes([stage('build')], outputs(present=False), WINDOW)['sourceBuildFacet'])
+
+    def test_failed_required_stage_is_not_a_source_build(self):
+        f = C.facet_outcomes([stage('build', exit_code=1)], outputs(), WINDOW)
+        self.assertFalse(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
+
+    def test_window_cutoff_is_measured_exhaustion(self):
+        f = C.facet_outcomes([stage('build', exit_code=-15, stop='window-exhausted')], outputs(present=False), WINDOW)
+        self.assertTrue(f['measuredBudgetExhaustion']); self.assertFalse(f['sourceBuildFacet'])
+
+    def test_optional_stage_cutoff_is_not_exhaustion(self):
+        f = C.facet_outcomes([stage('build'), stage('tests', exit_code=-15, stop='window-exhausted', required=False)], outputs(), WINDOW)
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertTrue(f['sourceBuildFacet'])
+        self.assertEqual(f['exhaustedOptionalStages'], ['tests'])
+
+    def test_log_bound_stop_is_a_controller_stop_not_exhaustion(self):
+        f = C.facet_outcomes([stage('build', exit_code=-15, stop='log-bound')], outputs(), WINDOW)
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['controllerStoppedStages'], ['build'])
+
+    def test_required_stage_that_never_started_is_not_complete(self):
+        f = C.facet_outcomes([stage('build'), stage('target-x', exit_code=None, started=False)], outputs(), WINDOW)
+        self.assertFalse(f['originalCommandsCompleted'])
+
+    def test_failed_optional_tests_keep_the_source_build(self):
+        f = C.facet_outcomes([stage('build'), stage('tests', exit_code=1, required=False)], outputs(), WINDOW)
+        self.assertTrue(f['sourceBuildFacet'])
+
+    def test_unrun_native_targets_keep_the_build_incomplete(self):
+        rows = C.not_run_targets(PROFILES['producers']['jline-native'], 'JNI header differs from its jdk-11+28 pin')
+        self.assertEqual(len(rows), 15)
+        f = C.facet_outcomes([stage('download-includes')] + rows, outputs(), WINDOW)
+        self.assertFalse(f['originalCommandsCompleted']); self.assertFalse(f['sourceBuildFacet'])
+
+    def test_no_facet_claims_publisher_attestation(self):
+        f = C.facet_outcomes([stage('build')], outputs(equal=True), WINDOW)
+        self.assertFalse(f['publisherAttestationClaimed']); self.assertFalse(f['gateAComplete'])
+
+
+class Data(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.root = pathlib.Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, rel, body=b'x'):
+        p = self.root / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(body); return p
+
+    def test_globs_match_exact_depth_and_prefix_trees(self):
+        self.write('jline/target/jline-3.29.0-jdk8.jar'); self.write('jline/target/sub/deep.jar')
+        self.write('target/sona-staging/org/x/1/x.jar'); self.write('target/other.txt')
+        self.assertEqual(C.match_globs(self.root, ['*/target/*.jar', 'target/sona-staging/**'], 100),
+                         ['jline/target/jline-3.29.0-jdk8.jar', 'target/sona-staging/org/x/1/x.jar'])
+
+    def test_globs_do_not_follow_links(self):
+        outside = self.write('outside/secret.jar')
+        (self.root / 'jline/target').mkdir(parents=True); (self.root / 'jline/target/link.jar').symlink_to(outside)
+        self.assertEqual(C.match_globs(self.root, ['*/target/*.jar'], 100), [])
+
+    def test_walk_bound_is_enforced(self):
+        for i in range(5):
+            self.write('f%d' % i)
+        with self.assertRaisesRegex(C.Refusal, 'walk bound'):
+            C.match_globs(self.root, ['*'], 4)
+
+    def test_declared_output_is_found_in_place(self):
+        self.write('target/a.jar')
+        self.assertEqual(C.locate_output(self.root, 'target/a.jar', 100)['path'], 'target/a.jar')
+
+    def test_single_same_named_output_elsewhere_is_found(self):
+        self.write('build/staging/a.jar')
+        self.assertEqual(C.locate_output(self.root, 'target/a.jar', 100)['path'], 'build/staging/a.jar')
+
+    def test_ambiguous_same_named_outputs_are_not_chosen(self):
+        self.write('x/a.jar'); self.write('y/a.jar')
+        located = C.locate_output(self.root, 'target/a.jar', 100)
+        self.assertIsNone(located['path']); self.assertEqual(located['candidates'], ['x/a.jar', 'y/a.jar'])
+
+    def test_git_directory_is_not_searched(self):
+        self.write('.git/objects/a.jar')
+        self.assertIsNone(C.locate_output(self.root, 'target/a.jar', 100)['path'])
+
+    def test_junit_totals_keep_failures_and_skips(self):
+        body = (b'<testsuite name="T" tests="7" failures="1" errors="1" skipped="2">'
+                b'<testcase name="a"><failure/></testcase><testcase name="b"><error/></testcase></testsuite>')
+        s = C.junit_summary([('r.xml', body)])
+        self.assertEqual((s['tests'], s['passed'], s['failures'], s['errors'], s['skipped']), (7, 3, 1, 1, 2))
+        self.assertEqual([c['kind'] for c in s['failingCases']], ['failure', 'error'])
+
+    def test_junit_with_doctype_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'DTD'):
+            C.junit_summary([('r.xml', b'<!DOCTYPE x [<!ENTITY a "b">]><testsuite tests="1"/>')])
+
+    def test_junit_with_more_skips_than_tests_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'inconsistent'):
+            C.junit_summary([('r.xml', b'<testsuite tests="1" skipped="2"/>')])
+
+    def test_wrapper_names_its_default_image(self):
+        text = '#!/usr/bin/env bash\nDEFAULT_DOCKCROSS_IMAGE=dockcross/linux-x86:20240104-6eda627\n'
+        self.assertEqual(C.wrapper_image(text), 'dockcross/linux-x86:20240104-6eda627')
+
+    def test_wrapper_with_two_images_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'exactly one'):
+            C.wrapper_image('DEFAULT_DOCKCROSS_IMAGE=a/b:1\nDEFAULT_DOCKCROSS_IMAGE=a/c:2\n')
+
+    def test_wrapper_image_with_shell_syntax_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'image name'):
+            C.wrapper_image('DEFAULT_DOCKCROSS_IMAGE=$(id)\n')
+
+    def tar_members(self, names):
+        rows = []
+        for name, kind, link in names:
+            info = tarfile.TarInfo(name); info.type = kind; info.linkname = link; rows.append(info)
+        return rows
+
+    def test_archive_member_outside_top_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'outside its top'):
+            C.check_members(self.tar_members([('jdk/bin/java', tarfile.REGTYPE, ''), ('other/x', tarfile.REGTYPE, '')]), 'jdk')
+
+    def test_archive_parent_reference_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'path boundary'):
+            C.check_members(self.tar_members([('jdk/../x', tarfile.REGTYPE, '')]), 'jdk')
+
+    def test_archive_hard_link_outside_top_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'hard link'):
+            C.check_members(self.tar_members([('jdk/a', tarfile.LNKTYPE, 'etc/passwd')]), 'jdk')
+
+    def test_archive_device_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'device'):
+            C.check_members(self.tar_members([('jdk/dev', tarfile.CHRTYPE, '')]), 'jdk')
+
+    def test_valid_archive_extracts_or_refuses_without_filters(self):
+        archive = self.root / 'a.tar.gz'
+        with tarfile.open(archive, 'w:gz') as tar:
+            body = b'#!/bin/sh\n'; info = tarfile.TarInfo('jdk-x/bin/java'); info.size = len(body); info.mode = 0o755
+            tar.addfile(info, io.BytesIO(body))
+            link = tarfile.TarInfo('jdk-x/legal'); link.type = tarfile.SYMTYPE; link.linkname = 'bin'; tar.addfile(link)
+        if hasattr(tarfile, 'data_filter'):
+            root = C.extract(archive, self.root / 'out', 'jdk-x')
+            self.assertTrue((pathlib.Path(root) / 'bin/java').is_file())
+        else:
+            with self.assertRaisesRegex(C.Refusal, 'extraction filters required'):
+                C.extract(archive, self.root / 'out', 'jdk-x')
+
+
+class Environment(unittest.TestCase):
+    def test_environment_is_built_from_the_allowlist_only(self):
+        os.environ['A09_SYNTHETIC_SECRET'] = 'synthetic-value-4127'
+        try:
+            profile = PROFILES['producers']['scala']
+            env = C.build_environment(profile, profile['stages'][0], {'temurin-8u472-b08-x64': '/t/jdk8', 'sbt-runner-v1.6.2': '/t/sbt'}, '/w/home')
+        finally:
+            del os.environ['A09_SYNTHETIC_SECRET']
+        self.assertNotIn('A09_SYNTHETIC_SECRET', env)
+        self.assertEqual(env['JAVA_HOME'], '/t/jdk8'); self.assertTrue(env['PATH'].startswith('/t/jdk8/bin:/t/sbt/bin:'))
+        self.assertEqual((env['SCALA_VER_BASE'], env['SCALA_VER_SUFFIX'], env['TRAVIS']), ('2.13.18', '', 'true'))
+
+    def test_stage_toolchain_overrides_the_profile(self):
+        profile = PROFILES['producers']['jline']
+        roots = {'temurin-22.0.2+9-x64': '/t/22', 'temurin-23.0.2+7-x64': '/t/23', 'maven-3.9.8': '/t/mvn'}
+        self.assertEqual(C.build_environment(profile, profile['stages'][1], roots, '/h')['JAVA_HOME'], '/t/23')
+        self.assertEqual(C.build_environment(profile, profile['stages'][0], roots, '/h')['PATH'].split(':')[:2], ['/t/22/bin', '/t/mvn/bin'])
+
+    def test_unresolved_tool_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'unresolved tool'):
+            C.expand('${jdk:missing}/bin', {})
+
+
+class Stages(unittest.TestCase):
+    """Run synthetic commands as the current user; the build-user sweep is stubbed."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.work = pathlib.Path(self.tmp.name)
+        (self.work / 'logs').mkdir()
+        self.common = C.load_common()
+        self.marker = {'work': str(self.work), 'buildUid': os.getuid(), 'buildGid': os.getgid()}
+        self.budget = dict(PROFILES['budget'])
+        self.swept = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_stage(self, name, argv, seconds):
+        return C.run_stage(self.common, self.marker, name, argv, self.work, {'PATH': '/usr/bin:/bin'},
+                           time.monotonic() + seconds, self.work / 'logs', self.budget, identity={},
+                           reap=lambda uid: self.swept.append(uid) or {'killed': [], 'remaining': 0})
+
+    def test_completed_command_keeps_its_exit_code(self):
+        row = self.run_stage('exit', ['/bin/sh', '-c', 'echo synthetic; exit 7'], 30)
+        self.assertEqual((row['exitCode'], row['stopReason']), (7, None))
+        self.assertEqual(row['stdout']['bytes'], len(b'synthetic\n')); self.assertEqual(self.swept, [os.getuid()])
+        self.assertTrue(row['ownedProcessCleanup']['groupAbsent'])
+
+    def test_command_running_past_the_window_is_cut_off(self):
+        row = self.run_stage('slow', ['/bin/sh', '-c', 'sleep 30'], 1.5)
+        self.assertEqual(row['stopReason'], 'window-exhausted'); self.assertIsNotNone(row['cutoffAt'])
+        self.assertLess(row['elapsedSeconds'], 20); self.assertNotEqual(row['exitCode'], 0)
+        self.assertTrue(row['ownedProcessCleanup']['groupAbsent'])
+
+    def test_command_after_the_window_never_starts(self):
+        row = self.run_stage('late', ['/bin/sh', '-c', 'exit 0'], -1)
+        self.assertEqual((row['started'], row['stopReason']), (False, 'window-exhausted'))
+
+    def test_log_bound_stops_the_command(self):
+        self.budget['logBytesPerStream'] = 4096
+        row = self.run_stage('noisy', ['/bin/sh', '-c', 'while :; do echo 0123456789abcdef; done'], 30)
+        self.assertEqual(row['stopReason'], 'log-bound')
+
+
+if __name__ == '__main__':
+    unittest.main()

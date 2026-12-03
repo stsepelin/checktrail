@@ -1,0 +1,2851 @@
+{
+  "archives": [
+    {
+      "bytes": 139141228,
+      "checksumFile": {
+        "matches": true,
+        "sha256": "3d1c5c7877e320c2cff8154cfca9af948089912b6efc6123bb21726b7055bc62",
+        "signed": false
+      },
+      "id": "jdk25-aarch64-alpine",
+      "name": "OpenJDK25U-jdk_aarch64_alpine-linux_hotspot_25.0.4_7.tar.gz",
+      "publisherMetadata": {
+        "bytes": 31362,
+        "name": "OpenJDK25U-jdk_aarch64_alpine-linux_hotspot_25.0.4_7.tar.gz.json",
+        "releaseAssetDigest": "sha256:229c05983ae538bce836a19d8869e8669e65cca0acb25c7baf8b3aeb097d5690",
+        "sha256": "229c05983ae538bce836a19d8869e8669e65cca0acb25c7baf8b3aeb097d5690",
+        "signed": false
+      },
+      "publisherSignatureVerified": true,
+      "release": "jdk-25.0.4+7",
+      "releaseAssetDigest": "sha256:3d1c5c7877e320c2cff8154cfca9af948089912b6efc6123bb21726b7055bc62",
+      "releaseFile": {
+        "bytes": 1605,
+        "fields": {
+          "BUILD_SOURCE": "git:e6ba7dec3d07654074559310376a3ae89da5f4ac",
+          "BUILD_SOURCE_REPO": "https://github.com/adoptium/temurin-build.git",
+          "FULL_VERSION": "25.0.4+7-LTS",
+          "IMPLEMENTOR": "Eclipse Adoptium",
+          "IMPLEMENTOR_VERSION": "Temurin-25.0.4+7",
+          "JAVA_VERSION": "25.0.4",
+          "LIBC": "musl",
+          "OS_ARCH": "aarch64",
+          "OS_NAME": "Linux",
+          "SOURCE": ".:git:a2ce02c38bc9"
+        },
+        "sha256": "8d3ab1ae4204197b940e3aefe7adfbd766e9eafffc608242810b665861c7beec"
+      },
+      "releasePublishedAt": "2026-07-27T17:54:20Z",
+      "role": "JDK of the arm64 eclipse-temurin image variant",
+      "root": "jdk-25.0.4+7/",
+      "row": "J8",
+      "sbom": {
+        "file": {
+          "bytes": 171853,
+          "releaseAssetDigest": "sha256:89064521cc2d2c764449145c1f29e30044d74d7fd29e113bed7ba9c3d633a029",
+          "sha256": "89064521cc2d2c764449145c1f29e30044d74d7fd29e113bed7ba9c3d633a029"
+        },
+        "name": "OpenJDK25U-sbom_aarch64_alpine-linux_hotspot_25.0.4_7.json",
+        "recordedNotRequired": true,
+        "signature": {
+          "bytes": 310,
+          "facts": {
+            "armored": false,
+            "createdAt": "2026-07-22T07:17:24Z",
+            "hashAlgorithm": 10,
+            "issuerFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+            "issuerKeyId": "843C48A565F8F04B",
+            "publicKeyAlgorithm": 1,
+            "signatureType": 0
+          },
+          "fingerprintAsserted": true,
+          "gpgv": {
+            "createdAt": "2026-07-22T07:17:24Z",
+            "exitCode": 0,
+            "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+            "result": "VALIDSIG",
+            "signingFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+          },
+          "releaseAssetDigest": "sha256:0995d651800ab26e5d029892c14ed9646da5e796ef73302751fa716db4246d0c",
+          "sha256": "0995d651800ab26e5d029892c14ed9646da5e796ef73302751fa716db4246d0c"
+        }
+      },
+      "sha256": "3d1c5c7877e320c2cff8154cfca9af948089912b6efc6123bb21726b7055bc62",
+      "signature": {
+        "bytes": 310,
+        "facts": {
+          "armored": false,
+          "createdAt": "2026-07-22T07:17:24Z",
+          "hashAlgorithm": 10,
+          "issuerFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+          "issuerKeyId": "843C48A565F8F04B",
+          "publicKeyAlgorithm": 1,
+          "signatureType": 0
+        },
+        "fingerprintAsserted": true,
+        "gpgv": {
+          "createdAt": "2026-07-22T07:17:24Z",
+          "exitCode": 0,
+          "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+          "result": "VALIDSIG",
+          "signingFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+        },
+        "mutationControl": {
+          "changed": {
+            "exitCode": 1,
+            "keyId": "843C48A565F8F04B",
+            "result": "BADSIG"
+          },
+          "restored": {
+            "createdAt": "2026-07-22T07:17:24Z",
+            "exitCode": 0,
+            "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+            "result": "VALIDSIG",
+            "signingFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+          }
+        },
+        "releaseAssetDigest": "sha256:703f768fec3a88eef238eb6565161c4acd242004ba17836184411b8098deea9a",
+        "sha256": "703f768fec3a88eef238eb6565161c4acd242004ba17836184411b8098deea9a",
+        "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_aarch64_alpine-linux_hotspot_25.0.4_7.tar.gz.sig"
+      },
+      "summary": {
+        "byType": {
+          "directory": 86,
+          "file": 191,
+          "symlink": 205
+        },
+        "entries": 482,
+        "manifestSha256": "ff002b7638a64bb1136785436f9a7cb9d97a10d6d64b705b7e23f22b2c66990c"
+      },
+      "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_aarch64_alpine-linux_hotspot_25.0.4_7.tar.gz"
+    },
+    {
+      "bytes": 140331098,
+      "checksumFile": {
+        "matches": true,
+        "sha256": "c6f3e9f975c130169283363bf0ef2fc55f45c36eacc909141ffa7189cd7bdcb7",
+        "signed": false
+      },
+      "id": "jdk25-x64-alpine",
+      "name": "OpenJDK25U-jdk_x64_alpine-linux_hotspot_25.0.4_7.tar.gz",
+      "publisherMetadata": {
+        "bytes": 30897,
+        "name": "OpenJDK25U-jdk_x64_alpine-linux_hotspot_25.0.4_7.tar.gz.json",
+        "releaseAssetDigest": "sha256:bce85cb21779d342f7f982278ca3fd78c06d52b4d9d8e9fd6a4b7d615a63bf7d",
+        "sha256": "bce85cb21779d342f7f982278ca3fd78c06d52b4d9d8e9fd6a4b7d615a63bf7d",
+        "signed": false
+      },
+      "publisherSignatureVerified": true,
+      "release": "jdk-25.0.4+7",
+      "releaseAssetDigest": "sha256:c6f3e9f975c130169283363bf0ef2fc55f45c36eacc909141ffa7189cd7bdcb7",
+      "releaseFile": {
+        "bytes": 1604,
+        "fields": {
+          "BUILD_SOURCE": "git:e6ba7dec3d07654074559310376a3ae89da5f4ac",
+          "BUILD_SOURCE_REPO": "https://github.com/adoptium/temurin-build.git",
+          "FULL_VERSION": "25.0.4+7-LTS",
+          "IMPLEMENTOR": "Eclipse Adoptium",
+          "IMPLEMENTOR_VERSION": "Temurin-25.0.4+7",
+          "JAVA_VERSION": "25.0.4",
+          "LIBC": "musl",
+          "OS_ARCH": "x86_64",
+          "OS_NAME": "Linux",
+          "SOURCE": ".:git:a2ce02c38bc9"
+        },
+        "sha256": "e471ab7071d4a4cdbccfef3fc79c93633b81c7c077dbc62f67dd5465db2fe174"
+      },
+      "releasePublishedAt": "2026-07-27T17:54:20Z",
+      "role": "JDK of the amd64 eclipse-temurin image variant",
+      "root": "jdk-25.0.4+7/",
+      "row": "J8",
+      "sbom": {
+        "file": {
+          "bytes": 169774,
+          "releaseAssetDigest": "sha256:7ff8b152caeef9a069ce14fc0782726944164f3cad089321abe133a94c97d172",
+          "sha256": "7ff8b152caeef9a069ce14fc0782726944164f3cad089321abe133a94c97d172"
+        },
+        "name": "OpenJDK25U-sbom_x64_alpine-linux_hotspot_25.0.4_7.json",
+        "recordedNotRequired": true,
+        "signature": {
+          "bytes": 310,
+          "facts": {
+            "armored": false,
+            "createdAt": "2026-07-22T00:45:36Z",
+            "hashAlgorithm": 10,
+            "issuerFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+            "issuerKeyId": "843C48A565F8F04B",
+            "publicKeyAlgorithm": 1,
+            "signatureType": 0
+          },
+          "fingerprintAsserted": true,
+          "gpgv": {
+            "createdAt": "2026-07-22T00:45:36Z",
+            "exitCode": 0,
+            "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+            "result": "VALIDSIG",
+            "signingFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+          },
+          "releaseAssetDigest": "sha256:0382c7b30743bd1fa919f8efe0a5e33d80c12da47ad194ac6692a2eb0515c076",
+          "sha256": "0382c7b30743bd1fa919f8efe0a5e33d80c12da47ad194ac6692a2eb0515c076"
+        }
+      },
+      "sha256": "c6f3e9f975c130169283363bf0ef2fc55f45c36eacc909141ffa7189cd7bdcb7",
+      "signature": {
+        "bytes": 310,
+        "facts": {
+          "armored": false,
+          "createdAt": "2026-07-22T00:45:36Z",
+          "hashAlgorithm": 10,
+          "issuerFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+          "issuerKeyId": "843C48A565F8F04B",
+          "publicKeyAlgorithm": 1,
+          "signatureType": 0
+        },
+        "fingerprintAsserted": true,
+        "gpgv": {
+          "createdAt": "2026-07-22T00:45:36Z",
+          "exitCode": 0,
+          "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+          "result": "VALIDSIG",
+          "signingFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+        },
+        "mutationControl": {
+          "changed": {
+            "exitCode": 1,
+            "keyId": "843C48A565F8F04B",
+            "result": "BADSIG"
+          },
+          "restored": {
+            "createdAt": "2026-07-22T00:45:36Z",
+            "exitCode": 0,
+            "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+            "result": "VALIDSIG",
+            "signingFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+          }
+        },
+        "releaseAssetDigest": "sha256:27a1b8c3cf04ac63be5e08f0f8f579ae0e68538fbcb70d6201a0b926032b4085",
+        "sha256": "27a1b8c3cf04ac63be5e08f0f8f579ae0e68538fbcb70d6201a0b926032b4085",
+        "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_x64_alpine-linux_hotspot_25.0.4_7.tar.gz.sig"
+      },
+      "summary": {
+        "byType": {
+          "directory": 86,
+          "file": 192,
+          "symlink": 205
+        },
+        "entries": 483,
+        "manifestSha256": "10ad8729a2f06483676d7c786ed9dcbe92b3ab9dbc23555f2fcba6bea80414ac"
+      },
+      "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_x64_alpine-linux_hotspot_25.0.4_7.tar.gz"
+    },
+    {
+      "bytes": 102617391,
+      "checksumFile": {
+        "matches": true,
+        "sha256": "57b7ed8af9d48542bb49ff7894448040b17bea0a48b41677d11ecaec6129768d",
+        "signed": false
+      },
+      "id": "jdk8-aarch64-linux",
+      "name": "OpenJDK8U-jdk_aarch64_linux_hotspot_8u504b01.tar.gz",
+      "publisherMetadata": {
+        "bytes": 21389,
+        "name": "OpenJDK8U-jdk_aarch64_linux_hotspot_8u504b01.tar.gz.json",
+        "releaseAssetDigest": "sha256:8378ca2a9b0406881706e1a84396dbed92b1092710f82671ce19502ce204f7fc",
+        "sha256": "8378ca2a9b0406881706e1a84396dbed92b1092710f82671ce19502ce204f7fc",
+        "signed": false
+      },
+      "publisherSignatureVerified": true,
+      "release": "jdk8u504-b01",
+      "releaseAssetDigest": "sha256:57b7ed8af9d48542bb49ff7894448040b17bea0a48b41677d11ecaec6129768d",
+      "releaseFile": {
+        "bytes": 486,
+        "fields": {
+          "BUILD_SOURCE": "git:e6ba7dec3d07654074559310376a3ae89da5f4ac",
+          "BUILD_SOURCE_REPO": "https://github.com/adoptium/temurin-build.git",
+          "FULL_VERSION": "1.8.0_504-b01",
+          "IMPLEMENTOR": "Eclipse Adoptium",
+          "JAVA_VERSION": "1.8.0_504",
+          "OS_ARCH": "aarch64",
+          "OS_NAME": "Linux",
+          "SOURCE": ".:git:1358e1b273e2+"
+        },
+        "sha256": "d09b286a7002fbea71d9d43e41d22cdecf557c46117332ed54a829323c982558"
+      },
+      "releasePublishedAt": "2026-08-25T08:14:42Z",
+      "role": "compiler of the scala-asm and diff-utils reconstructions",
+      "root": "jdk8u504-b01/",
+      "row": "J7",
+      "sbom": {
+        "file": {
+          "bytes": 85074,
+          "releaseAssetDigest": "sha256:5ef78f7f44cc83304467374160e16f5101dff703ac9ece42639362a4a1afbe2b",
+          "sha256": "5ef78f7f44cc83304467374160e16f5101dff703ac9ece42639362a4a1afbe2b"
+        },
+        "name": "OpenJDK8U-sbom_aarch64_linux_hotspot_8u504b01.json",
+        "recordedNotRequired": true,
+        "signature": {
+          "bytes": 310,
+          "facts": {
+            "armored": false,
+            "createdAt": "2026-08-19T15:57:40Z",
+            "hashAlgorithm": 10,
+            "issuerFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+            "issuerKeyId": "843C48A565F8F04B",
+            "publicKeyAlgorithm": 1,
+            "signatureType": 0
+          },
+          "fingerprintAsserted": true,
+          "gpgv": {
+            "createdAt": "2026-08-19T15:57:40Z",
+            "exitCode": 0,
+            "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+            "result": "VALIDSIG",
+            "signingFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+          },
+          "releaseAssetDigest": "sha256:95b67996d5a3269474518230844c438011d86d52cd0279e8acceec4dd395ce34",
+          "sha256": "95b67996d5a3269474518230844c438011d86d52cd0279e8acceec4dd395ce34"
+        }
+      },
+      "sha256": "57b7ed8af9d48542bb49ff7894448040b17bea0a48b41677d11ecaec6129768d",
+      "signature": {
+        "bytes": 310,
+        "facts": {
+          "armored": false,
+          "createdAt": "2026-08-19T15:57:39Z",
+          "hashAlgorithm": 10,
+          "issuerFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+          "issuerKeyId": "843C48A565F8F04B",
+          "publicKeyAlgorithm": 1,
+          "signatureType": 0
+        },
+        "fingerprintAsserted": true,
+        "gpgv": {
+          "createdAt": "2026-08-19T15:57:39Z",
+          "exitCode": 0,
+          "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+          "result": "VALIDSIG",
+          "signingFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+        },
+        "mutationControl": {
+          "changed": {
+            "exitCode": 1,
+            "keyId": "843C48A565F8F04B",
+            "result": "BADSIG"
+          },
+          "restored": {
+            "createdAt": "2026-08-19T15:57:39Z",
+            "exitCode": 0,
+            "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+            "result": "VALIDSIG",
+            "signingFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+          }
+        },
+        "releaseAssetDigest": "sha256:523417b8fbc9a2a2c78121535535bbc0b2c1f5e3280a81e77d3b607ab94c7dfb",
+        "sha256": "523417b8fbc9a2a2c78121535535bbc0b2c1f5e3280a81e77d3b607ab94c7dfb",
+        "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u504-b01/OpenJDK8U-jdk_aarch64_linux_hotspot_8u504b01.tar.gz.sig"
+      },
+      "summary": {
+        "byType": {
+          "directory": 82,
+          "file": 405,
+          "symlink": 2
+        },
+        "entries": 489,
+        "manifestSha256": "d9ee70f03a0340b2b1c3d909670468dbe8be3a9fa02fb16e58db25f65d30583e"
+      },
+      "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u504-b01/OpenJDK8U-jdk_aarch64_linux_hotspot_8u504b01.tar.gz"
+    }
+  ],
+  "classification": "source-built",
+  "classificationReason": "Plan section 2a admits the publisher-attested classification only after a measured budget exhaustion or an explicit operator exception. Neither exists for Temurin 8u504-b01 or 25.0.4+7, and both keep retained source-built facets. Ruling R-JV2 still requires the consumed publisher binaries to be joined by publisher signature or byte equality; this record supplies the publisher-signature join only.",
+  "consumedBinaryEdgesJoined": true,
+  "consumedBinaryJoin": "publisher-signature",
+  "gateAComplete": false,
+  "helper": {
+    "bytes": 102651,
+    "path": "scripts/producer-qualification/dotnet-sdk10-attestation.py",
+    "sha256": "39a86339c6648276224f5972ef8f15ff0dad81ab16ffec6f266a7a9b17dfa4a6"
+  },
+  "historicalByteEqualityClaimed": false,
+  "image": {
+    "dockerfiles": [
+      "scripts/detekt-tools.Dockerfile",
+      "scripts/gradle-tools.Dockerfile",
+      "scripts/java-context-tools.Dockerfile",
+      "scripts/java-review-tools.Dockerfile",
+      "scripts/java-tools.Dockerfile",
+      "scripts/jvm-analyzer-tools.Dockerfile",
+      "scripts/jvm-extension-tools.Dockerfile",
+      "scripts/kotlin-context-tools.Dockerfile",
+      "scripts/kotlin-tools.Dockerfile",
+      "scripts/maven-tools.Dockerfile",
+      "scripts/scala-context-tools.Dockerfile",
+      "scripts/scala-extensions-tools.Dockerfile",
+      "scripts/scala-tools.Dockerfile",
+      "scripts/spotbugs-tools.Dockerfile"
+    ],
+    "index": "sha256:541729c21f9308a68cebbe5a0627e4cd465dfe8980fc03bac0b2feaee57daafd",
+    "repository": "docker.io/library/eclipse-temurin",
+    "variants": [
+      {
+        "absentFromImage": ["lib/src.zip"],
+        "archive": "jdk25-x64-alpine",
+        "archiveMembersCompared": 397,
+        "config": "sha256:16c00f1e63f58c319388247132af12f08d903da754e78647d5aa81400b5042a5",
+        "differing": [],
+        "identical": 396,
+        "imageOnly": [],
+        "imageRoot": "/opt/java/openjdk",
+        "javaVersionEnv": "jdk-25.0.4+7",
+        "layers": [
+          {
+            "bytes": 3849738,
+            "diffId": "sha256:74d97c428c51a828f9051a7a40a53ff1fc99e54fc30323ce36760701b0b7f711",
+            "digest": "sha256:e2de96513ba9eb53b431787ec8a65cdde380ac4772a3e4c4b714dcfde2a102b5"
+          },
+          {
+            "bytes": 14374514,
+            "diffId": "sha256:cc395463ff9e37cec2e1d9f56a546f91aab74e4e9218e0844e0d2d3962c1897e",
+            "digest": "sha256:ec82bfe91586f5f7311edd0e16591dca3ef8e0e1970599aaebb4d0e56fe9c9cc"
+          },
+          {
+            "bytes": 91632182,
+            "diffId": "sha256:47b5058e869b4ce2a115a90ced7a28f552eb99ff6b86a6180d37130264dcac65",
+            "digest": "sha256:d13e008627794fa2acf382301c3ff447d7a785bb7385d223e9066813b68f5bd7"
+          },
+          {
+            "bytes": 129,
+            "diffId": "sha256:8ba937dd13ea972b5cd24baebd515ad126e9147772f4632f3ea9403b1b1a3032",
+            "digest": "sha256:25a455cf7f8f1bd0a47ab57a67a9600e72b09707e762daf0fdc8ea2673effdda"
+          },
+          {
+            "bytes": 2461,
+            "diffId": "sha256:a0a95e945fd71d37fe7f4e7b5a62509807f23977b7db317c3232414b6db0947c",
+            "digest": "sha256:9058ea4b5f93012c6264d153c13e349d5eec3447a68856f05025da3c9a05aa82"
+          }
+        ],
+        "manifest": "sha256:bdc24637366981ba82fc079777d683151ceff444f5eb37b4598bdb2a8051e6ae",
+        "platform": "amd64",
+        "recipeNamesArchive": true,
+        "recipeRemovalObserved": true,
+        "recipeRemoved": ["lib/src.zip"],
+        "viewSha256": "f4acc28ec45ab098a8082f9037bfab26a0323ba84751065327bfd559eaa6b347"
+      },
+      {
+        "absentFromImage": ["lib/src.zip"],
+        "archive": "jdk25-aarch64-alpine",
+        "archiveMembersCompared": 396,
+        "config": "sha256:248eca6fc1a36c9c4e313908525ab65ca49b54a567476e0330209a9eaaa360ec",
+        "differing": [],
+        "identical": 395,
+        "imageOnly": [],
+        "imageRoot": "/opt/java/openjdk",
+        "javaVersionEnv": "jdk-25.0.4+7",
+        "layers": [
+          {
+            "bytes": 4187659,
+            "diffId": "sha256:1b349a3334531b575b01d409540dd8aca14ef29abddacd50f36643d7c949db4b",
+            "digest": "sha256:a9986cd6f37dbddae7862a6d4be71683472e7c2ea708e87db14f8a6393c00f00"
+          },
+          {
+            "bytes": 14424628,
+            "diffId": "sha256:1616ed257dcf7034af785a85f3c56cb5fe4685843372d26bb5046c9c92b4e078",
+            "digest": "sha256:a9deae9ea44597bed06ae6a530e5037e90206374a50b7547facbb6010ae141ee"
+          },
+          {
+            "bytes": 90557992,
+            "diffId": "sha256:5746fb8c21a42e9dede28d34477d0a1ded2ff170459cf5573260804d202c8703",
+            "digest": "sha256:e3c5c3ceb5a7b76e6300b650a8b6e878155f79d76f3ad12a38f93cae4c63e9ce"
+          },
+          {
+            "bytes": 130,
+            "diffId": "sha256:05bb223c5f173c272581b8b01e3a6b4dbf551657f2919da77d91b02f303c54d6",
+            "digest": "sha256:85a4df2f52ba79d23e015955f288bfad2e5267df37001507e63f8d48d3270856"
+          },
+          {
+            "bytes": 2463,
+            "diffId": "sha256:003b4f648513f320ff9a705473b4dadea0c14064ec9dc351c1650f791d7eb091",
+            "digest": "sha256:a9aec489f5a261ef4e1b82e688286ed41dfbaadfd9b72efdcbe6af66a75b40dd"
+          }
+        ],
+        "manifest": "sha256:683dab10d3ee670e9899e4f9bfa5bd88cf2b8e2e899b774e79a4b6d3e7399fc9",
+        "platform": "arm64",
+        "recipeNamesArchive": true,
+        "recipeRemovalObserved": true,
+        "recipeRemoved": ["lib/src.zip"],
+        "viewSha256": "1cd2958bfd1a02492512e5694b7a0fd4b0a0d985f011e6038cbf10c8b27ea60f"
+      }
+    ]
+  },
+  "key": {
+    "crossSources": [
+      {
+        "file": {
+          "bytes": 1301,
+          "sha256": "b1724ca1e074a8201a3429896a82f7f569c77b0c12859df1529c4bdec2b59c13"
+        },
+        "primaryFingerprints": ["3B04D753C9050D9A5D343F39843C48A565F8F04B"],
+        "subkeyFingerprints": ["45B0F08FF61F64C1C1F61E173F4A517504A9CD61"],
+        "url": "https://keys.openpgp.org/vks/v1/by-fingerprint/3B04D753C9050D9A5D343F39843C48A565F8F04B",
+        "usedAsKeyring": false
+      },
+      {
+        "file": {
+          "bytes": 1838,
+          "sha256": "466784df8a3cf06ce898ee6493140167db56a647edbad110b1f0566fd3555e46"
+        },
+        "primaryFingerprints": ["3B04D753C9050D9A5D343F39843C48A565F8F04B"],
+        "subkeyFingerprints": ["45B0F08FF61F64C1C1F61E173F4A517504A9CD61"],
+        "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x3B04D753C9050D9A5D343F39843C48A565F8F04B",
+        "usedAsKeyring": false
+      }
+    ],
+    "file": {
+      "bytes": 1793,
+      "sha256": "a46d5d3ab75c3c86dddf1bfd2957a067a24b1c6b2d2ed2bc69294bf970c5160b"
+    },
+    "fingerprintAsserted": true,
+    "keys": [
+      {
+        "createdAt": "2021-11-16T14:16:20Z",
+        "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+        "subkeyFingerprints": ["45B0F08FF61F64C1C1F61E173F4A517504A9CD61"],
+        "userIds": [
+          "Adoptium GPG Key (DEB/RPM Signing Key) <temurin-dev@eclipse.org>"
+        ]
+      }
+    ],
+    "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+    "subkeyFingerprints": ["45B0F08FF61F64C1C1F61E173F4A517504A9CD61"],
+    "url": "https://packages.adoptium.net/artifactory/api/gpg/key/public"
+  },
+  "newSourceBuildClaimed": false,
+  "notices": [
+    {
+      "archive": "jdk25-aarch64-alpine",
+      "legalMembers": 254,
+      "members": [
+        {
+          "bytes": 2400,
+          "member": "NOTICE",
+          "sha256": "c02756bcd9fa8191bf0fda4451bc018414dd44ee35bf09922c24377a475e4b5a"
+        },
+        {
+          "bytes": 2114,
+          "member": "legal/java.base/ADDITIONAL_LICENSE_INFO",
+          "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+        },
+        {
+          "bytes": 1514,
+          "member": "legal/java.base/ASSEMBLY_EXCEPTION",
+          "sha256": "75292f03bf23d3db7c985aecc191029b93883200721ed23ed34a2e601463df33"
+        },
+        {
+          "bytes": 19274,
+          "member": "legal/java.base/LICENSE",
+          "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+        },
+        {
+          "bytes": 1444,
+          "member": "legal/java.base/aes.md",
+          "sha256": "45c6d4da48325edfbff3dcf71c704e504c057904435ed23c6d57046d551eb69d"
+        },
+        {
+          "bytes": 1556,
+          "member": "legal/java.base/c-libutl.md",
+          "sha256": "bef40679922d6fdfb7e4ddb223ad6722300f6054ba737bbf6188d60fcec517f9"
+        },
+        {
+          "bytes": 8790,
+          "member": "legal/java.base/cldr.md",
+          "sha256": "472e341c36efc1136860ed7a6461a2af4a53ae95d55d1126726340f5ba62b06a"
+        },
+        {
+          "bytes": 128099,
+          "member": "legal/java.base/gcc.md",
+          "sha256": "589e34f142cdf7d1430daa573e61c2e3dd0330c9eb5a2c00d4a98b3a4450810b"
+        },
+        {
+          "bytes": 4147,
+          "member": "legal/java.base/icu.md",
+          "sha256": "be23ad20a8231d2241b37fcf401548febd8597de8373f89268882020cb7c8818"
+        },
+        {
+          "bytes": 17783,
+          "member": "legal/java.base/public_suffix.md",
+          "sha256": "861de1e4992a7d28f1de25c73cd50d26a94779ebd749c0643fecfa56442c3429"
+        },
+        {
+          "bytes": 8256,
+          "member": "legal/java.base/siphash.md",
+          "sha256": "5a792b5a74ad2a5f3d6a7ad8b7a841116e58a772c18bc6e392320a365b222c76"
+        },
+        {
+          "bytes": 15098,
+          "member": "legal/java.base/unicode.md",
+          "sha256": "5194d6760f2e7eccc07804196cc619f84e730fa9d10c0529b71416186f4d12dc"
+        },
+        {
+          "bytes": 1010,
+          "member": "legal/java.base/zlib.md",
+          "sha256": "c9c70c36a1f0325e8788771906202d42ba6ab4205caca44ec0f665707e83226b"
+        },
+        {
+          "member": "legal/java.compiler/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.compiler/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.compiler/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.datatransfer/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.datatransfer/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.datatransfer/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.desktop/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.desktop/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.desktop/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 167,
+          "member": "legal/java.desktop/colorimaging.md",
+          "sha256": "04d61e3e8e71dd452ebe52008af5378d9f6640d14578aeb515dc5375973b0189"
+        },
+        {
+          "bytes": 30570,
+          "member": "legal/java.desktop/freetype.md",
+          "sha256": "e1f43089a3d7f846ac72709ba3f5e3dfe4a07955cbb1f5b580c3c41cf93792dd"
+        },
+        {
+          "bytes": 1689,
+          "member": "legal/java.desktop/giflib.md",
+          "sha256": "206aab89ec75968e48a6a1ed6df7d8b9bfb7aea12cbe4c9345d93e5d97460a25"
+        },
+        {
+          "bytes": 3629,
+          "member": "legal/java.desktop/harfbuzz.md",
+          "sha256": "5ec7cba7f8e7fc3a089213140aab6fa1b3bd5bf8a91bf8bddb3b8d315fc5f7d0"
+        },
+        {
+          "bytes": 3474,
+          "member": "legal/java.desktop/jpeg.md",
+          "sha256": "c1dfb9719a71ad9f861f8728550542d681e25c8ef40e6393606e6e2a0c1d653a"
+        },
+        {
+          "bytes": 2655,
+          "member": "legal/java.desktop/lcms.md",
+          "sha256": "6d409e73a4ce3c25479b4fb01d05fe79c0458bcd1dccc07f72d3e211d64ac8ce"
+        },
+        {
+          "bytes": 7519,
+          "member": "legal/java.desktop/libpng.md",
+          "sha256": "f73afb394792f3aeecd959e89487603677a430e56b44eba596d8b572accfd540"
+        },
+        {
+          "bytes": 5732,
+          "member": "legal/java.desktop/mesa3d.md",
+          "sha256": "63f4e6f75caebbccb95d903fb43e46ac7111b3624d0a34f146b276d7d9e7b152"
+        },
+        {
+          "bytes": 1479,
+          "member": "legal/java.desktop/pipewire.md",
+          "sha256": "56a8fb1652c70ac204d13bb52ca4d678162e7d21a97d10209c2a633de8082de0"
+        },
+        {
+          "bytes": 1348,
+          "member": "legal/java.desktop/xwd.md",
+          "sha256": "1d4ffa93c87f35084b02a7aa90a21084b4019db4fe1003c2e5ce775b4a384f59"
+        },
+        {
+          "member": "legal/java.instrument/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.instrument/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.instrument/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.logging/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.logging/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.logging/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.management.rmi/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.management.rmi/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.management.rmi/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.management/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.management/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.management/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.naming/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.naming/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.naming/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.net.http/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.net.http/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.net.http/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.prefs/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.prefs/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.prefs/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.rmi/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.rmi/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.rmi/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.scripting/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.scripting/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.scripting/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.se/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.se/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.se/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.security.jgss/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.security.jgss/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.security.jgss/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.security.sasl/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.security.sasl/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.security.sasl/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.smartcardio/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.smartcardio/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.smartcardio/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 2155,
+          "member": "legal/java.smartcardio/pcsclite.md",
+          "sha256": "3ad4c89f51e0c79170a6e5eaaae1429db25745dbe5a84fc61804caeec2fec54f"
+        },
+        {
+          "member": "legal/java.sql.rowset/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.sql.rowset/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.sql.rowset/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.sql/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.sql/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.sql/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.transaction.xa/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.transaction.xa/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.transaction.xa/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.xml.crypto/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.xml.crypto/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.xml.crypto/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 11505,
+          "member": "legal/java.xml.crypto/santuario.md",
+          "sha256": "d08690d25f660f145c73365d260ed522cd0aace8a0e1396706551b7a1ae8c9a3"
+        },
+        {
+          "member": "legal/java.xml/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.xml/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.xml/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 11196,
+          "member": "legal/java.xml/bcel.md",
+          "sha256": "cd578186ad93de46cca29ec8ace2b11f9da751987f3f140e6095c528596cc8c1"
+        },
+        {
+          "bytes": 3761,
+          "member": "legal/java.xml/dom.md",
+          "sha256": "6686e8877667584a3a7c07344baadca1a03e29f677162d87c3c0811e990d1148"
+        },
+        {
+          "bytes": 1448,
+          "member": "legal/java.xml/jcup.md",
+          "sha256": "8d5dcfdf50455a3c34c753a98f21e953248af200415a9084e3f102cb6c43b8bf"
+        },
+        {
+          "bytes": 2138,
+          "member": "legal/java.xml/schema10part1.md",
+          "sha256": "b220f891e5bfa3aa4b2a4b34dfab53a291553c2ae0fd0b15a4cb1116d4e97770"
+        },
+        {
+          "bytes": 2136,
+          "member": "legal/java.xml/schema10part2.md",
+          "sha256": "2350e35e91866d5ee5bd7ee7c303b3e424bbca335d36c71452588aac494eaa3e"
+        },
+        {
+          "bytes": 13477,
+          "member": "legal/java.xml/xalan.md",
+          "sha256": "02bd013fc3f438dbb8fa41fa57888177e015efa6431d37fce6e794c6f353a6a1"
+        },
+        {
+          "bytes": 11848,
+          "member": "legal/java.xml/xerces.md",
+          "sha256": "4a6bf6b367193ee68681cb2d9fed30ffc5d62dd2d477bd62e0271707d71b3244"
+        },
+        {
+          "bytes": 2634,
+          "member": "legal/java.xml/xhtml10.md",
+          "sha256": "9a5cde47073ca80cf59127891420f4aed603eb65070738ad027bb19e76fb9319"
+        },
+        {
+          "bytes": 7521,
+          "member": "legal/java.xml/xhtml10schema.md",
+          "sha256": "7bc51d884aaae6ef27551ee78d404ba3116356790da3d06b665679eb2e1cc002"
+        },
+        {
+          "bytes": 3258,
+          "member": "legal/java.xml/xhtml11.md",
+          "sha256": "4f99a390896f0f55a0b78376de89bfd2ac845713de85e67e37f884b77e0c3122"
+        },
+        {
+          "bytes": 3224,
+          "member": "legal/java.xml/xhtml11schema.md",
+          "sha256": "8cd69b1392e286538008f4cb003f85caea3a375c619e697813d820b69857cf74"
+        },
+        {
+          "bytes": 2719,
+          "member": "legal/java.xml/xmlspec.md",
+          "sha256": "afec263bf5dc67697ee33734ee243f86a878161335ef6298273e4041673b0544"
+        },
+        {
+          "bytes": 1951,
+          "member": "legal/java.xml/xmlxsd.md",
+          "sha256": "498a5fec63509a8f3949983bb6878ac5c95aaf1d5e3679272d93314371aa0211"
+        },
+        {
+          "member": "legal/jdk.accessibility/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.accessibility/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.accessibility/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.attach/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.attach/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.attach/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.charsets/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.charsets/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.charsets/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.compiler/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.compiler/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.compiler/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.crypto.cryptoki/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.crypto.cryptoki/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.crypto.cryptoki/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 4095,
+          "member": "legal/jdk.crypto.cryptoki/pkcs11cryptotoken.md",
+          "sha256": "1f36ff1342a581142c858f90064e20633d43529ac82adb85345bd902a14e18b2"
+        },
+        {
+          "bytes": 2131,
+          "member": "legal/jdk.crypto.cryptoki/pkcs11wrapper.md",
+          "sha256": "371974b1fca3744a3892c7ee1fcc593b8b4281fc218f4cafd2f709e9df5fd81d"
+        },
+        {
+          "member": "legal/jdk.crypto.ec/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.crypto.ec/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.crypto.ec/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.dynalink/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.dynalink/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.dynalink/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1502,
+          "member": "legal/jdk.dynalink/dynalink.md",
+          "sha256": "17312591cabee3ef6c34ed8897d92e4e361ba9cea41ec00dcd61a322a8fc2cdb"
+        },
+        {
+          "member": "legal/jdk.editpad/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.editpad/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.editpad/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.graal.compiler.management/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.graal.compiler.management/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.graal.compiler.management/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.graal.compiler/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.graal.compiler/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.graal.compiler/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.hotspot.agent/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.hotspot.agent/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.hotspot.agent/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.httpserver/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.httpserver/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.httpserver/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.incubator.vector/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.incubator.vector/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.incubator.vector/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 20491,
+          "member": "legal/jdk.incubator.vector/sleef.md",
+          "sha256": "ee27da65f6a1025fe5a4dc190c3ec3301876e4c0b4b37a7dcf0d104091d83191"
+        },
+        {
+          "member": "legal/jdk.internal.ed/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.ed/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.ed/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.internal.jvmstat/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.jvmstat/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.jvmstat/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.internal.le/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.le/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.le/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1579,
+          "member": "legal/jdk.internal.le/jline.md",
+          "sha256": "a6fb63a226b77b03cbd7559cce6cdc3e1ea8563af960b1dce2330c8e1dce1abf"
+        },
+        {
+          "member": "legal/jdk.internal.md/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.md/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.md/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1354,
+          "member": "legal/jdk.internal.md/commonmark.md",
+          "sha256": "23a6f08218b13b6dbe16410d11104d56d14861316dd3a064e1fbd5054b6f470c"
+        },
+        {
+          "member": "legal/jdk.internal.opt/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.opt/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.opt/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1122,
+          "member": "legal/jdk.internal.opt/jopt-simple.md",
+          "sha256": "99bc67f93cf57d6d20e6047731c93fbb267d70fbdd4115d119e0f85c6efe5c05"
+        },
+        {
+          "member": "legal/jdk.internal.vm.ci/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.vm.ci/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.vm.ci/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jartool/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jartool/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jartool/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.javadoc/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.javadoc/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.javadoc/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 8841,
+          "member": "legal/jdk.javadoc/dejavufonts.md",
+          "sha256": "bcec55913c89822a8292af4e97a5ad7a07aa920dbc49524439ff7c70638dd1e8"
+        },
+        {
+          "bytes": 1573,
+          "member": "legal/jdk.javadoc/highlightjs.md",
+          "sha256": "3e153ecf41179d31916d1e478e432541df8be58250624cab3a0e77c9b872e90d"
+        },
+        {
+          "bytes": 1157,
+          "member": "legal/jdk.javadoc/jquery.md",
+          "sha256": "b68f454c2bd58959c862d94bf0f16c3f78a2d537388ca060d354344db80ee695"
+        },
+        {
+          "bytes": 1871,
+          "member": "legal/jdk.javadoc/jqueryUI.md",
+          "sha256": "7854d2d568992ae25ff65867bd9021d655f70670142f0796b29a3b0621f19530"
+        },
+        {
+          "member": "legal/jdk.jcmd/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jcmd/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jcmd/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jconsole/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jconsole/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jconsole/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jdeps/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jdeps/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jdeps/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jdi/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jdi/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jdi/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jdwp.agent/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jdwp.agent/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jdwp.agent/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jfr/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jfr/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jfr/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jlink/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jlink/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jlink/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jpackage/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jpackage/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jpackage/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jshell/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jshell/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jshell/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jsobject/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jsobject/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jsobject/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jstatd/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jstatd/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jstatd/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.localedata/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.localedata/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.localedata/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.localedata/cldr.md",
+          "symlink": "../java.base/cldr.md"
+        },
+        {
+          "bytes": 1346,
+          "member": "legal/jdk.localedata/thaidict.md",
+          "sha256": "c326144a2351c9608fa708b5d7d3c5a3da03e82b66479b128e9db4969539824a"
+        },
+        {
+          "member": "legal/jdk.management.agent/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.management.agent/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.management.agent/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.management.jfr/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.management.jfr/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.management.jfr/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.management/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.management/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.management/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.naming.dns/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.naming.dns/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.naming.dns/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.naming.rmi/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.naming.rmi/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.naming.rmi/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.net/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.net/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.net/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.nio.mapmode/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.nio.mapmode/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.nio.mapmode/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.sctp/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.sctp/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.sctp/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.security.auth/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.security.auth/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.security.auth/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.security.jgss/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.security.jgss/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.security.jgss/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.unsupported.desktop/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.unsupported.desktop/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.unsupported.desktop/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.unsupported/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.unsupported/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.unsupported/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.xml.dom/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.xml.dom/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.xml.dom/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.zipfs/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.zipfs/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.zipfs/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1605,
+          "member": "release",
+          "sha256": "8d3ab1ae4204197b940e3aefe7adfbd766e9eafffc608242810b665861c7beec"
+        }
+      ]
+    },
+    {
+      "archive": "jdk25-x64-alpine",
+      "legalMembers": 254,
+      "members": [
+        {
+          "bytes": 2400,
+          "member": "NOTICE",
+          "sha256": "c02756bcd9fa8191bf0fda4451bc018414dd44ee35bf09922c24377a475e4b5a"
+        },
+        {
+          "bytes": 2114,
+          "member": "legal/java.base/ADDITIONAL_LICENSE_INFO",
+          "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+        },
+        {
+          "bytes": 1514,
+          "member": "legal/java.base/ASSEMBLY_EXCEPTION",
+          "sha256": "75292f03bf23d3db7c985aecc191029b93883200721ed23ed34a2e601463df33"
+        },
+        {
+          "bytes": 19274,
+          "member": "legal/java.base/LICENSE",
+          "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+        },
+        {
+          "bytes": 1444,
+          "member": "legal/java.base/aes.md",
+          "sha256": "45c6d4da48325edfbff3dcf71c704e504c057904435ed23c6d57046d551eb69d"
+        },
+        {
+          "bytes": 1556,
+          "member": "legal/java.base/c-libutl.md",
+          "sha256": "bef40679922d6fdfb7e4ddb223ad6722300f6054ba737bbf6188d60fcec517f9"
+        },
+        {
+          "bytes": 8790,
+          "member": "legal/java.base/cldr.md",
+          "sha256": "472e341c36efc1136860ed7a6461a2af4a53ae95d55d1126726340f5ba62b06a"
+        },
+        {
+          "bytes": 128099,
+          "member": "legal/java.base/gcc.md",
+          "sha256": "589e34f142cdf7d1430daa573e61c2e3dd0330c9eb5a2c00d4a98b3a4450810b"
+        },
+        {
+          "bytes": 4147,
+          "member": "legal/java.base/icu.md",
+          "sha256": "be23ad20a8231d2241b37fcf401548febd8597de8373f89268882020cb7c8818"
+        },
+        {
+          "bytes": 17783,
+          "member": "legal/java.base/public_suffix.md",
+          "sha256": "861de1e4992a7d28f1de25c73cd50d26a94779ebd749c0643fecfa56442c3429"
+        },
+        {
+          "bytes": 8256,
+          "member": "legal/java.base/siphash.md",
+          "sha256": "5a792b5a74ad2a5f3d6a7ad8b7a841116e58a772c18bc6e392320a365b222c76"
+        },
+        {
+          "bytes": 15098,
+          "member": "legal/java.base/unicode.md",
+          "sha256": "5194d6760f2e7eccc07804196cc619f84e730fa9d10c0529b71416186f4d12dc"
+        },
+        {
+          "bytes": 1010,
+          "member": "legal/java.base/zlib.md",
+          "sha256": "c9c70c36a1f0325e8788771906202d42ba6ab4205caca44ec0f665707e83226b"
+        },
+        {
+          "member": "legal/java.compiler/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.compiler/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.compiler/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.datatransfer/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.datatransfer/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.datatransfer/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.desktop/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.desktop/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.desktop/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 167,
+          "member": "legal/java.desktop/colorimaging.md",
+          "sha256": "04d61e3e8e71dd452ebe52008af5378d9f6640d14578aeb515dc5375973b0189"
+        },
+        {
+          "bytes": 30570,
+          "member": "legal/java.desktop/freetype.md",
+          "sha256": "e1f43089a3d7f846ac72709ba3f5e3dfe4a07955cbb1f5b580c3c41cf93792dd"
+        },
+        {
+          "bytes": 1689,
+          "member": "legal/java.desktop/giflib.md",
+          "sha256": "206aab89ec75968e48a6a1ed6df7d8b9bfb7aea12cbe4c9345d93e5d97460a25"
+        },
+        {
+          "bytes": 3629,
+          "member": "legal/java.desktop/harfbuzz.md",
+          "sha256": "5ec7cba7f8e7fc3a089213140aab6fa1b3bd5bf8a91bf8bddb3b8d315fc5f7d0"
+        },
+        {
+          "bytes": 3474,
+          "member": "legal/java.desktop/jpeg.md",
+          "sha256": "c1dfb9719a71ad9f861f8728550542d681e25c8ef40e6393606e6e2a0c1d653a"
+        },
+        {
+          "bytes": 2655,
+          "member": "legal/java.desktop/lcms.md",
+          "sha256": "6d409e73a4ce3c25479b4fb01d05fe79c0458bcd1dccc07f72d3e211d64ac8ce"
+        },
+        {
+          "bytes": 7519,
+          "member": "legal/java.desktop/libpng.md",
+          "sha256": "f73afb394792f3aeecd959e89487603677a430e56b44eba596d8b572accfd540"
+        },
+        {
+          "bytes": 5732,
+          "member": "legal/java.desktop/mesa3d.md",
+          "sha256": "63f4e6f75caebbccb95d903fb43e46ac7111b3624d0a34f146b276d7d9e7b152"
+        },
+        {
+          "bytes": 1479,
+          "member": "legal/java.desktop/pipewire.md",
+          "sha256": "56a8fb1652c70ac204d13bb52ca4d678162e7d21a97d10209c2a633de8082de0"
+        },
+        {
+          "bytes": 1348,
+          "member": "legal/java.desktop/xwd.md",
+          "sha256": "1d4ffa93c87f35084b02a7aa90a21084b4019db4fe1003c2e5ce775b4a384f59"
+        },
+        {
+          "member": "legal/java.instrument/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.instrument/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.instrument/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.logging/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.logging/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.logging/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.management.rmi/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.management.rmi/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.management.rmi/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.management/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.management/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.management/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.naming/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.naming/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.naming/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.net.http/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.net.http/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.net.http/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.prefs/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.prefs/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.prefs/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.rmi/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.rmi/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.rmi/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.scripting/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.scripting/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.scripting/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.se/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.se/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.se/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.security.jgss/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.security.jgss/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.security.jgss/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.security.sasl/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.security.sasl/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.security.sasl/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.smartcardio/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.smartcardio/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.smartcardio/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 2155,
+          "member": "legal/java.smartcardio/pcsclite.md",
+          "sha256": "3ad4c89f51e0c79170a6e5eaaae1429db25745dbe5a84fc61804caeec2fec54f"
+        },
+        {
+          "member": "legal/java.sql.rowset/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.sql.rowset/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.sql.rowset/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.sql/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.sql/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.sql/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.transaction.xa/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.transaction.xa/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.transaction.xa/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/java.xml.crypto/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.xml.crypto/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.xml.crypto/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 11505,
+          "member": "legal/java.xml.crypto/santuario.md",
+          "sha256": "d08690d25f660f145c73365d260ed522cd0aace8a0e1396706551b7a1ae8c9a3"
+        },
+        {
+          "member": "legal/java.xml/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/java.xml/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/java.xml/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 11196,
+          "member": "legal/java.xml/bcel.md",
+          "sha256": "cd578186ad93de46cca29ec8ace2b11f9da751987f3f140e6095c528596cc8c1"
+        },
+        {
+          "bytes": 3761,
+          "member": "legal/java.xml/dom.md",
+          "sha256": "6686e8877667584a3a7c07344baadca1a03e29f677162d87c3c0811e990d1148"
+        },
+        {
+          "bytes": 1448,
+          "member": "legal/java.xml/jcup.md",
+          "sha256": "8d5dcfdf50455a3c34c753a98f21e953248af200415a9084e3f102cb6c43b8bf"
+        },
+        {
+          "bytes": 2138,
+          "member": "legal/java.xml/schema10part1.md",
+          "sha256": "b220f891e5bfa3aa4b2a4b34dfab53a291553c2ae0fd0b15a4cb1116d4e97770"
+        },
+        {
+          "bytes": 2136,
+          "member": "legal/java.xml/schema10part2.md",
+          "sha256": "2350e35e91866d5ee5bd7ee7c303b3e424bbca335d36c71452588aac494eaa3e"
+        },
+        {
+          "bytes": 13477,
+          "member": "legal/java.xml/xalan.md",
+          "sha256": "02bd013fc3f438dbb8fa41fa57888177e015efa6431d37fce6e794c6f353a6a1"
+        },
+        {
+          "bytes": 11848,
+          "member": "legal/java.xml/xerces.md",
+          "sha256": "4a6bf6b367193ee68681cb2d9fed30ffc5d62dd2d477bd62e0271707d71b3244"
+        },
+        {
+          "bytes": 2634,
+          "member": "legal/java.xml/xhtml10.md",
+          "sha256": "9a5cde47073ca80cf59127891420f4aed603eb65070738ad027bb19e76fb9319"
+        },
+        {
+          "bytes": 7521,
+          "member": "legal/java.xml/xhtml10schema.md",
+          "sha256": "7bc51d884aaae6ef27551ee78d404ba3116356790da3d06b665679eb2e1cc002"
+        },
+        {
+          "bytes": 3258,
+          "member": "legal/java.xml/xhtml11.md",
+          "sha256": "4f99a390896f0f55a0b78376de89bfd2ac845713de85e67e37f884b77e0c3122"
+        },
+        {
+          "bytes": 3224,
+          "member": "legal/java.xml/xhtml11schema.md",
+          "sha256": "8cd69b1392e286538008f4cb003f85caea3a375c619e697813d820b69857cf74"
+        },
+        {
+          "bytes": 2719,
+          "member": "legal/java.xml/xmlspec.md",
+          "sha256": "afec263bf5dc67697ee33734ee243f86a878161335ef6298273e4041673b0544"
+        },
+        {
+          "bytes": 1951,
+          "member": "legal/java.xml/xmlxsd.md",
+          "sha256": "498a5fec63509a8f3949983bb6878ac5c95aaf1d5e3679272d93314371aa0211"
+        },
+        {
+          "member": "legal/jdk.accessibility/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.accessibility/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.accessibility/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.attach/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.attach/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.attach/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.charsets/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.charsets/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.charsets/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.compiler/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.compiler/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.compiler/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.crypto.cryptoki/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.crypto.cryptoki/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.crypto.cryptoki/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 4095,
+          "member": "legal/jdk.crypto.cryptoki/pkcs11cryptotoken.md",
+          "sha256": "1f36ff1342a581142c858f90064e20633d43529ac82adb85345bd902a14e18b2"
+        },
+        {
+          "bytes": 2131,
+          "member": "legal/jdk.crypto.cryptoki/pkcs11wrapper.md",
+          "sha256": "371974b1fca3744a3892c7ee1fcc593b8b4281fc218f4cafd2f709e9df5fd81d"
+        },
+        {
+          "member": "legal/jdk.crypto.ec/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.crypto.ec/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.crypto.ec/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.dynalink/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.dynalink/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.dynalink/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1502,
+          "member": "legal/jdk.dynalink/dynalink.md",
+          "sha256": "17312591cabee3ef6c34ed8897d92e4e361ba9cea41ec00dcd61a322a8fc2cdb"
+        },
+        {
+          "member": "legal/jdk.editpad/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.editpad/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.editpad/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.graal.compiler.management/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.graal.compiler.management/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.graal.compiler.management/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.graal.compiler/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.graal.compiler/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.graal.compiler/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.hotspot.agent/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.hotspot.agent/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.hotspot.agent/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.httpserver/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.httpserver/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.httpserver/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.incubator.vector/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.incubator.vector/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.incubator.vector/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 20491,
+          "member": "legal/jdk.incubator.vector/sleef.md",
+          "sha256": "ee27da65f6a1025fe5a4dc190c3ec3301876e4c0b4b37a7dcf0d104091d83191"
+        },
+        {
+          "member": "legal/jdk.internal.ed/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.ed/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.ed/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.internal.jvmstat/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.jvmstat/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.jvmstat/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.internal.le/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.le/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.le/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1579,
+          "member": "legal/jdk.internal.le/jline.md",
+          "sha256": "a6fb63a226b77b03cbd7559cce6cdc3e1ea8563af960b1dce2330c8e1dce1abf"
+        },
+        {
+          "member": "legal/jdk.internal.md/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.md/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.md/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1354,
+          "member": "legal/jdk.internal.md/commonmark.md",
+          "sha256": "23a6f08218b13b6dbe16410d11104d56d14861316dd3a064e1fbd5054b6f470c"
+        },
+        {
+          "member": "legal/jdk.internal.opt/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.opt/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.opt/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1122,
+          "member": "legal/jdk.internal.opt/jopt-simple.md",
+          "sha256": "99bc67f93cf57d6d20e6047731c93fbb267d70fbdd4115d119e0f85c6efe5c05"
+        },
+        {
+          "member": "legal/jdk.internal.vm.ci/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.internal.vm.ci/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.internal.vm.ci/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jartool/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jartool/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jartool/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.javadoc/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.javadoc/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.javadoc/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 8841,
+          "member": "legal/jdk.javadoc/dejavufonts.md",
+          "sha256": "bcec55913c89822a8292af4e97a5ad7a07aa920dbc49524439ff7c70638dd1e8"
+        },
+        {
+          "bytes": 1573,
+          "member": "legal/jdk.javadoc/highlightjs.md",
+          "sha256": "3e153ecf41179d31916d1e478e432541df8be58250624cab3a0e77c9b872e90d"
+        },
+        {
+          "bytes": 1157,
+          "member": "legal/jdk.javadoc/jquery.md",
+          "sha256": "b68f454c2bd58959c862d94bf0f16c3f78a2d537388ca060d354344db80ee695"
+        },
+        {
+          "bytes": 1871,
+          "member": "legal/jdk.javadoc/jqueryUI.md",
+          "sha256": "7854d2d568992ae25ff65867bd9021d655f70670142f0796b29a3b0621f19530"
+        },
+        {
+          "member": "legal/jdk.jcmd/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jcmd/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jcmd/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jconsole/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jconsole/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jconsole/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jdeps/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jdeps/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jdeps/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jdi/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jdi/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jdi/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jdwp.agent/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jdwp.agent/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jdwp.agent/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jfr/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jfr/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jfr/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jlink/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jlink/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jlink/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jpackage/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jpackage/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jpackage/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jshell/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jshell/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jshell/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jsobject/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jsobject/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jsobject/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.jstatd/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.jstatd/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.jstatd/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.localedata/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.localedata/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.localedata/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.localedata/cldr.md",
+          "symlink": "../java.base/cldr.md"
+        },
+        {
+          "bytes": 1346,
+          "member": "legal/jdk.localedata/thaidict.md",
+          "sha256": "c326144a2351c9608fa708b5d7d3c5a3da03e82b66479b128e9db4969539824a"
+        },
+        {
+          "member": "legal/jdk.management.agent/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.management.agent/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.management.agent/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.management.jfr/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.management.jfr/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.management.jfr/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.management/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.management/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.management/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.naming.dns/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.naming.dns/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.naming.dns/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.naming.rmi/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.naming.rmi/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.naming.rmi/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.net/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.net/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.net/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.nio.mapmode/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.nio.mapmode/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.nio.mapmode/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.sctp/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.sctp/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.sctp/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.security.auth/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.security.auth/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.security.auth/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.security.jgss/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.security.jgss/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.security.jgss/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.unsupported.desktop/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.unsupported.desktop/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.unsupported.desktop/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.unsupported/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.unsupported/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.unsupported/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.xml.dom/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.xml.dom/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.xml.dom/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "member": "legal/jdk.zipfs/ADDITIONAL_LICENSE_INFO",
+          "symlink": "../java.base/ADDITIONAL_LICENSE_INFO"
+        },
+        {
+          "member": "legal/jdk.zipfs/ASSEMBLY_EXCEPTION",
+          "symlink": "../java.base/ASSEMBLY_EXCEPTION"
+        },
+        {
+          "member": "legal/jdk.zipfs/LICENSE",
+          "symlink": "../java.base/LICENSE"
+        },
+        {
+          "bytes": 1604,
+          "member": "release",
+          "sha256": "e471ab7071d4a4cdbccfef3fc79c93633b81c7c077dbc62f67dd5465db2fe174"
+        }
+      ]
+    },
+    {
+      "archive": "jdk8-aarch64-linux",
+      "legalMembers": 0,
+      "members": [
+        {
+          "bytes": 1522,
+          "member": "ASSEMBLY_EXCEPTION",
+          "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+        },
+        {
+          "bytes": 19274,
+          "member": "LICENSE",
+          "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+        },
+        {
+          "bytes": 2400,
+          "member": "NOTICE",
+          "sha256": "c02756bcd9fa8191bf0fda4451bc018414dd44ee35bf09922c24377a475e4b5a"
+        },
+        {
+          "bytes": 191611,
+          "member": "THIRD_PARTY_README",
+          "sha256": "6e8a224193a89759f9fe936ed405c91753f849640f7e8a8e5813f492a865bcbe"
+        },
+        {
+          "bytes": 1522,
+          "member": "jre/ASSEMBLY_EXCEPTION",
+          "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+        },
+        {
+          "bytes": 19274,
+          "member": "jre/LICENSE",
+          "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+        },
+        {
+          "bytes": 191611,
+          "member": "jre/THIRD_PARTY_README",
+          "sha256": "6e8a224193a89759f9fe936ed405c91753f849640f7e8a8e5813f492a865bcbe"
+        },
+        {
+          "bytes": 486,
+          "member": "release",
+          "sha256": "d09b286a7002fbea71d9d43e41d22cdecf557c46117332ed54a829323c982558"
+        }
+      ]
+    }
+  ],
+  "operatorExecution": {
+    "archivesExtractedToDisk": false,
+    "describedAsSandboxed": false,
+    "gpgv": "gpgv (GnuPG) 2.5.24",
+    "javaOrProjectCodeExecuted": false,
+    "programsRun": ["gpgv"]
+  },
+  "pins": [
+    {
+      "archive": "jdk25-aarch64-alpine",
+      "differing": [],
+      "matched": 4,
+      "missing": [],
+      "name": "jdk25-toolchain",
+      "path": "src/jvm-toolchain-pins.ts",
+      "pins": 4,
+      "pinsSha256": "81e31e97f23c0d04e1a5dd4bb6c890c7729c3c3ad2e8c469f9db70741a010e38"
+    },
+    {
+      "archive": "jdk8-aarch64-linux",
+      "differing": [],
+      "matched": 6,
+      "missing": [],
+      "name": "jdk8-scala-asm-compiler",
+      "path": "docs/measurements/artifact-identities-2026-10-21/scala-asm-independent-class-build.json",
+      "pins": 6,
+      "pinsSha256": "715ef5a609fc5ed567b1b46022f1409ff2aee4e9310e6de155c6e2878a7cb2e1"
+    }
+  ],
+  "privateReceipts": [
+    {
+      "bytes": 4959,
+      "file": "gpgv-status.json",
+      "sha256": "9fe5758077662c661931be14b9714a7b454cde24727f06fff3cfa9fd5d7a6fd9"
+    },
+    {
+      "bytes": 130372,
+      "file": "image-views.json",
+      "sha256": "c93e97a840a47f016b3d1d09ac59b9de3c6bfc159bcc605af14ee3a4f27a1122"
+    },
+    {
+      "bytes": 234228,
+      "file": "archive-entries.json",
+      "sha256": "3db8204d38afc9565912aa5f9bc84ecb1fd642055e0b2a1809a4f8e907d7be76"
+    },
+    {
+      "bytes": 20142,
+      "file": "acquisition.json",
+      "sha256": "cf03821d9b61e5468b6f233eedc41490403045d59e7fce6800a93d38be6faf17"
+    }
+  ],
+  "profile": "temurin-consumed-binary-publisher-signature-v1",
+  "publisherAttestedClassificationClaimed": false,
+  "remainingRowObligations": [
+    "Reconcile each archive notice inventory with the corresponding source release notices.",
+    "Join the child edges of each source build (boot JDKs, compilers, generator JDKs, external JARs).",
+    "R-JV1: the JDK that produced the published Scala and scala-asm artifacts is not established by this record."
+  ],
+  "reproductionClaimed": false,
+  "requirements": {
+    "consumedArchivesPinnedBySizeAndSha256": {
+      "state": "verified"
+    },
+    "consumedFilesMatchSignedArchives": {
+      "state": "verified"
+    },
+    "noticeInventoryRecorded": {
+      "state": "verified"
+    },
+    "publisherSignatureOverConsumedArchivesWithPinnedKey": {
+      "state": "verified"
+    },
+    "sourceReleaseAndRecipeReference": {
+      "state": "verified"
+    }
+  },
+  "schemaVersion": 1,
+  "source": [
+    {
+      "commit": "1358e1b273e29392787e6feb32732304befaf1da",
+      "recipe": {
+        "commit": "e6ba7dec3d07654074559310376a3ae89da5f4ac",
+        "repository": "https://github.com/adoptium/temurin-build.git"
+      },
+      "record": {
+        "bytes": 21482,
+        "path": "docs/measurements/temurin8-original-producer-2026-11-17.json",
+        "sha256": "1b638af2d4a5f2b45b4937ab03b0a1411b8c2b0f04b9c463a5f78ddd8c40444f"
+      },
+      "release": "jdk8u504-b01",
+      "repository": "https://github.com/adoptium/jdk8u.git",
+      "row": "J7",
+      "tag": "jdk8u504-b01_adopt"
+    },
+    {
+      "commit": "a2ce02c38bc995274bb0599ce507849c1f8eccac",
+      "recipe": {
+        "commit": "e6ba7dec3d07654074559310376a3ae89da5f4ac",
+        "repository": "https://github.com/adoptium/temurin-build.git"
+      },
+      "record": {
+        "bytes": 29532,
+        "path": "docs/measurements/temurin25-original-producer-2026-11-17.json",
+        "sha256": "4ab30f4bafbd2af0bb583fdc07dee48938ed859adfdc38d0788825f82b92d2e5"
+      },
+      "release": "jdk-25.0.4+7",
+      "repository": "https://github.com/adoptium/jdk25u.git",
+      "row": "J8",
+      "tag": "jdk-25.0.4+7_adopt"
+    }
+  ],
+  "unresolvedInputs": [],
+  "verifiedAt": "2026-12-03T08:30:33Z",
+  "verifier": {
+    "bytes": 47464,
+    "path": "scripts/producer-qualification/temurin-attestation.py",
+    "sha256": "d416eaccbb2501afc779280c29d05b288e4a646d045710677d7392fc95d87d0f"
+  }
+}

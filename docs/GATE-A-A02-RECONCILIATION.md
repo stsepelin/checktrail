@@ -171,6 +171,35 @@ In the OCaml/Coq table, a `:` line reference without a file is in
 | J8 | Temurin JDK 25.0.4+7 (Alpine linux/aarch64) | `P:72`; `src/jvm-toolchain-pins.ts:1-23`; `scripts/scala-extensions-tools.Dockerfile:1` | **missing** archive pin: 4 member pins and the image digest only (R-JV8); source `jdk-25.0.4+7_adopt` = `a2ce02c3` | **verified-in-repo (scoped, build only)**: exit 0 after 1,948 s (`M/temurin25-original-producer-2026-11-17.json:680-691`); the original final capture failed and is kept (`:705-714`) | **verified-in-repo (local)**: new archive `b3116190…`; publisher equality false (`:252`); the launcher equals the selected pin | **missing**: 3 metadata-only occurrences; the `legal/` inventory is absent (`:288-311`) | boot JDK 24.0.2 (signature verified, `:391-397`); GCC 10.3.1 musl; generator JDK; Ant 1.10.15; external JARs; carrier image (`:2-152`) | `M/temurin25-original-producer-2026-11-17.json` | **missing** for row closure: `cleanupComplete:false`; disposal of the retained work volume was authorized on 2026-12-03 (`PLAN` "Current effect dependencies"), and its absence is not yet verified (`:159-164`, R-JV11). Pin the selected archive; record `legal/` |
 <!-- prettier-ignore-end -->
 
+### A09 update (2026-12-03)
+
+The rows above are the A02 reconciliation and are not rewritten. A09 adds the
+following evidence; [GATE-A-A09-JVM-PRODUCERS.md](GATE-A-A09-JVM-PRODUCERS.md)
+has the detail. No JVM row closes.
+
+- **J1, J2, J4, J5:** manual budget-aligned carriers for the original recipes are
+  ready to dispatch (`.github/workflows/upstream-jvm-a09.yml`). Their build facets
+  stay **missing** until a run is recorded. The published Scala manifests state
+  `Created-By: 1.8.0_472 (Temurin)`, which answers R-JV1 for the Scala JARs; the
+  scala-asm JDK stays inferred. The J1 ZIP is produced by scala/scala-dist, an
+  open child edge.
+- **J6:** `M/scala-font-attribution-2026-12-03.json` classifies all 27 font
+  members, none unbound: 6 exact-source, 8 exact hosted payloads, 7 derived
+  containers (4 of them MTX EOTs bound by their 14 stored tables only) and 6
+  attributed from embedded Apache-2.0 records. The Source Code Pro license
+  reference stays open, so the notice facet stays **missing** (partial).
+- **J7, J8:** the consumed publisher archives are joined by Adoptium's detached
+  signatures under the pinned key (`scripts/producer-qualification/temurin-publisher-attestation.v1.json`),
+  which answers R-JV2 for both rows. The classification stays source-built; it is
+  not section 2a publisher attestation. J8's selected archives are pinned (R-JV8):
+  the arm64 and amd64 Alpine archives, each byte-equal to the image's
+  `/opt/java/openjdk` apart from `lib/src.zip`, which the image build deletes.
+  J8's `legal/` inventory is recorded.
+- **J8 cleanup:** the retained work volume was disposed of under the operator's
+  authorization and its absence verified
+  (`M/temurin25-work-volume-disposal-2026-12-03.json`, R-JV11). J8 is no longer
+  blocked on cleanup; notice reconciliation and child edges keep it open.
+
 ## .NET
 
 <!-- prettier-ignore-start -->

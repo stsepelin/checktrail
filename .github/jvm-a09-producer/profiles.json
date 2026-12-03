@@ -1,0 +1,515 @@
+{
+  "schemaVersion": 1,
+  "workPackage": "A09",
+  "repository": "stsepelin/checktrail",
+  "runner": "ubuntu-24.04",
+  "budget": {
+    "budgetSeconds": 18000,
+    "setupAllowanceSeconds": 300,
+    "finalizationReserveSeconds": 1620,
+    "finalizationReserveJustification": {
+      "observeTeardownSeconds": 120,
+      "finalizeStepSeconds": 600,
+      "cleanupStepSeconds": 300,
+      "uploadStepSeconds": 600
+    },
+    "jobTimeoutMinutes": 300,
+    "observeStepTimeoutMinutes": 270,
+    "logBytesPerStream": 536870912,
+    "captureBytes": 1073741824,
+    "captureFiles": 20000,
+    "walkEntries": 3000000,
+    "downloadBytes": 536870912
+  },
+  "publisherKey": {
+    "file": "adoptium-public-key.asc",
+    "primaryFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+  },
+  "tools": {
+    "temurin-8u472-b08-x64": {
+      "kind": "jdk",
+      "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u472-b08/OpenJDK8U-jdk_x64_linux_hotspot_8u472b08.tar.gz",
+      "bytes": 103123206,
+      "sha256": "5becaa4ac660e844c5a39e2ebc39ff5ac824c37ff1b625af8c8b111dc13c3592",
+      "signatureUrl": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u472-b08/OpenJDK8U-jdk_x64_linux_hotspot_8u472b08.tar.gz.sig",
+      "signatureSha256": "12c05435a6ae0026f69b8f8d94e33db2e1222528f93fa22fe66bbc1b850be1ca",
+      "topDirectory": "jdk8u472-b08"
+    },
+    "temurin-22.0.2+9-x64": {
+      "kind": "jdk",
+      "url": "https://github.com/adoptium/temurin22-binaries/releases/download/jdk-22.0.2%2B9/OpenJDK22U-jdk_x64_linux_hotspot_22.0.2_9.tar.gz",
+      "bytes": 205853101,
+      "sha256": "05cd9359dacb1a1730f7c54f57e0fed47942a5292eb56a3a0ee6b13b87457a43",
+      "signatureUrl": "https://github.com/adoptium/temurin22-binaries/releases/download/jdk-22.0.2%2B9/OpenJDK22U-jdk_x64_linux_hotspot_22.0.2_9.tar.gz.sig",
+      "signatureSha256": "2c0ab827f0a1f27c44782d30068162638f6e594827d081bc4fae33f5ba3ae976",
+      "topDirectory": "jdk-22.0.2+9"
+    },
+    "temurin-23.0.2+7-x64": {
+      "kind": "jdk",
+      "url": "https://github.com/adoptium/temurin23-binaries/releases/download/jdk-23.0.2%2B7/OpenJDK23U-jdk_x64_linux_hotspot_23.0.2_7.tar.gz",
+      "bytes": 214525906,
+      "sha256": "870ac8c05c6fe563e7a3878a47d0234b83c050e83651d2c47e8b822ec74512dd",
+      "signatureUrl": "https://github.com/adoptium/temurin23-binaries/releases/download/jdk-23.0.2%2B7/OpenJDK23U-jdk_x64_linux_hotspot_23.0.2_7.tar.gz.sig",
+      "signatureSha256": "69dfefbdc018831d24002b4df629e2fdeef58abaeb7b511a57340247cd3ff95f",
+      "topDirectory": "jdk-23.0.2+7"
+    },
+    "sbt-runner-v1.6.2": {
+      "kind": "script",
+      "url": "https://raw.githubusercontent.com/sbt/sbt/v1.6.2/sbt",
+      "bytes": 27809,
+      "sha256": "d8bd2d986cbf3d62569820d85250857e1ecc18a8646fa9decf70e96848c03f4e",
+      "installAs": "bin/sbt"
+    },
+    "sbt-1.11.7": {
+      "kind": "archive",
+      "url": "https://github.com/sbt/sbt/releases/download/v1.11.7/sbt-1.11.7.tgz",
+      "bytes": 58359648,
+      "sha256": "1232818f91c39639a93bbe1108e12d94c7044a646a7847f1a3977b9e46716cd6",
+      "topDirectory": "sbt"
+    },
+    "maven-3.9.8": {
+      "kind": "archive",
+      "url": "https://archive.apache.org/dist/maven/maven-3/3.9.8/binaries/apache-maven-3.9.8-bin.tar.gz",
+      "bytes": 9083702,
+      "sha256": "067672629075b740e3d0a928e21021dd615a53287af36d4ccca44e87e081d102",
+      "topDirectory": "apache-maven-3.9.8"
+    }
+  },
+  "producers": {
+    "scala-asm": {
+      "row": "J2",
+      "source": {
+        "repository": "https://github.com/scala/scala-asm",
+        "commit": "e8ac5559249d87f312df832f788cb745276ef296",
+        "tree": "1c29b15d2968dd09d46f7d838848ec1150bf55c2",
+        "tag": "v9.9.0-scala-1",
+        "tagObject": "1254c22f8f6e4b3357b7487c07d42c04a59e9e5c"
+      },
+      "originalRecipe": "scala/scala-asm .github/workflows/release.yml at the tag: ubuntu-latest, actions/setup-java temurin java-version 8, sbt/setup-sbt@v1, `sbt ci-release`.",
+      "selectionNotes": [
+        "Temurin 8u472-b08 is inferred, not observed: it is the newest Temurin 8 GA (published 2025-10-24) before the tag commit (2025-10-31), which `java-version: 8` resolves to. R-JV1 stays open for this artifact.",
+        "sbt 1.11.7 is the runner sbt/setup-sbt installed at the time and the project's own sbt.version."
+      ],
+      "deviations": [
+        "`sbt ci-release` signs with a private key and uploads to Sonatype; the carrier runs the packaging tasks only: `sbt clean package packageSrc`."
+      ],
+      "tools": ["temurin-8u472-b08-x64", "sbt-1.11.7"],
+      "dockerGroup": false,
+      "environment": {},
+      "path": ["${jdk:temurin-8u472-b08-x64}/bin", "${tool:sbt-1.11.7}/bin"],
+      "javaHome": "temurin-8u472-b08-x64",
+      "stages": [
+        {
+          "name": "original-package",
+          "copy": "fresh",
+          "cwd": ".",
+          "argv": ["sbt", "-batch", "clean", "package", "packageSrc"],
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "path": "target/scala-asm-9.9.0-scala-1.jar",
+          "publishedBytes": 323674,
+          "publishedSha256": "75ac366e8ecb691e06a7e85041eed0f67919a646e5262fa0901225698c104375",
+          "required": true
+        },
+        {
+          "path": "target/scala-asm-9.9.0-scala-1-sources.jar",
+          "publishedSha256": "c4a40287795a38e23d971ecd7287f9d14c3ed207081ce40afb4fbac2f18ba2cf",
+          "required": true
+        }
+      ],
+      "captureGlobs": ["target/*.jar", "target/*.pom"],
+      "testReportGlobs": [],
+      "expectedDurationMinutes": 10
+    },
+    "jline": {
+      "row": "J4",
+      "source": {
+        "repository": "https://github.com/jline/jline3",
+        "commit": "c095db83dd4948a670a14294f042e105f59a2465",
+        "tree": "932705014a5f12a6b88b8ede9ba9d19883ce3a7c",
+        "tag": "jline-3.29.0",
+        "tagObject": "a6d7fc89019444c255e61e35bdf66531e95fee25"
+      },
+      "originalRecipe": "jline/jline3 .github/workflows/release.yml (Manual Maven Release): temurin java-version 22 and Maven 3.9.8 by default, `mvn -B release:prepare release:perform -Darguments=\"-DskipTests\"` with releaseProfiles bundle,javadoc,format-check,sign and goal deploy. Upstream test participation is the CI command of .github/workflows/master-build.yml at the tag: temurin 23, `./mvnw --no-transfer-progress verify`.",
+      "selectionNotes": [
+        "The published JARs state `Build-Jdk-Spec: 22`; Temurin 22.0.2+9 is the last Temurin 22 release (2024-07-17) and the one `java-version: 22` resolves to.",
+        "Temurin 23.0.2+7 (2025-01-23) is the newest Temurin 23 before the tag (2025-01-30)."
+      ],
+      "deviations": [
+        "release:perform runs `deploy` with the `sign` profile, which signs with a private key and publishes to Maven Central; the carrier runs the same build at the tagged commit to `verify` without `sign`: `mvn -B -Pbundle,javadoc,format-check -DskipTests clean verify`.",
+        "The original release passed -DskipTests, so it ran no tests; the test outcomes come from the separate upstream CI command and are not credited to the release build."
+      ],
+      "tools": ["temurin-22.0.2+9-x64", "temurin-23.0.2+7-x64", "maven-3.9.8"],
+      "dockerGroup": false,
+      "environment": {},
+      "stages": [
+        {
+          "name": "original-release-build",
+          "copy": "fresh",
+          "cwd": ".",
+          "javaHome": "temurin-22.0.2+9-x64",
+          "path": [
+            "${jdk:temurin-22.0.2+9-x64}/bin",
+            "${tool:maven-3.9.8}/bin"
+          ],
+          "argv": [
+            "mvn",
+            "-B",
+            "-Pbundle,javadoc,format-check",
+            "-DskipTests",
+            "clean",
+            "verify"
+          ],
+          "required": true
+        },
+        {
+          "name": "upstream-ci-tests",
+          "copy": "fresh",
+          "cwd": ".",
+          "javaHome": "temurin-23.0.2+7-x64",
+          "path": ["${jdk:temurin-23.0.2+7-x64}/bin"],
+          "argv": ["./mvnw", "--no-transfer-progress", "verify"],
+          "required": false,
+          "testReports": true
+        }
+      ],
+      "outputs": [
+        {
+          "stage": "original-release-build",
+          "path": "jline/target/jline-3.29.0-jdk8.jar",
+          "publishedBytes": 1371851,
+          "publishedSha256": "ed2680487642df95379f220c09c0f77e25095713387e2bc00c2d6581bb79c804",
+          "required": true
+        },
+        {
+          "stage": "original-release-build",
+          "path": "native/target/jline-native-3.29.0.jar",
+          "publishedBytes": 190157,
+          "publishedSha256": "19cfcc9d3c78a1c6cfe4c6c9599f16a657e4bf8da43940fc4b875373236dc258",
+          "required": true
+        }
+      ],
+      "captureGlobs": ["*/target/*.jar"],
+      "testReportGlobs": ["*/target/surefire-reports/TEST-*.xml"],
+      "observedToolIdentities": [
+        {
+          "stage": "upstream-ci-tests",
+          "under": "home/.m2/wrapper",
+          "name": "maven-core-3.9.6.jar",
+          "sha256": "c1327590398759da1918dbf356eb6d63f8fce7192a805cb3c8e336fbb1155dc0",
+          "role": "Maven 3.9.6 the wrapper downloaded; the pin is lib/maven-core-3.9.6.jar of apache-maven-3.9.6-bin.zip (83aaf914c785c9faed661f223000a92d1de9553f5c82d3b4362e66d9c031625f)"
+        }
+      ],
+      "expectedDurationMinutes": 30
+    },
+    "jline-native": {
+      "row": "J5",
+      "source": {
+        "repository": "https://github.com/jline/jline3",
+        "commit": "c095db83dd4948a670a14294f042e105f59a2465",
+        "tree": "932705014a5f12a6b88b8ede9ba9d19883ce3a7c",
+        "tag": "jline-3.29.0",
+        "tagObject": "a6d7fc89019444c255e61e35bdf66531e95fee25"
+      },
+      "originalRecipe": "jline/jline3 native/Makefile `native-all` at the tag: every target runs `make clean-native native` inside its declared container, after `download-includes` fetched the jdk-11+28 JNI headers.",
+      "selectionNotes": [
+        "The 15 targets of `native-all` produce the 15 native members of jline-3.29.0-jdk8.jar.",
+        "The Makefile declares 8 container digests; 15 targets use them."
+      ],
+      "deviations": [
+        "Make runs under `script` so the recipe's `docker run -it` has a terminal on the hosted runner.",
+        "Each target is invoked on its own (`make <target>`) instead of `make native-all`, so one target's failure is recorded without hiding the others.",
+        "Images are pulled by their declared digest before their targets, and removed after them to bound disk use. The dockcross wrapper names its image by tag; the controller tags the pinned digest with that name so the wrapper runs the declared image and records the tag's current registry digest."
+      ],
+      "tools": [],
+      "dockerGroup": true,
+      "environment": {},
+      "path": [],
+      "headers": [
+        {
+          "path": "native/target/inc/jni.h",
+          "bytes": 74987,
+          "sha256": "ff6edf23a412719911a58f7d7c317d5d0995e0a40dcfaf441fb7edc5f9ac73f2"
+        },
+        {
+          "path": "native/target/inc/unix/jni_md.h",
+          "bytes": 2002,
+          "sha256": "48888b52ef525a8c92985b501162b2e4ca7bb2a742456e4c053c1417e8ccfff2"
+        },
+        {
+          "path": "native/target/inc/windows/jni_md.h",
+          "bytes": 1553,
+          "sha256": "4c06961075d5e4544892b49061e8674db8663d1757cbb56585ae5e3cc5d2b5e5"
+        }
+      ],
+      "images": [
+        {
+          "variable": "cross-build-digest",
+          "reference": "multiarch/crossbuild@sha256:8dbaa86462270db93ae1b1b319bdd88d89272faf3a68632daf4fa36b414a326e",
+          "targets": [
+            "linux-x86_64",
+            "linux-arm",
+            "linux-armv7",
+            "linux-arm64",
+            "linux-ppc64",
+            "mac-x86",
+            "mac-x86_64"
+          ]
+        },
+        {
+          "variable": "linux-x86-digest",
+          "reference": "dockcross/linux-x86@sha256:fbe45fcb0c2ce82f84a998a1d37d67b3906502723ed89f8191c3243d9d835d17",
+          "wrapper": "target/dockcross/dockcross-linux-x86",
+          "targets": ["linux-x86"]
+        },
+        {
+          "variable": "linux-armv6-digest",
+          "reference": "dockcross/linux-armv6@sha256:a90a7deda7f561932d9ad658f8d661d17eeb44f4e7f7024ac087db1d0b95c6f5",
+          "wrapper": "target/dockcross/dockcross-linux-armv6",
+          "targets": ["linux-armv6"]
+        },
+        {
+          "variable": "windows-static-x86-digest",
+          "reference": "dockcross/windows-static-x86@sha256:b205eeeafaef4f44482d16254670da815d5679b03cf8e51e4adc3539d1c4a9c0",
+          "wrapper": "target/dockcross/dockcross-windows-static-x86",
+          "targets": ["win-x86"]
+        },
+        {
+          "variable": "windows-static-x64-digest",
+          "reference": "dockcross/windows-static-x64@sha256:f159861bc80b29e5dafb223477167bec53ecec6cdacb051d31e90c5823542100",
+          "wrapper": "target/dockcross/dockcross-windows-static-x64",
+          "targets": ["win-x86_64"]
+        },
+        {
+          "variable": "windows-arm64-digest",
+          "reference": "dockcross/windows-arm64@sha256:5a8e872064c5f600386e4124f9425d3e2ce2e168cadb6626655b2d69ed748849",
+          "wrapper": "target/dockcross/dockcross-windows-arm64",
+          "targets": ["win-arm64"]
+        },
+        {
+          "variable": "mcandre-snek-digest",
+          "reference": "mcandre/snek@sha256:e5aaf20daece19796dcd0553feb971143b71cc67d13d79d73649cc689fb87287",
+          "targets": ["mac-arm64"]
+        },
+        {
+          "variable": "freebsd-crossbuild-digest",
+          "reference": "empterdose/freebsd-cross-build@sha256:cda62697a15d8bdc0bc26e780b1771ee78f12c55e7d5813e62c478af5a747c43",
+          "targets": ["freebsd-x86", "freebsd-x86_64"]
+        }
+      ],
+      "stages": [
+        {
+          "name": "download-includes",
+          "copy": "fresh",
+          "cwd": "native",
+          "argv": ["make", "download-includes"],
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "path": "native/src/main/resources/org/jline/nativ/FreeBSD/x86/libjlinenative.so",
+          "target": "freebsd-x86",
+          "publishedBytes": 8945,
+          "publishedSha256": "7c1c26a62d09206009504a769718d360ca4238b832a3d89601a8964b1529aa4f",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/FreeBSD/x86_64/libjlinenative.so",
+          "target": "freebsd-x86_64",
+          "publishedBytes": 11637,
+          "publishedSha256": "d0924a1b1b930d39bf1cca03748d6ce5ae7db2be6ac1b1e92b8c25c788c628c8",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Linux/arm/libjlinenative.so",
+          "target": "linux-arm",
+          "publishedBytes": 21016,
+          "publishedSha256": "a6dbb0acb4f382b4419c99aa149d7463ecbb796a86acc66af7a7c428db67ea23",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Linux/arm64/libjlinenative.so",
+          "target": "linux-arm64",
+          "publishedBytes": 14248,
+          "publishedSha256": "2d2ec1580e7c46aecf939f3ad0f140b77bde5c8de1f04feeace9d6932c6e9dc4",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Linux/armv6/libjlinenative.so",
+          "target": "linux-armv6",
+          "publishedBytes": 14056,
+          "publishedSha256": "e6fbd656bd80ad0d64dbef0c7629dd37b55b83437c3a57ef0956dcdf45bd4bbe",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Linux/armv7/libjlinenative.so",
+          "target": "linux-armv7",
+          "publishedBytes": 13404,
+          "publishedSha256": "4513c310e7668b110af6300bb1f7faf3a17f72f04e0385ccafa1e3eb95c5f8f5",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Linux/ppc64/libjlinenative.so",
+          "target": "linux-ppc64",
+          "publishedBytes": 72008,
+          "publishedSha256": "6caa33406f446de40bc09302b02a4349c86a7ff6dbb3e37a2ea9ac8c20f82557",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Linux/x86/libjlinenative.so",
+          "target": "linux-x86",
+          "publishedBytes": 15920,
+          "publishedSha256": "7ec2832fc93a5be3004af0813051fa5f35532c7c0df0a97a58c02786845e909c",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Linux/x86_64/libjlinenative.so",
+          "target": "linux-x86_64",
+          "publishedBytes": 13704,
+          "publishedSha256": "6913e90cd3115940016193069a57b1b391b78cbedcd2c2f8cef2d6d345aac63b",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Mac/arm64/libjlinenative.jnilib",
+          "target": "mac-arm64",
+          "publishedBytes": 51666,
+          "publishedSha256": "34a3a7b6a7b97f3d0738f49174b7e614f1158cb89a1b5b984cbf24e9fbc88e63",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Mac/x86/libjlinenative.jnilib",
+          "target": "mac-x86",
+          "publishedBytes": 13720,
+          "publishedSha256": "72b52a58b00ecdadc7694d472a2dc2e349ffa4c09f04807e9cc46a6b91050137",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Mac/x86_64/libjlinenative.jnilib",
+          "target": "mac-x86_64",
+          "publishedBytes": 14228,
+          "publishedSha256": "bc38e62e79815b91b0a134e7e189627a2c6116bbcaaf38ed4c0ee31867c67028",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Windows/arm64/jlinenative.dll",
+          "target": "win-arm64",
+          "publishedBytes": 80384,
+          "publishedSha256": "a1e7ff94faea0b17da0442f68b7eacd38d137763a1fba1631b415702624faaf2",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Windows/x86/jlinenative.dll",
+          "target": "win-x86",
+          "publishedBytes": 114585,
+          "publishedSha256": "b878e5bc4a0d0660ca982271968d59d582986613420d9fbfc1cbe43577ce319c",
+          "required": true
+        },
+        {
+          "path": "native/src/main/resources/org/jline/nativ/Windows/x86_64/jlinenative.dll",
+          "target": "win-x86_64",
+          "publishedBytes": 129577,
+          "publishedSha256": "3322cf464b273c2e0844b32bc9c16cc1909eb8c393ad65cf0202d0cdee177669",
+          "required": true
+        }
+      ],
+      "captureGlobs": [
+        "native/target/native-*/*.o",
+        "native/target/dockcross/*"
+      ],
+      "testReportGlobs": [],
+      "expectedDurationMinutes": 45
+    },
+    "scala": {
+      "row": "J1",
+      "source": {
+        "repository": "https://github.com/scala/scala",
+        "commit": "98f40d00ddcf59a802862d38a9fe79806cde59fa",
+        "tree": "1deb546ec00a5eb37b23ac11c654410aa3589e56",
+        "tag": "v2.13.18",
+        "tagObject": "218e8ec38f32e24ca51c0b328f9507acffb2a7f9"
+      },
+      "originalRecipe": "scala/scala .travis.yml at 98f40d00, job `publish (bootstrapped) to scala-integration or sonatype` (dist noble, ADOPTOPENJDK=8, scala/scala-dev travis/default.yml at da07fd61 installs the newest SDKMAN Temurin 8 and the sbt/sbt 1.6.x runner): `(cd admin && ./init.sh)`, `source scripts/common`, `source scripts/bootstrap_fun`, determineScalaVersion, removeExistingBuilds, buildLocker, buildQuick, triggerScalaDist. A release sets SCALA_VER_BASE, so buildQuick runs `setupBootstrapPublish` with `clean publishSigned sonaUpload`.",
+      "selectionNotes": [
+        "The published scala-library and scala-compiler 2.13.18 manifests state `Created-By: 1.8.0_472 (Temurin)`, so Temurin 8u472-b08 is the observed producing JDK.",
+        "The sbt/sbt `1.6.x` branch the recipe downloads its runner from no longer exists; the runner from tag v1.6.2 on that line is used and recorded as a substitute. The runner then downloads the launcher for the project's sbt.version 1.11.7."
+      ],
+      "deviations": [
+        "`publishSigned sonaUpload` signs with the release key and uploads to Sonatype; the carrier runs `publish`, which writes the same artifacts unsigned into sbt's local staging directory (`setupBootstrapPublish` sets publishTo to localStaging).",
+        "removeExistingBuilds deletes artifacts from scala-ci.typesafe.com with credentials and is not run.",
+        "admin/init.sh runs unchanged; without GPG_ENC_PASS it exits before any key setup, as the script states.",
+        "triggerScalaDist is a no-op for releases (publishToSonatype=yes) and is not called. The distribution ZIP is produced by scala/scala-dist, a separate producer edge this carrier does not cover."
+      ],
+      "tools": ["temurin-8u472-b08-x64", "sbt-runner-v1.6.2"],
+      "dockerGroup": false,
+      "environment": {
+        "TRAVIS": "true",
+        "ADOPTOPENJDK": "8",
+        "SCALA_VER_BASE": "2.13.18",
+        "SCALA_VER_SUFFIX": ""
+      },
+      "path": [
+        "${jdk:temurin-8u472-b08-x64}/bin",
+        "${tool:sbt-runner-v1.6.2}/bin"
+      ],
+      "javaHome": "temurin-8u472-b08-x64",
+      "stages": [
+        {
+          "name": "original-bootstrap-release",
+          "copy": "fresh",
+          "cwd": ".",
+          "argv": [
+            "bash",
+            "-c",
+            "set -e\n(cd admin && ./init.sh)\nsource scripts/common\nsource scripts/bootstrap_fun\ndetermineScalaVersion\n[ \"$SCALA_VER\" = 2.13.18 ] || exit 90\n[ \"$publishToSonatype\" = yes ] || exit 91\nif [ ! -z \"$STARR_REF\" ]; then buildStarr; fi\nbuildLocker\nclearIvyCache\ninvokeQuickInternal \"setupBootstrapPublish \\\"$BOOTSTRAP_REPO_DIR\\\" $SCALA_VER\" $clean publish\n"
+          ],
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "path": "target/sona-staging/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar",
+          "publishedBytes": 5940741,
+          "publishedSha256": "4e85d96ff7bc7dc627985523c3541b9917aaa08e956391380c42db21a2c4e5a0",
+          "required": true
+        },
+        {
+          "path": "target/sona-staging/org/scala-lang/scala-reflect/2.13.18/scala-reflect-2.13.18.jar",
+          "publishedBytes": 3814367,
+          "publishedSha256": "6935ff1982b2ac93d695f15aa66921be2f602921277afe002f018fd8c7d6e29b",
+          "required": true
+        },
+        {
+          "path": "target/sona-staging/org/scala-lang/scala-compiler/2.13.18/scala-compiler-2.13.18.jar",
+          "publishedBytes": 12343847,
+          "publishedSha256": "2f15891fcae7aad30a3892194fb2abb6224cf7ce5d2bd90fba7f1c48682fca21",
+          "required": true
+        }
+      ],
+      "outputSearchNames": [
+        "scala-library-2.13.18.jar",
+        "scala-reflect-2.13.18.jar",
+        "scala-compiler-2.13.18.jar"
+      ],
+      "captureGlobs": [
+        "target/sona-staging/**",
+        "buildcharacter.properties",
+        "jenkins.properties"
+      ],
+      "testReportGlobs": [],
+      "expectedDurationMinutes": 60,
+      "observedToolIdentities": [
+        {
+          "stage": "original-bootstrap-release",
+          "under": "home/.cache/sbt",
+          "name": "sbt-launch-1.11.7.jar",
+          "sha256": "f92a2095ac75008764fe3b2b793ffe624c4fbef5bfd9b0022e4bc2daf668c651",
+          "role": "sbt launcher 1.11.7 the runner downloaded from Maven Central"
+        }
+      ]
+    }
+  }
+}

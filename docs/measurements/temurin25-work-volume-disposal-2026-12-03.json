@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "workPackage": "A09",
+  "row": "J8",
+  "observation": "temurin25-original-work-volume-disposed-and-absence-verified",
+  "authorization": "Operator authorization of 2026-12-03 for Gate A: dispose of the retained Temurin 25 work volume after binding it to its record, then verify its absence (ruling R-JV11).",
+  "producerRecord": {
+    "path": "docs/measurements/temurin25-original-producer-2026-11-17.json",
+    "bytes": 29532,
+    "sha256": "4ab30f4bafbd2af0bb583fdc07dee48938ed859adfdc38d0788825f82b92d2e5",
+    "cleanupFieldsBefore": {
+      "originalWorkVolumeRetained": true,
+      "originalWorkVolumePositivelyAbsent": false,
+      "workVolumeDisposalPendingAuthorization": true,
+      "facetOutcomes.cleanupComplete": false
+    }
+  },
+  "volume": {
+    "name": "checktrail-temurin25-fad0e5b5e78241be8d5ce3661b6cf2f5",
+    "driver": "local",
+    "createdAt": "2026-11-17T03:48:37Z",
+    "labels": {
+      "com.cointraffic.agent.cleanup": "disposable",
+      "com.cointraffic.agent.environment": "ct-jdk25-original-native-1117"
+    },
+    "attachedContainersBeforeDisposal": 0
+  },
+  "bindingToRecord": {
+    "method": "Read-only mount (`:ro`, `--read-only`, `--network none`) in a container of the local node:22-alpine image (sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32), using only ls, stat, find and sha256sum. Nothing from the volume was executed.",
+    "createdOneSecondBeforeFirstPhase": {
+      "volumeCreatedAt": "2026-11-17T03:48:37Z",
+      "recordFirstPhase": "fresh-volume-capacity",
+      "recordFirstPhaseStartedAt": "2026-11-17T03:48:38.045474324Z"
+    },
+    "producedJDK": {
+      "path": "recipe/workspace/target/OpenJDK25U-jdk_aarch64_alpine-linux_hotspot_25.0.4_7.tar.gz",
+      "bytes": 139138858,
+      "sha256": "b3116190626f1c0fc0fd45995df092f1ab8ded09ca47a25cdfb010055edf99b3",
+      "equalsRecordNewProducedJDK": true
+    },
+    "producedSBOM": {
+      "path": "recipe/workspace/target/OpenJDK25U-sbom_aarch64_alpine-linux_hotspot_25.0.4_7.json",
+      "sha256": "bc83e25e81eecf08ad72b495a383185323df28d225c69f7e517e2ab5156f0283",
+      "equalsRecordNewSBOM": true
+    },
+    "entriesIncludingRoot": 439728,
+    "recordOpaqueCaptureMembers": 439727,
+    "entriesEqualCaptureMembersPlusRoot": true
+  },
+  "disposal": {
+    "command": "docker volume rm checktrail-temurin25-fad0e5b5e78241be8d5ce3661b6cf2f5",
+    "exitCode": 0,
+    "disposedAt": "2026-12-03T08:36:00Z",
+    "otherVolumesDeleted": 0
+  },
+  "absence": {
+    "inspectAfter": "Error response from daemon: get checktrail-temurin25-fad0e5b5e78241be8d5ce3661b6cf2f5: no such volume",
+    "inspectExitCode": 1,
+    "absentFromVolumeListing": true,
+    "absentAfterRecheck": true,
+    "volumesWithItsEnvironmentLabel": 0,
+    "containersReferencingIt": 0,
+    "unrelatedVolumePreserved": "checktrail-producer-7d9ec258-faa2-421c-8c7b-3f30e803202b (created 2026-11-06, a different producer owner label) was left in place and is still listed."
+  },
+  "privateReceipts": {
+    "manifest": "RECEIPTS.sha256",
+    "manifestSHA256": "a5567324da3fc514a845b24e0ebed12086a34df46455eed6d1958ae5be336980",
+    "files": 10
+  },
+  "facetOutcomes": {
+    "originalWorkVolumePositivelyAbsent": true,
+    "workVolumeDisposalPendingAuthorization": false,
+    "cleanupObligationResolved": true,
+    "producerRecordRewritten": false,
+    "j8RowClosed": false,
+    "gateAComplete": false
+  },
+  "scope": "Disposal and positive absence of the one retained Temurin 25 work volume. The 2026-11-17 producer record is unchanged and still reads cleanupComplete false for that run; this record resolves the open cleanup obligation. J8 stays open for its notice reconciliation and child edges."
+}
