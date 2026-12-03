@@ -157,8 +157,12 @@ bodies are `License.rtf`, `License.pdf` and `Acknowledgments.pdf`. They are
 encrypted to the operator's public recipient
 [`recipient-public.json`](../.github/native-rust198-notices/recipient-public.json)
 and uploaded only as ciphertext. The operator authorized acquiring and retaining
-these bodies on 2026-12-03. Opening them needs the operator's private recipient
-key, which is not in the repository. That job sits outside the producer budget
+these bodies on 2026-12-03. The recipient was replaced on 2026-12-03. The
+earlier recipient's private key was not in operator custody, so nothing sealed to
+it could ever have been opened. The new recipient (SHA-256 `301ac863…0d21`) has
+its private key in the operator's custody, outside the repository. A synthetic
+round trip through `seal_container` and `recover_container` was checked: the
+plaintext came back identical, and a different RSA-3072 key was refused. That job sits outside the producer budget
 and does not affect the measurement.
 
 ## Earlier controller

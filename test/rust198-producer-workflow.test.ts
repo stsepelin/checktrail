@@ -120,3 +120,14 @@ test("each installed controller cohort is pinned by its exact digest", async () 
     assert.ok(text.includes("hexdigest()=='" + digest + "'"), folder);
   }
 });
+
+test("the notice job seals to the committed public recipient", async () => {
+  const body = await readFile(
+    new URL(".github/native-rust198-notices/recipient-public.json", root),
+  );
+  const digest = createHash("sha256").update(body).digest("hex");
+  const pins = [...text.matchAll(/--recipient-sha256 ([0-9a-f]{64})/gu)].map(
+    (match) => match[1],
+  );
+  assert.deepEqual(pins, [digest]);
+});

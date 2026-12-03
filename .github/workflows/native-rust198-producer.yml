@@ -133,7 +133,7 @@ jobs:
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];head=os.environ['GITHUB_SHA']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[0-9a-f]{40}',head)
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/native-rust198-notices'
-          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='356482ead73161963f28e89c42cbc7e5a4cb551664d71dc2bd99d20004d5922c'
+          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='c259171e44027ea5a8228aa20d80241d380f0633d4fd32d8b1b76f9be2a649e1'
           rows=json.loads(raw);names=[r['file'] for r in rows];assert len(names)==len(set(names))
           assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}==set(names)|{'PUBLIC-COHORT.json'}
           destination=pathlib.Path('/private/tmp')/('checktrail-rust198-notices-controller-'+run+'-'+attempt);assert not os.path.lexists(destination)
@@ -154,7 +154,7 @@ jobs:
           namespace="/opt/checktrail-rust198-original-notices-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-${GITHUB_SHA:0:12}"
           echo "NOTICE_NAMESPACE=$namespace" >> "$GITHUB_ENV"
           sudo -n /usr/bin/env -i PATH="$node_dir:/usr/bin:/bin" GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_ARCH="$RUNNER_ARCH" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" \
-            /usr/bin/python3 -I -S -B "$controller/notice_custody.py" "$namespace/custody" --public-recipient "$controller/recipient-public.json" --recipient-sha256 0afe6615ed29e10849c9b3bda20ba8ce657e7688a6db2a85eb51bdd297313a67
+            /usr/bin/python3 -I -S -B "$controller/notice_custody.py" "$namespace/custody" --public-recipient "$controller/recipient-public.json" --recipient-sha256 301ac863cb460b8d949894145166c3aec903e2d114a6f650e1bf50ae7b780d21
       - name: Upload the sealed notice bodies
         timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
