@@ -106,16 +106,11 @@ class Observations(unittest.TestCase):
    processes=[];calls=[];spawned=[]
    class Leader(REAL_POPEN):
     def wait(self,timeout=None):
-     timeline.append(('wait',timeout));return super().wait(timeout)
+     timeline.append(('wait',timeout,time.monotonic()));return super().wait(timeout)
    def spawn():
     p=Leader([sys.executable,'-I','-B','-c',CHILD,str(root),json.dumps(m.body.COMMAND),mode,str(startup_delay)],**SPAWN_OPTIONS)
     spawned.append(p);return p
    prestarted=None
-   if mode in PRESTARTED:
-    prestarted=spawn();deadline=time.monotonic()+READY_SECONDS
-    # Polling the leader here would reap it; the marker is its own report.
-    while not (root/'synthetic-ready').exists() and time.monotonic()<deadline:time.sleep(0.01)
-    self.assertTrue((root/'synthetic-ready').exists(),'Synthetic family was not ready within %d s'%READY_SECONDS)
    def popen(args,**kw):
     if rebind=='before-start':bound[NAME]=FOREIGN
     self.assertEqual(args[:3],['/usr/bin/docker','start','--attach']);self.assertEqual(len(args),4);self.assertEqual(kw,SPAWN_OPTIONS)
@@ -133,11 +128,16 @@ class Observations(unittest.TestCase):
                       {'Status':'exited','Running':False,'Pid':0,'ExitCode':code if code>=0 else 128-code,'OOMKilled':False,'Error':''})
      return json.dumps([value]).encode()
     self.assertEqual(args[:2],['kill','--signal']);self.assertEqual(len(args),4);target=resolve(args[3]);effects.append((args[2],target))
-    timeline.append(('kill',args[2]))
+    timeline.append(('kill',args[2],time.monotonic()))
     if target==IDENTIFIER and processes and running(processes[0],root):os.killpg(processes[0].pid,getattr(signal,'SIG'+args[2]))
     if rebind=='between-signals' and args[2]=='TERM':bound[NAME]=FOREIGN
     return b''
    try:
+    if mode in PRESTARTED:
+     prestarted=spawn();deadline=time.monotonic()+READY_SECONDS
+     # Polling the leader here would reap it; the marker is its own report.
+     while not (root/'synthetic-ready').exists() and time.monotonic()<deadline:time.sleep(0.01)
+     self.assertTrue((root/'synthetic-ready').exists(),'Synthetic family was not ready within %d s'%READY_SECONDS)
     with mock.patch.object(m.h,'docker',side_effect=docker),mock.patch.object(m.subprocess,'Popen',side_effect=popen),\
          mock.patch.object(m.shutil,'disk_usage',return_value=SimpleNamespace(free=200*m.h.GIB)),\
          mock.patch.object(m.h,'LOG_CEILING',log_bound if log_bound is not None else m.h.LOG_CEILING),\
@@ -222,13 +222,22 @@ class Observations(unittest.TestCase):
   self.assertEqual(result['containerState']['Status'],'exited');self.assertEqual(result['containerId'],IDENTIFIER)
 
  def test_pipe_eof_uses_the_same_native_budget_instead_of_an_extra_wait(self):
-  result,_=self.execute('early-eof',maximum=0.3)
+  # The family closed its pipes before the start request, so EOF arrives long
+  # before this budget runs out and the observer must then wait on the leader.
+  maximum=3.7
+  result,_=self.execute('early-eof',maximum=maximum)
   self.assertIn('cutoff',result['cutoffOrRetentionError'])
   self.assertFalse(result['originalCommandTerminalObserved']);self.assertIsNone(result['originalCommandExitCode'])
-  # After EOF the leader is waited on only for what is left of the budget, and
-  # it is then stopped by a signal instead of being allowed to finish its sleep.
-  waits=[timeout for kind,timeout in self.timeline[:self.timeline.index(('kill','TERM'))] if kind=='wait']
-  self.assertTrue(all(timeout is not None and 0<timeout<=0.3 for timeout in waits),waits)
+  # After EOF the leader is waited on once, only for what is left of the budget
+  # measured from the start request, and is then stopped by a signal instead of
+  # being allowed to finish its sleep.
+  kinds=[event[0] for event in self.timeline];term=kinds.index('kill')
+  waits=[event for event in self.timeline[:term] if event[0]=='wait']
+  self.assertEqual(len(waits),1,self.timeline)
+  _,timeout,_=waits[0]
+  # Some of the budget has always elapsed by then, so a fresh full budget is refused.
+  self.assertGreater(timeout,0);self.assertLess(timeout,maximum,self.timeline)
+  self.assertEqual(self.timeline[term][1],'TERM')
   self.assertIn(result['attachExitCode'],(-signal.SIGTERM,-signal.SIGKILL))
 
  def test_already_zero_wrapper_cannot_leave_an_owned_host_descendant_running(self):

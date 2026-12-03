@@ -132,6 +132,7 @@ const timeoutMs =
                 "assembly-laravel",
                 "javascript",
                 "javascript-extensions",
+                "rust-workspace",
                 "python-extensions",
                 "php-extensions",
                 "kubernetes-extensions",
