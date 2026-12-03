@@ -8,10 +8,10 @@
   "sourceBuildClaimed": false,
   "reproductionClaimed": false,
   "historicalByteEqualityClaimed": false,
-  "observedAt": "2026-12-01T11:12:41Z",
+  "observedAt": "2026-12-03T08:30:14Z",
   "verifier": {
-    "bytes": 102651,
-    "sha256": "39a86339c6648276224f5972ef8f15ff0dad81ab16ffec6f266a7a9b17dfa4a6",
+    "bytes": 129976,
+    "sha256": "916daf9172024a82efc091fae7aad5f54fb5ec488e9385d50d44742b81078bdb",
     "path": "scripts/producer-qualification/dotnet-sdk10-attestation.py"
   },
   "operatorExecution": {
@@ -189,6 +189,123 @@
       "meaning": "The signed source release and the original build entry point it ships; the repository profile records the build command the withdrawn source-build carrier would run. Not run for Gate A."
     }
   },
+  "sharedSource": {
+    "tag": "v10.0.112",
+    "commit": "95017c711e6afc1085133d440e42b4bd78155701",
+    "role": "Source of the 10.0.12 shared components (runtime, host, ASP.NET Core, Windows Desktop) of the same .NET release.",
+    "githubRelease": {
+      "url": "https://api.github.com/repos/dotnet/dotnet/releases/tags/v10.0.112",
+      "name": ".NET 10.0.12 / 10.0.112",
+      "publishedAt": "2026-09-09T13:06:10Z",
+      "assets": [
+        {
+          "name": "dotnet-10.0.112.tar.gz.sig",
+          "bytes": 827,
+          "digest": "sha256:cdaa772b22fb100f9aede66ce8494c7b23de19cf68af89b1449375ec7b25aa84"
+        },
+        {
+          "name": "release.json",
+          "bytes": 319,
+          "digest": "sha256:df14b07ce83d8b4d59c9dbb34f83ca6d8e1f99f41aa02133cba87f546a620db0"
+        }
+      ]
+    },
+    "tagRef": {
+      "url": "https://api.github.com/repos/dotnet/dotnet/git/ref/tags/v10.0.112",
+      "objectType": "commit",
+      "objectSha": "95017c711e6afc1085133d440e42b4bd78155701",
+      "authenticated": false
+    },
+    "tagArchive": {
+      "url": "https://github.com/dotnet/dotnet/archive/refs/tags/v10.0.112.tar.gz",
+      "httpStatus": 200,
+      "effectiveUrl": "https://codeload.github.com/dotnet/dotnet/tar.gz/refs/tags/v10.0.112",
+      "bytes": 487631268,
+      "sha256": "0107a6a9aca7635fcb66a90dd22269e42640797ce2ba0731c8669ba59f4e310d",
+      "paxGlobalComment": "95017c711e6afc1085133d440e42b4bd78155701",
+      "summary": {
+        "entries": 213492,
+        "byType": {
+          "directory": 30712,
+          "file": 182779,
+          "symlink": 1
+        },
+        "manifestSha256": "d716a0a5006ff3cbedbf43def371724aaec8e4e6977d56f2f55fd551d47ce40a"
+      }
+    },
+    "signature": {
+      "url": "https://github.com/dotnet/dotnet/releases/download/v10.0.112/dotnet-10.0.112.tar.gz.sig",
+      "httpStatus": 200,
+      "effectiveUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/550902717/55716240-648d-46e1-b841-82824c7845c3",
+      "bytes": 827,
+      "sha256": "cdaa772b22fb100f9aede66ce8494c7b23de19cf68af89b1449375ec7b25aa84",
+      "lastModified": "Wed, 09 Sep 2026 13:06:11 GMT",
+      "releaseAssetDigest": "sha256:cdaa772b22fb100f9aede66ce8494c7b23de19cf68af89b1449375ec7b25aa84",
+      "facts": {
+        "armored": true,
+        "signatureType": 0,
+        "publicKeyAlgorithm": 1,
+        "hashAlgorithm": 8,
+        "createdAt": "2026-08-22T15:13:30Z",
+        "issuerKeyId": "FDBF53C24DB4872E"
+      },
+      "gpgv": {
+        "result": "VALIDSIG",
+        "exitCode": 0,
+        "signingFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E",
+        "primaryFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E",
+        "createdAt": "2026-08-22T15:13:30Z"
+      },
+      "fingerprintAsserted": true,
+      "mutationControl": {
+        "mutation": "last byte of the tag archive XOR 0x01",
+        "changed": {
+          "result": "BADSIG",
+          "exitCode": 1,
+          "keyId": "FDBF53C24DB4872E"
+        },
+        "restored": {
+          "result": "VALIDSIG",
+          "exitCode": 0,
+          "signingFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E",
+          "primaryFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E",
+          "createdAt": "2026-08-22T15:13:30Z"
+        }
+      }
+    },
+    "binding": {
+      "bytes": 32336,
+      "sha256": "0a342a9ff7ef6754c86d1b76ea5ce0f38d52f97ddee004019f2526a3d428ef6c",
+      "member": "src/sdk/eng/Version.Details.xml",
+      "dependencies": [
+        {
+          "name": "Microsoft.NETCore.App.Ref",
+          "version": "10.0.12",
+          "uri": "https://dev.azure.com/dnceng/internal/_git/dotnet-dotnet",
+          "sha": "95017c711e6afc1085133d440e42b4bd78155701"
+        },
+        {
+          "name": "Microsoft.AspNetCore.App.Ref",
+          "version": "10.0.12",
+          "uri": "https://dev.azure.com/dnceng/internal/_git/dotnet-dotnet",
+          "sha": "95017c711e6afc1085133d440e42b4bd78155701"
+        },
+        {
+          "name": "Microsoft.WindowsDesktop.App.Ref",
+          "version": "10.0.12",
+          "uri": "https://dev.azure.com/dnceng/internal/_git/dotnet-dotnet",
+          "sha": "95017c711e6afc1085133d440e42b4bd78155701"
+        },
+        {
+          "name": "Microsoft.NET.Sdk.WindowsDesktop",
+          "version": "10.0.12-servicing.26422.108",
+          "uri": "https://dev.azure.com/dnceng/internal/_git/dotnet-dotnet",
+          "sha": "95017c711e6afc1085133d440e42b4bd78155701"
+        }
+      ],
+      "meaning": "The signed 10.0.401 source names this commit as the source of the shared components it takes; the signed tag archive of this release carries the same commit."
+    }
+  },
   "binary": {
     "status": "verified",
     "publisherSignatureVerified": true,
@@ -208,7 +325,7 @@
       "purpose": "codesign",
       "opensslVersion": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)",
       "systemTrustStoreUsed": false,
-      "verifiedAt": "2026-12-01T11:26:42Z",
+      "verifiedAt": "2026-12-03T08:47:41Z",
       "meaning": "openssl cms -verify -binary over the exact bytes served, trusting only the pinned root; the signer certificate is pinned and must carry the code-signing purpose. Validity is checked at verifiedAt; revocation and the RFC 3161 timestamp token are not checked."
     },
     "openpgp": {
@@ -220,7 +337,7 @@
         "state": "open",
         "createdAt": "2026-11-30T15:03:00Z",
         "updatedAt": "2026-11-30T15:03:00Z",
-        "observedAt": "2026-12-01T11:12:41Z",
+        "observedAt": "2026-12-03T08:30:14Z",
         "commentedByThisProject": false
       }
     },
@@ -678,6 +795,15 @@
         "matched": 3,
         "missing": [],
         "differing": [],
+        "name": "fsharp-nuget-verifier-policy",
+        "path": "src/fsharp-format-release-signature.ts"
+      },
+      {
+        "pins": 3,
+        "pinsSha256": "55b778b7223c4fdf4130de11d2199b44251b1bb27ce2175bd1a61e08c5275155",
+        "matched": 3,
+        "missing": [],
+        "differing": [],
         "name": "nuget-verifier-and-trust-roots",
         "path": "docs/measurements/artifact-identities-2026-10-21/fantomas.json"
       }
@@ -836,8 +962,20 @@
     }
   },
   "notices": {
-    "sourceNoticeFiles": 93,
-    "sourceNoticeFilesSha256": "ebb7a75c7ca66d2c88f04125915cb211d9541fc70810635e14e1bc02900ad879",
+    "sources": [
+      {
+        "tag": "v10.0.401",
+        "commit": "e34a38d2ae1fc26406a317517196e55c68ff83ab",
+        "noticeFiles": 93,
+        "noticeFilesSha256": "ebb7a75c7ca66d2c88f04125915cb211d9541fc70810635e14e1bc02900ad879"
+      },
+      {
+        "tag": "v10.0.112",
+        "commit": "95017c711e6afc1085133d440e42b4bd78155701",
+        "noticeFiles": 198,
+        "noticeFilesSha256": "c612d2a1cb81748bc155dc91efb64ef3b97e0b1ce5741baade04459fadb29717"
+      }
+    ],
     "sourceRootNotices": [
       {
         "bytes": 1115,
@@ -850,6 +988,89 @@
         "member": "THIRD-PARTY-NOTICES.txt"
       }
     ],
+    "origins": [
+      {
+        "archiveMember": "ThirdPartyNotices.txt",
+        "sourceMember": "v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT",
+        "producedBy": {
+          "bytes": 5838,
+          "sha256": "d8a91243b5bdcd45035e22865481cdae49c8890789d2997cefc39a07d83ddd90",
+          "member": "src/runtime/src/installer/pkg/sfx/installers/dotnet-host.proj"
+        },
+        "statement": "<FilesToPublish Include=\"$(InstallerProjectRoot)pkg\\THIRD-PARTY-NOTICES.TXT\" Destination=\"$(OutputPath)ThirdPartyNotices.txt\" />",
+        "statementFound": true
+      },
+      {
+        "archiveMember": "sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT",
+        "sourceMember": "v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT",
+        "producedBy": {
+          "bytes": 2532,
+          "sha256": "be0825e78a7d3ab10291fedd49262ad81d85faea1c2712943969051bc3a1e0b5",
+          "member": "src/wpf/packaging/Directory.Build.props"
+        },
+        "statement": "<PackagingContent Condition=\"Exists('$(RepoRoot)THIRD-PARTY-NOTICES.TXT') And $(MSBuildProjectName.Contains('.ArchNeutral'))\" Include=\"$(RepoRoot)THIRD-PARTY-NOTICES.TXT\" SubFolder=\"root\" />",
+        "statementFound": true,
+        "project": "src/wpf/packaging/Microsoft.NET.Sdk.WindowsDesktop/Microsoft.NET.Sdk.WindowsDesktop.ArchNeutral.csproj",
+        "projectPresent": true
+      }
+    ],
+    "regenerator": {
+      "bytes": 1843,
+      "sha256": "d70360a96719dc878469024cbd93bc442effedf04106a900d4fca387c5bc15cd",
+      "member": "src/runtime/eng/regenerate-third-party-notices.proj",
+      "statement": "<TpnFile>$(InstallerProjectRoot)pkg\\THIRD-PARTY-NOTICES.TXT</TpnFile>",
+      "statementFound": true,
+      "repositories": [
+        "dotnet/runtime",
+        "dotnet/aspnetcore",
+        "dotnet/installer",
+        "dotnet/roslyn-analyzers",
+        "dotnet/templating",
+        "dotnet/winforms",
+        "dotnet/wpf"
+      ],
+      "output": "v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT"
+    },
+    "generatorInputs": [
+      {
+        "bytes": 76623,
+        "sha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+        "repository": "dotnet/runtime",
+        "sourceMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT"
+      },
+      {
+        "bytes": 55638,
+        "sha256": "52af3d603b6d069e635f8afd08ec44ec01559255b5f3afd161ae9e6fe7e7aa54",
+        "repository": "dotnet/aspnetcore",
+        "sourceMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt"
+      },
+      {
+        "repository": "dotnet/installer",
+        "sourceMember": null
+      },
+      {
+        "repository": "dotnet/roslyn-analyzers",
+        "sourceMember": null
+      },
+      {
+        "bytes": 1721,
+        "sha256": "f3ee0468a4e7f01dcdfbc2d58d53911cd90c4bd09e5b2951c22fc0a4f35a7dd7",
+        "repository": "dotnet/templating",
+        "sourceMember": "v10.0.112:src/templating/THIRD-PARTY-NOTICES.txt"
+      },
+      {
+        "bytes": 1966,
+        "sha256": "5a412b38efae0b162dc0893b319023f4cd14a8985a0f9f9ae01ac052b37a36eb",
+        "repository": "dotnet/winforms",
+        "sourceMember": "v10.0.112:src/winforms/THIRD-PARTY-NOTICES.TXT"
+      },
+      {
+        "bytes": 2703,
+        "sha256": "d23dba2fee20c6b59d8f7088ee9ed372459c952a319b7ca90f3eec370cc76eb9",
+        "repository": "dotnet/wpf",
+        "sourceMember": "v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT"
+      }
+    ],
     "archives": [
       {
         "rid": "linux-musl-arm64",
@@ -860,47 +1081,562 @@
             "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
             "relation": "byte-identical",
             "sourceMembers": [
-              "src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
-              "src/diagnostics/LICENSE.TXT",
-              "src/sdk/LICENSE.TXT",
-              "src/source-build-assets/LICENSE.txt",
-              "src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT"
+              "v10.0.112:src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
+              "v10.0.112:src/aspnetcore/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/UI/src/assets/V4/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/UI/src/assets/V5/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/testassets/Identity.DefaultUI.WebSite/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/RazorPagesWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-FSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/deployment-tools/LICENSE.TXT",
+              "v10.0.112:src/diagnostics/LICENSE.TXT",
+              "v10.0.112:src/runtime/LICENSE.TXT",
+              "v10.0.112:src/sdk/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/LICENSE.txt",
+              "v10.0.112:src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
+              "v10.0.401:src/diagnostics/LICENSE.TXT",
+              "v10.0.401:src/sdk/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/LICENSE.txt",
+              "v10.0.401:src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT"
             ]
           },
           {
             "member": "ThirdPartyNotices.txt",
             "bytes": 77436,
             "sha256": "2dc8f8c5a39401e928b5784ab564eb8b3ceb99ead3df8f260e0cab7e0bbecc7a",
-            "relation": "sections",
-            "sections": 60,
-            "sectionsMatched": 50,
-            "matchedBy": {
-              "identical-section": 46,
-              "body-contained": 4
-            },
-            "unmatchedSections": [
-              "License notice for corefx",
-              "License notice for LZMA SDK",
-              "License notice for Nuget.Client",
-              "License notice for Ookie.Dialogs",
-              "License notice for West Wind Live Reload ASP.NET Core Middleware",
-              "License notice for corefx",
-              "License notice for MSBuild Locator",
-              "License notice for NuGet.Client",
-              "License notice for Roslyn Clr Heap Allocation Analyzer",
-              "License notice for StyleCop Analyzers"
+            "relation": "byte-identical",
+            "sourceMembers": [
+              "v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT"
             ],
-            "sectionsSha256": "399d2b605f418209486fbdb01796b1d9320b9a0e809d557d1c8d5122e7888879"
+            "inputSections": [
+              {
+                "title": "(preamble)",
+                "line": 1,
+                "bodyLines": 6,
+                "sha256": "49d700ec7fa28c31b5568ad5b0acf003285acf8d99613db3ff0538a821c8460b",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for ASP.NET",
+                "line": 11,
+                "bodyLines": 4,
+                "sha256": "2be979e09e62552b4752c23490a3be98900935d8d643067e06a5829a419619fd",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Slicing-by-8",
+                "line": 20,
+                "bodyLines": 4,
+                "sha256": "62b5f264928630d971ae95b3ce8388819dff32bda93c3bdfb31cc8c38cb56686",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Unicode data",
+                "line": 31,
+                "bodyLines": 29,
+                "sha256": "0a5d4ab84f26740cbd8afb48082036f251d041d58573aa37273f375f492978ed",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Mono",
+                "line": 68,
+                "bodyLines": 18,
+                "sha256": "95839cbbeb4f9fd754756ff413d83273024606a91179942b65b7359a872d8915",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for International Organization for Standardization",
+                "line": 95,
+                "bodyLines": 4,
+                "sha256": "ad5042e39f461c51cd49c811f0534812248ac56e2ecddf3189802c822b29f17c",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Intel",
+                "line": 103,
+                "bodyLines": 18,
+                "sha256": "87b86cecc447d2433a0d3a3d37b0c35178e5095e1e0193b2b8ccba85116a22d6",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Xamarin and Novell",
+                "line": 129,
+                "bodyLines": 32,
+                "sha256": "db9739bdbf71397e3eaac5dfc255f6ae39549614efd8e412c950bea61dbaa711",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "Third party notice for W3C",
+                "line": 172,
+                "bodyLines": 13,
+                "sha256": "c6ea5f5d8d4d8e61528af4498d940be12242e48ab6d20cb3eb2bd90c63dd218e",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Bit Twiddling Hacks",
+                "line": 189,
+                "bodyLines": 9,
+                "sha256": "6e779bbc22cf206b75944ea60fa50eca61adc2f167dbc6e37fc514a1cd74ddca",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Brotli",
+                "line": 204,
+                "bodyLines": 67,
+                "sha256": "0e641705c71011af112444d3667cc86ed121dc8dfba03c13e7a3a755bfb6f3dc",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Json.NET",
+                "line": 286,
+                "bodyLines": 17,
+                "sha256": "ee2efe175152f1d2e8018a046332dcfa6b7e8881603fd7a7400151801cba6b12",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for vectorized base64 encoding / decoding",
+                "line": 312,
+                "bodyLines": 24,
+                "sha256": "353068cc9e47ee20dc12714bbc9bd40a3ccaca245cc370ff47533f9aab2f19ad",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for RFC 3492",
+                "line": 344,
+                "bodyLines": 43,
+                "sha256": "ac8aeb8ec0867ee098433d912bfd0475684f6cd82eb654f1d9b4363487d608b5",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Algorithm from RFC 4122 - A Universally Unique IDentifier (UUID) URN Namespace",
+                "line": 399,
+                "bodyLines": 16,
+                "sha256": "a66f7b1580ed2017337785e076f85848a79fe8019bd2f3c0737c7e921e2af739",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for The LLVM Compiler Infrastructure",
+                "line": 420,
+                "bodyLines": 26,
+                "sha256": "0b76ae33d9b0ec741f989533b5265122a3cc2b5fd972633fb182f0931e3c8dab",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Bob Jenkins",
+                "line": 458,
+                "bodyLines": 2,
+                "sha256": "8acfd988d37ad41515e5a9020412ebe560ef1abb8c284295470af9c9375fc0dc",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Greg Parker",
+                "line": 464,
+                "bodyLines": 3,
+                "sha256": "accafa3b6bde0df0426925ef773dcb208c75d4ce099aa4889ede6e938b725562",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for libunwind based code",
+                "line": 471,
+                "bodyLines": 16,
+                "sha256": "917db3f576dd393cc800453ee6ed6051fefa5ffa8c9995db02e89a62a498961f",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Printing Floating-Point Numbers (Dragon4)",
+                "line": 493,
+                "bodyLines": 18,
+                "sha256": "9b6fb48ab0114ac23941105c944d58d7122b2fa7af8e51ca9f0790afe7b00ced",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Printing Floating-point Numbers (Grisu3)",
+                "line": 520,
+                "bodyLines": 24,
+                "sha256": "0727f6153c69e6495aa080caeba3dd718f04a9492c047bb3c52cdbbbc334a2e0",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for xxHash",
+                "line": 550,
+                "bodyLines": 20,
+                "sha256": "6ba3ac37423841fa7bc8f2948a9013bf7274a8429d42692704e42d966c538864",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Berkeley SoftFloat Release 3e",
+                "line": 578,
+                "bodyLines": 29,
+                "sha256": "1fd2d1b8f03b5aa5e850a52383aa9e8b6553776f837bccd224465a9e22def396",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for xoshiro RNGs",
+                "line": 620,
+                "bodyLines": 5,
+                "sha256": "5eb716249745fa800de008273fc77d1cf38ac437833f46164835281f592bc644",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License for fastmod (https://github.com/lemire/fastmod)",
+                "line": 631,
+                "bodyLines": 10,
+                "sha256": "4008d4d2d916bfe06ae033c0110d61790c02e6d19e86c99fcc8d0149f34f6498",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for The C++ REST SDK",
+                "line": 648,
+                "bodyLines": 19,
+                "sha256": "131f5ccc8cb4970c9d3f67e3eefe2dba9f7a6eda130e027bb5ebeca618ff6d44",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for MessagePack-CSharp",
+                "line": 677,
+                "bodyLines": 18,
+                "sha256": "c6f0b9056a9e0fd95d528a420a7dd0277d3075712f1dde71bd46513fee95c9c3",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for lz4net",
+                "line": 704,
+                "bodyLines": 7,
+                "sha256": "355be5ffb79f64fc0c94637384345990858f52980accfea53e54a99d90005abc",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Nerdbank.Streams",
+                "line": 721,
+                "bodyLines": 17,
+                "sha256": "1d684f6b1935ef30ed25fb7af48b8fa6d3d631405c7096427903b663ee1bb405",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for RapidJSON",
+                "line": 746,
+                "bodyLines": 9,
+                "sha256": "2cb8dbd4b81948ea2c497181c68cc046b884f30d22b41bae335b4cf26ccbb543",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for DirectX Math Library",
+                "line": 763,
+                "bodyLines": 17,
+                "sha256": "dd179ce33e53893ddba9c9b20346e9632da4f2931499ba647537c5b469f9f122",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for ldap4net",
+                "line": 789,
+                "bodyLines": 5,
+                "sha256": "3a25f574846db7c67c80f7d3d12d3ce17ce7b9ad91015201341f5a84cc366c87",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for vectorized sorting code",
+                "line": 802,
+                "bodyLines": 17,
+                "sha256": "c485deae3b05d16da4ced1308604ec55ada2ce49a31b4fa7f834e9d6e33253f9",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for musl",
+                "line": 827,
+                "bodyLines": 18,
+                "sha256": "c0e9fca31a5d3c181c88700e21a0a8c95203ef561bbea6efce7f1c9ce131c0bb",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for \"Faster Unsigned Division by Constants\"",
+                "line": 853,
+                "bodyLines": 4,
+                "sha256": "656e6c0fce7949974a02e0f44f7de05dbff97b268de323a3fbf88bb285e8185a",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for mimalloc",
+                "line": 862,
+                "bodyLines": 17,
+                "sha256": "4ad986cd7ad6f7fba8678dc4341eb88475b4784f3db6962b4e16dc80e18b886e",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Apple header files",
+                "line": 887,
+                "bodyLines": 28,
+                "sha256": "d49196a8a3077f09cd80830abca5a6ade7d26feefff3d2847a0aaf7eb325a076",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Angular v8.0 -------------------------------- The MIT License (MIT)",
+                "line": 921,
+                "bodyLines": 17,
+                "sha256": "811a43f3dd9b954f8e6a25eccd65a9ca22cc2428388ab49c33853f5226b8178a",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for BedrockFramework",
+                "line": 948,
+                "bodyLines": 17,
+                "sha256": "ab000bed22a804166d69bc9ab1f3b84c236f40715069d8456480e0ce9a794c0d",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Swashbuckle",
+                "line": 973,
+                "bodyLines": 17,
+                "sha256": "ec7aed129a167abcdc16d6f5bef7e28efd9fdf6297a1cb32d85da9120f7bf8bd",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for cli-spinners",
+                "line": 998,
+                "bodyLines": 16,
+                "sha256": "11ed3537b865af0c1739c42e85e8812aab0e4400f46cebbb5b4fac7329269885",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for dotnet-deb-tool",
+                "line": 1022,
+                "bodyLines": 18,
+                "sha256": "deb0929c91972ab1f77e31901187bfac9f5183c9f8d6686ff3d4088853dd136b",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for IIS-Common",
+                "line": 1049,
+                "bodyLines": 17,
+                "sha256": "1103e59f657d47a0ec976755a05b7eea3b387f56e4415bbeff8913a07fecbef8",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for IIS-Setup",
+                "line": 1074,
+                "bodyLines": 17,
+                "sha256": "c18d9f716f39adfc4267458f78699e30a5bef4db35b36855788ec8dc4c630734",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for LZMA SDK",
+                "line": 1099,
+                "bodyLines": 5,
+                "sha256": "4d6dd625e6248c62326036fdc0bf12ed2ef9eb00236449229f2fa52a78b22217",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for MonoDevelop",
+                "line": 1110,
+                "bodyLines": 32,
+                "sha256": "986aac8f05b119e7b4769a71396b6462ce392a573a726ec273d0b8a2350bfad8",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for Nuget.Client",
+                "line": 1153,
+                "bodyLines": 9,
+                "sha256": "0565794c57c94efabc5e6e48485e9d64bfa9dcb7a56cd2746de4636a57993abe",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Ookie.Dialogs",
+                "line": 1169,
+                "bodyLines": 24,
+                "sha256": "7e1e6ea3fa0e6a2f151c27ee3f4af25400cd2e6b2b194cd0c7d8dbdc520766e1",
+                "inputMember": "v10.0.112:src/winforms/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for viz.js",
+                "line": 1202,
+                "bodyLines": 4,
+                "sha256": "95c30ae7d5049e091a88233ee0e3d87c17199f7d70dbeef9ceb72a7b03da65e4",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for West Wind Live Reload ASP.NET Core Middleware",
+                "line": 1213,
+                "bodyLines": 0,
+                "sha256": "fbdad20cecd5e6d8bd2a2e2492f0ad4a3ee97af8fa6b33328d491ecfb244a67c",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "lz4net",
+                "line": 1218,
+                "bodyLines": 6,
+                "sha256": "4630ba8c3c7f744992c60e52b84feb6b592b76829162b363cdf61b5b7ac1154e",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "MIT License",
+                "line": 1234,
+                "bodyLines": 16,
+                "sha256": "0b79c2f5e1cddbe926d578e285c469a36c5c4911f9b968368c6848810fc53eab",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License for fastmod (https://github.com/lemire/fastmod) and ibm-fpgen (https://github.com/nigeltao/parse-number-fxx-test-data)",
+                "line": 1257,
+                "bodyLines": 10,
+                "sha256": "21914caa8106cde61248975f63df61ff519dae75e7507656ef66638f322db4b7",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for Angular v8.0 -------------------------------------------- The MIT License (MIT)",
+                "line": 1274,
+                "bodyLines": 17,
+                "sha256": "945992cbd733de44e25381daaabd5cdcde1ffd55e2e8394929f051e1ac592aab",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for JavaScript queues",
+                "line": 1301,
+                "bodyLines": 20,
+                "sha256": "21540138d99c4972118ff7a94a2587eb6ac672eca21316a0d6c3e7b9bc835ee4",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for MSBuild Locator",
+                "line": 1327,
+                "bodyLines": 7,
+                "sha256": "92cb00ec5bbf2af011f2011fa23cb1d1ebc546750bc1cb9229615c5249a0b9b6",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Newtonsoft.Json",
+                "line": 1343,
+                "bodyLines": 16,
+                "sha256": "da5ef76f9eb5fd3b721528181e82ba345a8c29c5666fb358e6b6be56bc1f172b",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for NuGet.Client",
+                "line": 1367,
+                "bodyLines": 11,
+                "sha256": "26e5f18030ade435dbaf8bf7225164bea15e41380cec6b1ba6df9d2dbbacde5c",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Roslyn Clr Heap Allocation Analyzer",
+                "line": 1387,
+                "bodyLines": 5,
+                "sha256": "a48c60fc1686faa1b3b301a10052489e63ee2f7fb982048375f46d745b2051f1",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for StyleCop Analyzers",
+                "line": 1400,
+                "bodyLines": 18,
+                "sha256": "c9122581e576b6984c11b9027275aeb21c828c22b6517b2f4af47b33d4c5a428",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "The MIT License (MIT)",
+                "line": 1427,
+                "bodyLines": 17,
+                "sha256": "1e64f43ef2675193388ee5c24d5bd0e5be7823639917a158777c8c9f93fe86bc",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              }
+            ],
+            "headingOnlyLines": [
+              {
+                "line": 584,
+                "text": "License for Berkeley SoftFloat Release 3e",
+                "withinSection": "License notice for Berkeley SoftFloat Release 3e"
+              },
+              {
+                "line": 946,
+                "text": "License notice for corefx",
+                "withinSection": "License notice for Angular v8.0 -------------------------------- The MIT License (MIT)"
+              },
+              {
+                "line": 1299,
+                "text": "License notice for corefx",
+                "withinSection": "License notice for Angular v8.0 -------------------------------------------- The MIT License (MIT)"
+              }
+            ]
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.Build.Tasks.Git/LICENSE.txt",
@@ -908,13 +1644,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -924,43 +1673,75 @@
             "relation": "text-identical-after-line-ending-normalisation",
             "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/diagnostics/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sdk/LICENSE.TXT",
-              "src/source-build-assets/LICENSE.txt",
-              "src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/aspnetcore/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/UI/src/assets/V4/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/UI/src/assets/V5/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/testassets/Identity.DefaultUI.WebSite/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/RazorPagesWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-FSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/deployment-tools/LICENSE.TXT",
+              "v10.0.112:src/diagnostics/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/razor/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/runtime/LICENSE.TXT",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sdk/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/LICENSE.txt",
+              "v10.0.112:src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/diagnostics/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sdk/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/LICENSE.txt",
+              "v10.0.401:src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT",
             "bytes": 2765,
             "sha256": "d9d14b48bbeaf60d2b528d8c086af1baaab70f2ebbaaf1ccb11c1c16a08bdaeb",
-            "relation": "sections",
-            "sections": 2,
-            "sectionsMatched": 1,
-            "matchedBy": {
-              "identical-section": 1,
-              "body-contained": 0
-            },
-            "unmatchedSections": ["License notice for Zlib"],
-            "sectionsSha256": "5fbfa9339c4d831c4cf97a5000ebd756b50629099614b90203fa2a1e591f9cb8"
+            "relation": "text-identical-after-line-ending-normalisation",
+            "normalisedSha256": "55fcac28c047e0d453d91d091501929349566262901566d222590b6986386f57",
+            "sourceMembers": ["v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT"]
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.AzureRepos.Git/LICENSE.txt",
@@ -968,13 +1749,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -983,13 +1777,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -998,13 +1805,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -1013,13 +1833,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -1028,13 +1861,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           }
         ]
@@ -1048,47 +1894,562 @@
             "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
             "relation": "byte-identical",
             "sourceMembers": [
-              "src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
-              "src/diagnostics/LICENSE.TXT",
-              "src/sdk/LICENSE.TXT",
-              "src/source-build-assets/LICENSE.txt",
-              "src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT"
+              "v10.0.112:src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
+              "v10.0.112:src/aspnetcore/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/UI/src/assets/V4/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/UI/src/assets/V5/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/testassets/Identity.DefaultUI.WebSite/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/RazorPagesWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-FSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/deployment-tools/LICENSE.TXT",
+              "v10.0.112:src/diagnostics/LICENSE.TXT",
+              "v10.0.112:src/runtime/LICENSE.TXT",
+              "v10.0.112:src/sdk/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/LICENSE.txt",
+              "v10.0.112:src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
+              "v10.0.401:src/diagnostics/LICENSE.TXT",
+              "v10.0.401:src/sdk/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/LICENSE.txt",
+              "v10.0.401:src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT"
             ]
           },
           {
             "member": "ThirdPartyNotices.txt",
             "bytes": 77436,
             "sha256": "2dc8f8c5a39401e928b5784ab564eb8b3ceb99ead3df8f260e0cab7e0bbecc7a",
-            "relation": "sections",
-            "sections": 60,
-            "sectionsMatched": 50,
-            "matchedBy": {
-              "identical-section": 46,
-              "body-contained": 4
-            },
-            "unmatchedSections": [
-              "License notice for corefx",
-              "License notice for LZMA SDK",
-              "License notice for Nuget.Client",
-              "License notice for Ookie.Dialogs",
-              "License notice for West Wind Live Reload ASP.NET Core Middleware",
-              "License notice for corefx",
-              "License notice for MSBuild Locator",
-              "License notice for NuGet.Client",
-              "License notice for Roslyn Clr Heap Allocation Analyzer",
-              "License notice for StyleCop Analyzers"
+            "relation": "byte-identical",
+            "sourceMembers": [
+              "v10.0.112:src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT"
             ],
-            "sectionsSha256": "399d2b605f418209486fbdb01796b1d9320b9a0e809d557d1c8d5122e7888879"
+            "inputSections": [
+              {
+                "title": "(preamble)",
+                "line": 1,
+                "bodyLines": 6,
+                "sha256": "49d700ec7fa28c31b5568ad5b0acf003285acf8d99613db3ff0538a821c8460b",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for ASP.NET",
+                "line": 11,
+                "bodyLines": 4,
+                "sha256": "2be979e09e62552b4752c23490a3be98900935d8d643067e06a5829a419619fd",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Slicing-by-8",
+                "line": 20,
+                "bodyLines": 4,
+                "sha256": "62b5f264928630d971ae95b3ce8388819dff32bda93c3bdfb31cc8c38cb56686",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Unicode data",
+                "line": 31,
+                "bodyLines": 29,
+                "sha256": "0a5d4ab84f26740cbd8afb48082036f251d041d58573aa37273f375f492978ed",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Mono",
+                "line": 68,
+                "bodyLines": 18,
+                "sha256": "95839cbbeb4f9fd754756ff413d83273024606a91179942b65b7359a872d8915",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for International Organization for Standardization",
+                "line": 95,
+                "bodyLines": 4,
+                "sha256": "ad5042e39f461c51cd49c811f0534812248ac56e2ecddf3189802c822b29f17c",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Intel",
+                "line": 103,
+                "bodyLines": 18,
+                "sha256": "87b86cecc447d2433a0d3a3d37b0c35178e5095e1e0193b2b8ccba85116a22d6",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Xamarin and Novell",
+                "line": 129,
+                "bodyLines": 32,
+                "sha256": "db9739bdbf71397e3eaac5dfc255f6ae39549614efd8e412c950bea61dbaa711",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "Third party notice for W3C",
+                "line": 172,
+                "bodyLines": 13,
+                "sha256": "c6ea5f5d8d4d8e61528af4498d940be12242e48ab6d20cb3eb2bd90c63dd218e",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Bit Twiddling Hacks",
+                "line": 189,
+                "bodyLines": 9,
+                "sha256": "6e779bbc22cf206b75944ea60fa50eca61adc2f167dbc6e37fc514a1cd74ddca",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Brotli",
+                "line": 204,
+                "bodyLines": 67,
+                "sha256": "0e641705c71011af112444d3667cc86ed121dc8dfba03c13e7a3a755bfb6f3dc",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Json.NET",
+                "line": 286,
+                "bodyLines": 17,
+                "sha256": "ee2efe175152f1d2e8018a046332dcfa6b7e8881603fd7a7400151801cba6b12",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for vectorized base64 encoding / decoding",
+                "line": 312,
+                "bodyLines": 24,
+                "sha256": "353068cc9e47ee20dc12714bbc9bd40a3ccaca245cc370ff47533f9aab2f19ad",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for RFC 3492",
+                "line": 344,
+                "bodyLines": 43,
+                "sha256": "ac8aeb8ec0867ee098433d912bfd0475684f6cd82eb654f1d9b4363487d608b5",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Algorithm from RFC 4122 - A Universally Unique IDentifier (UUID) URN Namespace",
+                "line": 399,
+                "bodyLines": 16,
+                "sha256": "a66f7b1580ed2017337785e076f85848a79fe8019bd2f3c0737c7e921e2af739",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for The LLVM Compiler Infrastructure",
+                "line": 420,
+                "bodyLines": 26,
+                "sha256": "0b76ae33d9b0ec741f989533b5265122a3cc2b5fd972633fb182f0931e3c8dab",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Bob Jenkins",
+                "line": 458,
+                "bodyLines": 2,
+                "sha256": "8acfd988d37ad41515e5a9020412ebe560ef1abb8c284295470af9c9375fc0dc",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Greg Parker",
+                "line": 464,
+                "bodyLines": 3,
+                "sha256": "accafa3b6bde0df0426925ef773dcb208c75d4ce099aa4889ede6e938b725562",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for libunwind based code",
+                "line": 471,
+                "bodyLines": 16,
+                "sha256": "917db3f576dd393cc800453ee6ed6051fefa5ffa8c9995db02e89a62a498961f",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Printing Floating-Point Numbers (Dragon4)",
+                "line": 493,
+                "bodyLines": 18,
+                "sha256": "9b6fb48ab0114ac23941105c944d58d7122b2fa7af8e51ca9f0790afe7b00ced",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Printing Floating-point Numbers (Grisu3)",
+                "line": 520,
+                "bodyLines": 24,
+                "sha256": "0727f6153c69e6495aa080caeba3dd718f04a9492c047bb3c52cdbbbc334a2e0",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for xxHash",
+                "line": 550,
+                "bodyLines": 20,
+                "sha256": "6ba3ac37423841fa7bc8f2948a9013bf7274a8429d42692704e42d966c538864",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Berkeley SoftFloat Release 3e",
+                "line": 578,
+                "bodyLines": 29,
+                "sha256": "1fd2d1b8f03b5aa5e850a52383aa9e8b6553776f837bccd224465a9e22def396",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for xoshiro RNGs",
+                "line": 620,
+                "bodyLines": 5,
+                "sha256": "5eb716249745fa800de008273fc77d1cf38ac437833f46164835281f592bc644",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License for fastmod (https://github.com/lemire/fastmod)",
+                "line": 631,
+                "bodyLines": 10,
+                "sha256": "4008d4d2d916bfe06ae033c0110d61790c02e6d19e86c99fcc8d0149f34f6498",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for The C++ REST SDK",
+                "line": 648,
+                "bodyLines": 19,
+                "sha256": "131f5ccc8cb4970c9d3f67e3eefe2dba9f7a6eda130e027bb5ebeca618ff6d44",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for MessagePack-CSharp",
+                "line": 677,
+                "bodyLines": 18,
+                "sha256": "c6f0b9056a9e0fd95d528a420a7dd0277d3075712f1dde71bd46513fee95c9c3",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for lz4net",
+                "line": 704,
+                "bodyLines": 7,
+                "sha256": "355be5ffb79f64fc0c94637384345990858f52980accfea53e54a99d90005abc",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Nerdbank.Streams",
+                "line": 721,
+                "bodyLines": 17,
+                "sha256": "1d684f6b1935ef30ed25fb7af48b8fa6d3d631405c7096427903b663ee1bb405",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for RapidJSON",
+                "line": 746,
+                "bodyLines": 9,
+                "sha256": "2cb8dbd4b81948ea2c497181c68cc046b884f30d22b41bae335b4cf26ccbb543",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for DirectX Math Library",
+                "line": 763,
+                "bodyLines": 17,
+                "sha256": "dd179ce33e53893ddba9c9b20346e9632da4f2931499ba647537c5b469f9f122",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for ldap4net",
+                "line": 789,
+                "bodyLines": 5,
+                "sha256": "3a25f574846db7c67c80f7d3d12d3ce17ce7b9ad91015201341f5a84cc366c87",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for vectorized sorting code",
+                "line": 802,
+                "bodyLines": 17,
+                "sha256": "c485deae3b05d16da4ced1308604ec55ada2ce49a31b4fa7f834e9d6e33253f9",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for musl",
+                "line": 827,
+                "bodyLines": 18,
+                "sha256": "c0e9fca31a5d3c181c88700e21a0a8c95203ef561bbea6efce7f1c9ce131c0bb",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for \"Faster Unsigned Division by Constants\"",
+                "line": 853,
+                "bodyLines": 4,
+                "sha256": "656e6c0fce7949974a02e0f44f7de05dbff97b268de323a3fbf88bb285e8185a",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for mimalloc",
+                "line": 862,
+                "bodyLines": 17,
+                "sha256": "4ad986cd7ad6f7fba8678dc4341eb88475b4784f3db6962b4e16dc80e18b886e",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Apple header files",
+                "line": 887,
+                "bodyLines": 28,
+                "sha256": "d49196a8a3077f09cd80830abca5a6ade7d26feefff3d2847a0aaf7eb325a076",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Angular v8.0 -------------------------------- The MIT License (MIT)",
+                "line": 921,
+                "bodyLines": 17,
+                "sha256": "811a43f3dd9b954f8e6a25eccd65a9ca22cc2428388ab49c33853f5226b8178a",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for BedrockFramework",
+                "line": 948,
+                "bodyLines": 17,
+                "sha256": "ab000bed22a804166d69bc9ab1f3b84c236f40715069d8456480e0ce9a794c0d",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for Swashbuckle",
+                "line": 973,
+                "bodyLines": 17,
+                "sha256": "ec7aed129a167abcdc16d6f5bef7e28efd9fdf6297a1cb32d85da9120f7bf8bd",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for cli-spinners",
+                "line": 998,
+                "bodyLines": 16,
+                "sha256": "11ed3537b865af0c1739c42e85e8812aab0e4400f46cebbb5b4fac7329269885",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for dotnet-deb-tool",
+                "line": 1022,
+                "bodyLines": 18,
+                "sha256": "deb0929c91972ab1f77e31901187bfac9f5183c9f8d6686ff3d4088853dd136b",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for IIS-Common",
+                "line": 1049,
+                "bodyLines": 17,
+                "sha256": "1103e59f657d47a0ec976755a05b7eea3b387f56e4415bbeff8913a07fecbef8",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for IIS-Setup",
+                "line": 1074,
+                "bodyLines": 17,
+                "sha256": "c18d9f716f39adfc4267458f78699e30a5bef4db35b36855788ec8dc4c630734",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for LZMA SDK",
+                "line": 1099,
+                "bodyLines": 5,
+                "sha256": "4d6dd625e6248c62326036fdc0bf12ed2ef9eb00236449229f2fa52a78b22217",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for MonoDevelop",
+                "line": 1110,
+                "bodyLines": 32,
+                "sha256": "986aac8f05b119e7b4769a71396b6462ce392a573a726ec273d0b8a2350bfad8",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for Nuget.Client",
+                "line": 1153,
+                "bodyLines": 9,
+                "sha256": "0565794c57c94efabc5e6e48485e9d64bfa9dcb7a56cd2746de4636a57993abe",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Ookie.Dialogs",
+                "line": 1169,
+                "bodyLines": 24,
+                "sha256": "7e1e6ea3fa0e6a2f151c27ee3f4af25400cd2e6b2b194cd0c7d8dbdc520766e1",
+                "inputMember": "v10.0.112:src/winforms/THIRD-PARTY-NOTICES.TXT",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for viz.js",
+                "line": 1202,
+                "bodyLines": 4,
+                "sha256": "95c30ae7d5049e091a88233ee0e3d87c17199f7d70dbeef9ceb72a7b03da65e4",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for West Wind Live Reload ASP.NET Core Middleware",
+                "line": 1213,
+                "bodyLines": 0,
+                "sha256": "fbdad20cecd5e6d8bd2a2e2492f0ad4a3ee97af8fa6b33328d491ecfb244a67c",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "lz4net",
+                "line": 1218,
+                "bodyLines": 6,
+                "sha256": "4630ba8c3c7f744992c60e52b84feb6b592b76829162b363cdf61b5b7ac1154e",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "MIT License",
+                "line": 1234,
+                "bodyLines": 16,
+                "sha256": "0b79c2f5e1cddbe926d578e285c469a36c5c4911f9b968368c6848810fc53eab",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License for fastmod (https://github.com/lemire/fastmod) and ibm-fpgen (https://github.com/nigeltao/parse-number-fxx-test-data)",
+                "line": 1257,
+                "bodyLines": 10,
+                "sha256": "21914caa8106cde61248975f63df61ff519dae75e7507656ef66638f322db4b7",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for Angular v8.0 -------------------------------------------- The MIT License (MIT)",
+                "line": 1274,
+                "bodyLines": 17,
+                "sha256": "945992cbd733de44e25381daaabd5cdcde1ffd55e2e8394929f051e1ac592aab",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for JavaScript queues",
+                "line": 1301,
+                "bodyLines": 20,
+                "sha256": "21540138d99c4972118ff7a94a2587eb6ac672eca21316a0d6c3e7b9bc835ee4",
+                "inputMember": "v10.0.112:src/runtime/THIRD-PARTY-NOTICES.TXT",
+                "match": "body-contained"
+              },
+              {
+                "title": "License notice for MSBuild Locator",
+                "line": 1327,
+                "bodyLines": 7,
+                "sha256": "92cb00ec5bbf2af011f2011fa23cb1d1ebc546750bc1cb9229615c5249a0b9b6",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Newtonsoft.Json",
+                "line": 1343,
+                "bodyLines": 16,
+                "sha256": "da5ef76f9eb5fd3b721528181e82ba345a8c29c5666fb358e6b6be56bc1f172b",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              },
+              {
+                "title": "License notice for NuGet.Client",
+                "line": 1367,
+                "bodyLines": 11,
+                "sha256": "26e5f18030ade435dbaf8bf7225164bea15e41380cec6b1ba6df9d2dbbacde5c",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for Roslyn Clr Heap Allocation Analyzer",
+                "line": 1387,
+                "bodyLines": 5,
+                "sha256": "a48c60fc1686faa1b3b301a10052489e63ee2f7fb982048375f46d745b2051f1",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "License notice for StyleCop Analyzers",
+                "line": 1400,
+                "bodyLines": 18,
+                "sha256": "c9122581e576b6984c11b9027275aeb21c828c22b6517b2f4af47b33d4c5a428",
+                "inputMember": null,
+                "match": null
+              },
+              {
+                "title": "The MIT License (MIT)",
+                "line": 1427,
+                "bodyLines": 17,
+                "sha256": "1e64f43ef2675193388ee5c24d5bd0e5be7823639917a158777c8c9f93fe86bc",
+                "inputMember": "v10.0.112:src/aspnetcore/THIRD-PARTY-NOTICES.txt",
+                "match": "identical-section"
+              }
+            ],
+            "headingOnlyLines": [
+              {
+                "line": 584,
+                "text": "License for Berkeley SoftFloat Release 3e",
+                "withinSection": "License notice for Berkeley SoftFloat Release 3e"
+              },
+              {
+                "line": 946,
+                "text": "License notice for corefx",
+                "withinSection": "License notice for Angular v8.0 -------------------------------- The MIT License (MIT)"
+              },
+              {
+                "line": 1299,
+                "text": "License notice for corefx",
+                "withinSection": "License notice for Angular v8.0 -------------------------------------------- The MIT License (MIT)"
+              }
+            ]
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.Build.Tasks.Git/LICENSE.txt",
@@ -1096,13 +2457,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -1112,43 +2486,75 @@
             "relation": "text-identical-after-line-ending-normalisation",
             "normalisedSha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/diagnostics/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sdk/LICENSE.TXT",
-              "src/source-build-assets/LICENSE.txt",
-              "src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
-              "src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
-              "src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/aspnetcore/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/UI/src/assets/V4/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/UI/src/assets/V5/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/Identity/testassets/Identity.DefaultUI.WebSite/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/RazorPagesWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-CSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/content/StarterWeb-FSharp/wwwroot/lib/jquery-validation-unobtrusive/LICENSE.txt",
+              "v10.0.112:src/deployment-tools/LICENSE.TXT",
+              "v10.0.112:src/diagnostics/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/razor/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/runtime/LICENSE.TXT",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sdk/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/LICENSE.txt",
+              "v10.0.112:src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
+              "v10.0.112:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/Microsoft.DotNet.Build.Tasks.Workloads/src/Misc/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/diagnostics/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sdk/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/LICENSE.txt",
+              "v10.0.401:src/source-build-assets/src/externalPackages/src/cssparser/LICENSE.txt",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/6.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/7.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/8.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/microsoft.netcore.app.ref/9.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.netframework/2.0.1-servicing-26011-01/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/targetPacks/ILsrc/netstandard.library.ref/2.1.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.android.manifest-10.0.100/36.1.2/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.net.sdk.maui.manifest-10.0.100/10.0.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/1.1.0/LICENSE.TXT",
+              "v10.0.401:src/source-build-assets/src/textOnlyPackages/src/microsoft.netcore.platforms/5.0.0/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT",
             "bytes": 2765,
             "sha256": "d9d14b48bbeaf60d2b528d8c086af1baaab70f2ebbaaf1ccb11c1c16a08bdaeb",
-            "relation": "sections",
-            "sections": 2,
-            "sectionsMatched": 1,
-            "matchedBy": {
-              "identical-section": 1,
-              "body-contained": 0
-            },
-            "unmatchedSections": ["License notice for Zlib"],
-            "sectionsSha256": "5fbfa9339c4d831c4cf97a5000ebd756b50629099614b90203fa2a1e591f9cb8"
+            "relation": "text-identical-after-line-ending-normalisation",
+            "normalisedSha256": "55fcac28c047e0d453d91d091501929349566262901566d222590b6986386f57",
+            "sourceMembers": ["v10.0.112:src/wpf/THIRD-PARTY-NOTICES.TXT"]
           },
           {
             "member": "sdk/10.0.401/Sdks/Microsoft.SourceLink.AzureRepos.Git/LICENSE.txt",
@@ -1156,13 +2562,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -1171,13 +2590,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -1186,13 +2618,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -1201,13 +2646,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           },
           {
@@ -1216,13 +2674,26 @@
             "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
             "relation": "byte-identical",
             "sourceMembers": [
-              "LICENSE.TXT",
-              "src/arcade/LICENSE.TXT",
-              "src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
-              "src/roslyn/License.txt",
-              "src/scenario-tests/LICENSE.TXT",
-              "src/sourcelink/License.txt",
-              "src/templating/LICENSE.txt"
+              "v10.0.112:LICENSE.TXT",
+              "v10.0.112:src/arcade/LICENSE.TXT",
+              "v10.0.112:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.112:src/efcore/LICENSE.txt",
+              "v10.0.112:src/roslyn/License.txt",
+              "v10.0.112:src/scenario-tests/LICENSE.TXT",
+              "v10.0.112:src/sourcelink/License.txt",
+              "v10.0.112:src/symreader/License.txt",
+              "v10.0.112:src/templating/LICENSE.txt",
+              "v10.0.112:src/windowsdesktop/LICENSE",
+              "v10.0.112:src/winforms/LICENSE.TXT",
+              "v10.0.112:src/wpf/LICENSE.TXT",
+              "v10.0.112:src/xdt/LICENSE.txt",
+              "v10.0.401:LICENSE.TXT",
+              "v10.0.401:src/arcade/LICENSE.TXT",
+              "v10.0.401:src/arcade/src/SignCheck/SignCheckTask/src/LICENSE.TXT",
+              "v10.0.401:src/roslyn/License.txt",
+              "v10.0.401:src/scenario-tests/LICENSE.TXT",
+              "v10.0.401:src/sourcelink/License.txt",
+              "v10.0.401:src/templating/LICENSE.txt"
             ]
           }
         ]
@@ -1230,22 +2701,6 @@
     ]
   },
   "unresolvedInputs": [
-    {
-      "id": "notice:linux-musl-arm64:ThirdPartyNotices.txt",
-      "reason": "10 of 60 notice sections have no identical section, and no contained body text, in the notice files of the signed source release."
-    },
-    {
-      "id": "notice:linux-musl-arm64:sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT",
-      "reason": "1 of 2 notice sections have no identical section, and no contained body text, in the notice files of the signed source release."
-    },
-    {
-      "id": "notice:linux-musl-x64:ThirdPartyNotices.txt",
-      "reason": "10 of 60 notice sections have no identical section, and no contained body text, in the notice files of the signed source release."
-    },
-    {
-      "id": "notice:linux-musl-x64:sdk/10.0.401/Sdks/Microsoft.NET.Sdk.WindowsDesktop/THIRD-PARTY-NOTICES.TXT",
-      "reason": "1 of 2 notice sections have no identical section, and no contained body text, in the notice files of the signed source release."
-    },
     {
       "id": "a02",
       "reason": "A02 is open; A05 closure depends on it."
@@ -1270,8 +2725,8 @@
       "state": "verified"
     },
     "completeNoticesReconciledWithSource": {
-      "state": "not-verified",
-      "reason": "Some archive notices are not reconciled with the notices of the signed source release."
+      "state": "verified",
+      "route": "Every notice-named member of both archives is byte-identical, or identical after line-ending normalisation, to a notice file of the signed v10.0.401 or v10.0.112 source release; each notice whose producing build step is known is identical to the file that step ships."
     },
     "a02DependencyClosed": {
       "state": "not-verified",
