@@ -1,12 +1,28 @@
 export {
   inspectReviewEvaluationPair,
+  inspectReviewEvaluationProtocolSet,
   reviewEvaluationArmConfigurationSchema,
   reviewEvaluationPairInputSchema,
+  reviewEvaluationProtocolSetInputSchema,
 } from "./review-evaluation-pair.js";
 export type {
   ReviewEvaluationArmConfiguration,
   ReviewEvaluationPairReport,
+  ReviewEvaluationProtocolSetReport,
 } from "./review-evaluation-pair.js";
+export {
+  inspectReviewArmEffectiveConfiguration,
+  inspectReviewPairEffectiveConfiguration,
+  reviewArmChecktrailToolNames,
+  reviewArmEffectiveCaptureSchema,
+  reviewArmEffectiveFields,
+  reviewPairEffectiveInputSchema,
+} from "./review-evaluation-effective.js";
+export type {
+  ReviewArmEffectiveCapture,
+  ReviewArmEffectiveConfigurationReport,
+  ReviewPairEffectiveConfigurationReport,
+} from "./review-evaluation-effective.js";
 export {
   inspectReviewEvaluationConfiguration,
   projectReviewEvaluationConfiguration,

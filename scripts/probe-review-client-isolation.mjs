@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import {
   inspectClientRequest,
   inspectClientEvents,
+  parseClientVersion,
 } from "./review-client-request-evidence.mjs";
 import { createHash, randomUUID } from "node:crypto";
 const { values } = parseArgs({
@@ -38,10 +39,7 @@ for (const kind of ["codex", "claude"]) {
   });
   if (result.error || result.status !== 0)
     throw new Error("Native client version is unavailable");
-  const version =
-    kind === "codex"
-      ? result.stdout.trim().replace(/^codex-cli /, "")
-      : result.stdout.trim().replace(/ \(Claude Code\)$/, "");
+  const version = parseClientVersion(kind, result.stdout);
   if (version !== values[kind + "-version"])
     throw new Error("Native client version does not match the operator pin");
   clientVersions[kind] = version;

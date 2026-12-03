@@ -625,3 +625,11 @@ The [selected operator provenance composition](NATIVE-PROVENANCE.md) retains bou
 npm/artifact observations and explicit scoped proof selections through the shared
 engine. It leaves complete native/compiler/container closure and final runtime
 qualification unresolved; it adds no language capability or legal verdict.
+
+The [observed client configuration](EVALUATION-CONFIGURATION.md#observed-client-configuration)
+check compares a synthetic or captured non-inference client run with an arm's
+declared client, version, executable, model, Checktrail tool exposure and memory
+controls, and the [protocol set](EVALUATION-CONFIGURATION.md#codex-and-claude-protocol-set)
+check keeps the Codex and Claude protocols comparable and unpooled. Effective
+host configuration stays unverified until real captures follow current-source
+acceptance.

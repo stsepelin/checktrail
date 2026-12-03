@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { realpath } from "node:fs/promises";
+
 // Development evidence only. Never retain native request prose or credentials.
 export function inspectClientRequest(
   body,
@@ -73,6 +77,24 @@ export function inspectClientRequest(
     tools: validTools
       ? (body.tools ?? []).map((tool) => tool?.name ?? tool?.type ?? "unknown")
       : ["unknown"],
+    // A function needs its own name; only a built-in is identified by its
+    // type. A compound entry (a namespace or nested tool list) hides its
+    // members, so it leaves the inventory unidentified.
+    toolsIdentified:
+      validTools &&
+      (body.tools ?? []).every(
+        (tool) =>
+          tool !== null &&
+          typeof tool === "object" &&
+          !Array.isArray(tool) &&
+          tool.type !== "namespace" &&
+          !Object.hasOwn(tool, "tools") &&
+          !Object.hasOwn(tool, "functions") &&
+          (typeof tool.name === "string" ||
+            (tool.name === undefined &&
+              typeof tool.type === "string" &&
+              tool.type !== "function")),
+      ),
     inputRoles: validInput
       ? input.map((item) => item?.role ?? item?.type ?? "unknown")
       : [],
@@ -175,6 +197,150 @@ export function inspectClientEvents(
       kind === "claude"
         ? Array.isArray(start?.mcp_servers) && start.mcp_servers.length === 0
         : null,
+    runtimeModel:
+      kind === "claude" && typeof start?.model === "string"
+        ? start.model
+        : null,
+    runtimeVersion:
+      kind === "claude" && typeof start?.claude_code_version === "string"
+        ? start.claude_code_version
+        : null,
+    runtimeTools:
+      kind === "claude" && Array.isArray(start?.tools)
+        ? start.tools.map((tool) => (typeof tool === "string" ? tool : null))
+        : null,
+    runtimeMcpServers:
+      kind === "claude" && Array.isArray(start?.mcp_servers)
+        ? start.mcp_servers.map((server) =>
+            typeof server === "string"
+              ? server
+              : typeof server?.name === "string"
+                ? server.name
+                : null,
+          )
+        : null,
     modelMetadataFallback,
+  };
+}
+
+// The version text each client prints for `--version`, as the operator pins it.
+export function parseClientVersion(kind, stdout) {
+  if (typeof stdout !== "string") return null;
+  const text = stdout.trim();
+  return kind === "codex"
+    ? text.replace(/^codex-cli /, "")
+    : text.replace(/ \(Claude Code\)$/, "");
+}
+
+// Hash the resolved executable bytes; a PATH lookup is the caller's decision.
+export async function clientExecutableSha256(executable) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(await realpath(executable)))
+    hash.update(chunk);
+  return hash.digest("hex");
+}
+
+/**
+ * Launch-side memory controls handed to the child process. Codex applies its
+ * `-c`/`--config` assignments in order (`-c k=v`, `--config k=v`,
+ * `--config=k=v`, `-ck=v`), so the last one for a key decides. Any other
+ * argument naming the key is an override this parser cannot read and counts as
+ * enabled. Claude needs both the environment switch and the explicit setting.
+ * An absent control counts as enabled. Provider-side retention is not
+ * observable here.
+ */
+export function inspectClientMemoryControls(kind, args, environment, settings) {
+  if (kind === "codex") {
+    const assignments = [];
+    for (let index = 0; index < args.length; index++) {
+      const arg = String(args[index]);
+      // Everything after the terminator is positional, such as the prompt.
+      if (arg === "--") break;
+      if ((arg === "-c" || arg === "--config") && index + 1 < args.length)
+        assignments.push({ text: String(args[++index]), recognized: true });
+      else if (arg.startsWith("--config="))
+        assignments.push({ text: arg.slice(9), recognized: true });
+      else if (arg.startsWith("-c") && !arg.startsWith("--"))
+        assignments.push({ text: arg.slice(2), recognized: true });
+      else assignments.push({ text: arg, recognized: false });
+    }
+    // Any other assignment under `memories` (a parent table such as
+    // `memories={...}`, a quoted key) may set the key in a way this parser does
+    // not resolve, as may any other argument naming it.
+    const keys = ["memories.use_memories", "memories.generate_memories"];
+    const last = (key) => {
+      let value = null;
+      for (const { text, recognized } of assignments) {
+        const assignment = text.trimStart();
+        const assigned = assignment.split("=", 1)[0].trim();
+        if (recognized && assigned === key)
+          value = assignment.slice(assignment.indexOf("=") + 1).trim();
+        else if (recognized && keys.includes(assigned)) continue;
+        else if (
+          (recognized && assigned.includes("memories")) ||
+          text.includes(key)
+        )
+          value = "unrecognized";
+      }
+      return value;
+    };
+    return {
+      injectionEnabled: last("memories.use_memories") !== "false",
+      generationEnabled: last("memories.generate_memories") !== "false",
+    };
+  }
+  const disabled =
+    environment?.CLAUDE_CODE_DISABLE_AUTO_MEMORY === "1" &&
+    settings?.autoMemoryEnabled === false;
+  return { injectionEnabled: !disabled, generationEnabled: !disabled };
+}
+
+/**
+ * Assemble the capture read by inspectReviewArmEffectiveConfiguration from one
+ * non-inference client run: its `--version` output, executable digest, the
+ * inference-path request records from inspectClientRequest, its
+ * inspectClientEvents result and its launch memory controls. A malformed
+ * request, or a tool entry without a name, keeps its slot with null fields so
+ * the inspector refuses it. Runtime values come only from a well-formed stream
+ * with exactly one initialization event and one session id.
+ */
+export function effectiveConfigurationCapture({
+  kind,
+  versionOutput,
+  executableSha256,
+  requests,
+  events,
+  memory,
+}) {
+  const ambiguous =
+    events.malformedEventStream ||
+    events.inconsistentSessionIds ||
+    !events.singleNativeSessionStart;
+  return {
+    schemaVersion: 1,
+    profile: "non-inference-client-configuration-capture-v1",
+    client:
+      kind === "codex" ? "codex" : kind === "claude" ? "claude-code" : null,
+    clientVersion: parseClientVersion(kind, versionOutput),
+    executableSha256,
+    requests: requests.map((record) => ({
+      model: record.malformedRequest ? null : record.model,
+      tools:
+        record.malformedRequest || record.toolsIdentified !== true
+          ? null
+          : record.tools,
+    })),
+    runtime:
+      kind === "claude"
+        ? ambiguous
+          ? { model: null, version: null, tools: null, mcpServers: null }
+          : {
+              model: events.runtimeModel,
+              version: events.runtimeVersion,
+              tools: events.runtimeTools,
+              mcpServers: events.runtimeMcpServers,
+            }
+        : null,
+    memory,
   };
 }

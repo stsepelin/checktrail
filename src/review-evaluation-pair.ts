@@ -2,7 +2,10 @@ import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
-import { reviewEvaluationProtocolSchema } from "./review-evaluation-protocol.js";
+import {
+  reviewEvaluationProtocolSchema,
+  type ReviewEvaluationProtocol,
+} from "./review-evaluation-protocol.js";
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const name = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/);
@@ -168,4 +171,132 @@ export function inspectReviewEvaluationPair(
 }
 export type ReviewEvaluationPairReport = ReturnType<
   typeof inspectReviewEvaluationPair
+>;
+
+/**
+ * The plain Codex and Claude comparisons as one declared set. Each host keeps
+ * its own pair and protocol; the set exists only to confirm that the two
+ * protocols measure the same thing and are reported side by side.
+ */
+export const reviewEvaluationProtocolSetInputSchema = z.strictObject({
+  pairs: z.array(reviewEvaluationPairInputSchema).length(2),
+  scoreReporting: z.enum(["separate-per-host", "pooled-across-hosts"]),
+});
+type SetIssue =
+  | "pair-incomplete"
+  | "host-duplicate"
+  | "cohort-mismatch"
+  | "reference-mismatch"
+  | "implementation-mismatch"
+  | "procedures-mismatch"
+  | "budgets-mismatch"
+  | "scoring-mismatch"
+  | "context-mismatch"
+  | "treatment-mismatch"
+  | "scores-pooled";
+
+/**
+ * Host fields (client, version, executable, model, effort, settings) are
+ * expected to differ between the protocols. Everything a score depends on must
+ * not: cohort and clusters, reference, implementation, budgets, scoring and
+ * every procedure except host isolation, which is necessarily per client. The
+ * arms' task and repository-instruction digests must also agree, so both hosts
+ * review the same captured assignment, and the verifiers' Checktrail usage
+ * instructions must be the same.
+ */
+export function inspectReviewEvaluationProtocolSet(
+  input: unknown,
+  expectedProtocolSha256: readonly string[],
+) {
+  const { pairs, scoreReporting } =
+    reviewEvaluationProtocolSetInputSchema.parse(input);
+  const pins = z.array(digest).length(2).parse(expectedProtocolSha256);
+  const reports = pairs.map((pair, index) =>
+    inspectReviewEvaluationPair(pair, pins[index]!),
+  );
+  const decode = (text: string) => {
+    try {
+      if (Buffer.byteLength(text) > 1048576) return null;
+      return reviewEvaluationArmConfigurationSchema.parse(JSON.parse(text));
+    } catch {
+      return null;
+    }
+  };
+  const decoded = pairs.map((pair) =>
+    decode(pair.configurations.priorWorkflow),
+  );
+  // The engine digest is already bound to `implementation`.
+  const usage = pairs.map((pair) => {
+    const treatment = decode(pair.configurations.verifier)?.treatment;
+    return treatment?.checktrailEnabled
+      ? treatment.usageInstructionsSha256
+      : null;
+  });
+  const hosts = decoded.map((arm) => arm?.host.client ?? null);
+  const issues: SetIssue[] = [];
+  if (reports.some((report) => !report.declaredSettingsMatched))
+    issues.push("pair-incomplete");
+  if (hosts[0] !== null && hosts[0] === hosts[1]) issues.push("host-duplicate");
+  const [a, b] = pairs.map((pair) => pair.protocol) as [
+    ReviewEvaluationProtocol,
+    ReviewEvaluationProtocol,
+  ];
+  const differs = (left: unknown, right: unknown) =>
+    !isDeepStrictEqual(left, right);
+  // Protocol inspection keys clusters by case id, so row order is not part of the cohort.
+  const clusters = (protocol: ReviewEvaluationProtocol) =>
+    protocol.caseClusters
+      .map((row) => [row.caseId, row.clusterId])
+      .sort(([left], [right]) =>
+        left! < right! ? -1 : left! > right! ? 1 : 0,
+      );
+  if (
+    a.cohortDeclarationSha256 !== b.cohortDeclarationSha256 ||
+    differs(clusters(a), clusters(b)) ||
+    differs(
+      { kind: a.priorWorkflow.kind, id: a.priorWorkflow.id },
+      { kind: b.priorWorkflow.kind, id: b.priorWorkflow.id },
+    )
+  )
+    issues.push("cohort-mismatch");
+  if (differs(a.reference, b.reference)) issues.push("reference-mismatch");
+  if (differs(a.implementation, b.implementation))
+    issues.push("implementation-mismatch");
+  const shared = (procedures: ReviewEvaluationProtocol["procedures"]) =>
+    Object.entries(procedures).filter(([key]) => key !== "hostIsolationSha256");
+  if (differs(shared(a.procedures), shared(b.procedures)))
+    issues.push("procedures-mismatch");
+  if (differs(a.budgets, b.budgets)) issues.push("budgets-mismatch");
+  if (differs(a.scoring, b.scoring)) issues.push("scoring-mismatch");
+  if (
+    decoded[0] &&
+    decoded[1] &&
+    differs(decoded[0].context, decoded[1].context)
+  )
+    issues.push("context-mismatch");
+  if (usage[0] && usage[1] && usage[0] !== usage[1])
+    issues.push("treatment-mismatch");
+  if (scoreReporting !== "separate-per-host") issues.push("scores-pooled");
+  return {
+    schemaVersion: 1 as const,
+    profile: "prospective-review-protocol-set-v1" as const,
+    hosts,
+    protocolSha256: reports.map((report) => report.protocolSha256),
+    pairIssues: reports.map((report) => report.issues),
+    declaredSetMatched: issues.length === 0,
+    issues,
+    scoresPooled: false as const,
+    effectiveHostConfigurationVerified: false as const,
+    hostIndependenceVerified: false as const,
+    cohortReadinessVerified: false as const,
+    protocolFrozen: false as const,
+    gateAClosed: false as const,
+    qualityAssessed: false as const,
+    inferenceExecuted: false as const,
+    fieldEvaluationExecuted: false as const,
+    privateIdentitiesIncluded: false as const,
+  };
+}
+export type ReviewEvaluationProtocolSetReport = ReturnType<
+  typeof inspectReviewEvaluationProtocolSet
 >;

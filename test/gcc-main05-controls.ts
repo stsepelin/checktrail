@@ -32,6 +32,24 @@ const groups = {
   native: ["native05_noexport", "native05_sdk_local", "native05_assembly"],
 };
 
+/**
+ * Lead with the first failing case: CI evidence keeps only the first 1000
+ * characters of an assertion message, and the counter receipt alone does not
+ * name the case. Without a case section, keep both output tails.
+ */
+export function main05FailureOutput(
+  stdout: string | undefined,
+  stderr: string | undefined,
+) {
+  const failureStart = stderr?.search(/\n(?:FAIL|ERROR):/u) ?? -1;
+  return stderr !== undefined && failureStart >= 0
+    ? stderr.slice(failureStart, failureStart + 8192)
+    : JSON.stringify({
+        stdoutTail: stdout?.slice(-4096),
+        stderrTail: stderr?.slice(-8192),
+      });
+}
+
 export function runGccMain05Group(t: TestContext, group: keyof typeof groups) {
   if (process.platform === "win32") {
     t.skip("The selected original GCC main05 carrier requires POSIX");
@@ -47,10 +65,7 @@ export function runGccMain05Group(t: TestContext, group: keyof typeof groups) {
       maxBuffer: 1024 * 1024,
     },
   );
-  const failureOutput = JSON.stringify({
-    stdoutTail: result.stdout?.slice(-4096),
-    stderrTail: result.stderr?.slice(-8192),
-  });
+  const failureOutput = main05FailureOutput(result.stdout, result.stderr);
   assert.equal(result.error, undefined, failureOutput);
   assert.equal(result.signal, null, failureOutput);
   assert.equal(result.status, 0, failureOutput);
