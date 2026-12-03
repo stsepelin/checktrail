@@ -169,11 +169,13 @@ class NativeContractTests(unittest.TestCase):
    except Exception as e:return e,native,work
   return result,native,work
  def test_real_trusted_fixture_exit_failure_timeout_and_log_bounds(self):
-  result,native,work=self.run_native("print('first-party synthetic fixture')")
+  # The phase window also covers owned-process cleanup and its /bin/ps queries,
+  # so the success case gets room on a loaded host; deadlines are tested below.
+  result,native,work=self.run_native("print('first-party synthetic fixture')",30)
   self.assertTrue(result['success']);self.assertEqual((work/'capture/synthetic.log').read_bytes(),b'first-party synthetic fixture\n')
-  error,native,work=self.run_native("raise SystemExit(7)");self.assertIsInstance(error,ValueError);self.assertEqual(native.receipts[0]['exitCode'],7);self.assertFalse(native.receipts[0]['success'])
+  error,native,work=self.run_native("raise SystemExit(7)",30);self.assertIsInstance(error,ValueError);self.assertEqual(native.receipts[0]['exitCode'],7);self.assertFalse(native.receipts[0]['success'])
   error,native,work=self.run_native("import time; time.sleep(60)",0.03);self.assertIsInstance(error,ValueError);self.assertFalse(native.receipts[0]['success']);self.assertEqual(native.receipts[0]['unreapedBuildUidProcesses'],[])
-  error,native,work=self.run_native("print('x'*100)",2,16);self.assertIsInstance(error,ValueError);self.assertFalse(native.receipts[0]['success']);self.assertEqual((work/'capture/synthetic.log').read_bytes(),b'x'*16)
+  error,native,work=self.run_native("print('x'*100)",30,16);self.assertIsInstance(error,ValueError);self.assertFalse(native.receipts[0]['success']);self.assertEqual((work/'capture/synthetic.log').read_bytes(),b'x'*16)
   error,native,work=self.run_native("import os,time;os.close(1);os.close(2);time.sleep(.1)",0.03);self.assertIsInstance(error,ValueError);self.assertFalse(native.receipts[0]['success'])
  def test_original_commands_keep_defaults_and_static_pack_ownership_difference_explicit(self):
   self.assertEqual(n.CONFIGURE,['-S','.','-B','out-arm64','-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_INSTALL_PREFIX=out-arm64/install','-DCMAKE_OSX_ARCHITECTURES=arm64'])
