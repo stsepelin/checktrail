@@ -26,6 +26,9 @@ export const rustWorkspaceValidation = {
   trusted: true,
   timeoutMs: 120_000,
 } as const;
+/** A callback's own limit covers each of its sequential validations' deadlines. */
+export const rustWorkspaceCallbackTimeout = (validations: number) =>
+  Math.max(180_000, validations * rustWorkspaceValidation.timeoutMs + 30_000);
 export function rustWorkspaceProfiles(
   checks = ["rust.cargo-check", "rust.cargo-test"],
 ) {

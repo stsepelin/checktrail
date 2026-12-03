@@ -12,6 +12,7 @@ import {
   rustWorkspaceFiles as files,
   rustWorkspaceProfiles as profiles,
   rustWorkspaceValidation,
+  rustWorkspaceCallbackTimeout,
 } from "./rust-workspace-fixture.js";
 async function replace(file: string, text: string) {
   const next = file + ".replacement";
@@ -154,7 +155,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(4),
   },
   async (t) => {
     const root = await fixture(t, files());
@@ -252,7 +253,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(6),
   },
   async (t) => {
     const policy = profiles(["rust.cargo-test"]);
@@ -329,7 +330,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(4),
   },
   async (t) => {
     const root = await fixture(t, files(["rust.cargo-clippy"]));
@@ -407,7 +408,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(1),
   },
   async (t) => {
     const policy = profiles(["rust.cargo-test"]);
@@ -517,7 +518,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(4),
   },
   async (t) => {
     const policy = profiles(["rust.cargo-check", "rust.cargo-clippy"]);
@@ -586,7 +587,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(2),
   },
   async (t) => {
     const policy = profiles(["rust.cargo-test"]);
@@ -648,7 +649,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(1),
   },
   async (t) => {
     const policy = {

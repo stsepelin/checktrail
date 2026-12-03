@@ -87,13 +87,15 @@ def foreign():
 
 
 class Observations(unittest.TestCase):
- def execute(self,mode,*,maximum=10,log_bound=None,rebind=None,transient=False,startup_delay=0):
+ def execute(self,mode,*,maximum=10,log_bound=None,rebind=None,transient=False,startup_delay=0,clock_jump=0):
   """Docker resolves a reference by name or by ID, as the daemon does.
 
   `rebind` moves the owned name to FOREIGN just before the start request
   ('before-start') or right after the TERM request ('between-signals').
   self.effects records the container each start/kill actually reached;
   self.timeline records the leader's wait() bounds and the kill requests in order.
+  `clock_jump` advances the observer's monotonic clock by that many seconds at
+  the start request, standing in for a slow start before EOF.
   """
   bound={NAME:IDENTIFIER};self.effects=effects=[];self.timeline=timeline=[]
   def resolve(reference):
@@ -103,7 +105,8 @@ class Observations(unittest.TestCase):
    if transient:(root/'state/cc1-transient.s').write_bytes(b't'*9137)
    # The running build unlinks its temporary after the sampler listed it.
    racing=CARRIER_CASES.listed_then_unlinked(root/'state',['cc1-transient.s'] if transient else [])
-   processes=[];calls=[];spawned=[]
+   processes=[];calls=[];spawned=[];jump=[0]
+   observer_time=SimpleNamespace(monotonic=lambda:time.monotonic()+jump[0],sleep=time.sleep)
    class Leader(REAL_POPEN):
     def wait(self,timeout=None):
      timeline.append(('wait',timeout,time.monotonic()));return super().wait(timeout)
@@ -114,7 +117,7 @@ class Observations(unittest.TestCase):
    def popen(args,**kw):
     if rebind=='before-start':bound[NAME]=FOREIGN
     self.assertEqual(args[:3],['/usr/bin/docker','start','--attach']);self.assertEqual(len(args),4);self.assertEqual(kw,SPAWN_OPTIONS)
-    effects.append(('start',resolve(args[3])));calls.append(['start','--attach',args[3]])
+    effects.append(('start',resolve(args[3])));calls.append(['start','--attach',args[3]]);jump[0]=clock_jump
     p=prestarted or spawn();processes.append(p);return p
    def docker(args,**kw):
     calls.append(args)
@@ -138,10 +141,18 @@ class Observations(unittest.TestCase):
      # Polling the leader here would reap it; the marker is its own report.
      while not (root/'synthetic-ready').exists() and time.monotonic()<deadline:time.sleep(0.01)
      self.assertTrue((root/'synthetic-ready').exists(),'Synthetic family was not ready within %d s'%READY_SECONDS)
+     if mode=='orphan-zero':
+      # Wait until the leader is an unreaped zombie: exited, PID still reserved.
+      while time.monotonic()<deadline:
+       state=subprocess.run(['ps','-o','stat=','-p',str(prestarted.pid)],capture_output=True,text=True).stdout.strip()
+       if state.startswith('Z'):break
+       time.sleep(0.01)
+      self.assertTrue(state.startswith('Z'),'Synthetic leader did not exit within %d s'%READY_SECONDS)
     with mock.patch.object(m.h,'docker',side_effect=docker),mock.patch.object(m.subprocess,'Popen',side_effect=popen),\
          mock.patch.object(m.shutil,'disk_usage',return_value=SimpleNamespace(free=200*m.h.GIB)),\
          mock.patch.object(m.h,'LOG_CEILING',log_bound if log_bound is not None else m.h.LOG_CEILING),\
-         mock.patch.object(m.h.os,'scandir',racing):
+         mock.patch.object(m.h.os,'scandir',racing),mock.patch.object(m,'time',observer_time):
+     self.observe_called=time.monotonic()
      result=m.observe(root,NAME,IDENTIFIER,maximum,{'capturedMonotonic':time.monotonic(),'remainingSeconds':20000},sdk_seconds=50)
     self.assertEqual(json.loads((root/'MAIN05-ATTEMPT.json').read_bytes()),result)
     self.samples=json.loads((root/'resource-samples.json').read_bytes())['samples']
@@ -224,8 +235,8 @@ class Observations(unittest.TestCase):
  def test_pipe_eof_uses_the_same_native_budget_instead_of_an_extra_wait(self):
   # The family closed its pipes before the start request, so EOF arrives long
   # before this budget runs out and the observer must then wait on the leader.
-  maximum=3.7
-  result,_=self.execute('early-eof',maximum=maximum)
+  maximum,jump=3.7,1.37
+  result,_=self.execute('early-eof',maximum=maximum,clock_jump=jump)
   self.assertIn('cutoff',result['cutoffOrRetentionError'])
   self.assertFalse(result['originalCommandTerminalObserved']);self.assertIsNone(result['originalCommandExitCode'])
   # After EOF the leader is waited on once, only for what is left of the budget
@@ -234,9 +245,11 @@ class Observations(unittest.TestCase):
   kinds=[event[0] for event in self.timeline];term=kinds.index('kill')
   waits=[event for event in self.timeline[:term] if event[0]=='wait']
   self.assertEqual(len(waits),1,self.timeline)
-  _,timeout,_=waits[0]
-  # Some of the budget has always elapsed by then, so a fresh full budget is refused.
-  self.assertGreater(timeout,0);self.assertLess(timeout,maximum,self.timeline)
+  # The observer's clock jumped 1.37 s at the start request; the wait gets the
+  # rest of the budget less the real time spent since observe() was called.
+  _,timeout,at=waits[0]
+  self.assertLessEqual(timeout,maximum-jump,self.timeline)
+  self.assertGreaterEqual(timeout,maximum-jump-(at-self.observe_called),self.timeline)
   self.assertEqual(self.timeline[term][1],'TERM')
   self.assertIn(result['attachExitCode'],(-signal.SIGTERM,-signal.SIGKILL))
 
