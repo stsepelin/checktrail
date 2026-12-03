@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFile, appendFile, open } from "node:fs/promises";
 import process from "node:process";
 import { Buffer } from "node:buffer";
@@ -15,6 +15,7 @@ import {
   workflowJobNames,
   nativeJobIds,
   planNativeJobs,
+  admitAddedMeasurementRecords,
 } from "./ci-impact.mjs";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
@@ -1006,7 +1007,7 @@ async function boundedPushEvent(file) {
     await handle.close();
   }
 }
-const metadataGit = (args) =>
+const metadataGit = (args, cwd = undefined) =>
   execFileSync(
     "git",
     [
@@ -1021,6 +1022,7 @@ const metadataGit = (args) =>
       timeout: 10000,
       maxBuffer: 4 * 1048576,
       stdio: ["ignore", "pipe", "pipe"],
+      cwd,
       env: {
         ...process.env,
         GIT_NO_LAZY_FETCH: "1",
@@ -1029,6 +1031,85 @@ const metadataGit = (args) =>
       },
     },
   );
+
+// Tracked files in the checkout whose bytes contain the exact name.
+function trackedFilesNaming(name, cwd) {
+  const result = spawnSync(
+    "git",
+    [
+      "--no-pager",
+      "--no-replace-objects",
+      "-c",
+      "core.fsmonitor=false",
+      "grep",
+      "-l",
+      "-z",
+      "-F",
+      "-e",
+      name,
+      "--",
+    ],
+    {
+      encoding: "utf8",
+      timeout: 30000,
+      maxBuffer: 4 * 1048576,
+      stdio: ["ignore", "pipe", "pipe"],
+      cwd,
+      env: {
+        ...process.env,
+        GIT_NO_LAZY_FETCH: "1",
+        GIT_TERMINAL_PROMPT: "0",
+        GIT_OPTIONAL_LOCKS: "0",
+      },
+    },
+  );
+  // git grep exits 1 when nothing matches and 0 with matches; anything else
+  // (including a timeout) refuses admission.
+  if (result.status === 1 && result.stdout === "" && !result.error) return [];
+  assert.equal(result.status, 0, "Tracked reference search failed");
+  return result.stdout.split("\0").filter(Boolean);
+}
+/**
+ * Added measurement records in `range` that the checkout at `repository`
+ * neither names nor could enumerate. Any failure admits nothing, which leaves
+ * those records on full verification.
+ */
+export function addedMeasurementRecordAdmission({
+  range,
+  files,
+  repository = undefined,
+}) {
+  try {
+    const added = metadataGit(
+      [
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "--diff-filter=A",
+        range,
+        "--",
+      ],
+      repository,
+    )
+      .split("\0")
+      .filter(Boolean);
+    return admitAddedMeasurementRecords({
+      added,
+      files,
+      referencedBy: (name) => trackedFilesNaming(name, repository),
+    });
+  } catch (error) {
+    process.stderr.write(
+      "Added measurement records stay on full verification: " +
+        error.message +
+        "\n",
+    );
+    return [];
+  }
+}
 
 export async function main() {
   const workflow = parse(await readFile(".github/workflows/ci.yml", "utf8"));
@@ -1042,7 +1123,8 @@ export async function main() {
     producerInventory = null,
     qualifiedPush = null,
     developmentImpact = null,
-    dependencyFallback = null;
+    dependencyFallback = null,
+    addedMeasurementRecords = [];
   try {
     const files = metadataGit(["ls-files", "-z"]).split("\0").filter(Boolean);
     producerInventory = files;
@@ -1070,6 +1152,10 @@ export async function main() {
       )
         .split("\0")
         .filter(Boolean);
+      addedMeasurementRecords = addedMeasurementRecordAdmission({
+        range: base + "..." + head,
+        files,
+      });
       if (
         changed.includes("package.json") ||
         changed.includes("package-lock.json")
@@ -1258,6 +1344,10 @@ export async function main() {
       ])
         .split("\0")
         .filter(Boolean);
+      addedMeasurementRecords = addedMeasurementRecordAdmission({
+        range: before + ".." + after,
+        files,
+      });
       qualifiedPush = Object.freeze({
         schemaVersion: 1,
         repository: event.repository.full_name,
@@ -1277,6 +1367,7 @@ export async function main() {
     if (process.env.GITHUB_EVENT_NAME === "push") {
       changed = null;
       qualifiedPush = null;
+      addedMeasurementRecords = [];
       process.stderr.write(
         "Main push qualification unavailable; full verification is required.\n",
       );
@@ -1295,6 +1386,7 @@ export async function main() {
     contractCurrent,
     producerInventory,
     qualifiedPush,
+    addedMeasurementRecords,
     eventName: process.env.GITHUB_EVENT_NAME,
   });
   if (developmentImpact && plan.mode === "affected") {

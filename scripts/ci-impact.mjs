@@ -20,8 +20,9 @@ const retainedArtifactDirectory =
   "docs/measurements/artifact-identities-2026-10-21/";
 // Reviewed public observations are data, with any declared native consumers retained.
 // Unknown documentary JSON remains unclassified; this is an exact file boundary.
+// A record that first-party code reads is not documentary: its readers' tests
+// are not among the shared controls.
 const documentaryMeasurementFiles = new Set([
-  "docs/measurements/glibc-u13-original-producer-2026-11-17.json",
   "docs/measurements/sdk4-fork-original-notice-preservation-2026-11-17.json",
   "docs/measurements/temurin25-original-producer-2026-11-17.json",
 ]);
@@ -236,6 +237,61 @@ const validPath = (file) =>
   !file.split("/").some((p) => ["", ".", ".."].includes(p));
 // The caller supplies the complete tracked inventory it used for the native
 // input contract. Pure metadata only; the planner never reads the filesystem.
+// A measurement record at most one directory below docs/measurements/.
+const addedRecordShape =
+  /^docs\/measurements\/(?:[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*\.json$/u;
+/**
+ * Select the records a change adds that no existing code can read. A record
+ * qualifies when the change adds it outside the retained artifact directory,
+ * its subdirectory (if any) holds only files this change adds, and no tracked
+ * file other than Markdown names it. A nested record is searched by its
+ * directory name, since any reader of a new directory has to name it.
+ * Readers that build names under docs/measurements/ at run time are pinned by
+ * a reviewed test; this function does not infer them.
+ */
+export function admitAddedMeasurementRecords({ added, files, referencedBy }) {
+  assert.ok(
+    Array.isArray(added) &&
+      added.length <= 10000 &&
+      added.every(validPath) &&
+      Array.isArray(files) &&
+      files.length <= 100000 &&
+      files.every(validPath),
+    "Invalid added-record inventory",
+  );
+  const addedFiles = new Set(added),
+    tracked = new Set(files);
+  return added
+    .filter((file) => {
+      if (
+        !addedRecordShape.test(file) ||
+        file.startsWith(retainedArtifactDirectory) ||
+        !tracked.has(file)
+      )
+        return false;
+      const parts = file.split("/");
+      const directory =
+        parts.length === 4 ? parts.slice(0, 3).join("/") + "/" : null;
+      if (
+        directory &&
+        files.some(
+          (other) => other.startsWith(directory) && !addedFiles.has(other),
+        )
+      )
+        return false;
+      const holders = referencedBy(parts[2]);
+      assert.ok(
+        Array.isArray(holders) && holders.every(validPath),
+        "Invalid reference search result",
+      );
+      return holders.every(
+        (holder) =>
+          holder.endsWith(".md") ||
+          (directory ? holder.startsWith(directory) : holder === file),
+      );
+    })
+    .sort();
+}
 export function producerInventoryFingerprint(files) {
   if (
     !Array.isArray(files) ||
@@ -591,6 +647,7 @@ export function planNativeJobs({
   producerInventory = null,
   producerBoundary = cProducerSharedBoundary,
   qualifiedPush = null,
+  addedMeasurementRecords = [],
 }) {
   validateInputContract(inputs, jobs);
   const full = (reason) => ({
@@ -608,6 +665,17 @@ export function planNativeJobs({
     ...producerBoundary.workflowFiles,
   ]);
   const cProducerWorkflowInputs = new Set(producerBoundary.workflowFiles);
+  if (
+    !Array.isArray(addedMeasurementRecords) ||
+    !addedMeasurementRecords.every(
+      (file) =>
+        validPath(file) &&
+        addedRecordShape.test(file) &&
+        !file.startsWith(retainedArtifactDirectory),
+    )
+  )
+    return full("Invalid added measurement record admission");
+  const admittedRecords = new Set(addedMeasurementRecords);
   if (["pull_request", "push"].includes(eventName) && contractCurrent !== true)
     return full("Declared native input contract changed or is stale");
   if (
@@ -658,6 +726,13 @@ export function planNativeJobs({
       )
     )
       continue;
+    // The planner established that this change adds the record and that no
+    // tracked code names it. Like Markdown, it keeps the shared controls; a
+    // declared native consumer is still selected.
+    if (admittedRecords.has(file)) {
+      for (const id of inputs[file] ?? []) selected.add(id);
+      continue;
+    }
     // Only these reviewed original-producer workflows use the producer-only
     // boundary. Keep workflow syntax verification and every declared consumer.
     // Shared CI and unreviewed adjacent workflows retain the full fallback below.

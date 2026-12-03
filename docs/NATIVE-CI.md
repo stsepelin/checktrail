@@ -311,6 +311,29 @@ constraints. Adjacent directory names and other unclassified documentation data
 retain full verification. This routing does not certify upstream builds or
 native acceptance.
 
+A reviewed documentary measurement keeps the shared controls only while no
+first-party code reads it. The GCC 12 attestation verifier reads the GLIBC u13
+producer record, so that record is not documentary and selects full
+verification; a routing test fails when code starts naming another one.
+
+A measurement record that a change adds takes the Markdown route when nothing
+existing can read it. The planner admits `docs/measurements/NAME.json` or
+`docs/measurements/DIR/NAME.json` only when the record is added by the
+`base...head` (or qualified `before..after`) range, lies outside the retained
+artifact directory, joins no directory that already held a tracked file, and
+no tracked checkout file except Markdown contains its name (for a nested record,
+its new directory name; files inside that new directory may name it). A
+`git grep` failure, timeout or unreadable range admits nothing. Changed or
+deleted records, deeper paths, other extensions and every other neighbour keep
+their existing routes. Code that composes names under `docs/measurements/` at
+run time or reaches `docs/` as a whole could read a record without naming it;
+those sites are a reviewed, counted set in `test/ci-impact.test.ts`, and a new
+one fails that always-selected test until it is reviewed. The admission is a
+lexical boundary over this repository's own files, not a proof about arbitrary
+code. Declared native owners of an admitted record are still selected. Like
+Markdown, an admitted record does not run the package/mutation phase, although
+`docs/` is packaged.
+
 Fixture, controller, retained-data and Markdown affected runs avoid unrelated
 language tool preparation and the full package/mutation phase. That phase is
 explicitly skipped for those routes.
