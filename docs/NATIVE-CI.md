@@ -324,16 +324,22 @@ regular `100644` blob in the checked-out commit, lies outside the retained
 artifact directory, joins no directory that held a file at the start of the
 range or holds a file the change did not add, and no file of the checked-out
 commit except Markdown contains its name (for a nested record, its new
-directory name; files inside that new directory may name it). The search reads
-committed bytes, so an unreadable or edited working file cannot hide a reader.
+directory name; files inside that new directory may name it). A path whose
+case-folded form matches an existing file or directory, a Windows-reserved
+name, or any committed symlink in the checkout refuses admission. The search
+reads committed bytes, so an unreadable or edited working file cannot hide a
+reader.
 One search runs per distinct name, all searches share a 60-second budget, and a
 change adding more than 256 candidate records admits none. A Git failure,
 diagnostic, timeout or exhausted budget admits nothing. Changed or deleted
 records, deeper paths, other extensions, symlinks and every other neighbour
 keep their existing routes. Code that composes names under `docs/measurements/`
 or `docs/` at run time, or enumerates `docs/`, could read a record without
-naming it; those sites are a reviewed, counted set in `test/ci-impact.test.ts`,
-and a new one fails that always-selected test until it is reviewed. The
+naming it. Those sites, in every tracked file outside `docs/` other than
+Markdown, locks and generated path inventories, are a reviewed, counted set in
+`test/ci-impact.test.ts`; the readers among them are also pinned by Git blob,
+so a new site or an edited reader fails that always-selected test until it is
+reviewed. The
 admission is a lexical boundary over this repository's own files, not a proof
 about arbitrary code. Declared native owners of an admitted record are still
 selected. Like Markdown, an admitted record does not run the package/mutation

@@ -240,6 +240,8 @@ const addedRecordShape =
   /^docs\/measurements\/(?:[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*\.json$/u;
 // More candidates than this are a bulk import that the full route verifies.
 const maximumAddedRecordCandidates = 256;
+// Names Windows cannot check out; the narrowed route does not run Windows.
+const windowsReservedName = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/iu;
 /**
  * Select the records a change adds that no existing code can read. A record
  * qualifies when the change adds it outside the retained artifact directory as
@@ -279,7 +281,24 @@ export function admitAddedMeasurementRecords({
       addedRecordShape.test(file) &&
       !file.startsWith(retainedArtifactDirectory),
   );
-  if (candidates.length > maximumAddedRecordCandidates) return [];
+  // A tracked link can reach a record without containing its name.
+  if (
+    candidates.length > maximumAddedRecordCandidates ||
+    checkout.some((entry) => entry.mode === "120000")
+  )
+    return [];
+  // On a case-insensitive checkout a differently cased path is the same file
+  // or directory as an existing one, which its readers name.
+  const folded = (file) => file.toLowerCase(),
+    addedPaths = new Set(added);
+  const existing = new Set(
+    [...startFiles, ...checkout.map((entry) => entry.path)]
+      .filter((file) => !addedPaths.has(file))
+      .flatMap((file) => {
+        const parts = folded(file).split("/");
+        return parts.map((_, index) => parts.slice(0, index + 1).join("/"));
+      }),
+  );
   const addedFiles = new Set(added),
     before = new Set(startFiles),
     regular = new Set(
@@ -303,6 +322,15 @@ export function admitAddedMeasurementRecords({
     .filter((file) => {
       if (!regular.has(file) || before.has(file)) return false;
       const parts = file.split("/");
+      if (
+        parts.slice(2).some((part) => windowsReservedName.test(part)) ||
+        parts
+          .slice(2)
+          .some((_, index) =>
+            existing.has(folded(parts.slice(0, index + 3).join("/"))),
+          )
+      )
+        return false;
       const directory =
         parts.length === 4 ? parts.slice(0, 3).join("/") + "/" : null;
       if (
