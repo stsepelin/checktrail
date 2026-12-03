@@ -8,7 +8,14 @@ configuration authenticity, billing and review quality require later evidence.
 
 The library exposes bounded protocol/capture/metering inspection, private
 physical artifact storage, capture sealing, anonymous judgment packets,
-independent mapping and paired scoring. Operator scripts accept bounded input
+independent mapping and paired scoring. Judging preparation lists judge IDs,
+and each matching packet lists its reviews, sorted by those salted IDs rather
+than by case, repetition or role. Without the private book salt a position
+reveals none of them; scoring recovers roles from the private judging book.
+Judging books record this as `packetOrder: "keyed-id-v1"`; matching and scoring
+refuse a book without it, whose IDs may have been listed in role order.
+A judge packet holds one review; delivering each packet to a separate judge
+session is the operator's responsibility. Operator scripts accept bounded input
 through stdin. Private identities and configuration bytes remain in operator
 storage; public protocol declarations retain opaque identities and digests.
 The comparison baseline is plain Codex/Claude review with repository instructions.

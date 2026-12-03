@@ -15,6 +15,7 @@ import {
   loadSealedReviewEvaluationJudgments,
   reviewEvaluationReviewOutputSchema,
   reviewEvaluationJudgmentResponseSchema,
+  byReviewEvaluationBlindId,
 } from "./review-evaluation-judging.js";
 import {
   evaluationPrivateArtifacts as privateFiles,
@@ -271,6 +272,7 @@ function packetFor(loaded: ReturnType<typeof loadBook>, id: string) {
     )!,
     reviews = loaded.judged.loaded.book.slots
       .filter((s) => s.caseId === slot.caseId)
+      .sort(byReviewEvaluationBlindId)
       .map((s) => {
         const r = reviewFor(loaded, s);
         return {

@@ -110,6 +110,13 @@ export const reviewEvaluationJudgmentResponseSchema = z.strictObject({
     )
     .max(32),
 });
+/**
+ * Marks a judging book whose judge IDs were only ever listed in keyed-ID order.
+ * Books without it may have had their IDs printed in role order, which would
+ * decode the role-blind matching packets, so they are refused rather than
+ * replayed.
+ */
+const packetOrder = "keyed-id-v1" as const;
 const bookSchema = z.strictObject({
   schemaVersion: z.literal(1),
   profile: z.literal("independent-external-review-judging-v1"),
@@ -117,6 +124,7 @@ const bookSchema = z.strictObject({
   protocolSha256: digest,
   procedureSha256: digest,
   salt: digest,
+  packetOrder: z.literal(packetOrder),
   sources: z
     .array(
       z.strictObject({
@@ -190,11 +198,12 @@ function sourcePackets(
     throw Error("Judging source inventory is incomplete");
   return packets;
 }
-function slotBook(
-  input: ReturnType<typeof loadSealedReviewEvaluationCaptureArchive>["input"],
+/** The private book's slots in assignment order; each judge ID is keyed by the book salt. */
+export function reviewEvaluationJudgingSlots(
+  declaration: unknown,
   salt: string,
 ) {
-  return reviewEvaluationCaptureAssignments(input.declaration).map((a) => ({
+  return reviewEvaluationCaptureAssignments(declaration).map((a) => ({
     caseId: a.caseId,
     repetition: a.repetition,
     role: a.role,
@@ -206,6 +215,18 @@ function slotBook(
       ),
   }));
 }
+/**
+ * Compares rows by their salted blind ID. Assignment order is case, repetition,
+ * then role, so any output listing judge IDs or their reviews is sorted with
+ * this instead: without the private salt, a position reveals none of them.
+ * Only the private judging book maps an ID back to its role.
+ */
+export function byReviewEvaluationBlindId(
+  a: { blindId: string },
+  b: { blindId: string },
+) {
+  return a.blindId < b.blindId ? -1 : a.blindId > b.blindId ? 1 : 0;
+}
 function loadBook(
   projectRoot: string,
   storageRoot: string,
@@ -215,7 +236,10 @@ function loadBook(
     bytes = readPrivate(path.join(root, "judging.book.json"), MAX_BOOK);
   if (sha(bytes) !== digest.parse(expectedBookSha256))
     throw Error("Judging book identity changed");
-  const book = bookSchema.parse(decode(bytes)),
+  const value = decode(bytes) as { packetOrder?: unknown } | null;
+  if (value?.packetOrder !== packetOrder)
+    throw Error("Judging book predates keyed judge-ID packet order");
+  const book = bookSchema.parse(value),
     captured = loadSealedReviewEvaluationCaptureArchive(
       projectRoot,
       storageRoot,
@@ -226,7 +250,10 @@ function loadBook(
     book.procedureSha256 !==
       captured.input.declaration.protocol.procedures
         .independentJudgmentSha256 ||
-    !isDeepStrictEqual(book.slots, slotBook(captured.input, book.salt))
+    !isDeepStrictEqual(
+      book.slots,
+      reviewEvaluationJudgingSlots(captured.input.declaration, book.salt),
+    )
   )
     throw Error("Judging book bindings disagree");
   const sources = sourcePackets(book, captured.input);
@@ -333,10 +360,14 @@ export function prepareReviewEvaluationJudging(
         captured.input.declaration.protocol.procedures
           .independentJudgmentSha256,
       salt: randomBytes(32).toString("hex"),
+      packetOrder,
       sources,
       slots: [],
     });
-    book.slots = slotBook(captured.input, book.salt);
+    book.slots = reviewEvaluationJudgingSlots(
+      captured.input.declaration,
+      book.salt,
+    );
     const prepared = {
       root,
       book,
@@ -352,7 +383,9 @@ export function prepareReviewEvaluationJudging(
       schemaVersion: 1 as const,
       bookSha256: sha(bytes),
       plannedJudgments: book.slots.length,
-      blindIds: book.slots.map((s) => s.blindId),
+      blindIds: [...book.slots]
+        .sort(byReviewEvaluationBlindId)
+        .map((s) => s.blindId),
       sourceIncluded: false as const,
       inferenceInvoked: false as const,
       gateAClosed: false as const,

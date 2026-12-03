@@ -25,6 +25,9 @@ export async function matchingFixture(
       response: Record<string, unknown>,
     ) => void;
     missingJudgment?: boolean;
+    beforeSeal?: NonNullable<
+      Parameters<typeof judgingFixture>[1]
+    >["beforeSeal"];
   } = {},
 ) {
   let inventory:
@@ -64,6 +67,7 @@ export async function matchingFixture(
           })),
         },
       );
+      await options.beforeSeal?.(f, store);
     },
   });
   const book = JSON.parse(
