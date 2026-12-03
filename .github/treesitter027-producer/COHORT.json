@@ -1,13 +1,13 @@
 [
   {
-    "bytes": 23289,
+    "bytes": 25384,
     "file": "native-controller.py",
-    "sha256": "463ae0c80299434286c337ee554524627db3ba1bfe3546d476ac7c8bb138b403"
+    "sha256": "b0bf22f0e05dd8abbe5f810e53c862d63a8bd8a9f8d68dbf8d871afb3ad36ac3"
   },
   {
-    "bytes": 8157,
+    "bytes": 8973,
     "file": "original-stage-driver.py",
-    "sha256": "56719c9c9eb0495398f1f80591c9f5dcf673bf7560fec54d00deaf180a78962c"
+    "sha256": "203637219d97a7609c067a7dbde7e00d0a0e5d36d56197ab99be9a270be7e3ed"
   },
   {
     "bytes": 8691,
@@ -30,9 +30,9 @@
     "sha256": "33d1e7d6d36f7c17b00e78fa89cbc15d106a2b4120fa825c100c9b53167faadd"
   },
   {
-    "bytes": 21071,
+    "bytes": 21684,
     "file": "admit.py",
-    "sha256": "06bb9d23fc305375f8e7498caab3fb40cbe65e4e37f01d60ef6333c54c3fa49c"
+    "sha256": "8b963676d1dbb4793fef3ee08eb73a13e36ba36821227f46e73f99d2bb9a474b"
   },
   {
     "bytes": 2637,
@@ -45,14 +45,14 @@
     "sha256": "13e5c329bcf4d31c226e9ce606c369d0fcb015302fef729d195ccace8d013231"
   },
   {
-    "bytes": 6920,
+    "bytes": 7946,
     "file": "validate-capture.py",
-    "sha256": "c8e398ac9b626f3767d478d7ca8d348c7a8098f6785f854e8b98c3785242464a"
+    "sha256": "c71e56341129e7600d756368397eafad4a544b8defe0847b36bc0faf9c6bd4c1"
   },
   {
-    "bytes": 28696,
+    "bytes": 51427,
     "file": "test-native-controller.py",
-    "sha256": "a525dd08c5357fa73ae38454fa2bf711e1744d0cdb7ae1635f9bd8e15275be43"
+    "sha256": "21c77d135dc05d96a25fbdb556b90977e1f1c1a2af400356dc998f775dbde81e"
   },
   {
     "bytes": 8724,
@@ -60,9 +60,9 @@
     "sha256": "28bac28bdf6d69f3840fd2a84d620441104a7a95ae1ce2f98c1bb5ff1850e5e1"
   },
   {
-    "bytes": 50467,
+    "bytes": 51690,
     "file": "reused-native-v5/controller.py",
-    "sha256": "972a0ebede42ebefa5cf6b643957360756ab8e1184798c6fb31fc723b0b69f55"
+    "sha256": "3607826292faf571aafc4c240d590302dc01f9178fb9d6b9abb10db193f342ac"
   },
   {
     "bytes": 14580,
@@ -70,9 +70,9 @@
     "sha256": "d12ce716bfd076de740769a4db1e67a38bee55a38a93751b15ececf108b7b283"
   },
   {
-    "bytes": 18142,
+    "bytes": 19387,
     "file": "reused-sdk-crypto/common.py",
-    "sha256": "7a4074c025b59cfec4bc9af590db385fe6a742aeb1f618e927ac89933ca26a6e"
+    "sha256": "ef4f52eb7ff3b0f1e4b319fa6b8b1651329930c5893e4ff747d6e7ae3dfd3775"
   },
   {
     "bytes": 1908,
@@ -80,19 +80,19 @@
     "sha256": "39bba5b8b24e96f3c7982d0d9af1869f12e0990fcea5932831d33e5438f350ce"
   },
   {
-    "bytes": 9905,
+    "bytes": 10130,
     "file": "reused-sdk-crypto/envelope.mjs",
-    "sha256": "ef5234172c894d8df88fbe58ae1507cb222facae95d3823bc3bbfee941ee26ef"
+    "sha256": "c05a9e90c27b58e48163d44b7a6a85ce0c635eea2e93ea6290b2661b22837fe9"
   },
   {
-    "bytes": 10905,
+    "bytes": 11377,
     "file": "encrypted-capture.py",
-    "sha256": "6054f45c18fffd5a6af2e7e5b2fe096a15206ff39c8f6b78016225c1884dca04"
+    "sha256": "1ec5e37cf395e263a068955eb344aab0aaef8aa115e21ba2a3bf723539d61f42"
   },
   {
-    "bytes": 9325,
+    "bytes": 18348,
     "file": "test-encrypted-capture.py",
-    "sha256": "76d8d4e613f50267ff09bd5a8259d255b625f78f4ed704c8f6b5829608f53fdf"
+    "sha256": "f0dd415a8494d5246912c5ef730008500fa94de44eb9837744af84e0403cf099"
   },
   {
     "bytes": 544,
@@ -100,9 +100,9 @@
     "sha256": "36893bdc2cc7d24aabe526023533fa0f4c6ae39cbf4ab32ad3e275653fdc9863"
   },
   {
-    "bytes": 3664,
+    "bytes": 6767,
     "file": "recover-private-capture.py",
-    "sha256": "c094d68619bfbdf0566b4957eb9724ffcc220607210f6f516ed7371a787542cc"
+    "sha256": "5ad433139f665f7ad1b1accd281084ffbf56de03f29324f9905be1da8adf41ea"
   },
   {
     "bytes": 24701,
@@ -110,9 +110,9 @@
     "sha256": "e1d4e94570c23b1db9bba700d1dc3722ca8d4609b067c380af306f86b6117594"
   },
   {
-    "bytes": 7786,
+    "bytes": 13415,
     "file": "test-common-lifecycle.py",
-    "sha256": "4ea57e34e8310f3b0cf98582d4ec126e7e8fc3d05927b45e3a5aeb09309bbc06"
+    "sha256": "d773bdc317aa87a5aa49006640257a0f203701a73549be9f443bbcb573ce5f84"
   },
   {
     "bytes": 2416,

@@ -6,6 +6,7 @@ spec=importlib.util.spec_from_file_location('tree_encrypted_controller',HERE/'na
 sys.path.insert(0,str(HERE/'reused-sdk-crypto'))
 from crypto_bridge import operation
 from common import encoded,digest,hash_file,deadline_receipt,replace_json
+import common
 MAX_PACK=516*1024**2
 
 def need(v,m):
@@ -68,14 +69,23 @@ def inner(request):
  request=Path(request);need(request==request.resolve(strict=True) and request.stat().st_uid==0 and request.stat().st_size<=131072,'Root-bound crypto request required');value=json.loads(request.read_bytes());need(set(value)=={'folder','request'},'Exact crypto request fields');need(os.getuid()!=0,'Crypto utility executes under distinct nonroot UID');return operation(Path(value['folder']),'encrypt',value['request'],time.monotonic()+300)
 
 def capture(work,env,nonce):
- started=time.monotonic();deadline=started+420;C.owned_marker(work,env);need(env['GITHUB_RUN_ATTEMPT']=='1' and re.fullmatch('[a-z0-9-]{8,40}',nonce),'Exact first-attempt encryption nonce');C.stage_capture(work,env)
- private=work/'encrypted-private';private.mkdir(mode=0o755);private.chmod(0o755);payload=private/'capture.tar.gz';plain=pack(work/'capture',payload,deadline);account=pwd.getpwnam('nobody');node=shutil.which('node',path='/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin');need(node is not None,'Stock host Node crypto utility unavailable; plaintext is never uploaded');node_meta=C.N.physical_file(node);python=C.N.physical_file('/usr/bin/python3');utility=private/'utility';utility.mkdir();C.N.owned_directory(utility/'capture');host={'buildUid':account.pw_uid,'buildUser':'nobody'};native=C.N.Native(utility,host)
+ started=time.monotonic();deadline=started+420;C.eligible(env,nonce);C.owned_marker(work,env);C.stage_capture(work,env)
+ private=work/'encrypted-private';private.mkdir(mode=0o755);private.chmod(0o755);payload=private/'capture.tar.gz';plain=pack(work/'capture',payload,deadline);account=pwd.getpwnam('nobody');node=shutil.which('node',path='/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin');need(node is not None,'Stock host Node crypto utility unavailable; plaintext is never uploaded');node_meta=C.N.physical_file(node);python=C.N.physical_file('/usr/bin/python3');utility=private/'utility';utility.mkdir();C.N.owned_directory(utility/'capture');host={'buildUid':account.pw_uid,'buildUser':'nobody'};native=C.N.Native(utility,host);need(not native.baseline_nobody,'Build account nobody must be idle before the crypto utility runs')
  writable=private/'operation';writable.mkdir();os.chown(writable,account.pw_uid,account.pw_gid);writable.chmod(0o700)
  identity={'uid':account.pw_uid,'gid':account.pw_gid,'groups':sorted(set(C.A.group_id(x) for x in C.N.quick(['/usr/bin/id','-G','nobody']).split()))};request=work/'control/crypto-permission.json';request.write_bytes(b'{}');request.chmod(0o444);bounds=C.A.Bounds(seconds=120,read_bytes=4*1024**3);frame=C.A.snapshot([Path(node_meta['path']),Path(python['path']),HERE,payload],bounds);value={'frame':frame,'controller':{'file':str(work/'control/admit.py'),'sha256':C.M.digest(work/'control/admit.py'),'uid':int(env['CHECKTRAIL_CONTROLLER_UID'])},'identity':identity};request.write_bytes(C.A.encoded(value));clean={'PATH':str(Path(node_meta['path']).parent)+':/usr/bin:/bin','HOME':str(writable),'TMPDIR':str(writable)}
  proof=native.run('crypto-physical-permissions',[python['path'],'-I','-S','-B',str(work/'control/admit.py'),'--inner',str(request)],clean,private,120);checked=json.loads(Path(proof['log']['path']).read_bytes());need(checked['allSelectedEntriesReadableExecutableAndProtected'] is True and checked['metadataEndpointSha256']==C.A.digest(C.A.encoded(C.A.current_endpoint(frame))),'Stock crypto utility/first-party/pack permissions refused')
  context={'run':int(env['GITHUB_RUN_ID']),'head':env['GITHUB_SHA'],'attempt':1,'nonce':nonce};recipient=json.loads((HERE/'recipient-public.json').read_bytes());target=writable/'capture.ctenc';op_request={'source':str(payload),'out':str(target),'seconds':min(300,deadline-time.monotonic()),'plaintext':plain,'context':context,'publicJWK':recipient};file=work/'control/crypto-operation.json';C.atomic(file,{'folder':str(writable/'evidence'),'request':op_request});record=native.run('private-capture-envelope',[python['path'],'-I','-S','-B',str(HERE/'encrypted-capture.py'),'--inner',str(file)],clean,private,300);body=Path(record['log']['path']).read_bytes();need(len(body)<=131072,'Bounded encrypted capture metadata');envelope=json.loads(body);n,h=hash_file(target,deadline=deadline);need(envelope['bytes']==n<=MAX_PACK+65536 and envelope['sha256']==h and envelope['context']==context and envelope['plaintext']==plain and envelope['publicRecipientJWK']==recipient and time.monotonic()<deadline,'Bound encrypted capture identity/deadline differs');need(not target.is_symlink() and target.stat().st_uid==account.pw_uid and target.stat().st_nlink==1,'Owned cipher result required');C.owned_marker(work,env)
  upload=work/'encrypted-upload';upload.mkdir();shutil.copyfile(target,upload/'capture.ctenc');(upload/'capture.ctenc').chmod(0o444);C.atomic(upload/'ENVELOPE.json',envelope);C.atomic(upload/'PUBLIC-HASHES.json',{'run':context['run'],'head':context['head'],'attempt':1,'nonce':nonce,'ciphertextBytes':n,'ciphertextSHA256':h,'plaintextArchiveSHA256':plain['sha256'],'internalMemberMapSHA256':plain['internalMemberMapSHA256'],'stockNodeUtilitySHA256':node_meta['sha256'],'publicRecipientSHA256':digest(encoded(recipient)),'privateOriginalOutputOrLogBodiesEmitted':False,'sourceBuildSDKLegalOrGateAClosureClaimed':False});upload.chmod(0o755);need(sum(p.stat().st_size for p in upload.iterdir())<=MAX_PACK+1024**2,'Encrypted upload total bound');return finalize_upload(upload,context,n,h,deadline,started)
-if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--inner');p.add_argument('--work');p.add_argument('--nonce');a=p.parse_args()
- if a.inner:need(not a.work and not a.nonce,'Inner crypto arguments');print(json.dumps(inner(a.inner)))
- else:need(a.work and a.nonce,'Reviewed private capture arguments required');print(json.dumps(capture(Path(a.work),dict(os.environ),a.nonce)))
+def main(argv=None):
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--inner');p.add_argument('--work');p.add_argument('--nonce');a=p.parse_args(argv)
+ if a.inner:
+  need(not a.work and not a.nonce,'Inner crypto arguments')
+  # The outer phase's cleanup reaches this process, not the Node utility that
+  # common.process starts in its own session; this guard unwinds that cleanup.
+  with C.termination_unwinds(common.TEARDOWN):value=inner(a.inner)
+  print(json.dumps(value));return 0
+ need(a.work and a.nonce,'Reviewed private capture arguments required')
+ with C.termination_unwinds():ready=capture(Path(a.work),dict(os.environ),a.nonce)
+ # A revoked READY receipt stays in the upload, but the step must not pass.
+ print(json.dumps(ready));return 0 if ready.get('encryptedCaptureReady') is True else 1
+if __name__=='__main__':raise SystemExit(main())

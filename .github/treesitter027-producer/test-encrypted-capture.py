@@ -1,5 +1,5 @@
 """Synthetic encrypted capture integration; no upstream/project/native execution."""
-import hashlib,importlib.util,json,os,subprocess,tempfile,time,unittest
+import contextlib,hashlib,importlib.util,io,json,os,shutil,signal,subprocess,sys,tempfile,time,unittest,zipfile
 from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).resolve().parent
@@ -35,14 +35,47 @@ class Tests(unittest.TestCase):
   archive=self.root/'capture.tar.gz';plain=E.pack(self.capture,archive,time.monotonic()+30)
   with self.assertRaisesRegex(ValueError,'before parsing'):E.unpack_authenticated(archive,self.root/'restored',plain,{'authenticated':False},time.monotonic()+30)
   self.assertFalse((self.root/'restored').exists())
+ def recovery(self):
+  spec=importlib.util.spec_from_file_location('local_recovery_whole',HERE/'recover-private-capture.py');R=importlib.util.module_from_spec(spec);spec.loader.exec_module(R);return R
+ def artifact(self,envelope,ready=None,public=None,extra=(),name='artifact.zip'):
+  zpath=self.root/name;ready=ready or {'context':self.context,'encryptedCaptureReady':True,'completionCreditFinalized':True,'completionBudgetExhausted':False,'bytes':envelope['bytes'],'sha256':envelope['sha256']}
+  public=public or {'run':123,'head':'a'*40,'attempt':1,'nonce':'tree-synthetic-capture','ciphertextBytes':envelope['bytes'],'ciphertextSHA256':envelope['sha256'],'plaintextArchiveSHA256':envelope['plaintext']['sha256']}
+  with zipfile.ZipFile(zpath,'x') as z:
+   for member,body in [('READY.json',json.dumps(ready)),('capture.ctenc',(self.root/'capture.ctenc').read_bytes()),('ENVELOPE.json',json.dumps(envelope)),('PUBLIC-HASHES.json',json.dumps(public)),*extra]:z.writestr(member,body)
+  return zpath
+ def github(self,zpath,run=None,artifact=None,total=1):
+  digest='sha256:'+hashlib.sha256(zpath.read_bytes()).hexdigest();R=self.recovery()
+  run={'id':123,'run_attempt':1,'head_sha':'a'*40,'event':'workflow_dispatch','path':'.github/workflows/native-tree027-producer.yml',**(run or {})}
+  item={'id':9001,'name':'treesitter027-native6070-private-123-1','workflow_run':{'id':123,'head_sha':'a'*40},'expired':False,'digest':digest,**(artifact or {})}
+  class GitHub(R.E.common.GitHub):
+   def __init__(self):self.calls=[]
+   def call(self,path,method='GET',missing=False):
+    self.calls.append(path)
+    if path=='repos/stsepelin/checktrail/actions/runs/123':return run
+    if path=='repos/stsepelin/checktrail/actions/runs/123/artifacts?name=treesitter027-native6070-private-123-1':return {'total_count':total,'artifacts':[item]*total}
+    raise AssertionError(path)
+  return R,GitHub()
+ def code(self):
+  code=self.root/'code';code.mkdir(exist_ok=True);(code/'recipient-public.json').write_text(json.dumps(self.public));(code/'native-inputs.json').write_bytes((HERE/'native-inputs.json').read_bytes());return code
  def test_actual_local_recovery_wrapper_retains_failed_producer_without_accepting_it(self):
-  result={'run':'123','attempt':'1','controllerCommit':'a'*40,'sourceCommit':'6070dbfefd326bd735e5683eb128cc1b57dad0c0','sourceTree':'4014272399391bf64752dc1564f09be2ff4ed3a9','complete':False,'failure':{'reason':'synthetic actual producer refusal'}};(self.capture/'RESULT.json').write_text(json.dumps(result));rows=[{'relativePath':p.name,'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in self.capture.iterdir()];(self.capture/'CAPTURE-INDEX.json').write_text(json.dumps({'runId':'123','attempt':'1','controllerCommit':'a'*40,'files':rows}));archive,plain,envelope=self.encrypt();bundle=self.root/'bundle';bundle.mkdir();(bundle/'capture.ctenc').write_bytes((self.root/'capture.ctenc').read_bytes());(bundle/'ENVELOPE.json').write_text(json.dumps(envelope));(bundle/'READY.json').write_text(json.dumps({'context':self.context,'encryptedCaptureReady':True,'completionCreditFinalized':True,'completionBudgetExhausted':False,'bytes':envelope['bytes'],'sha256':envelope['sha256']}));code=self.root/'code';code.mkdir();(code/'recipient-public.json').write_text(json.dumps(self.public));(code/'native-inputs.json').write_bytes((HERE/'native-inputs.json').read_bytes());spec=importlib.util.spec_from_file_location('local_recovery_whole',HERE/'recover-private-capture.py');R=importlib.util.module_from_spec(spec);spec.loader.exec_module(R)
-  with patch.object(R,'HERE',code):receipt=R.recover(bundle,self.root/'recovery',self.keys/'key.pem',self.context)
+  result={'run':'123','attempt':'1','controllerCommit':'a'*40,'sourceCommit':'6070dbfefd326bd735e5683eb128cc1b57dad0c0','sourceTree':'4014272399391bf64752dc1564f09be2ff4ed3a9','complete':False,'failure':{'reason':'synthetic actual producer refusal'}};(self.capture/'RESULT.json').write_text(json.dumps(result));rows=[{'relativePath':p.name,'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in self.capture.iterdir()];(self.capture/'CAPTURE-INDEX.json').write_text(json.dumps({'runId':'123','attempt':'1','controllerCommit':'a'*40,'files':rows}));archive,plain,envelope=self.encrypt();zpath=self.artifact(envelope);R,github=self.github(zpath)
+  with patch.object(R,'HERE',self.code()):receipt=R.recover(zpath,self.root/'recovery',self.keys/'key.pem',self.context,github)
+  self.assertEqual(9001,receipt['producerArtifact']['artifactId']);self.assertEqual('sha256:'+hashlib.sha256(zpath.read_bytes()).hexdigest(),receipt['producerArtifact']['artifactDigest']);self.assertEqual('.github/workflows/native-tree027-producer.yml',receipt['producerArtifact']['workflowPath']);self.assertEqual(2,len(github.calls))
   self.assertTrue(receipt['authenticatedRecovery']);self.assertFalse(receipt['producerObservation']['acceptedOriginalProducerObservation']);self.assertFalse(receipt['fullSDKSourceBuildLegalOrGateAClosureClaimed']);self.assertEqual((self.root/'recovery/capture/RESULT.json').read_bytes(),(self.capture/'RESULT.json').read_bytes());self.assertFalse((self.root/'recovery/key.pem').exists())
  def test_local_recovery_rejects_nonfinal_ready_before_decryption_or_plaintext(self):
-  archive,plain,envelope=self.encrypt();bundle=self.root/'bundle';bundle.mkdir();(bundle/'ENVELOPE.json').write_text(json.dumps(envelope));(bundle/'READY.json').write_text(json.dumps({'context':self.context,'encryptedCaptureReady':False,'completionCreditFinalized':True,'completionBudgetExhausted':True}));spec=importlib.util.spec_from_file_location('local_recovery_late',HERE/'recover-private-capture.py');R=importlib.util.module_from_spec(spec);spec.loader.exec_module(R)
-  with self.assertRaisesRegex(ValueError,'timely'):R.recover(bundle,self.root/'recovery',self.keys/'key.pem',self.context)
+  archive,plain,envelope=self.encrypt();zpath=self.artifact(envelope,ready={'context':self.context,'encryptedCaptureReady':False,'completionCreditFinalized':True,'completionBudgetExhausted':True});R,github=self.github(zpath)
+  with patch.object(R,'HERE',self.code()):
+   with self.assertRaisesRegex(ValueError,'timely'):R.recover(zpath,self.root/'recovery',self.keys/'key.pem',self.context,github)
   self.assertFalse((self.root/'recovery').exists())
+ def test_recovery_binds_the_bundle_to_the_producer_run_artifact_before_any_output(self):
+  archive,plain,envelope=self.encrypt();zpath=self.artifact(envelope);other=self.artifact(envelope,extra=[('NOTE.txt','synthetic')],name='other.zip');stale=self.artifact(envelope,public={'run':123,'head':'a'*40,'attempt':1,'nonce':'tree-other-capture','ciphertextBytes':envelope['bytes'],'ciphertextSHA256':envelope['sha256'],'plaintextArchiveSHA256':envelope['plaintext']['sha256']},name='stale.zip')
+  cases=[('digest',zpath,{'artifact':{'digest':'sha256:'+'e'*64}},'differs from the producer run artifact'),('artifact run',zpath,{'artifact':{'workflow_run':{'id':124,'head_sha':'a'*40}}},'another run'),('artifact head',zpath,{'artifact':{'workflow_run':{'id':123,'head_sha':'b'*40}}},'another run'),('artifact attempt',zpath,{'artifact':{'name':'treesitter027-native6070-private-123-2'}},'another run'),('expired',zpath,{'artifact':{'expired':True}},'expired'),('two artifacts',zpath,{'total':2},'Exactly one'),('workflow',zpath,{'run':{'path':'.github/workflows/ci.yml'}},'workflow/run/head/attempt'),('run attempt',zpath,{'run':{'run_attempt':2}},'workflow/run/head/attempt'),('event',zpath,{'run':{'event':'push'}},'workflow/run/head/attempt'),('extra member',other,{},'Exact producer artifact members'),('public hashes',stale,{},'Public producer hashes differ')]
+  for label,archive_path,change,message in cases:
+   with self.subTest(label):
+    R,github=self.github(archive_path,**change)
+    with patch.object(R,'HERE',self.code()):
+     with self.assertRaisesRegex(Exception,message):R.recover(archive_path,self.root/('recovery-'+label.replace(' ','-')),self.keys/'key.pem',self.context,github)
+    self.assertFalse((self.root/('recovery-'+label.replace(' ','-'))).exists())
  def test_timely_capture_ready_is_physical_readable_hash_metadata(self):
   upload=self.root/'upload';upload.mkdir()
   with patch.object(E.time,'monotonic',return_value=10):ready=E.finalize_upload(upload,self.context,5,'a'*64,100,0)
@@ -61,4 +94,68 @@ class Tests(unittest.TestCase):
   (self.capture/'link').symlink_to('RESULT.json')
   with self.assertRaisesRegex(ValueError,'Physical'):E.pack(self.capture,self.root/'link.tar.gz',time.monotonic()+30)
   self.assertFalse((self.root/'link.tar.gz').exists())
+DRIVER="""import importlib.util,sys,time
+from pathlib import Path
+here=Path(sys.argv[1]);ready=sys.argv[2];out=Path(sys.argv[3])
+spec=importlib.util.spec_from_file_location('inner_driver',here/'encrypted-capture.py');E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
+family="import os,subprocess,sys,time\\nsubprocess.Popen([sys.executable,'-I','-c','import time;time.sleep(60)'])\\nopen(sys.argv[1],'w').write(str(os.getpid()))\\ntime.sleep(60)\\n"
+# The crypto utility stands in for Node: a real new-session family started by the real common.process.
+E.inner=lambda request:E.common.process([sys.executable,'-I','-c',family,ready],out/'NODE',time.monotonic()+60)
+raise SystemExit(E.main(['--inner','synthetic-request']))
+"""
+class EntryPoints(unittest.TestCase):
+ def setUp(self):self.temp=tempfile.TemporaryDirectory(prefix='tree-capture-entry-');self.root=Path(self.temp.name).resolve()
+ def tearDown(self):
+  for p in self.root.rglob('*'):
+   if p.is_file() and not p.is_symlink():p.chmod(0o600)
+   elif p.is_dir():p.chmod(0o700)
+  self.temp.cleanup()
+ def test_inner_mode_settles_the_utility_session_when_its_own_process_is_stopped(self):
+  driver=self.root/'driver.py';driver.write_text(DRIVER);ready=self.root/'utility.pid';out=self.root/'evidence';out.mkdir();family=None
+  process=subprocess.Popen([sys.executable,'-I','-S','-B',str(driver),str(HERE),str(ready),str(out)],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+  try:
+   deadline=time.monotonic()+15
+   while not (ready.exists() and ready.read_text()):
+    self.assertLess(time.monotonic(),deadline,'utility family never started');self.assertIsNone(process.poll());time.sleep(.02)
+   family=int(ready.read_text());self.assertNotEqual(os.getsid(family),os.getsid(process.pid),'the utility runs in its own session')
+   # The outer phase's group signal reaches the inner process, never the utility's session.
+   os.kill(process.pid,signal.SIGTERM);_,stderr=process.communicate(timeout=20)
+   try:os.killpg(family,0);gone=False
+   except ProcessLookupError:gone=True
+  finally:
+   if family:
+    with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(family,signal.SIGKILL)
+   if process.poll() is None:os.killpg(process.pid,signal.SIGKILL);process.wait(timeout=5)
+  self.assertEqual(1,process.returncode,stderr.decode(errors='replace'));self.assertTrue(gone,'the utility session must not outlive the stopped inner process')
+  row=json.loads((out/'NODE.receipt.json').read_bytes());self.assertEqual('RunnerTermination',row['startOrSupervisionErrorType']);self.assertTrue(row['ownedProcessCleanup']['complete']);self.assertEqual(family,row['ownedPID'])
+ def module(self):
+  spec=importlib.util.spec_from_file_location('entry_capture',HERE/'encrypted-capture.py');E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E);return E
+ def test_outer_and_inner_modes_run_inside_guards_on_their_own_teardown_markers(self):
+  E=self.module();seen={}
+  def record(key):
+   def run(*a):
+    handlers={n:signal.getsignal(n) for n in (signal.SIGTERM,signal.SIGINT)};seen[key]={n:getattr(h,'__self__',None) for n,h in handlers.items()}
+    return {'encryptedCaptureReady':True} if key=='outer' else {'inner':True}
+   return run
+  with patch.object(E,'capture',record('outer')),patch.object(E,'inner',record('inner')),contextlib.redirect_stdout(io.StringIO()):
+   self.assertEqual(0,E.main(['--work','/private/tmp/checktrail-tree027-1-1','--nonce','tree-0-27-0']));self.assertEqual(0,E.main(['--inner','request']))
+  for key,state in [('outer',E.C.N.TEARDOWN),('inner',E.common.TEARDOWN)]:
+   guards=set(seen[key].values());self.assertEqual(1,len(guards),key);guard=guards.pop();self.assertIsInstance(guard,E.C.termination_unwinds,key);self.assertIs(state,guard.state,key)
+  self.assertIsNot(E.C.N.TEARDOWN,E.common.TEARDOWN)
+ def test_a_revoked_ready_receipt_fails_the_step_and_stays_in_the_upload(self):
+  E=self.module();context={'run':137,'head':'c'*40,'attempt':1,'nonce':'tree-0-27-0'}
+  for name,now,code in [('late',101,1),('timely',10,0)]:
+   upload=self.root/name;upload.mkdir()
+   def capture(work,env,nonce):
+    with patch.object(E.time,'monotonic',return_value=now):return E.finalize_upload(upload,context,5,'d'*64,100,0)
+   with patch.object(E,'capture',capture),contextlib.redirect_stdout(io.StringIO()) as printed:self.assertEqual(code,E.main(['--work','/private/tmp/checktrail-tree027-137-1','--nonce','tree-0-27-0']),name)
+   kept=json.loads((upload/'READY.json').read_bytes());self.assertEqual(kept,json.loads(printed.getvalue()));self.assertIs(code==0,kept['encryptedCaptureReady'])
+ def test_envelope_runs_as_main_from_a_path_with_a_space_or_a_link(self):
+  folder=self.root/'controller with space';folder.mkdir();copy=folder/'envelope.mjs';shutil.copyfile(HERE/'reused-sdk-crypto/envelope.mjs',copy);linked=self.root/'linked';linked.symlink_to(folder)
+  request=self.root/'request.json';request.write_text(json.dumps({'publicJWK':json.loads((HERE/'recipient-public.json').read_bytes())}))
+  for script in [copy,linked/'envelope.mjs']:
+   result=subprocess.run(['node',str(script),'validate-recipient',str(request)],capture_output=True,timeout=30)
+   self.assertEqual(0,result.returncode,result.stderr);self.assertEqual({'validPublicRecipient':True},json.loads(result.stdout),str(script))
+  # Imported, not run: the module performs no operation.
+  result=subprocess.run(['node','--input-type=module','-e','await import('+json.dumps(copy.as_uri())+');'],capture_output=True,timeout=30);self.assertEqual(0,result.returncode,result.stderr);self.assertEqual(b'',result.stdout)
 if __name__=='__main__':unittest.main()

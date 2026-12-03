@@ -7,7 +7,7 @@ import hashlib,importlib.util,json,os,re,shutil,stat,time
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 PRIMITIVES=HERE/'reused-native-v5'
-for name,expected in [('controller.py','972a0ebede42ebefa5cf6b643957360756ab8e1184798c6fb31fc723b0b69f55'),('capsule.py','d12ce716bfd076de740769a4db1e67a38bee55a38a93751b15ececf108b7b283')]:
+for name,expected in [('controller.py','3607826292faf571aafc4c240d590302dc01f9178fb9d6b9abb10db193f342ac'),('capsule.py','d12ce716bfd076de740769a4db1e67a38bee55a38a93751b15ececf108b7b283')]:
  if hashlib.sha256((PRIMITIVES/name).read_bytes()).hexdigest()!=expected:raise ValueError('Reviewed macOS native primitive differs')
 spec=importlib.util.spec_from_file_location('reviewed_native_mac',PRIMITIVES/'controller.py');N=importlib.util.module_from_spec(spec);spec.loader.exec_module(N)
 CFLAGS='-g -Werror -Wall -Wextra -Wshadow -Wpedantic -Werror=incompatible-pointer-types -Werror=strict-aliasing -Wstrict-aliasing=2'
@@ -42,13 +42,30 @@ def clean_environment(work,inputs,host,emsdk,emsdk_node,emcache):
  paths.extend(['/usr/bin','/bin','/usr/sbin','/sbin'])
  return {'PATH':':'.join(dict.fromkeys(paths)),'HOME':host['buildHome'],'TMPDIR':str(work/'tmp'),'XDG_CACHE_HOME':str(work/'cache'),'LANG':'en_US.UTF-8','LC_ALL':'en_US.UTF-8','DEVELOPER_DIR':host['developerDir'],'SDKROOT':host['sdk'],'CARGO_HOME':str(work/'cargo-home'),'CARGO_TARGET_DIR':str(work/'source/target'),'CARGO_BUILD_JOBS':'2','CARGO_NET_OFFLINE':'true','CARGO_TERM_COLOR':'always','RUSTFLAGS':'-D warnings','npm_config_cache':str(work/'npm-cache'),'npm_config_offline':'true','npm_config_audit':'false','npm_config_fund':'false','CMAKE_PREFIX_PATH':str(inputs/'wasmtime'),'EMSDK':str(emsdk),'EMSDK_NODE':str(emsdk_node),'EM_CACHE':str(emcache),'GIT_TERMINAL_PROMPT':'0','GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':str(work/'control/git-empty.config')}
 
-def immutable_sdk_tree(root):
- need(root==root.resolve(strict=True) and root.is_dir(),'Physical new SDK tree required')
+def link_census(root):
+ """Count, per regular file, the hard links to it that lie inside root."""
+ counts={}
+ for folder,dirs,files in os.walk(root,followlinks=False):
+  for name in files:
+   s=(Path(folder)/name).lstat()
+   if stat.S_ISREG(s.st_mode):counts[(s.st_dev,s.st_ino)]=counts.get((s.st_dev,s.st_ino),0)+1
+ return counts
+
+def immutable_sdk_tree(root,owners=(0,4294967294)):
+ need(root==root.resolve(strict=True) and root.is_dir(),'Physical new SDK tree required');links=link_census(root);entries=[]
+ # Every entry is checked before any owner or mode changes. A change made through
+ # a file hard-linked outside the tree would land on a file the SDK never owned.
  for folder,dirs,files in os.walk(root,followlinks=False):
   for name in dirs+files:
-   path=Path(folder)/name;before=path.lstat();need(before.st_uid in (0,4294967294),'Unexpected new SDK owner')
-   if path.is_symlink():need(root==path.resolve(strict=True) or root in path.resolve(strict=True).parents,'Installed SDK link escapes');os.lchown(path,0,0)
-   else:need(stat.S_ISREG(before.st_mode) or stat.S_ISDIR(before.st_mode),'Installed SDK special file');os.chown(path,0,0);path.chmod(0o555 if stat.S_ISDIR(before.st_mode) or before.st_mode&0o111 else 0o444)
+   path=Path(folder)/name;before=path.lstat();need(before.st_uid in owners,'Unexpected new SDK owner')
+   if stat.S_ISLNK(before.st_mode):need(root==path.resolve(strict=True) or root in path.resolve(strict=True).parents,'Installed SDK link escapes')
+   else:
+    need(stat.S_ISREG(before.st_mode) or stat.S_ISDIR(before.st_mode),'Installed SDK special file')
+    need(stat.S_ISDIR(before.st_mode) or before.st_nlink==links.get((before.st_dev,before.st_ino)),'Installed SDK file is hard-linked outside the tree')
+   entries.append((path,before))
+ for path,before in entries:
+  if stat.S_ISLNK(before.st_mode):os.lchown(path,0,0)
+  else:os.chown(path,0,0);path.chmod(0o555 if stat.S_ISDIR(before.st_mode) or before.st_mode&0o111 else 0o444)
  os.chown(root,0,0);root.chmod(0o555)
 
 def digest(path):
