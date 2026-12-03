@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
-const { fetchPinnedArtifact, retryAfterMs } = await import(
+const { fetchPinnedArtifact, readPinnedArtifact, retryAfterMs } = await import(
   new URL("../../scripts/prepare-gradle-dependencies.mjs", import.meta.url).href
 );
 const url =
@@ -88,12 +89,57 @@ test("Maven artifact delivery stays bounded and final for permanent answers and 
     assert.deepEqual(long.waits, []);
   }
 });
+test("Maven artifact retries share one deadline, so waits that each fit can still exhaust it", async () => {
+  const h = harness([
+    respond(429, { "Retry-After": "6" }),
+    respond(429, { "Retry-After": "6" }),
+  ]);
+  await assert.rejects(
+    fetchPinnedArtifact(url, { ...h.options, budgetMs: 10000 }),
+    /beyond the delivery budget: 429/u,
+  );
+  // The second six-second wait fits a fresh budget but not the four seconds left.
+  assert.equal(h.requests.length, 2);
+  assert.deepEqual(h.waits, [6000]);
+});
+test("a pinned artifact delivered after throttling must still match its size and digest", async () => {
+  const body = "synthetic-jar-1375";
+  const pin = {
+    path: "org/example/synthetic/1.37/synthetic-1.37.jar",
+    bytes: body.length,
+    sha256: createHash("sha256").update(body).digest("hex"),
+  };
+  const deliver = (text: string) =>
+    harness([respond(429, { "Retry-After": "1" }), new Response(text)]);
+  const good = deliver(body);
+  assert.equal((await readPinnedArtifact(pin, good.options)).toString(), body);
+  for (const corrupt of [body + "x", body.replace("1375", "1376")]) {
+    const bad = deliver(corrupt);
+    await assert.rejects(readPinnedArtifact(pin, bad.options), {
+      code: "ERR_ASSERTION",
+    });
+    // Corrupt bytes end the delivery; they are never requested again.
+    assert.equal(bad.requests.length, 2, corrupt);
+  }
+});
 test("Retry-After accepts delta seconds and HTTP dates and ignores malformed values", () => {
   const now = Date.parse("2137-01-01T00:00:00Z");
   assert.equal(retryAfterMs("13", now), 13000);
   assert.equal(retryAfterMs(" 0 ", now), 0);
   assert.equal(retryAfterMs("Thu, 01 Jan 2137 00:00:42 GMT", now), 42000);
   assert.equal(retryAfterMs("Thu, 31 Dec 2136 23:59:00 GMT", now), 0);
-  for (const value of ["-5", "1.5", "soon", "", "1234567", undefined, null])
+  // An oversized delay is still a delay; the one-minute cap refuses it.
+  assert.equal(retryAfterMs("1234567", now), 1234567000);
+  for (const value of [
+    "-5",
+    "1.5",
+    "soon",
+    "",
+    "Jul 1",
+    "2137-01-01T00:00:42Z",
+    "Thursday, 01-Jan-37 00:00:42 GMT",
+    undefined,
+    null,
+  ])
     assert.equal(retryAfterMs(value, now), null, String(value));
 });

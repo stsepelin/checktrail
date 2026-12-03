@@ -15,7 +15,8 @@ import path from "node:path";
 import process from "node:process";
 import { performance } from "node:perf_hooks";
 import { setTimeout } from "node:timers/promises";
-import { fileURLToPath, pathToFileURL, URL } from "node:url";
+import { realpathSync } from "node:fs";
+import { fileURLToPath, URL } from "node:url";
 import { mavenRepositorySchema, verifyMavenTree } from "../dist/src/maven.js";
 
 // Throttling and temporary gateway answers carry no artifact bytes, so asking
@@ -24,12 +25,20 @@ import { mavenRepositorySchema, verifyMavenTree } from "../dist/src/maven.js";
 const retryableStatuses = new Set([429, 502, 503, 504]);
 const defaultWaitsMs = [2000, 5000, 15000, 30000];
 const longestWaitMs = 60000;
-/** Seconds or an HTTP date, as Retry-After allows; anything else is ignored. */
+/**
+ * Delay seconds or an IMF-fixdate, as Retry-After allows; anything else is
+ * ignored. An oversized delay stays a delay, so the caller's cap refuses it.
+ */
 export function retryAfterMs(value, nowMs = Date.now()) {
   if (typeof value !== "string") return null;
   const text = value.trim();
-  if (/^[0-9]{1,6}$/u.test(text)) return Number(text) * 1000;
-  if (!/[A-Za-z]/u.test(text)) return null;
+  if (/^[0-9]+$/u.test(text)) return Number(text) * 1000;
+  if (
+    !/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT$/u.test(
+      text,
+    )
+  )
+    return null;
   const date = Date.parse(text);
   return Number.isFinite(date) ? Math.max(0, date - nowMs) : null;
 }
@@ -79,6 +88,26 @@ export async function fetchPinnedArtifact(
   }
 }
 
+/** Download one pin and return its bytes only when size and SHA-256 match. */
+export async function readPinnedArtifact(pin, options = {}) {
+  const response = await fetchPinnedArtifact(
+    "https://repo.maven.apache.org/maven2/" + pin.path,
+    options,
+  );
+  assert.ok(response.body);
+  let total = 0;
+  const chunks = [];
+  for await (const chunk of response.body) {
+    total += chunk.length;
+    assert.ok(total <= pin.bytes);
+    chunks.push(chunk);
+  }
+  const bytes = Buffer.concat(chunks);
+  assert.equal(bytes.length, pin.bytes);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), pin.sha256);
+  return bytes;
+}
+
 async function main() {
   const repository = fileURLToPath(new URL("../", import.meta.url)),
     cache = path.join(repository, ".checktrail"),
@@ -99,23 +128,7 @@ async function main() {
     const artifacts = path.join(temporary, "artifacts");
     await mkdir(artifacts);
     for (const pin of pins.files) {
-      const response = await fetchPinnedArtifact(
-        "https://repo.maven.apache.org/maven2/" + pin.path,
-      );
-      assert.ok(response.body);
-      let total = 0;
-      const chunks = [];
-      for await (const chunk of response.body) {
-        total += chunk.length;
-        assert.ok(total <= pin.bytes);
-        chunks.push(chunk);
-      }
-      const bytes = Buffer.concat(chunks);
-      assert.equal(bytes.length, pin.bytes);
-      assert.equal(
-        createHash("sha256").update(bytes).digest("hex"),
-        pin.sha256,
-      );
+      const bytes = await readPinnedArtifact(pin);
       const target = path.join(artifacts, pin.path);
       await mkdir(path.dirname(target), { recursive: true });
       await writeFile(target, bytes, { flag: "wx", mode: 0o600 });
@@ -142,5 +155,9 @@ async function main() {
     await rm(temporary, { recursive: true, force: true });
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+// Node resolves a symlinked entry point for import.meta.url but not argv[1].
+if (
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === realpathSync(process.argv[1])
+)
   await main();

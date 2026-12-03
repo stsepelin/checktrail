@@ -621,6 +621,10 @@ test("pinned image delivery retries a registry TLS handshake timeout and keeps h
       'Error response from daemon: Get "https://registry-1.docker.io/v2/": net/http: TLS handshake timeout',
     ],
     [
+      mirror,
+      `Error response from daemon: failed to resolve reference "${mirror}": failed to do request: Head "https://registry-1.docker.io/v2/library/node/manifests/sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32": net/http: TLS handshake timeout`,
+    ],
+    [
       reference,
       'Error response from daemon: Get "https://public.ecr.aws/v2/": net/http: TLS handshake timeout',
     ],
@@ -672,6 +676,12 @@ test("pinned image delivery retries a registry TLS handshake timeout and keeps h
       observed.replace("auth.docker.io/token", "auth.docker.io.invalid/token"),
     ),
     failure(observed.replace("https://", "http://")),
+    failure(
+      observed.replace(
+        "failed to authorize: failed to fetch oauth token",
+        "failed to do anything",
+      ),
+    ),
     failure(observed + " after manifest digest mismatch"),
     failure("manifest unknown\n" + observed),
     Object.assign(failure(observed), { signal: "SIGTERM" }),

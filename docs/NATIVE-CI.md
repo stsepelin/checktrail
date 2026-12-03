@@ -617,7 +617,8 @@ with two-, five-, fifteen- and thirty-second waits, within one 180-second monoto
 wall budget. Every attempt uses the same digest reference. Cancellation, command
 timeouts, authentication failures, unknown errors and exhausted attempts remain
 failures. A daemon report that the TLS handshake with the Docker Hub token or
-registry endpoint, public ECR or MCR timed out is also retried on that schedule;
+registry endpoint (including a wrapped manifest request), public ECR or MCR
+timed out is also retried on that schedule;
 TLS handshake failures, certificate errors and other hosts are not. CI prepares the selected images before Docker's implicit first pull;
 existing job matrices, conditions and native acceptance commands are preserved.
 
