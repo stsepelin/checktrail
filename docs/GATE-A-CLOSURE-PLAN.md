@@ -318,22 +318,24 @@ to GNU/C as a newly discovered selected edge.
 This family no longer lists "selected emsdk 3 LLVM/Ninja, Binaryen,
 libc++/c++abi, Emscripten, Node SDK and CMake producers" or a "selected Rust
 1.90 producer". By the rule above, an edge needs an original selected recipe or
-output contribution, and neither entry has one. The search ran at `main`
-`c712f595` over every ref in the checkout, with `origin` fetched, and over the
-repository's GitHub issues and pull requests:
+output contribution, and neither entry has one. The search evidence:
 
-- `git log --all -S'emsdk 3'` and `git log --all -S'Rust 1.90'` find only
-  `706f59b4`, which introduced this plan, and `f8a217ca`, which recorded both
-  as A02 rows E9/E10 with the selection source missing. Local editor snapshot
-  refs copy the same lines and nothing else. `emsdk-3` matches only the archive
-  prefix of emsdk commit `389a68bc`, which is emsdk 4.0.15. On GitHub, only
-  #225, the A02 pull request, contains either phrase.
-- `git log --all -S'1.90.0'` finds only `d048430c`, which added the synthetic
-  fixture `scripts/producer-qualification/web-runtime-controller.test.mjs:68`.
-  The controller's minor-version floor of 90
+- On `main` history, `git log c712f595 -S'emsdk 3'` and
+  `git log c712f595 -S'Rust 1.90'` find only `706f59b4`, which introduced this
+  plan, and `f8a217ca`, which recorded both as A02 rows E9/E10 with the
+  selection source missing.
+- `git log c712f595 -S'1.90.0'` finds only `d048430c`, which added the
+  synthetic fixture
+  `scripts/producer-qualification/web-runtime-controller.test.mjs:68`. The
+  controller's minor-version floor of 90
   (`scripts/producer-qualification/web-runtime-controller.mjs:213-214`)
   admits a toolchain; it selects none. The selected web-runtime Rust is 1.98.1
   (`scripts/producer-qualification/web-runtime-acquisition.v1.json:76`).
+- The same searches with `--all`, over every ref with `origin` fetched, add
+  only this revision and local editor snapshot refs that copy the lines above;
+  none is a selection source. `emsdk-3` matches only the archive prefix of
+  emsdk commit `389a68bc`, which is emsdk 4.0.15. On GitHub, only #225, the A02
+  pull request, contains either phrase.
 - Every emsdk selection in the repository is 4.0.15:
   `scripts/producer-qualification/web-runtime.v1.json:4`,
   `.github/treesitter027-producer/native-inputs.json:7605` and
