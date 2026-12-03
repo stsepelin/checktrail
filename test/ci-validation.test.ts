@@ -1093,6 +1093,35 @@ test("CI cancellation after mutation completion stops both reached package worke
   }
 });
 
+type PhpBudgetJob = {
+  conclusion: string;
+  jobSeconds: number;
+  stageMs: Record<string, number>;
+  partialStageMs?: Record<string, number>;
+};
+// Only stages that completed on the degraded runner measure its slowdown; a
+// stage cut off by the job limit is a lower bound and never sets the factor.
+function phpRequiredSeconds(jobs: PhpBudgetJob[]) {
+  const succeeded = jobs.filter((job) => job.conclusion === "success"),
+    degraded = jobs.filter((job) => job.conclusion === "cancelled");
+  const median = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b),
+      middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2
+      ? sorted[middle]!
+      : (sorted[middle - 1]! + sorted[middle]!) / 2;
+  };
+  let slowdown = 1;
+  for (const job of degraded)
+    for (const [stage, ms] of Object.entries(job.stageMs)) {
+      const usual = median(succeeded.map((row) => row.stageMs[stage]!));
+      assert.ok(Number.isFinite(usual) && usual > 0, stage);
+      slowdown = Math.max(slowdown, ms / usual);
+    }
+  const slowest = Math.max(...succeeded.map((job) => job.jobSeconds));
+  return { slowdown, slowest, required: slowdown * slowest };
+}
+
 test("php-extensions-arm64 job limit covers its slowest successful run on a degraded hosted runner", async () => {
   const workflow = parse(
     await readFile(
@@ -1108,38 +1137,32 @@ test("php-extensions-arm64 job limit covers its slowest successful run on a degr
       ),
       "utf8",
     ),
-  ) as {
-    workflow: { job: string };
-    jobs: Array<{
-      conclusion: string;
-      jobSeconds: number;
-      stageMs: Record<string, number>;
-    }>;
-  };
+  ) as { workflow: { job: string }; jobs: PhpBudgetJob[] };
   assert.equal(record.workflow.job, "php-extensions-arm64");
-  const succeeded = record.jobs.filter((job) => job.conclusion === "success"),
-    degraded = record.jobs.filter((job) => job.conclusion === "cancelled");
-  assert.ok(succeeded.length >= 10);
+  assert.ok(
+    record.jobs.filter((job) => job.conclusion === "success").length >= 10,
+  );
+  const degraded = record.jobs.filter((job) => job.conclusion === "cancelled");
   assert.ok(degraded.length >= 1);
-  const median = (values: number[]) => {
-    const sorted = [...values].sort((a, b) => a - b),
-      middle = Math.floor(sorted.length / 2);
-    return sorted.length % 2
-      ? sorted[middle]!
-      : (sorted[middle - 1]! + sorted[middle]!) / 2;
-  };
-  let slowdown = 1;
-  for (const job of degraded)
-    for (const [stage, ms] of Object.entries(job.stageMs)) {
-      const usual = median(succeeded.map((row) => row.stageMs[stage]!));
-      assert.ok(Number.isFinite(usual) && usual > 0, stage);
-      slowdown = Math.max(slowdown, ms / usual);
-    }
-  const slowest = Math.max(...succeeded.map((job) => job.jobSeconds)),
+  const { slowdown, slowest, required } = phpRequiredSeconds(record.jobs),
     limit = workflow.jobs["php-extensions-arm64"]!["timeout-minutes"];
   assert.ok(slowdown > 2, "the record carries the degraded runner");
   assert.ok(
-    limit * 60 >= slowdown * slowest,
+    limit * 60 >= required,
     `${limit} min is below ${slowdown.toFixed(2)} x ${slowest} s`,
   );
+  // Near miss: a far longer partial stage leaves the requirement unchanged.
+  const stretched = record.jobs.map((job) =>
+    job.conclusion === "cancelled"
+      ? { ...job, partialStageMs: { guards: 9 * 60 * 60 * 1000 } }
+      : job,
+  );
+  assert.equal(phpRequiredSeconds(stretched).required, required);
+  // A completed stage with that duration does raise it.
+  const completed = record.jobs.map((job) =>
+    job.conclusion === "cancelled"
+      ? { ...job, stageMs: { ...job.stageMs, guards: 3 * 60 * 60 * 1000 } }
+      : job,
+  );
+  assert.ok(phpRequiredSeconds(completed).required > limit * 60);
 });
