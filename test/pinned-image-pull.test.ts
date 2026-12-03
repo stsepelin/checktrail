@@ -622,6 +622,13 @@ test("pinned image delivery retries a registry TLS handshake timeout and keeps h
     ],
     [
       mirror,
+      observed.replace(
+        "auth.docker.io/token",
+        "auth.docker.io/token?scope=repository%3Alibrary%2Fnode%3Apull&service=registry.docker.io",
+      ),
+    ],
+    [
+      mirror,
       `Error response from daemon: failed to resolve reference "${mirror}": failed to do request: Head "https://registry-1.docker.io/v2/library/node/manifests/sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32": net/http: TLS handshake timeout`,
     ],
     [
@@ -676,6 +683,15 @@ test("pinned image delivery retries a registry TLS handshake timeout and keeps h
       observed.replace("auth.docker.io/token", "auth.docker.io.invalid/token"),
     ),
     failure(observed.replace("https://", "http://")),
+    failure(
+      observed.replace("auth.docker.io/token", "auth.docker.io/tokenize"),
+    ),
+    failure(
+      observed.replace(
+        `failed to resolve reference "${mirror}"`,
+        'access denied for "unrelated"',
+      ),
+    ),
     failure(
       observed.replace(
         "failed to authorize: failed to fetch oauth token",

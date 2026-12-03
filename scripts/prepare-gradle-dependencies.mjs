@@ -39,8 +39,11 @@ export function retryAfterMs(value, nowMs = Date.now()) {
     )
   )
     return null;
+  // Date.parse rolls impossible dates forward; only an exact round trip counts.
   const date = Date.parse(text);
-  return Number.isFinite(date) ? Math.max(0, date - nowMs) : null;
+  return Number.isFinite(date) && new Date(date).toUTCString() === text
+    ? Math.max(0, date - nowMs)
+    : null;
 }
 /**
  * Fetch one pinned artifact, retrying only throttling and temporary gateway
@@ -54,13 +57,13 @@ export async function fetchPinnedArtifact(
     delayImpl = (ms) => setTimeout(ms),
     nowImpl = () => performance.now(),
     budgetMs = 180000,
+    deadline = nowImpl() + budgetMs,
     onRetry = (event) =>
       process.stderr.write(
         JSON.stringify({ mavenArtifactRetry: event }) + "\n",
       ),
   } = {},
 ) {
-  const deadline = nowImpl() + budgetMs;
   for (let attempt = 1; ; attempt++) {
     const remaining = Math.floor(deadline - nowImpl());
     assert.ok(remaining > 0, "Maven artifact delivery budget exhausted");
@@ -90,9 +93,11 @@ export async function fetchPinnedArtifact(
 
 /** Download one pin and return its bytes only when size and SHA-256 match. */
 export async function readPinnedArtifact(pin, options = {}) {
+  const nowImpl = options.nowImpl ?? (() => performance.now()),
+    deadline = nowImpl() + (options.budgetMs ?? 180000);
   const response = await fetchPinnedArtifact(
     "https://repo.maven.apache.org/maven2/" + pin.path,
-    options,
+    { ...options, nowImpl, deadline },
   );
   assert.ok(response.body);
   let total = 0;
@@ -105,6 +110,8 @@ export async function readPinnedArtifact(pin, options = {}) {
   const bytes = Buffer.concat(chunks);
   assert.equal(bytes.length, pin.bytes);
   assert.equal(createHash("sha256").update(bytes).digest("hex"), pin.sha256);
+  // The body is part of the delivery: a late timer cannot stretch the budget.
+  assert.ok(nowImpl() <= deadline, "Maven artifact delivery budget exhausted");
   return bytes;
 }
 
@@ -156,8 +163,12 @@ async function main() {
   }
 }
 // Node resolves a symlinked entry point for import.meta.url but not argv[1].
-if (
-  process.argv[1] &&
-  fileURLToPath(import.meta.url) === realpathSync(process.argv[1])
-)
+const entryPoint = () => {
+  try {
+    return realpathSync(process.argv[1]);
+  } catch {
+    return null;
+  }
+};
+if (process.argv[1] && fileURLToPath(import.meta.url) === entryPoint())
   await main();

@@ -113,21 +113,81 @@ test("a pinned artifact delivered after throttling must still match its size and
     harness([respond(429, { "Retry-After": "1" }), new Response(text)]);
   const good = deliver(body);
   assert.equal((await readPinnedArtifact(pin, good.options)).toString(), body);
-  for (const corrupt of [body + "x", body.replace("1375", "1376")]) {
-    const bad = deliver(corrupt);
-    await assert.rejects(readPinnedArtifact(pin, bad.options), {
-      code: "ERR_ASSERTION",
-    });
-    // Corrupt bytes end the delivery; they are never requested again.
-    assert.equal(bad.requests.length, 2, corrupt);
-  }
+  // Same length, different bytes: only the digest refuses it.
+  const wrong = deliver(body.replace("1375", "1376"));
+  await assert.rejects(readPinnedArtifact(pin, wrong.options), {
+    expected: pin.sha256,
+  });
+  // Correct digest of a shorter body than pinned: only the length refuses it.
+  const short = "synthetic";
+  const shortPin = {
+    ...pin,
+    bytes: 1375,
+    sha256: createHash("sha256").update(short).digest("hex"),
+  };
+  const truncated = deliver(short);
+  await assert.rejects(readPinnedArtifact(shortPin, truncated.options), {
+    actual: short.length,
+    expected: 1375,
+  });
+  // An endless body stops at the pinned ceiling instead of being buffered.
+  let pulls = 0;
+  const endless = harness([
+    respond(429),
+    new Response(
+      new ReadableStream({
+        pull(controller) {
+          // Bounded so a missing ceiling fails instead of hanging.
+          if (++pulls > 64) controller.close();
+          else controller.enqueue(new TextEncoder().encode("x".repeat(8)));
+        },
+      }),
+    ),
+  ]);
+  await assert.rejects(readPinnedArtifact(pin, endless.options), {
+    code: "ERR_ASSERTION",
+    actual: false,
+  });
+  assert.ok(pulls <= 4, String(pulls));
+  // Corrupt bytes end the delivery; they are never requested again.
+  for (const h of [wrong, truncated, endless])
+    assert.equal(h.requests.length, 2);
+});
+test("a pinned artifact body that finishes after the delivery budget is refused", async () => {
+  const body = "synthetic-jar-1375";
+  const pin = {
+    path: "org/example/synthetic/1.37/synthetic-1.37.jar",
+    bytes: body.length,
+    sha256: createHash("sha256").update(body).digest("hex"),
+  };
+  let now = 1000;
+  await assert.rejects(
+    readPinnedArtifact(pin, {
+      budgetMs: 1000,
+      nowImpl: () => now,
+      fetchImpl: async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(body));
+              // The body completes 1.5 s into a one-second budget.
+              now += 1500;
+              controller.close();
+            },
+          }),
+        ),
+      delayImpl: async () => {},
+      onRetry: async () => {},
+    }),
+    /budget exhausted/u,
+  );
 });
 test("Retry-After accepts delta seconds and HTTP dates and ignores malformed values", () => {
   const now = Date.parse("2137-01-01T00:00:00Z");
   assert.equal(retryAfterMs("13", now), 13000);
   assert.equal(retryAfterMs(" 0 ", now), 0);
-  assert.equal(retryAfterMs("Thu, 01 Jan 2137 00:00:42 GMT", now), 42000);
-  assert.equal(retryAfterMs("Thu, 31 Dec 2136 23:59:00 GMT", now), 0);
+  assert.equal(retryAfterMs("Tue, 01 Jan 2137 00:00:42 GMT", now), 42000);
+  assert.equal(retryAfterMs("Mon, 31 Dec 2136 23:59:00 GMT", now), 0);
   // An oversized delay is still a delay; the one-minute cap refuses it.
   assert.equal(retryAfterMs("1234567", now), 1234567000);
   for (const value of [
@@ -136,6 +196,9 @@ test("Retry-After accepts delta seconds and HTTP dates and ignores malformed val
     "soon",
     "",
     "Jul 1",
+    // Impossible or mislabelled dates that Date.parse would still accept.
+    "Wed, 31 Feb 2137 00:00:00 GMT",
+    "Thu, 01 Jan 2137 00:00:42 GMT",
     "2137-01-01T00:00:42Z",
     "Thursday, 01-Jan-37 00:00:42 GMT",
     undefined,
