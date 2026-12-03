@@ -42,6 +42,16 @@ class BoundedWriter:
  def tell(self):return self.count
  def flush(self):return self.stream.flush()
 
+def tar_end(archive,size):
+ """Iteration also ends silently at EOF or at an unreadable header, so read the end here.
+
+ It requires two zero blocks straight after the last member, then zero padding
+ only up to the next tarfile.RECORDSIZE boundary, as tarfile writes it.
+ """
+ end=archive.offset;marker=end+2*tarfile.BLOCKSIZE;record=-(-marker//tarfile.RECORDSIZE)*tarfile.RECORDSIZE
+ need(size in (marker,record),'Private archive TAR end marker/record padding');archive.fileobj.seek(end);tail=archive.fileobj.read(size-end+1)
+ need(len(tail)==size-end and not any(tail),'Private archive TAR end marker/record padding')
+
 def readback_private(file,rows,maximum,clock=time.monotonic,deadline=None):
  s=file.lstat();need(file==file.resolve(strict=True) and stat.S_ISREG(s.st_mode) and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==0o400 and s.st_size<=maximum,'Physical bounded private archive');expected={r['member']:r for r in rows};seen=set();h=hashlib.sha256()
  with file.open('rb') as f:
@@ -53,6 +63,7 @@ def readback_private(file,rows,maximum,clock=time.monotonic,deadline=None):
    for part in iter(lambda:body.read(65536),b''):
     need(deadline is None or clock()<deadline,'Private member hash deadline');count+=len(part);need(count<=row['bytes'],'Private member overrun');digest.update(part)
    need(count==row['bytes'] and digest.hexdigest()==row['sha256'],'Private retained-member hash mismatch')
+  tar_end(archive,s.st_size)
  need(seen==set(expected),'Private members incomplete');need(identity(file.lstat())==identity(s),'Private archive changed during independent readback');return {'bytes':s.st_size,'sha256':h.hexdigest(),'membersVerified':len(seen),'allMemberBodiesRehashed':True}
 
 def retain_private(roots,destination,limits,quiescence,clock=time.monotonic):
