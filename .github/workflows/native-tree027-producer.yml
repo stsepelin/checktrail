@@ -36,7 +36,7 @@ jobs:
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];head=os.environ['GITHUB_SHA']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[a-f0-9]{40}',head)
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/treesitter027-producer'
-          raw=(source/'COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='62f25b73a74e65d17f0dfdf1103a82c4e671fae9d78b5325777b51b9509bd3f4'
+          raw=(source/'COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='9dd2de8bd0efde0a7dfed55a7db46e6929cd1f9420a6a4a2b731441e640e3283'
           rows=json.loads(raw);assert len(rows)==25 and len({r['file'] for r in rows})==25
           expected={r['file'] for r in rows}|{'COHORT.json'}
           assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}==expected
@@ -51,7 +51,7 @@ jobs:
               p=destination/name;p.parent.mkdir(mode=0o755,parents=True,exist_ok=True)
               with p.open('xb') as f:f.write(body)
               p.chmod(0o444)
-          (destination/'ROOT-RECEIPT.json').write_text(json.dumps({'run':run,'attempt':attempt,'head':head,'cohortSHA256':'62f25b73a74e65d17f0dfdf1103a82c4e671fae9d78b5325777b51b9509bd3f4'})+'\n')
+          (destination/'ROOT-RECEIPT.json').write_text(json.dumps({'run':run,'attempt':attempt,'head':head,'cohortSHA256':'9dd2de8bd0efde0a7dfed55a7db46e6929cd1f9420a6a4a2b731441e640e3283'})+'\n')
           (destination/'ROOT-RECEIPT.json').chmod(0o444)
           for p in destination.rglob('*'):
               if p.is_dir():p.chmod(0o555)
@@ -85,7 +85,7 @@ jobs:
             GITHUB_SHA="$GITHUB_SHA" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
             GITHUB_REF="$GITHUB_REF" GITHUB_WORKFLOW_REF="$GITHUB_WORKFLOW_REF" \
             GITHUB_JOB="$GITHUB_JOB" ImageOS="${ImageOS:-}" ImageVersion="${ImageVersion:-}" \
-            /usr/bin/python3 -I -S -B "$root/native-controller.py" observe "$root/native-inputs.json" --sha256 13e5c329bcf4d31c226e9ce606c369d0fcb015302fef729d195ccace8d013231 --nonce "$CAPTURE_NONCE"
+            /usr/bin/python3 -I -S -B "$root/native-controller.py" observe "$root/native-inputs.json" --sha256 13e5c329bcf4d31c226e9ce606c369d0fcb015302fef729d195ccace8d013231 --nonce="$CAPTURE_NONCE"
       - name: Encrypt the bounded quiescent capture to the private local recipient
         if: always()
         timeout-minutes: 8
@@ -93,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           root="/private/tmp/checktrail-tree027-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_ACTIONS=true GITHUB_EVENT_NAME=workflow_dispatch RUNNER_ENVIRONMENT=github-hosted GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" CHECKTRAIL_CONTROLLER_UID="$(/usr/bin/id -u)" /usr/bin/python3 -I -S -B "$root/encrypted-capture.py" --work "/private/tmp/checktrail-tree027-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --nonce "$CAPTURE_NONCE"
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_ACTIONS=true GITHUB_EVENT_NAME=workflow_dispatch RUNNER_ENVIRONMENT=github-hosted GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" CHECKTRAIL_CONTROLLER_UID="$(/usr/bin/id -u)" /usr/bin/python3 -I -S -B "$root/encrypted-capture.py" --work "/private/tmp/checktrail-tree027-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --nonce="$CAPTURE_NONCE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         timeout-minutes: 5
@@ -118,6 +118,6 @@ jobs:
           if os.path.lexists(root):
               assert root==root.resolve() and root.stat().st_uid==0
               receipt=root/'ROOT-RECEIPT.json';assert not receipt.is_symlink() and receipt.stat().st_uid==0
-              value=json.loads(receipt.read_bytes());assert value=={'run':run,'attempt':attempt,'head':os.environ['GITHUB_SHA'],'cohortSHA256':'62f25b73a74e65d17f0dfdf1103a82c4e671fae9d78b5325777b51b9509bd3f4'}
+              value=json.loads(receipt.read_bytes());assert value=={'run':run,'attempt':attempt,'head':os.environ['GITHUB_SHA'],'cohortSHA256':'9dd2de8bd0efde0a7dfed55a7db46e6929cd1f9420a6a4a2b731441e640e3283'}
               shutil.rmtree(root);assert not root.exists()
           PY_CLEAN

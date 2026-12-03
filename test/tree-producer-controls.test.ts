@@ -65,6 +65,10 @@ test("Tree-sitter producer carrier binds every selected first-party control", ()
   for (const module of modules) {
     assert.ok(workflow.includes(`"$root/${module}"`), module);
   }
+  // The nonce grammar admits a leading hyphen, which argparse would read as an
+  // option unless the value is attached to its flag.
+  assert.equal(workflow.split('--nonce="$CAPTURE_NONCE"').length - 1, 2);
+  assert.ok(!/--nonce\s+"\$CAPTURE_NONCE"/u.test(workflow));
 });
 
 test(

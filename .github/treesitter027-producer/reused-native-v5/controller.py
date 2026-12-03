@@ -58,12 +58,14 @@ def owned_group_frame(pid,timeout=1):
  return {'pgid':pid,'members':members}
 
 
-def cleanup_owned(process,allowed_uids,seconds=5,observer=None):
+def cleanup_owned(process,allowed_uids,seconds=5,observer=None,term_grace=1):
  """A held Popen child authorizes its original group, never a reused group.
 
  Before wait/poll consumes that token, prove actual PGID/SID/parent/UID. Signal
  failure is retained. An unknown group only permits bounded teardown of the
  proved Popen child PID; it never authorizes signaling other group members.
+ `term_grace` is how long SIGTERM gets before SIGKILL: a member that owns
+ another session's cleanup needs time to finish it.
  """
  observer=observer or owned_group_frame;start=time.monotonic();deadline=start+seconds
  record={'pid':process.pid,'expectedPGID':process.pid,'expectedSID':process.pid,'controllerPid':os.getpid(),'controllerUid':os.getuid(),'allowedGroupUIDs':sorted(allowed_uids),'returncodeAtEntry':process.returncode,'observations':[],'observationCount':0,'signals':[],'errors':[],'leaderReaped':process.returncode is not None,'groupAbsent':False,'ownershipUnknown':False,'complete':False}
@@ -101,7 +103,7 @@ def cleanup_owned(process,allowed_uids,seconds=5,observer=None):
     if not frame['members'] or (len(frame['members'])==1 and frame['members'][0]['pid']==process.pid and frame['members'][0]['state'].startswith('Z')):
      wait_owned(1);break
     if not signal_group(frame,sig):break
-    until=min(deadline,time.monotonic()+1)
+    until=min(deadline,time.monotonic()+(term_grace if sig==signal.SIGTERM else 1))
     while time.monotonic()<until:
      frame=observe()
      live=[r for r in frame['members'] if not r['state'].startswith('Z')]
@@ -143,9 +145,10 @@ def cleanup_owned(process,allowed_uids,seconds=5,observer=None):
 # raises a stored stop only at its own checkpoints inside the cleanup scope, so
 # no stop can land between a spawn and the try that owns it, between that try
 # and its cleanup, or between cleanup and the receipt.
-TEARDOWN={'depth':0,'deferred':None}
+TEARDOWN={'depth':0}
 def take_deferred_termination(record,key='deferredTermination'):
- stop=TEARDOWN['deferred'];TEARDOWN['deferred']=None
+ # One pop call: a handler cannot store a stop between reading and clearing it.
+ stop=TEARDOWN.pop('deferred',None)
  if stop is not None:
   record[key]={'type':type(stop).__name__,'reason':str(stop)[:1024]}
   if 'success' in record:record['success']=False
@@ -153,8 +156,7 @@ def take_deferred_termination(record,key='deferredTermination'):
 
 def checkpoint(record=None,key=None):
  """Raise a stored stop here, inside the owning try; `key` records where it was taken."""
- stop=take_deferred_termination(record,key) if record is not None else TEARDOWN['deferred']
- TEARDOWN['deferred']=None
+ stop=take_deferred_termination(record,key) if record is not None else TEARDOWN.pop('deferred',None)
  if stop is not None:raise stop
 
 def capture_control_query(capture,name,args,env,seconds=30,cwd=None):
@@ -304,7 +306,7 @@ class Native:
  def __init__(self,work,host):
   self.work=work;self.host=host;self.started=time.monotonic();self.spent=0;self.receipts=[]
   self.baseline_nobody={r['pid'] for r in ps_rows() if r['uid']==host['buildUid']}
- def run(self,name,args,env,cwd,seconds,as_build=True):
+ def run(self,name,args,env,cwd,seconds,as_build=True,term_grace=1):
   need(time.monotonic()-self.started<LIMITS['wholeSeconds'] and shutil.disk_usage(self.work).free>=LIMITS['minimumFreeBytes'],'Native whole/capacity admission exhausted')
   if as_build:
    need(self.host['buildUser']=='nobody','Unexpected build account')
@@ -355,7 +357,7 @@ class Native:
     # A Popen that failed has already reaped its own child; there is no group to own.
     record['ownedChildStarted']=process is not None;record['ownedProcessCleanup']=None
     if process is not None:
-     record['ownedProcessCleanup']=cleanup_owned(process,{os.getuid(),self.host['buildUid']} if as_build else {os.getuid()},seconds=5)
+     record['ownedProcessCleanup']=cleanup_owned(process,{os.getuid(),self.host['buildUid']} if as_build else {os.getuid()},seconds=4+term_grace,term_grace=term_grace)
      process.stdout.close()
     # Preserve Tree's original distinct-build-UID final observation as well as
     # independently observing/reaping the exact Popen process group.

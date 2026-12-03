@@ -179,11 +179,14 @@ def freeze_emsdk(native,work,manifest,host,environment):
  atomic(work/'capture/EMSDK-INSTALLED-IDENTITIES.json',{'keyFiles':records,'catalog':N.input_catalog(work/'emsdk',4*1024**3,200000),'onlyNewSDKCopyFrozen':True,'sourceBuildOfSDKsClaimed':False});return {'EMSDK_NODE':str(node)}
 
 def capture_outputs(work,manifest,host):
- source=work/'source';pending=[];total=0;links=D.link_census(source)
+ source=work/'source';pending=[];total=0
  # Resolve and validate every required result before exporting any result.
  # Cargo hard-links the CLI from its deps directory; a link inside the source tree is the same build output.
  for relative in OUTPUTS:
-  path=source/relative;physical=path.resolve(strict=True);need(source in physical.parents and physical.is_file(),'Required original output missing/escaping: '+relative);s=physical.stat();need(s.st_uid==host['buildUid'] and s.st_nlink==links.get((s.st_dev,s.st_ino)),'Foreign or externally hardlinked original output');total+=s.st_size;need(total<=LIMITS['outputBytes'],'Native output bound');pending.append((relative,physical,os.readlink(path) if path.is_symlink() else None))
+  path=source/relative;physical=path.resolve(strict=True);need(source in physical.parents and physical.is_file(),'Required original output missing/escaping: '+relative);s=physical.stat();need(s.st_uid==host['buildUid'],'Foreign original output');total+=s.st_size;need(total<=LIMITS['outputBytes'],'Native output bound');pending.append((relative,physical,os.readlink(path) if path.is_symlink() else None,s))
+ links=D.link_census(source,{(s.st_dev,s.st_ino) for *_,s in pending if s.st_nlink>1})
+ for relative,physical,link,s in pending:need(D.linked_only_inside(s,links),'Externally hardlinked original output: '+relative)
+ pending=[row[:3] for row in pending]
  output=work/'capture/outputs';output.mkdir();records=[]
  for relative,physical,link in pending:
   target=output/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(physical,target);target.chmod(0o444);records.append({'sourcePath':relative,'originalSourceLink':link,'resolvedSourcePath':str(physical.relative_to(source)),**N.physical_file(target)})
@@ -203,7 +206,7 @@ def whole_deadline_expired(_number,_frame):
  """
  stop=TimeoutError('Tree original producer whole3600s deadline')
  if N.TEARDOWN['depth']:
-  if N.TEARDOWN['deferred'] is None:N.TEARDOWN['deferred']=stop
+  N.TEARDOWN.setdefault('deferred',stop)
   return
  raise stop
 
@@ -259,7 +262,7 @@ class termination_unwinds:
   raise stop
  def __exit__(self,kind,*_):
   for number,handler in self.previous.items():signal.signal(number,handler)
-  stop=self.state['deferred'];self.state['deferred']=None
+  stop=self.state.pop('deferred',None)
   if stop is not None and kind is None:raise stop
   return False
 

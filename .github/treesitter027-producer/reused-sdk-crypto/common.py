@@ -167,9 +167,10 @@ def cleanup_owned(process,allowed_uids,seconds=5,observer=None):
 # holds this marker from before its spawn until its receipt is written and raises
 # a stored stop only at checkpoints inside the try that owns the child, or after
 # the child's group is gone and its receipt is kept.
-TEARDOWN={'depth':0,'deferred':None}
+TEARDOWN={'depth':0}
 def take_deferred():
- stop=TEARDOWN['deferred'];TEARDOWN['deferred']=None;return stop
+ # One pop call: a handler cannot store a stop between reading and clearing it.
+ return TEARDOWN.pop('deferred',None)
 def stop_record(stop):return {'type':type(stop).__name__,'reason':str(stop)[:1024]}
 
 def process(argv,out,deadline,cap=2*1024**2,environment=None):

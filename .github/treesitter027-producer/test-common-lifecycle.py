@@ -87,8 +87,10 @@ class CommonTermination(unittest.TestCase):
   finally:
    signal.signal(signal.SIGTERM,previous)
    for p in self.spawned:
-    with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
-    if p.returncode is None:p.wait(timeout=5)
+    # An unreaped child still reserves its group ID; a reaped one proves nothing about that number.
+    if p.returncode is None:
+     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+     p.wait(timeout=5)
   self.assertEqual(1,len(self.spawned));self.assertEqual([signal.SIGTERM],guard.received)
   return error,gone,json.loads(self.out.with_suffix('.receipt.json').read_bytes())
  def assert_settled(self,row,gone):
@@ -109,8 +111,10 @@ class CommonTermination(unittest.TestCase):
   finally:
    signal.signal(signal.SIGTERM,previous)
    for p in self.spawned:
-    with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
-    if p.returncode is None:p.wait(timeout=5)
+    # An unreaped child still reserves its group ID; a reaped one proves nothing about that number.
+    if p.returncode is None:
+     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+     p.wait(timeout=5)
   self.assertEqual(1,len(self.spawned));self.assertEqual([signal.SIGTERM],guard.received);self.assertIsInstance(error,C.Refusal)
   row=json.loads(self.out.with_suffix('.receipt.json').read_bytes());self.assert_settled(row,gone)
   self.assertEqual('RunnerTermination',row['spawnDeferredTermination']['type']);self.assertEqual('RunnerTermination',row['startOrSupervisionErrorType']);self.assertTrue(row['ownedChildStarted']);self.assertEqual(self.spawned[0].pid,row['ownedPID'])

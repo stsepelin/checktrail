@@ -268,15 +268,26 @@ class Admission(unittest.TestCase):
    (root/'lib.a').chmod(0o644);outside=self.root/'outside-file';outside.write_bytes(b'owned elsewhere');outside.chmod(0o600);os.link(outside,root/'bin/borrowed');changed.clear()
    with self.assertRaisesRegex(ValueError,'hard-linked outside the tree'):C.D.immutable_sdk_tree(root,owners=(os.getuid(),))
   self.assertEqual([],changed);self.assertEqual(0o600,outside.stat().st_mode&0o777);self.assertEqual(0o644,(root/'lib.a').stat().st_mode&0o777)
+ def test_link_census_counts_only_shared_inodes_and_is_bounded(self):
+  root=self.root/'census';(root/'a').mkdir(parents=True);(root/'a/one').write_bytes(b'single 137');(root/'a/two').write_bytes(b'shared 137');os.link(root/'a/two',root/'a/three');(root/'a/link').symlink_to('two')
+  counts=C.D.link_census(root);shared=(root/'a/two').stat();self.assertEqual({(shared.st_dev,shared.st_ino):2},counts)
+  self.assertEqual({},C.D.link_census(root,{(1,2)}))
+  with patch.object(C.D,'LINK_CENSUS_ENTRIES',4):
+   with self.assertRaisesRegex(ValueError,'census entry bound'):C.D.link_census(root)
+  with patch.object(C.D,'LINK_CENSUS_ENTRIES',5):self.assertEqual(1,len(C.D.link_census(root)))
  def test_cli_hard_link_inside_the_source_tree_is_exported(self):
   helper=Tests('test_all_original_profiles_and_scopes');helper.root=self.root;source=self.root/'source';source.mkdir();(self.root/'capture').mkdir();helper.write_outputs(source)
   cli=source/C.OUTPUTS[0];deps=cli.parent/'deps/tree_sitter_cli-5f1c0e8a';deps.parent.mkdir();os.link(cli,deps);self.assertEqual(2,cli.stat().st_nlink)
-  rows=C.capture_outputs(self.root,MANIFEST,{'buildUid':os.getuid()});row=next(r for r in rows if r['sourcePath']==C.OUTPUTS[0])
+  census=C.D.link_census;asked=[]
+  def counted(root,wanted=None):asked.append(wanted);return census(root,wanted)
+  with patch.object(C.D,'link_census',counted):rows=C.capture_outputs(self.root,MANIFEST,{'buildUid':os.getuid()});row=next(r for r in rows if r['sourcePath']==C.OUTPUTS[0])
+  # Only the multiply linked candidate's inode is counted, not every file in the build tree.
+  self.assertEqual([{(cli.stat().st_dev,cli.stat().st_ino)}],asked)
   self.assertEqual(MACHO,(self.root/'capture/outputs'/C.OUTPUTS[0]).read_bytes());self.assertEqual(1,(self.root/'capture/outputs'/C.OUTPUTS[0]).stat().st_nlink);self.assertEqual(len(MACHO),row['bytes'])
  def test_cli_hard_link_outside_the_source_tree_exports_nothing(self):
   helper=Tests('test_all_original_profiles_and_scopes');helper.root=self.root;source=self.root/'source';source.mkdir();(self.root/'capture').mkdir();helper.write_outputs(source)
   cli=source/C.OUTPUTS[0];os.link(cli,self.root/'outside-cli')
-  with self.assertRaisesRegex(ValueError,'externally hardlinked'):C.capture_outputs(self.root,MANIFEST,{'buildUid':os.getuid()})
+  with self.assertRaisesRegex(ValueError,'Externally hardlinked original output: target/'):C.capture_outputs(self.root,MANIFEST,{'buildUid':os.getuid()})
   self.assertFalse((self.root/'capture/outputs').exists())
 class RunnerSignals(unittest.TestCase):
  """Real first-party children and real SIGTERM delivery to this controller process."""
@@ -353,8 +364,10 @@ class RunnerSignals(unittest.TestCase):
   finally:
    signal.signal(signal.SIGTERM,previous)
    for p in spawned:
-    with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
-    if p.returncode is None:p.wait(timeout=5)
+    # An unreaped child still reserves its group ID; a reaped one proves nothing about that number.
+    if p.returncode is None:
+     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+     p.wait(timeout=5)
   self.assertEqual(1,len(spawned));self.assertGreaterEqual(len(observed),2)
   self.assertIsInstance(error,C.RunnerTermination);self.assertEqual([signal.SIGTERM],guard.received)
   self.assertFalse(group_alive,'phase process group must be gone before the deferred stop is raised')
@@ -408,8 +421,10 @@ class RunnerSignals(unittest.TestCase):
   finally:
    signal.signal(signal.SIGTERM,previous)
    for p in spawned:
-    with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
-    if p.returncode is None:p.wait(timeout=5)
+    # An unreaped child still reserves its group ID; a reaped one proves nothing about that number.
+    if p.returncode is None:
+     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+     p.wait(timeout=5)
   self.assertEqual(1,len(spawned));self.assertEqual([signal.SIGTERM],guard.received)
   self.assertIsInstance(error,C.RunnerTermination);self.assertTrue(gone,'the handed-over child group must be gone when the stop surfaces')
   self.assertEqual(-signal.SIGTERM,spawned[0].returncode);return spawned[0]
@@ -449,8 +464,10 @@ class RunnerSignals(unittest.TestCase):
   finally:
    signal.signal(signal.SIGTERM,previous)
    for p in spawned:
-    with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
-    if p.returncode is None:p.wait(timeout=5)
+    # An unreaped child still reserves its group ID; a reaped one proves nothing about that number.
+    if p.returncode is None:
+     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+     p.wait(timeout=5)
   self.assertEqual(1,len(spawned));self.assertEqual([signal.SIGTERM],guard.received);self.assertIsInstance(error,C.RunnerTermination)
   self.assertTrue(gone,'the grandchild left in the group must be gone when the stop surfaces')
   record=json.loads((work/'capture/PHASES.json').read_bytes())[0];self.assertEqual('Native phase/whole deadline',record['primaryFailure']['reason']);self.assertFalse(record['success']);self.assertEqual('RunnerTermination',record['deferredTermination']['type']);self.assertEqual(-signal.SIGTERM,spawned[0].returncode)
@@ -488,8 +505,10 @@ class RunnerSignals(unittest.TestCase):
   finally:
    signal.signal(signal.SIGALRM,previous)
    for p in spawned:
-    with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
-    if p.returncode is None:p.wait(timeout=5)
+    # An unreaped child still reserves its group ID; a reaped one proves nothing about that number.
+    if p.returncode is None:
+     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+     p.wait(timeout=5)
   self.assertEqual(1,len(spawned));self.assertIsInstance(error,TimeoutError);self.assertIn('whole3600s',str(error));self.assertTrue(gone,'phase group must be gone when the whole deadline surfaces')
   record=json.loads((work/'capture/PHASES.json').read_bytes())[0];cleanup=record['ownedProcessCleanup']
   self.assertTrue(cleanup['complete']);self.assertTrue(cleanup['groupAbsent']);self.assertFalse(cleanup['ownershipUnknown']);self.assertEqual([],cleanup['errors']);self.assertFalse(record['success']);return record
@@ -499,6 +518,19 @@ class RunnerSignals(unittest.TestCase):
  def test_whole_deadline_during_supervision_is_raised_at_once(self):
   record=self.alarmed_phase(False)
   self.assertNotIn('deferredTermination',record);self.assertEqual('TimeoutError',record['primaryFailure']['type']);self.assertLess(record['elapsedSeconds'],10)
+ def test_a_stop_stored_while_a_checkpoint_takes_another_is_kept(self):
+  real=C.N.take_deferred_termination;late=C.RunnerTermination('synthetic second stop 137')
+  def take(record,key='deferredTermination'):
+   value=real(record,key);C.N.TEARDOWN['deferred']=late;return value
+  try:
+   with patch.object(C.N,'take_deferred_termination',take):C.N.checkpoint({},'spawnDeferredTermination')
+   self.assertIs(late,C.N.TEARDOWN.get('deferred'),'a stop stored as the checkpoint returns must survive it')
+  finally:C.N.TEARDOWN.pop('deferred',None)
+ def test_observe_cli_keeps_a_nonce_with_a_leading_hyphen(self):
+  manifest=self.root/'manifest.json';manifest.write_text('{}');seen=[]
+  with patch.object(C,'observe',lambda value,nonce:(seen.append(nonce),(self.root,{'complete':True,'failure':None}))[1]),patch.object(C,'eligible',lambda env,nonce:seen.append(nonce)),patch.object(C,'need',lambda *_:None),patch.object(sys,'argv',['native-controller.py','observe',str(manifest),'--sha256','0'*64,'--nonce=-release1']),contextlib.redirect_stdout(io.StringIO()):
+   self.assertEqual(0,C.main())
+  self.assertEqual(['-release1','-release1'],seen)
  def test_runner_termination_is_outside_the_errors_owned_cleanup_absorbs(self):
   # cleanup_owned records and continues past OSError/ValueError/SubprocessError; a runner stop must not be one of them.
   import subprocess
