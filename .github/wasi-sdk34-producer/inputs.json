@@ -486,7 +486,7 @@
     "lockFile": "wasm-component-ld.lock",
     "lockSHA256": "00e5c92cbabc815991fc46535df32cac055b6c59e5b8a20259eeb472c0aabfa8",
     "resolutionEvidence": "cargo-resolution.json",
-    "resolutionEvidenceSHA256": "73ba28c0694106f15c777be969a46b4296b1c102846a1824b68204f2a247c18d",
+    "resolutionEvidenceSHA256": "7ae17cfdc675f495c4898876b4b591529684485077da549ca0733ac865428ba1",
     "root": {
       "name": "wasm-component-ld",
       "sha256": "baf08212b996e5acc1338cb354247de0d7cd82ada2e6568cdc5a662a998fddbd",
@@ -651,6 +651,89 @@
   "selectedArtifact": {
     "bytes": 180322002,
     "members": 18244,
+    "requiredMembers": [
+      {
+        "path": "VERSION",
+        "type": "file"
+      },
+      {
+        "path": "bin/clang",
+        "type": "symlink"
+      },
+      {
+        "path": "bin/clang-23",
+        "type": "file"
+      },
+      {
+        "path": "bin/wasm-ld",
+        "type": "symlink"
+      },
+      {
+        "path": "bin/lld",
+        "type": "file"
+      },
+      {
+        "path": "bin/wasm-component-ld",
+        "type": "file"
+      },
+      {
+        "path": "bin/lldb",
+        "type": "file"
+      },
+      {
+        "path": "bin/llvm-ar",
+        "type": "file"
+      },
+      {
+        "path": "lib/libLLVM.23.1-wasi-sdk.dylib",
+        "type": "file"
+      },
+      {
+        "path": "lib/libclang-cpp.23.1-wasi-sdk.dylib",
+        "type": "file"
+      },
+      {
+        "path": "lib/liblldb.23.1.0-wasi-sdk.dylib",
+        "type": "file"
+      },
+      {
+        "path": "lib/libedit.0.dylib",
+        "type": "file"
+      },
+      {
+        "path": "lib/libxml2.16.1.2.dylib",
+        "type": "file"
+      },
+      {
+        "path": "lib/clang/23/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a",
+        "type": "file"
+      },
+      {
+        "path": "share/cmake/wasi-sdk-p1.cmake",
+        "type": "file"
+      },
+      {
+        "path": "share/misc/config.sub",
+        "type": "file"
+      },
+      {
+        "path": "share/misc/config.guess",
+        "type": "file"
+      },
+      {
+        "path": "share/wasi-sysroot/include/wasm32-wasip1/stdio.h",
+        "type": "file"
+      },
+      {
+        "path": "share/wasi-sysroot/lib/wasm32-wasip1/libc.a",
+        "type": "file"
+      },
+      {
+        "path": "share/wasi-sysroot/lib/wasm32-wasip2/libc.a",
+        "type": "file"
+      }
+    ],
+    "root": "wasi-sdk-34.0-arm64-macos",
     "sha256": "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9",
     "url": "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-arm64-macos.tar.gz",
     "version": "34.0\nwasi-libc: 2e6fb9d8ee0c\nllvm: 895aa2c896ad\nllvm-version: 23.1.0\nconfig: f992bcc08219\n"

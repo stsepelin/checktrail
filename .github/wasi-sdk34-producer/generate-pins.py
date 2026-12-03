@@ -93,6 +93,18 @@ SELECTED = {
     'url': GITHUB + 'WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-arm64-macos.tar.gz',
     'bytes': 180322002, 'sha256': '9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9',
     'members': 18244, 'version': '34.0\nwasi-libc: 2e6fb9d8ee0c\nllvm: 895aa2c896ad\nllvm-version: 23.1.0\nconfig: f992bcc08219\n',
+    'root': 'wasi-sdk-34.0-arm64-macos',
+    # Essential members of the published archive, with their member types; a
+    # completed build must produce each of them. Byte equality is not required.
+    'requiredMembers': [{'path': p, 'type': t} for p, t in [
+        ('VERSION', 'file'), ('bin/clang', 'symlink'), ('bin/clang-23', 'file'), ('bin/wasm-ld', 'symlink'), ('bin/lld', 'file'),
+        ('bin/wasm-component-ld', 'file'), ('bin/lldb', 'file'), ('bin/llvm-ar', 'file'),
+        ('lib/libLLVM.23.1-wasi-sdk.dylib', 'file'), ('lib/libclang-cpp.23.1-wasi-sdk.dylib', 'file'),
+        ('lib/liblldb.23.1.0-wasi-sdk.dylib', 'file'), ('lib/libedit.0.dylib', 'file'), ('lib/libxml2.16.1.2.dylib', 'file'),
+        ('lib/clang/23/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a', 'file'), ('share/cmake/wasi-sdk-p1.cmake', 'file'),
+        ('share/misc/config.sub', 'file'), ('share/misc/config.guess', 'file'),
+        ('share/wasi-sysroot/include/wasm32-wasip1/stdio.h', 'file'), ('share/wasi-sysroot/lib/wasm32-wasip1/libc.a', 'file'),
+        ('share/wasi-sysroot/lib/wasm32-wasip2/libc.a', 'file')]],
 }
 # Crate source directories embedded in the published bin/wasm-component-ld, read
 # as data from the pinned archive: a partial direct observation of the original

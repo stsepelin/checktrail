@@ -248,6 +248,11 @@ def resolve_once(cargo, rustc, work, index, cutoff, crate, restore, extra_env=No
     home.mkdir()
     (home / 'config.toml').write_text(
         '[source.crates-io]\nreplace-with = "snapshot"\n[source.snapshot]\nlocal-registry = ' + json.dumps(str(registry)) + '\n')
+    # Cargo merges .cargo/config from every ancestor of its working directory;
+    # one there could redirect sources or wrap rustc, so none may exist.
+    for folder in [root, *root.parents]:
+        for name in ('config', 'config.toml'):
+            need(not (folder / '.cargo' / name).exists(), 'Cargo configuration in an ancestor: ' + str(folder))
     environment = {'PATH': '/usr/bin:/bin', 'HOME': str(home), 'CARGO_HOME': str(home), 'RUSTC': str(rustc),
                    'CARGO_NET_OFFLINE': 'true', 'CARGO_TERM_COLOR': 'never', **(extra_env or {})}
     result = subprocess.run([str(cargo), 'generate-lockfile', '--offline'], cwd=root, env=environment,
@@ -282,8 +287,8 @@ def main():
     args = parser.parse_args()
     work = args.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
-    version = subprocess.run([str(args.cargo), '--version'], stdout=subprocess.PIPE, env={'PATH': '/usr/bin:/bin', 'RUSTC': str(args.rustc)}, check=True).stdout.decode().strip()
-    need(version.startswith('cargo 1.96.0 '), 'Resolution must use the original image cargo 1.96.0: ' + version)
+    resolver = subprocess.run([str(args.cargo), '--version'], stdout=subprocess.PIPE, env={'PATH': '/usr/bin:/bin', 'RUSTC': str(args.rustc)}, check=True).stdout.decode().strip()
+    need(resolver.startswith('cargo 1.96.0 '), 'Resolution must use the original image cargo 1.96.0: ' + resolver)
     index = closure(work)
     root_rows = [r for r in index[ROOT_CRATE]['rows'] if r['vers'] == ROOT_VERSION]
     need(len(root_rows) == 1 and root_rows[0]['pubtime'] <= WINDOW[0], 'Root crate must exist before the window')
@@ -336,7 +341,7 @@ def main():
         'commandSource': 'WebAssembly/wasi-sdk 5a0bf653 cmake/wasi-sdk-toolchain.cmake:269-287; RUST_TARGET from .github/workflows/main.yml:46-52,97-106',
         'originalJobWindow': {'start': WINDOW[0], 'end': WINDOW[1], 'run': 32770691650, 'job': 97570129091},
         'originalJobLogAvailable': False,
-        'resolverCargo': version,
+        'resolverCargo': resolver,
         'rootCrate': {'name': ROOT_CRATE, 'version': ROOT_VERSION, 'sha256': root_rows[0]['cksum'], 'publishedAt': root_rows[0]['pubtime'],
                       'packagedLockSHA256': results[WINDOW[0]][2], 'packagedLockUsed': False},
         'indexSnapshot': {'source': INDEX, 'files': len(index),

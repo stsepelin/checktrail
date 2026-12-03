@@ -32,7 +32,7 @@
   ],
   "resolvedLockSHA256": "00e5c92cbabc815991fc46535df32cac055b6c59e5b8a20259eeb472c0aabfa8",
   "resolvedPackages": 63,
-  "resolverCargo": "1.0.23",
+  "resolverCargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
   "rootCrate": {
     "name": "wasm-component-ld",
     "packagedLockSHA256": "a15e0c2a8b30fd6f25826ee42f3dd7dba5bcb8fbe494f90b5d5953e367e253c5",

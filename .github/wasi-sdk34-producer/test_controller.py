@@ -105,6 +105,47 @@ class Phases(unittest.TestCase):
         self.assertEqual((record['outcome'], record['exitCode']), ('exited-zero', 0))
         self.assertIn(b'original-output-4127', (self.capture / 'quick.log').read_bytes())
 
+    # A descendant that outlives its leader leaves the group without a provable
+    # session on macOS, so the reused cleanup reports ownership unknown and the
+    # phase is refused; its receipt still names the leader's real exit.
+    def test_a_leader_that_exited_before_the_deadline_is_not_a_cutoff(self):
+        phases = {}
+        with self.assertRaisesRegex(C.Refusal, 'cleanup incomplete'):
+            C.run_phase(self.capture, 'held-output', ['/bin/sh', '-c', '(sleep 3) & exit 37'], {'PATH': '/usr/bin:/bin'}, self.capture,
+                        time.time() + 1.5, poll=0.2, grace=30, limits=limits_without_process_cap, phases=phases)
+        record = json.loads((self.capture / 'held-output.json').read_text())
+        self.assertEqual((record['outcome'], record['exitCode']), ('exited-nonzero', 37))
+        self.assertEqual(phases['held-output']['outcome'], 'exited-nonzero')
+        self.assertEqual(C.classify({'original-build': phases['held-output']}), 'original-command-failed')
+
+    def test_output_held_after_the_leader_exits_ends_the_phase_after_grace(self):
+        started = time.time()
+        with self.assertRaisesRegex(C.Refusal, 'cleanup incomplete'):
+            C.run_phase(self.capture, 'grace', ['/bin/sh', '-c', '(sleep 3) & exit 0'], {'PATH': '/usr/bin:/bin'}, self.capture,
+                        time.time() + 25, poll=0.2, grace=0.6, limits=limits_without_process_cap)
+        record = json.loads((self.capture / 'grace.json').read_text())
+        self.assertEqual((record['outcome'], record['exitCode'], record.get('outputHeldAfterLeaderExit')), ('exited-zero', 0, True))
+        self.assertLess(time.time() - started, 15)
+
+    def test_a_phase_is_not_started_once_its_window_has_expired(self):
+        with self.assertRaisesRegex(C.Refusal, 'Window expired'):
+            C.run_phase(self.capture, 'late', ['/bin/sh', '-c', 'exit 0'], {'PATH': '/usr/bin:/bin'}, self.capture, time.time() - 1,
+                        limits=limits_without_process_cap)
+        self.assertFalse((self.capture / 'late.log').exists())
+
+    def test_unproved_cleanup_is_refused_after_its_receipt_is_kept(self):
+        real = C.P.cleanup_owned
+        C.P.cleanup_owned = lambda *a, **k: dict(real(*a, **k), complete=False)
+        phases = {}
+        try:
+            with self.assertRaisesRegex(C.Refusal, 'cleanup incomplete'):
+                C.run_phase(self.capture, 'unproved', ['/bin/sh', '-c', 'exit 0'], {'PATH': '/usr/bin:/bin'}, self.capture, time.time() + 20,
+                            poll=0.2, limits=limits_without_process_cap, phases=phases)
+        finally:
+            C.P.cleanup_owned = real
+        self.assertEqual(phases['unproved']['cleanupComplete'], False)
+        self.assertTrue((self.capture / 'unproved.json').is_file())
+
     def test_a_failing_command_keeps_its_exit_code(self):
         record = C.run_phase(self.capture, 'fails', ['/bin/sh', '-c', 'exit 37'], {'PATH': '/usr/bin:/bin'}, self.capture, time.time() + 20, poll=0.2, limits=limits_without_process_cap)
         self.assertEqual((record['outcome'], record['exitCode']), ('exited-nonzero', 37))
@@ -136,12 +177,21 @@ class Classification(unittest.TestCase):
         phases = {'original-build': self.phase('exited-zero'), 'original-finalize': self.phase('deadline-reached-while-running')}
         self.assertEqual(C.classify(phases), 'window-exhausted')
 
-    def test_completion_needs_both_original_commands_and_captured_outputs(self):
+    def test_completion_needs_both_original_commands_and_complete_outputs(self):
         phases = {'original-build': self.phase('exited-zero'), 'original-finalize': self.phase('exited-zero')}
         self.assertEqual(C.classify(phases), 'completed')
-        self.assertFalse(C.measurement({'phases': phases, 'outcome': 'completed', 'window': self.window})['counts'])
-        self.assertTrue(C.measurement({'phases': phases, 'outcome': 'completed', 'window': self.window, 'outputs': {}})['counts'])
+        base = {'phases': phases, 'outcome': 'completed', 'window': self.window}
+        self.assertFalse(C.measurement(base)['counts'])
+        self.assertFalse(C.measurement(dict(base, outputs={'completeness': {'complete': False}}))['counts'])
+        self.assertTrue(C.measurement(dict(base, outputs={'completeness': {'complete': True}}))['counts'])
         self.assertEqual(C.classify({'original-build': self.phase('exited-zero')}), 'controller-error')
+
+    def test_a_controller_failure_inside_the_window_voids_the_run(self):
+        phases = {'original-build': self.phase('exited-zero'), 'original-finalize': self.phase('exited-zero')}
+        value = C.failure_outcome(self.window, phases)
+        self.assertEqual(value, {'outcome': 'controller-error', 'originalCommandOutcome': 'completed'})
+        self.assertFalse(C.measurement(dict(value, phases=phases, window=self.window))['counts'])
+        self.assertEqual(C.failure_outcome(None, {}), {'outcome': 'preparation-refused'})
 
     def test_a_genuine_failure_is_kept_and_never_a_measurement(self):
         phases = {'original-build': self.phase('exited-nonzero')}
@@ -203,6 +253,21 @@ class Archives(unittest.TestCase):
         second, _ = self.write(tar_bytes([('p/README', 'file', b'wasi 35\n')]))
         self.assertNotEqual(C.archive_git_tree(first, 'p', {}), C.archive_git_tree(second, 'p', {}))
 
+    def test_a_write_through_an_extracted_link_is_refused(self):
+        archive, folder = self.write(tar_bytes([('p/real/', 'dir', None), ('p/alias', 'link', 'real'), ('p/alias/x', 'file', b'through')]))
+        with self.assertRaisesRegex(C.Refusal, 'through a link'):
+            C.extract_tar(archive, folder / 'out', 'p')
+        self.assertFalse((folder / 'out/real/x').exists())
+
+    def test_cargo_configuration_in_an_ancestor_is_refused(self):
+        _, folder = self.write(b'')
+        (folder / 'a/b/c').mkdir(parents=True)
+        C.no_cargo_config(folder / 'a/b/c')
+        (folder / 'a/.cargo').mkdir()
+        (folder / 'a/.cargo/config.toml').write_text('[build]\nrustc-wrapper = "x"\n')
+        with self.assertRaisesRegex(C.Refusal, 'Cargo configuration'):
+            C.no_cargo_config(folder / 'a/b/c')
+
     def test_unsafe_members_are_refused(self):
         for members, message in [([('p/../x', 'file', b'x')], 'Unsafe'), ([('/p/x', 'file', b'x')], 'Unsafe'),
                                  ([('p/x', 'link', '../../etc/passwd')], 'escapes'), ([('q/x', 'file', b'x')], 'prefix')]:
@@ -232,6 +297,41 @@ class Outputs(unittest.TestCase):
                 b'x/index.crates.io-1949cf8c6b5b557f/wasm-component-ld-0.5.30/src/main.rs\0'
                 b'/rustc/abc/library/core/src/lib.rs\0index.crates.io-1949cf8c6b5b557f/wasmparser-0.257.1/src/x.rs')
         self.assertEqual(C.embedded_crates(body), ['wasm-component-ld-0.5.30', 'wasmparser-0.257.1'])
+
+    def test_the_rebuilds_vendored_source_paths_are_recognized(self):
+        body = b'/private/tmp/checktrail-wasi34-1-1/vendor/anyhow-1.0.104/src/lib.rs\0/x/vendor/wasm-encoder-0.258.0/src/a.rs'
+        self.assertEqual(C.embedded_crates(body), ['anyhow-1.0.104', 'wasm-encoder-0.258.0'])
+
+    def test_hard_links_keep_their_targets(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        rows = []
+        for target in ('sdk/a', 'sdk/b'):
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode='w:gz') as archive:
+                for name in ('sdk/a', 'sdk/b'):
+                    info = tarfile.TarInfo(name)
+                    info.size = 1
+                    archive.addfile(info, io.BytesIO(name[-1:].encode()))
+                link = tarfile.TarInfo('sdk/c')
+                link.type, link.linkname = tarfile.LNKTYPE, target
+                archive.addfile(link)
+            path = Path(temporary.name) / (target[-1] + '.tar.gz')
+            path.write_bytes(buffer.getvalue())
+            rows.append(C.member_inventory(path, time.monotonic() + 30)[0])
+        self.assertEqual([r for r in rows[0] if r['path'] == 'sdk/c'], [{'path': 'sdk/c', 'mode': 0o644, 'type': 'hardlink', 'target': 'sdk/a'}])
+        self.assertEqual(C.compare_inventories(rows[0], rows[1])['identicalMembers'], 2)
+
+    def test_required_members_and_version_decide_completeness(self):
+        selected = {'root': 'sdk', 'version': '34.0\n', 'requiredMembers': [{'path': 'VERSION', 'type': 'file'}, {'path': 'bin/clang', 'type': 'symlink'}]}
+        version = hashlib.sha256(b'34.0\n').hexdigest()
+        complete = [{'path': 'sdk/VERSION', 'type': 'file', 'sha256': version}, {'path': 'sdk/bin/clang', 'type': 'symlink', 'target': 'clang-23'}]
+        self.assertTrue(C.required_members(complete, selected)['complete'])
+        self.assertFalse(C.required_members([], selected)['complete'])
+        wrong_type = [complete[0], {'path': 'sdk/bin/clang', 'type': 'file', 'sha256': '1' * 64}]
+        self.assertEqual(C.required_members(wrong_type, selected)['missing'], [{'path': 'bin/clang', 'type': 'symlink'}])
+        other_version = [{'path': 'sdk/VERSION', 'type': 'file', 'sha256': '2' * 64}, complete[1]]
+        self.assertEqual(C.required_members(other_version, selected)['versionMatches'], False)
 
     def test_member_inventory_reads_the_built_component_linker(self):
         temporary = tempfile.TemporaryDirectory()

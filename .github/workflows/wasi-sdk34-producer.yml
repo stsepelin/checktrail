@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" /usr/bin/python3 -I -S -B - <<'PY_INSTALL'
           import hashlib,json,os,pathlib,re,stat
-          COHORT_SHA256='9331f4ab7a6d0af6fcf4c449a4154f873649b774ce4f41437fd999edf589fed9'
+          COHORT_SHA256='76eec27c1d09dcacc7a339770c10c63a978d0529ecff02a0520428714d032d25'
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];head=os.environ['GITHUB_SHA']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[a-f0-9]{40}',head)
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/wasi-sdk34-producer'
@@ -75,7 +75,7 @@ jobs:
             GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
             GITHUB_SHA="$GITHUB_SHA" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
             /usr/bin/python3 -I -S -B "$root/controller.py" run "$root/inputs.json" \
-            --sha256 9bdec45644dd14aad93b4db914ae624794c4d135941c3d72a51d513d98747478 \
+            --sha256 b631be2f1c05f995412e9233300af4d8e30051c3648004e24f59208a348b489d \
             --job-start-epoch "$(cat "$RUNNER_TEMP/wasi34-job-start")"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -97,7 +97,7 @@ jobs:
           fi
           sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" /usr/bin/python3 -I -S -B - <<'PY_CLEAN'
           import json,os,pathlib,re,shutil
-          COHORT_SHA256='9331f4ab7a6d0af6fcf4c449a4154f873649b774ce4f41437fd999edf589fed9'
+          COHORT_SHA256='76eec27c1d09dcacc7a339770c10c63a978d0529ecff02a0520428714d032d25'
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt)
           root=pathlib.Path('/private/tmp')/('checktrail-wasi34-controller-'+run+'-'+attempt)
           if os.path.lexists(root):

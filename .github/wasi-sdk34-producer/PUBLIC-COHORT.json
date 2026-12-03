@@ -1,28 +1,28 @@
 [
   {
     "file": "cargo-resolution.json",
-    "bytes": 22078,
-    "sha256": "73ba28c0694106f15c777be969a46b4296b1c102846a1824b68204f2a247c18d"
+    "bytes": 22107,
+    "sha256": "7ae17cfdc675f495c4898876b4b591529684485077da549ca0733ac865428ba1"
   },
   {
     "file": "controller.py",
-    "bytes": 39737,
-    "sha256": "8f923bd15a73098d0247f4b56909382d8cfcb95e1f8032997f49626298a2fdd0"
+    "bytes": 43788,
+    "sha256": "72461b2e16f7f8f73d3d862e85283c96784ab367f3c144a3f69955a43741639e"
   },
   {
     "file": "generate-pins.py",
-    "bytes": 15299,
-    "sha256": "cd058c8ad5e75a5c20760b65c8a228ef06669bd76a924f6f09537c24ac2fe5e4"
+    "bytes": 16407,
+    "sha256": "4bb458e538ad3c4555bee3ade5095519f01fa94fd2c690c1749846b528990fe5"
   },
   {
     "file": "inputs.json",
-    "bytes": 30166,
-    "sha256": "9bdec45644dd14aad93b4db914ae624794c4d135941c3d72a51d513d98747478"
+    "bytes": 31941,
+    "sha256": "b631be2f1c05f995412e9233300af4d8e30051c3648004e24f59208a348b489d"
   },
   {
     "file": "reconstruct-cargo-resolution.py",
-    "bytes": 16813,
-    "sha256": "fd04b574e7667b2b5aeca21e2025f56890abf5fbb6de0727b4b7847dfabe240d"
+    "bytes": 17169,
+    "sha256": "270e66d69928bef6cd3bf7a927c602d743690020c15e0aaae9aa7dbab856069b"
   },
   {
     "file": "reused/git_source_root_proof.py",
@@ -36,8 +36,8 @@
   },
   {
     "file": "test_controller.py",
-    "bytes": 20306,
-    "sha256": "6b2a274a9c1bddc052811ac352ba52507807ee4cfdb4624638fece056d0e5544"
+    "bytes": 26920,
+    "sha256": "ca15807f241bfa19fee3a0a71f7726d4d933b15eef7eecec751943e2b6e3bfac"
   },
   {
     "file": "wasm-component-ld.lock",

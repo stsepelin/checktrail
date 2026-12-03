@@ -20,7 +20,9 @@ GIB = 1024 ** 3
 AGENT = 'checktrail-producer-client'
 PREFIX = 'checktrail-wasi34-'
 NOTICE_NAME = re.compile(r'^(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE|UNLICENSE|Copyright|AUTHORS)([._-].*)?$', re.I)
-EMBEDDED_CRATE = re.compile(rb'index\.crates\.io-[0-9a-f]{16}/([A-Za-z0-9_-]+-[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.+-]*)?)/')
+# The publisher compiled from Cargo's registry cache; the rebuild compiles from
+# the reconstructed directory source. Both name each crate as <name>-<version>.
+EMBEDDED_CRATE = re.compile(rb'(?:index\.crates\.io-[0-9a-f]{16}|/vendor)/([A-Za-z0-9_-]+-[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.+-]*)?)/')
 
 
 class Refusal(ValueError):
@@ -166,6 +168,15 @@ def safe_relative(name):
     return parts
 
 
+def no_link_ancestor(destination, relative):
+    """Refuse a write whose path passes through an extracted symlink, so a
+    member can never land outside the extraction root through an earlier link."""
+    current = destination
+    for part in relative[:-1]:
+        current = current / part
+        need(not current.is_symlink(), 'Archive write through a link refused')
+
+
 def extract_tar(archive, destination, prefix, strip=1, component=None):
     """Extract regular files, directories and contained symlinks only."""
     destination.mkdir(parents=True, exist_ok=True)
@@ -183,9 +194,12 @@ def extract_tar(archive, destination, prefix, strip=1, component=None):
                 continue
             target = destination.joinpath(*relative)
             need(not member.mode & 0o7000 and not member.issparse(), 'Privileged or sparse archive member')
+            no_link_ancestor(destination, relative + [''])
             if member.isdir():
+                need(not target.is_symlink(), 'Archive directory over a link refused')
                 target.mkdir(parents=True, exist_ok=True)
                 continue
+            no_link_ancestor(destination, relative)
             target.parent.mkdir(parents=True, exist_ok=True)
             if member.issym():
                 link = member.linkname
@@ -279,16 +293,30 @@ class Stop(Exception):
     """A runner signal; raised inside the active phase so its group is torn down."""
 
 
-def run_phase(capture, name, argv, env, cwd, deadline, account=None, log_limit=256 * 1024 ** 2, poll=1.0, limits=P.child_limits):
-    """Run one original command in its own session and process group.
+def leader_exited(process):
+    """Whether the Popen leader has exited, read from process state without
+    reaping it: the unreaped leader is what authorizes signalling its group."""
+    if process.returncode is not None:
+        return True
+    rows = [r for r in P.owned_group_frame(process.pid)['members'] if r['pid'] == process.pid]
+    return not rows or rows[0]['state'].startswith('Z')
 
-    The receipt records whether the command exited, failed or was still running
-    when its deadline arrived. A deadline stop and any signal tear the group
-    down through the reused owned-group cleanup before the receipt is written.
+
+def run_phase(capture, name, argv, env, cwd, deadline, account=None, log_limit=256 * 1024 ** 2, poll=1.0, limits=P.child_limits,
+              grace=5.0, phases=None):
+    """Run one command in its own session and process group.
+
+    The outcome is decided by the leader, not by its output pipe: a descendant
+    holding stdout open neither turns an exit into a cutoff nor keeps the phase
+    alive past `grace` seconds after the leader exits. A leader still running
+    at the deadline is the cutoff. The group is torn down through the reused
+    owned-group cleanup, and a phase whose cleanup is not proved complete is
+    refused after its receipt is written.
     """
     need(re.fullmatch('[a-z][a-z0-9-]{0,63}', name), 'Fixed phase name')
     log = capture / (name + '.log')
     need(not os.path.lexists(log), 'Fresh phase log')
+    need(time.time() < deadline, 'Window expired before ' + name + ' could start')
     allowed = {os.getuid()}
     launch = list(argv)
     if account is not None:
@@ -302,12 +330,19 @@ def run_phase(capture, name, argv, env, cwd, deadline, account=None, log_limit=2
     record['pid'] = process.pid
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ)
-    written, stop = 0, None
+    written, stop, exited_at = 0, None, None
     try:
         with log.open('xb') as stream:
             while selector.get_map():
-                if time.time() >= deadline:
-                    record['outcome'] = 'deadline-reached-while-running'
+                now = time.time()
+                if exited_at is None and leader_exited(process):
+                    exited_at = now
+                if exited_at is not None and now - exited_at >= grace:
+                    record['outputHeldAfterLeaderExit'] = True
+                    break
+                if now >= deadline:
+                    if exited_at is None and not leader_exited(process):
+                        record['outcome'] = 'deadline-reached-while-running'
                     break
                 for key, _ in selector.select(timeout=poll):
                     body = os.read(key.fileobj.fileno(), 65536)
@@ -320,13 +355,10 @@ def run_phase(capture, name, argv, env, cwd, deadline, account=None, log_limit=2
             stream.flush()
             os.fsync(stream.fileno())
         if record['outcome'] is None:
-            while process.poll() is None and time.time() < deadline:
+            while not leader_exited(process) and time.time() < deadline:
                 time.sleep(min(poll, 0.2))
-            if process.returncode is None:
+            if not leader_exited(process):
                 record['outcome'] = 'deadline-reached-while-running'
-            else:
-                record['exitCode'] = process.returncode
-                record['outcome'] = 'exited-zero' if process.returncode == 0 else 'exited-nonzero'
     except BaseException as error:
         stop = error
         record['outcome'] = 'interrupted'
@@ -335,13 +367,19 @@ def run_phase(capture, name, argv, env, cwd, deadline, account=None, log_limit=2
         selector.close()
         record['ownedProcessCleanup'] = P.cleanup_owned(process, allowed, seconds=10)
         process.stdout.close()
+        record['exitCode'] = process.returncode
+        if record['outcome'] is None:
+            # The leader exited; cleanup reaped it and now holds its status.
+            record['outcome'] = 'unknown' if process.returncode is None else 'exited-zero' if process.returncode == 0 else 'exited-nonzero'
         record.update(endedEpoch=time.time(), elapsedSeconds=time.time() - started, logBytesObserved=written,
                       logBytesRetained=min(written, log_limit), log=P.physical_file(log))
-        if record['outcome'] == 'deadline-reached-while-running':
-            record['exitCode'] = process.returncode
         write_json(capture / (name + '.json'), record)
+        if phases is not None:
+            phases[name] = summary(record)
     if stop is not None:
         raise stop
+    need(record['ownedProcessCleanup']['complete'], 'Owned process cleanup incomplete after ' + name)
+    need(record['outcome'] != 'unknown', 'Leader exit status unknown after ' + name)
     return record
 
 
@@ -414,13 +452,15 @@ def member_inventory(archive, deadline):
                 row['type'] = 'dir'
             elif member.issym():
                 row.update(type='symlink', target=member.linkname)
+            elif member.islnk():
+                row.update(type='hardlink', target=member.linkname)
             elif member.isfile():
                 body = opened.extractfile(member).read()
                 row.update(type='file', bytes=len(body), sha256=hashlib.sha256(body).hexdigest())
                 if member.name.endswith('/bin/wasm-component-ld'):
                     embedded = embedded_crates(body)
             else:
-                row['type'] = 'other'
+                row['type'] = 'special:' + member.type.decode('latin-1')
             rows.append(row)
     return rows, embedded
 
@@ -583,14 +623,16 @@ def run(inputs_path, expected_sha, job_start):
         for name, argv, cwd in steps:
             for attempt in range(3 if name in ('git-clone', 'git-submodules') else 1):
                 phase = name if attempt == 0 else name + '-retry-' + str(attempt)
-                record = run_phase(capture, phase, argv, build_env, cwd, deadline, runner)
-                result['phases'][phase] = summary(record)
+                record = run_phase(capture, phase, argv, build_env, cwd, deadline, runner, phases=result['phases'])
                 if record['outcome'] == 'exited-zero':
                     break
             need(record['outcome'] == 'exited-zero', 'Source materialization failed: ' + name)
         identity = verify_checkout(source, inputs, build_env)
         write_json(capture / 'SOURCE.json', identity)
-        cargo_control(capture, inputs, lock, vendor, build_env, runner, deadline)
+        # Cargo also reads .cargo/config from every ancestor of its working
+        # directory; neither the installing build nor the control may have one.
+        no_cargo_config(source / 'build' / 'toolchain')
+        cargo_control(capture, inputs, lock, vendor, build_env, runner, deadline, result['phases'])
         for row in inputs['externalProjectArchives']:
             seed = source / row['seedPath']
             seed.parent.mkdir(parents=True, exist_ok=True)
@@ -609,15 +651,14 @@ def run(inputs_path, expected_sha, job_start):
         window = budget(inputs, job_start, time.time())
         write_json(capture / 'WINDOW.json', window)
         result['window'] = window
-        build = run_phase(capture, 'original-build', ['/bin/bash', './ci/build.sh'], build_env, source, window['windowEndEpoch'], runner, log_limit=512 * 1024 ** 2)
-        result['phases']['original-build'] = summary(build)
+        build = run_phase(capture, 'original-build', ['/bin/bash', './ci/build.sh'], build_env, source, window['windowEndEpoch'], runner,
+                          log_limit=512 * 1024 ** 2, phases=result['phases'])
         if build['outcome'] == 'exited-zero':
             names = stage_finalize(source, 'arm64-macos')
             result['finalizeInputs'] = names
             chown(source / 'dist-arm64-macos', runner)
-            merge = run_phase(capture, 'original-finalize', ['/bin/sh', './ci/merge-artifacts.sh'], finalize_environment(build_env, work / 'finalize-bin'),
-                              source, window['windowEndEpoch'], runner)
-            result['phases']['original-finalize'] = summary(merge)
+            run_phase(capture, 'original-finalize', ['/bin/sh', './ci/merge-artifacts.sh'], finalize_environment(build_env, work / 'finalize-bin'),
+                      source, window['windowEndEpoch'], runner, phases=result['phases'])
         result['outcome'] = classify(result['phases'])
         capture_deadline = time.monotonic() + inputs['budget']['reserveSeconds']['capture']
         result['ninjaProgress'] = ninja_progress(source / 'build', capture_deadline)
@@ -627,14 +668,21 @@ def run(inputs_path, expected_sha, job_start):
         result.update(outcome='interrupted', failure={'type': 'Stop', 'reason': str(error)})
     except Exception as error:
         result['failure'] = {'type': type(error).__name__, 'reason': str(error)[:2000]}
-        if window is None:
-            result['outcome'] = 'preparation-refused'
+        result.update(failure_outcome(window, result['phases']))
     finally:
         result['signalsReceived'] = received
         result['endedEpoch'] = time.time()
         result['measurement'] = measurement(result)
         write_json(capture / 'RESULT.json', result)
     return result
+
+
+def failure_outcome(window, phases):
+    """Once the window is open, any controller failure (staging, cleanup,
+    capture) voids the run as evidence; the phase receipts stay retained."""
+    if window is None:
+        return {'outcome': 'preparation-refused'}
+    return {'outcome': 'controller-error', 'originalCommandOutcome': classify(phases)}
 
 
 def summary(record):
@@ -666,7 +714,9 @@ def measurement(result):
                 'preparationSeconds': window['preparationSeconds'], 'finalizationReserveSeconds': window['finalizationReserveSeconds'],
                 'reason': None if clean else 'owned process cleanup incomplete at the cutoff'}
     if result['outcome'] == 'completed':
-        return {'counts': clean and 'outputs' in result, 'kind': 'original-commands-completed-in-window'}
+        complete = result.get('outputs', {}).get('completeness', {}).get('complete') is True
+        return {'counts': clean and complete, 'kind': 'original-commands-completed-in-window',
+                'reason': None if clean and complete else 'selected SDK outputs incomplete or cleanup unproved'}
     return {'counts': False, 'kind': result['outcome']}
 
 
@@ -689,7 +739,13 @@ def verify_checkout(source, inputs, env):
     return observed
 
 
-def cargo_control(capture, inputs, lock, vendor, env, runner, deadline):
+def no_cargo_config(directory):
+    for folder in [directory, *directory.parents]:
+        for name in ('config', 'config.toml'):
+            need(not (folder / '.cargo' / name).exists(), 'Cargo configuration in an ancestor: ' + str(folder))
+
+
+def cargo_control(capture, inputs, lock, vendor, env, runner, deadline, phases):
     """Resolve the root crate against the reconstructed set before the build;
     the bytes must equal the committed reconstruction."""
     root = inputs['cargo']['root']
@@ -701,7 +757,8 @@ def cargo_control(capture, inputs, lock, vendor, env, runner, deadline):
     if packaged.exists():
         packaged.unlink()
     chown(scratch, runner)
-    record = run_phase(capture, 'cargo-resolution-control', ['cargo', 'generate-lockfile', '--offline'], env, scratch, deadline, runner)
+    no_cargo_config(scratch)
+    record = run_phase(capture, 'cargo-resolution-control', ['cargo', 'generate-lockfile', '--offline'], env, scratch, deadline, runner, phases=phases)
     need(record['outcome'] == 'exited-zero', 'Resolution control failed')
     observed = (scratch / 'Cargo.lock').read_bytes()
     write_json(capture / 'CARGO-RESOLUTION.json', {'packagedLockSHA256': packaged_sha, 'packagedLockUsed': False,
@@ -710,17 +767,30 @@ def cargo_control(capture, inputs, lock, vendor, env, runner, deadline):
     need(observed == lock, 'Cargo resolved differently from the reconstruction')
 
 
+def required_members(rows, selected):
+    """The selected SDK's essential members, each with the publisher's member
+    type, and the VERSION text the original Git checkout determines."""
+    by_path = {r['path']: r for r in rows}
+    root = selected['root']
+    missing = [m for m in selected['requiredMembers'] if by_path.get(root + '/' + m['path'], {}).get('type') != m['type']]
+    version = by_path.get(root + '/VERSION', {})
+    expected = hashlib.sha256(selected['version'].encode()).hexdigest()
+    return {'requiredMembers': len(selected['requiredMembers']), 'missing': missing, 'versionMatches': version.get('sha256') == expected,
+            'complete': not missing and version.get('sha256') == expected}
+
+
 def capture_outputs(source, capture, publisher, inputs, deadline):
     built = source / 'dist' / (inputs['selection'] + '.tar.gz')
     need(built.is_file() and not built.is_symlink(), 'Finalize produced no selected archive')
     rows, embedded = member_inventory(built, deadline)
     write_json(capture / 'BUILT-MEMBERS.json', rows)
+    completeness = required_members(rows, inputs['selectedArtifact'])
     installed = source / 'build' / 'toolchain' / 'wasm-component-ld' / '.crates2.json'
     value = {'archive': {'name': built.name, 'bytes': built.stat().st_size, 'sha256': digest(built, deadline)},
              'dist': sorted(p.name for p in (source / 'dist').iterdir()),
              'comparison': compare_inventories(publisher, rows), 'embeddedCrates': embedded,
              'embeddedCratesMatchPublisher': embedded == sorted(inputs['cargo']['embeddedInPublisherBinary']),
-             'cargoInstallRecord': json.loads(installed.read_bytes()) if installed.is_file() else None,
+             'cargoInstallRecord': json.loads(installed.read_bytes()) if installed.is_file() else None, 'completeness': completeness,
              'publisherArchiveSHA256': inputs['selectedArtifact']['sha256']}
     write_json(capture / 'OUTPUTS.json', value)
     return value
@@ -751,7 +821,7 @@ def main():
     if args.mode == 'run':
         result = run(Path(args.inputs), args.sha256, args.job_start_epoch)
         print(json.dumps({'outcome': result['outcome'], 'failure': result['failure'], 'measurement': result['measurement']}))
-        return 0 if result['outcome'] == 'completed' else 1
+        return 0 if result['outcome'] == 'completed' and result['measurement']['counts'] else 1
     print(json.dumps(cleanup(args.work)))
     return 0
 
