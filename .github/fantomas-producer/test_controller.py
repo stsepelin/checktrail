@@ -9,6 +9,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -216,7 +217,15 @@ class Phases(unittest.TestCase):
             code = codes[phase['name']]
             phase['argv'] = ['{dotnet}', '-I', '-S', '-c', code] + [item for item in phase['argv'] if item.startswith('{') and item != '{dotnet}']
         changed['limits'] = LIMITS
+        for key, body in (('publishedPackage', b'published-137'), ('fsharpCorePackage', b'core-137')):
+            changed[key].update(bytes=len(body), sha256=controller.sha256(body))
         return changed
+
+    def observation_inputs(self, core=b'core-137'):
+        (self.work / 'downloads' / PROFILE['publishedPackage']['file']).write_bytes(b'published-137')
+        path = controller.fsharp_core_cache_path(self.work, PROFILE)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(core)
 
     def package(self):
         path = self.source / 'artifacts' / 'package' / 'release' / PROFILE['publishedPackage']['file']
@@ -239,8 +248,66 @@ class Phases(unittest.TestCase):
         self.assertTrue(phases['separate-pack']['ran'])
         self.assertEqual(phases['separate-pack']['kind'], 'separate-facet')
         self.assertEqual(phases['package-signatures']['reason'], 'input-absent')
-        self.assertTrue(result['allPhasesObserved'])
+        # Every phase that ran was observed, but the signature evidence is missing.
+        self.assertTrue(result['allRanPhasesObserved'])
+        self.assertFalse(result['requiredPhasesObserved'])
+        self.assertEqual(result['requiredEvidenceMissing'], ['package-signatures'])
         self.assertFalse(result['originalCommandExhausted'])
+        self.assertTrue(result['complete'])
+
+    def test_a_failed_init_stops_the_pipeline_as_the_original_workflow_does(self):
+        self.observation_inputs()
+        codes = {'init': 'import sys; sys.exit(1)', 'default-pipeline': 'print(1)', 'separate-pack': 'print(2)',
+                 'package-signatures': 'print(3)'}
+        result = self.run_all(self.profile(codes), 60)
+        phases = {row['name']: row for row in result['phases']}
+        self.assertEqual(phases['init']['exitCode'], 1)
+        self.assertEqual(phases['default-pipeline']['reason'], 'init-failed')
+        self.assertEqual(phases['separate-pack']['reason'], 'init-failed')
+        self.assertTrue(phases['package-signatures']['ran'])
+        self.assertTrue(result['requiredPhasesObserved'])
+
+    def test_a_restored_package_other_than_the_selected_one_is_not_verified(self):
+        self.package()
+        self.observation_inputs(core=b'core-138')
+        codes = {'init': 'print(0)', 'default-pipeline': 'print(1)', 'separate-pack': 'print(2)', 'package-signatures': 'print(3)'}
+        result = self.run_all(self.profile(codes), 60)
+        row = {r['name']: r for r in result['phases']}['package-signatures']
+        self.assertEqual(row['reason'], 'input-differs-from-selected')
+        self.assertEqual(row['inputs'], ['{fsharpCorePackage}'])
+        self.assertFalse(result['requiredPhasesObserved'])
+
+    def test_an_interrupted_snapshot_keeps_the_phase_outcome(self):
+        class Interrupted(BaseException):
+            pass
+
+        def interrupted(source, limits):
+            raise Interrupted()
+        original = controller.output_snapshot
+        controller.output_snapshot = interrupted
+        codes = {'init': 'import sys; sys.exit(7)', 'default-pipeline': 'print(1)', 'separate-pack': 'print(2)',
+                 'package-signatures': 'print(3)'}
+        try:
+            with self.assertRaises(Interrupted):
+                self.run_all(self.profile(codes), 60)
+        finally:
+            controller.output_snapshot = original
+        saved = json.loads((self.work / 'run.json').read_text())
+        self.assertFalse(saved['complete'])
+        self.assertEqual([(row['name'], row['exitCode']) for row in saved['phases']], [('init', 7)])
+
+    def test_run_json_is_written_after_each_phase(self):
+        seen = []
+
+        def factory():
+            path = self.work / 'run.json'
+            seen.append(json.loads(path.read_text())['phases'] if path.exists() else None)
+            return FakeJob()
+        codes = {'init': 'print(0)', 'default-pipeline': 'print(1)', 'separate-pack': 'print(2)', 'package-signatures': 'print(3)'}
+        self.run_all(self.profile(codes), 60, factory=factory)
+        self.assertIsNone(seen[0])
+        self.assertEqual([row['name'] for row in seen[1]], ['init'])
+        self.assertFalse(json.loads((self.work / 'run.json').read_text())['phases'][0].get('outputsAfter') is None)
 
     def test_snapshots_tell_fallback_outputs_from_pipeline_outputs(self):
         made = ('from pathlib import Path; p = Path("artifacts/package/release/fantomas.8.0.7.nupkg"); '
@@ -262,15 +329,18 @@ class Phases(unittest.TestCase):
         self.assertTrue(phases['separate-pack']['timedOut'])
         self.assertTrue(phases['separate-pack']['stoppedAtWindowEnd'])
         self.assertFalse(result['originalCommandExhausted'])
-        self.assertEqual(phases['package-signatures']['reason'], 'window-exhausted')
+        self.assertEqual(phases['package-signatures']['reason'], 'window-used')
+        self.assertIn('package-signatures', result['requiredEvidenceMissing'])
 
     def test_nothing_but_originals_runs_after_an_unobserved_original(self):
         codes = {'init': 'print(0)', 'default-pipeline': 'print(1)', 'separate-pack': 'print(2)', 'package-signatures': 'print(3)'}
         result = self.run_all(self.profile(codes), 60, factory=lambda: FakeJob(lingering=[{'pid': 9, 'image': 'x'}], stuck=True))
         phases = {row['name']: row for row in result['phases']}
-        self.assertTrue(phases['default-pipeline']['ran'])
+        self.assertFalse(phases['init']['observed'])
+        self.assertEqual(phases['default-pipeline']['reason'], 'an-original-phase-was-not-observed')
         self.assertEqual(phases['separate-pack']['reason'], 'an-original-phase-was-not-observed')
-        self.assertFalse(result['allPhasesObserved'])
+        self.assertFalse(result['allRanPhasesObserved'])
+        self.assertFalse(result['requiredPhasesObserved'])
 
     def test_separate_pack_is_skipped_when_the_pipeline_packed(self):
         self.package()
@@ -282,10 +352,7 @@ class Phases(unittest.TestCase):
 
     def test_observation_runs_when_both_packages_exist_and_records_placeholders_not_paths(self):
         self.package()
-        (self.work / 'downloads' / PROFILE['publishedPackage']['file']).write_bytes(b'published')
-        core = controller.fsharp_core_cache_path(self.work, PROFILE)
-        core.parent.mkdir(parents=True)
-        core.write_bytes(b'core')
+        self.observation_inputs()
         codes = {'init': 'print(0)', 'default-pipeline': 'print(1)', 'separate-pack': 'print(2)', 'package-signatures': 'print(3)'}
         result = self.run_all(self.profile(codes), 60)
         row = {r['name']: r for r in result['phases']}['package-signatures']
@@ -305,10 +372,7 @@ class Phases(unittest.TestCase):
 
     def test_an_observation_capped_below_the_window_is_not_exhaustion(self):
         self.package()
-        (self.work / 'downloads' / PROFILE['publishedPackage']['file']).write_bytes(b'published')
-        core = controller.fsharp_core_cache_path(self.work, PROFILE)
-        core.parent.mkdir(parents=True)
-        core.write_bytes(b'core')
+        self.observation_inputs()
         profile = self.profile({'init': 'print(0)', 'default-pipeline': 'print(1)', 'separate-pack': 'print(2)',
                                 'package-signatures': 'import time; time.sleep(60)'})
         profile['phases'][3]['maxSeconds'] = 1
@@ -560,7 +624,7 @@ class Capture(unittest.TestCase):
         run_record = {'phases': [{'name': row['name'], 'ran': row['name'] == 'default-pipeline', 'reason': None,
                                   'log': controller.file_identity(self.work / 'logs' / 'default-pipeline.log'),
                                   'outputsAfter': {'file': 'snapshots/default-pipeline.json', **controller.file_identity(snapshot)}}
-                                 for row in PROFILE['phases']], 'originalCommandExhausted': False}
+                                 for row in PROFILE['phases']], 'originalCommandExhausted': False, 'complete': True}
         (self.work / 'run.json').write_text(json.dumps(run_record))
 
     def tearDown(self):
@@ -614,6 +678,58 @@ class Capture(unittest.TestCase):
         (self.root / 'capture' / 'manifest.json').write_text(json.dumps(manifest))
         with self.assertRaisesRegex(controller.Refused, 'snapshot differs'):
             self.verify()
+
+    def test_a_claimed_document_match_without_its_bytes_is_refused(self):
+        self.capture()
+        receipt_path = self.root / 'capture' / 'receipt.json'
+        receipt = json.loads(receipt_path.read_text())
+        receipt['generatedDocuments']['matchedProjects'] = ['Fantomas.Core', 'Fantomas.FCS']
+        receipt_path.write_text(json.dumps(receipt))
+        manifest = json.loads((self.root / 'capture' / 'manifest.json').read_text())
+        for row in manifest['files']:
+            if row['path'] == 'receipt.json':
+                row.update(controller.file_identity(receipt_path))
+        (self.root / 'capture' / 'manifest.json').write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(controller.Refused, 'Matched projects differ'):
+            self.verify()
+
+    def test_an_interrupted_run_is_reported_incomplete_not_refused(self):
+        run_record = json.loads((self.work / 'run.json').read_text())
+        run_record['phases'] = run_record['phases'][:2]
+        run_record['complete'] = False
+        (self.work / 'run.json').write_text(json.dumps(run_record))
+        self.capture()
+        self.assertFalse(self.verify()['runComplete'])
+
+    def test_a_restored_fsharp_core_other_than_the_selected_package_is_an_error(self):
+        core = controller.fsharp_core_cache_path(self.work, PROFILE)
+        core.parent.mkdir(parents=True)
+        core.write_bytes(b'not-the-selected-core')
+        receipt = self.capture()
+        self.assertIsNone(receipt['fsharpCoreRestored'])
+        self.assertIn('differs from the selected package', [row['message'] for row in receipt['errors']
+                                                            if row['section'] == 'fsharpCoreRestored'][0])
+
+    def test_an_unbounded_capture_is_never_exposed_for_upload(self):
+        self.capture()
+        written = len(json.loads((self.root / 'capture' / 'manifest.json').read_text())['files'])
+        shutil.rmtree(self.root / 'capture')
+        profile = json.loads(PROFILE_PATH.read_text())
+        # Exactly the members before the manifest: the manifest itself is the one too many.
+        profile['limits']['captureFiles'] = written
+        changed = self.root / 'profile.json'
+        changed.write_text(json.dumps(profile))
+        arguments = type('A', (), {'profile': str(changed), 'source': str(self.source), 'work': str(self.work),
+                                   'out': str(self.root / 'capture')})
+        original = controller.load_profile
+        controller.load_profile = lambda path: (profile, controller.sha256(changed.read_bytes()))
+        try:
+            with self.assertRaisesRegex(controller.Refused, 'file bound'):
+                controller.capture(arguments)
+        finally:
+            controller.load_profile = original
+        self.assertFalse((self.root / 'capture').exists())
+        self.assertTrue((self.root / 'capture.partial').exists())
 
     def test_a_capture_that_drops_a_phase_is_refused(self):
         run_record = json.loads((self.work / 'run.json').read_text())

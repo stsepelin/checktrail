@@ -225,8 +225,17 @@ def output_snapshot(source, limits):
     return value
 
 
+# Skips that are themselves outcomes of the original run, and skips that leave required evidence missing.
+OUTCOME_SKIPS = ('default-pipeline-produced-the-package', 'init-failed', 'window-exhausted')
+MISSING_SKIPS = ('input-absent', 'input-differs-from-selected', 'window-used', 'an-original-phase-was-not-observed')
+
+
 def run_phases(profile, source, work, window_seconds, job_factory, env, dotnet, clock=time.monotonic, poll=5):
-    """Every phase shares one window. Only an original command stopped at the window end is the measured exhaustion."""
+    """Every phase shares one window. Only an original command stopped at the window end is the measured exhaustion.
+
+    run.json is rewritten after every phase, before that phase's output snapshot, so an interrupted
+    run step keeps every outcome already observed.
+    """
     limits = profile['limits']
     logs = work / 'logs'
     logs.mkdir()
@@ -235,47 +244,89 @@ def run_phases(profile, source, work, window_seconds, job_factory, env, dotnet, 
     deadline = clock() + window_seconds
     substitutions = {'{publishedPackage}': work / 'downloads' / profile['publishedPackage']['file'],
                      '{fsharpCorePackage}': fsharp_core_cache_path(work, profile)}
-    phases = []
-    window_exhausted = False
+    selected = {'{publishedPackage}': profile['publishedPackage'], '{fsharpCorePackage}': profile['fsharpCorePackage']}
+    state = {'windowSeconds': window_seconds, 'phases': [], 'originalCommandExhausted': False, 'complete': False}
+    phases = state['phases']
+
+    def persist():
+        state.update(summarize_phases(profile, phases))
+        atomic_json(work / 'run.json', state)
+
     for phase in profile['phases']:
         row = {'name': phase['name'], 'kind': phase['kind'], 'origin': phase['origin']}
         remaining = deadline - clock()
-        if window_exhausted or remaining <= 0:
-            phases.append({**row, 'ran': False, 'reason': 'window-exhausted'})
+        skip = None
+        if state['originalCommandExhausted']:
+            skip = 'window-exhausted'
+        elif remaining <= 0:
+            skip = 'window-used'
+        elif not original_completed(phases):
+            skip = 'an-original-phase-was-not-observed'
+        elif phase.get('requires') == 'init-succeeded' and not init_succeeded(phases):
+            skip = 'init-failed'
+        elif phase.get('when') == 'no-package-after-default-pipeline' and built_package(source, profile) is not None:
+            skip = 'default-pipeline-produced-the-package'
+        elif phase['kind'] == 'observation':
+            missing = [key for key in substitutions if key in phase['argv'] and not Path(substitutions[key]).is_file()]
+            differing = [key for key in substitutions if key in phase['argv'] and key not in missing
+                         and file_identity(substitutions[key]) != {'bytes': selected[key]['bytes'], 'sha256': selected[key]['sha256']}]
+            if missing or differing:
+                skip = 'input-absent' if missing else 'input-differs-from-selected'
+                row['inputs'] = missing or differing
+        if skip:
+            phases.append({**row, 'ran': False, 'reason': skip})
+            persist()
             continue
-        if phase['kind'] != 'original' and not original_completed(phases):
-            phases.append({**row, 'ran': False, 'reason': 'an-original-phase-was-not-observed'})
-            continue
-        if phase.get('when') == 'no-package-after-default-pipeline' and built_package(source, profile) is not None:
-            phases.append({**row, 'ran': False, 'reason': 'default-pipeline-produced-the-package'})
-            continue
-        if phase['kind'] == 'observation':
-            missing = [key for key, value in substitutions.items() if key in phase['argv'] and not Path(value).is_file()]
-            if missing:
-                phases.append({**row, 'ran': False, 'reason': 'input-absent', 'missing': missing})
-                continue
         seconds = min(remaining, phase.get('maxSeconds') or remaining)
         argv = phase_argv(phase, dotnet, substitutions)
         record = run_phase(phase['name'], argv, source, env, logs / (phase['name'] + '.log'), seconds, job_factory, limits, clock,
                            poll)
         record['stoppedAtWindowEnd'] = bool(record['timedOut'] and seconds >= remaining)
         if phase['kind'] == 'original' and record['stoppedAtWindowEnd']:
-            window_exhausted = True
+            state['originalCommandExhausted'] = True
+        phases.append({**row, 'ran': True, 'argv': [Path(argv[0]).name] + phase['argv'][1:], **record})
+        persist()
         if phase['kind'] != 'observation':
             try:
                 target = snapshots / (phase['name'] + '.json')
                 write_json(target, output_snapshot(source, limits))
-                record['outputsAfter'] = {'file': 'snapshots/' + target.name, **file_identity(target)}
+                phases[-1]['outputsAfter'] = {'file': 'snapshots/' + target.name, **file_identity(target)}
             except (OSError, ValueError, Refused) as error:
-                record['errors'].append({'type': type(error).__name__, 'message': 'snapshot: ' + str(error)[:300]})
-                record['observed'] = False
-        phases.append({**row, 'ran': True, 'argv': [Path(argv[0]).name] + phase['argv'][1:], **record})
-    return {'windowSeconds': window_seconds, 'phases': phases, 'originalCommandExhausted': window_exhausted,
-            'allPhasesObserved': all(row.get('observed', False) or not row['ran'] for row in phases)}
+                phases[-1]['errors'].append({'type': type(error).__name__, 'message': 'snapshot: ' + str(error)[:300]})
+                phases[-1]['observed'] = False
+            persist()
+    state['complete'] = True
+    persist()
+    return state
+
+
+def summarize_phases(profile, phases):
+    ran = [row for row in phases if row['ran']]
+    missing = [row['name'] for row in phases if not row['ran'] and row['reason'] in MISSING_SKIPS]
+    missing += [row['name'] for row in ran if not row.get('observed')]
+    return {'allRanPhasesObserved': all(row.get('observed') for row in ran),
+            'phasesAccountedFor': [row['name'] for row in phases] == [row['name'] for row in profile['phases']],
+            'requiredEvidenceMissing': missing,
+            'requiredPhasesObserved': not missing}
 
 
 def original_completed(phases):
-    return all(row.get('observed') for row in phases if row['kind'] == 'original')
+    return all(row.get('observed') for row in phases if row['kind'] == 'original' and row['ran'])
+
+
+def init_succeeded(phases):
+    init = [row for row in phases if row['name'] == 'init']
+    return len(init) == 1 and init[0].get('observed') is True and init[0].get('exitCode') == 0
+
+
+def atomic_json(path, value):
+    temporary = path.with_name(path.name + '.next')
+    with open(temporary, 'w', encoding='utf-8', newline='\n') as handle:
+        json.dump(value, handle, indent=2, sort_keys=True)
+        handle.write('\n')
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
 
 
 def fsharp_core_cache_path(work, profile):
@@ -448,10 +499,8 @@ def run(arguments, job_factory=windows_job):
     plan = budget_plan(profile)
     dotnet_root = work / 'dotnet'
     env, _ = build_environment(dict(os.environ), dotnet_root, work / 'nuget-packages', profile)
-    started_at = now()
     result = run_phases(profile, source, work, plan['originalWindowSeconds'], job_factory, env, dotnet_root / 'dotnet.exe')
-    write_json(work / 'run.json', {'startedAt': started_at, 'endedAt': now(), 'budget': plan, **result})
-    return 0 if result['allPhasesObserved'] else 1
+    return 0 if result['requiredPhasesObserved'] and result['phasesAccountedFor'] else 1
 
 
 # ------------------------------------------------------------ capture
@@ -566,7 +615,10 @@ def capture(arguments):
     """Write whatever exists. A missing part is recorded as an error, never as an empty success."""
     profile, profile_sha = load_profile(arguments.profile)
     source, work, out = Path(arguments.source).resolve(), Path(arguments.work).resolve(), Path(arguments.out).resolve()
-    need(not out.exists(), 'Capture directory must be fresh')
+    final = out
+    need(not final.exists(), 'Capture directory must be fresh')
+    out = final.with_name(final.name + '.partial')
+    need(not out.exists(), 'A previous partial capture exists')
     out.mkdir(parents=True)
     limits = profile['limits']
     budget = {'bytes': 0, 'limit': limits['captureBytes']}
@@ -656,7 +708,10 @@ def capture(arguments):
     def restored_core():
         core = fsharp_core_cache_path(work, profile)
         need(core.is_file(), 'FSharp.Core was not restored')
-        return file_identity(core)
+        identity = file_identity(core)
+        selected = {k: profile['fsharpCorePackage'][k] for k in ('bytes', 'sha256')}
+        need(identity == selected, 'Restored FSharp.Core differs from the selected package: ' + identity['sha256'])
+        return {**identity, 'matchesSelected': True}
 
     section('prepareLogs', prepare_logs)
     section('tests', tests)
@@ -671,8 +726,12 @@ def capture(arguments):
     section('notices', notices)
     write_json(out / 'receipt.json', receipt)
     manifest = catalog(out, limits['captureFiles'])
-    need(sum(row['bytes'] for row in manifest) <= limits['captureBytes'], 'Capture exceeds its byte bound')
-    write_json(out / 'manifest.json', {'files': manifest})
+    body = (json.dumps({'files': manifest}, indent=2, sort_keys=True) + '\n').encode('utf-8')
+    need(len(manifest) + 1 <= limits['captureFiles'], 'Capture exceeds its file bound')
+    need(sum(row['bytes'] for row in manifest) + len(body) <= limits['captureBytes'], 'Capture exceeds its byte bound')
+    with open(out / 'manifest.json', 'xb') as handle:
+        handle.write(body)
+    out.rename(final)
     return 0
 
 
@@ -687,7 +746,24 @@ def verify_capture(arguments):
     need(receipt['profileSha256'] == profile_sha, 'Capture was made with another profile')
     run_record = receipt.get('run') or {}
     phases = {row['name']: row for row in run_record.get('phases', [])}
-    need(set(phases) == {row['name'] for row in profile['phases']}, 'Capture does not account for every phase')
+    expected_names = [row['name'] for row in profile['phases']]
+    if run_record.get('complete'):
+        need(list(phases) == expected_names, 'Capture does not account for every phase')
+    else:
+        need(list(phases) == expected_names[:len(phases)], 'An interrupted run recorded phases out of order')
+    documents = (receipt.get('generatedDocuments') or {}).get('documents') or []
+    recomputed = []
+    for row in documents:
+        path = out / 'generated' / row['path']
+        need(path.is_file() and file_identity(path) == {k: row[k] for k in ('bytes', 'sha256')}, 'Generated document differs: ' + row['path'])
+        expected = profile['generatedDocuments']
+        if row['project'] in expected['projects'] and row['fileName'] == expected['fileName']:
+            matches = file_identity(path) == {'bytes': expected['projectedBytes'], 'sha256': expected['projectedSha256']}
+            need(row.get('matchesProjection') is matches, 'Generated document match claim differs from its bytes: ' + row['path'])
+            if matches:
+                recomputed.append(row['project'])
+    if receipt.get('generatedDocuments') is not None:
+        need(sorted(set(recomputed)) == receipt['generatedDocuments']['matchedProjects'], 'Matched projects differ from the retained documents')
     for name, row in phases.items():
         if row['ran']:
             log = out / 'logs' / (name + '.log')
@@ -701,6 +777,8 @@ def verify_capture(arguments):
                                                   'lingeringCount', 'ownedCleanupComplete', 'observed')}
                    for name, row in phases.items()},
         'originalCommandExhausted': run_record.get('originalCommandExhausted'),
+        'runComplete': run_record.get('complete') is True,
+        'requiredEvidenceMissing': run_record.get('requiredEvidenceMissing'),
         'testsParsed': {name: value.get('parsed') for name, value in receipt.get('tests', {}).items()},
         'generatedDocumentsMatched': (receipt.get('generatedDocuments') or {}).get('matchedProjects'),
         'captureErrors': [row['section'] for row in receipt.get('errors', [])],

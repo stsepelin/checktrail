@@ -73,14 +73,16 @@
       "name": "default-pipeline",
       "kind": "original",
       "argv": ["{dotnet}", "fsi", "build.fsx"],
-      "origin": "main.yml step Build: dotnet fsi build.fsx, the Build pipeline (runIfOnlySpecified false)"
+      "origin": "main.yml step Build: dotnet fsi build.fsx, the Build pipeline (runIfOnlySpecified false)",
+      "requires": "init-succeeded"
     },
     {
       "name": "separate-pack",
       "kind": "separate-facet",
       "when": "no-package-after-default-pipeline",
       "argv": ["{dotnet}", "pack", "-c", "Release"],
-      "origin": "build.fsx Release pipeline, stage Pack; runs only when the default pipeline left no Fantomas package"
+      "origin": "build.fsx Release pipeline, stage Pack; runs only when the default pipeline left no Fantomas package",
+      "requires": "init-succeeded"
     },
     {
       "name": "package-signatures",

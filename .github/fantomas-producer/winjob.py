@@ -72,7 +72,6 @@ if sys.platform == 'win32':
     _AssignProcessToJobObject = _bind('AssignProcessToJobObject', w.BOOL, w.HANDLE, w.HANDLE)
     _TerminateJobObject = _bind('TerminateJobObject', w.BOOL, w.HANDLE, w.UINT)
     _OpenProcess = _bind('OpenProcess', w.HANDLE, w.DWORD, w.BOOL, w.DWORD)
-    _TerminateProcess = _bind('TerminateProcess', w.BOOL, w.HANDLE, w.UINT)
     _OpenThread = _bind('OpenThread', w.HANDLE, w.DWORD, w.BOOL, w.DWORD)
     _ResumeThread = _bind('ResumeThread', w.DWORD, w.HANDLE)
     _CloseHandle = _bind('CloseHandle', w.BOOL, w.HANDLE)
@@ -149,10 +148,11 @@ class WindowsJob:
         handle = _OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, False, process.pid)
         try:
             if not handle or not _AssignProcessToJobObject(self.handle, handle):
-                if handle:
-                    _TerminateProcess(handle, 1)
+                error = ctypes.get_last_error()
+                # Popen holds its own process handle; the suspended child is outside the job, so kill it here.
+                process.kill()
                 process.wait(30)
-                _fail('AssignProcessToJobObject')
+                raise JobError('Assigning the phase root to its job failed (Windows error %d)' % error)
         finally:
             if handle:
                 _CloseHandle(handle)

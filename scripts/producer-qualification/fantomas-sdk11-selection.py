@@ -410,7 +410,10 @@ def check_record(record):
             and selection['rid'] == SDK_ARCHIVE['rid'] and selection['carrierRunner'] == 'windows-2025',
             'Selection differs from the publisher archive on the release runner')
     require(selection['sdkVersion'] == FANTOMAS['globalJson']['version'], 'Selection is not the version Fantomas declares')
-    require(selection['sourceBuiltAlternative']['standsInForPublisherBinary'] is False, 'A source build cannot stand in')
+    alternative = selection['sourceBuiltAlternative']
+    require(alternative['standsInForPublisherBinary'] is False, 'A source build cannot stand in')
+    require(alternative['record'] == SOURCE_BUILD_RECORD and alternative['commit'] == SOURCE_COMMIT,
+            'The source-built alternative is not the retained VMR build of the signed commit')
     archive = record['archive']
     for key in ('rid', 'name', 'url', 'bytes', 'sha256', 'sha512'):
         require(archive.get(key) == SDK_ARCHIVE[key], 'Archive ' + key + ' differs from its pin')
@@ -432,9 +435,13 @@ def check_record(record):
                 and openssl.get('signerCertificateSha256') == A05.CMS_SIGNER['certificateSha256']
                 and cms.get('trustRootCertificateSha256') == A05.CMS_TRUST_ROOT['certificateSha256']
                 and cms.get('purpose') == A05.CMS_PURPOSE
-                and all((controls.get(key) or {}).get('result') == expected for key, expected in A05.CMS_CONTROLS.items())
+                and all((controls.get(key) or {}).get('result') == expected and (controls.get(key) or {}).get('exitCode') not in (0, None)
+                        for key, expected in A05.CMS_CONTROLS.items())
                 and cms.get('verifiedBeforeExpiration') is True and cms.get('signatureVerified') is True)
         require(cms.get('signatureVerified') is good, name + ' claims a CMS verification its fields do not support')
+        require(cms.get('certificateChainVerified') is cms.get('signatureVerified'), name + ' chain and signature flags disagree')
+        require(cms.get('revocationChecked') is False, name + ' claims a revocation check that was not performed')
+        require(cms.get('structure', {}).get('timestampVerified') is False, name + ' claims a timestamp check that was not performed')
         require(re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', cms.get('expiration') or '') is not None, name + ' expiration malformed')
         require(cms.get('verifiedBeforeExpiration') is (instant(record['verifiedAt']) < instant(cms['expiration'])),
                 name + ' expiration flag disagrees with the recorded verification time')
@@ -499,7 +506,17 @@ def cross_check(record, root):
             'Carrier profile Fantomas identity differs')
     require(profile['fsharpCorePackage'] == {k: FSHARP_CORE[k] for k in ('id', 'version', 'bytes', 'sha256')},
             'Carrier profile FSharp.Core package differs')
+    build = json.loads((root / SOURCE_BUILD_RECORD).read_text())
+    require(build['claims']['SDKSourceCommit'] == record['selection']['sourceBuiltAlternative']['commit'] == SOURCE_COMMIT,
+            'The retained VMR build is not of the signed source commit')
     pins = (root / PINS_PATH).read_text()
+    found = re.search(r'export const fantomasPackagePin = \{\s*url: "([^"]+)",\s*version: "([^"]+)",\s*bytes: (\d+),'
+                      r'\s*sha256: "([0-9a-f]{64})",?\s*\} as const;', pins)
+    require(found is not None, 'Fantomas package pin not found')
+    published = profile['publishedPackage']
+    require((published['url'], published['version'], published['bytes'], published['sha256'])
+            == (found.group(1), found.group(2), int(found.group(3)), found.group(4)),
+            'Carrier comparison package differs from the canonical Fantomas pin')
     core_pins = [row for row in array_pins(pins, 'fsharpFormatterPins') if row['member'] == 'FSharp.Core.dll']
     require(len(core_pins) == 1, 'FSharp.Core.dll pin not found once')
     member = record['fsharpCore']['packageMember']
@@ -508,7 +525,8 @@ def cross_check(record, root):
     for row in record['notices']:
         retained = (root / row['retained']).read_bytes()
         require(sha256(retained) == row['retainedSha256'], 'Retained notice changed: ' + row['retained'])
-    return {'carrierProfileBound': True, 'bundledFSharpCoreIsPackageMember': True, 'retainedNoticesUnchanged': True}
+    return {'carrierProfileBound': True, 'bundledFSharpCoreIsPackageMember': True, 'retainedNoticesUnchanged': True,
+            'sourceBuildIsSignedCommit': True}
 
 
 def main(argv):

@@ -142,8 +142,15 @@ configured by [`profile.json`](../.github/fantomas-producer/profile.json).
    | `package-signatures` | observation    | `dotnet nuget verify --all` on the published nupkg and restored FSharp.Core |
 
    The `Release` pipeline is not run: its last stage publishes, and the job
-   holds no credentials. A phase's own failure is an outcome, not a controller
-   failure. Processes still running when a phase ends, such as MSBuild nodes,
+   holds no credentials. As in the original workflows, the default pipeline
+   runs only after `Init` succeeds. A failed `Init` is recorded, and the
+   pipeline and fallback Pack are skipped as `init-failed`. The signature
+   observation runs only on packages whose identities equal the selected pins.
+   A phase's own failure is an outcome, not a controller failure. `run.json`
+   is rewritten after every phase. `run` exits non-zero when required evidence
+   is missing, which is listed in `requiredEvidenceMissing`: an unobserved
+   phase, an absent or different input, or a window used up before a phase
+   could start. Processes still running when a phase ends, such as MSBuild nodes,
    are recorded by image name and then terminated.
 
    After each build phase, the identities of `artifacts/bin`,
@@ -166,7 +173,11 @@ configured by [`profile.json`](../.github/fantomas-producer/profile.json).
    - the NuGet package inputs with their content hashes;
    - notices.
 
-   A missing part is recorded as an error rather than an empty success.
+   A missing part is recorded as an error rather than an empty success. The
+   capture is built in a `.partial` directory and only renamed for upload once
+   it is within its file and byte bounds, manifest included.
+   `verify-capture` recomputes the generated-document matches from the
+   retained files rather than trusting the receipt.
 
 6. The capture is uploaded as an artifact kept for 7 days, with hidden files
    included, because the generated documents' names start with a dot. Then the work

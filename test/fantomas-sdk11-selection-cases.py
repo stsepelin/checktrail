@@ -59,6 +59,7 @@ class Record(unittest.TestCase):
         self.refuses(lambda r: r['selection'].__setitem__('carrierRunner', 'ubuntu-26.04'), 'publisher archive')
         self.refuses(lambda r: r['selection']['sourceBuiltAlternative'].__setitem__('standsInForPublisherBinary', True),
                      'cannot stand in')
+        self.refuses(lambda r: r['selection']['sourceBuiltAlternative'].__setitem__('commit', '0' * 40), 'retained VMR build')
 
     def test_archive_pin_drift_is_refused(self):
         for key, value in (('sha256', '0' * 64), ('sha512', '0' * 128), ('bytes', 333079504), ('rid', 'linux-x64')):
@@ -84,9 +85,22 @@ class Record(unittest.TestCase):
             r['metadata']['release.json']['cms']['verifiedBeforeExpiration'] = False
         self.refuses(expired, 'claims a CMS verification')
 
+        def control_exit(r):
+            r['metadata']['release.json']['cms']['controls']['changedContent']['exitCode'] = 0
+        self.refuses(control_exit, 'claims a CMS verification')
+
+        def chain(r):
+            r['metadata']['release.json']['cms']['certificateChainVerified'] = False
+        self.refuses(chain, 'chain and signature flags disagree')
+
+        def revocation(r):
+            r['metadata']['releases.json']['cms']['revocationChecked'] = True
+        self.refuses(revocation, 'revocation check')
+
         def honest(r):
             r['metadata']['release.json']['cms']['openssl']['result'] = 'BAD_SIGNATURE'
             r['metadata']['release.json']['cms']['signatureVerified'] = False
+            r['metadata']['release.json']['cms']['certificateChainVerified'] = False
         self.refuses(honest, 'Every listing must verify')
 
     def test_a_listing_of_another_archive_or_a_missing_listing_is_refused(self):
@@ -127,7 +141,7 @@ class Record(unittest.TestCase):
 class Repository(unittest.TestCase):
     """cross_check against a scratch copy of the files it binds."""
 
-    FILES = (selection.CARRIER_PROFILE_PATH, selection.PINS_PATH) + tuple(sorted({row['retained'] for row in selection.NOTICES}))
+    FILES = (selection.CARRIER_PROFILE_PATH, selection.PINS_PATH, selection.SOURCE_BUILD_RECORD) + tuple(sorted({row['retained'] for row in selection.NOTICES}))
 
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -162,6 +176,17 @@ class Repository(unittest.TestCase):
     def test_a_changed_bundled_fsharp_core_pin_is_refused(self):
         self.edit(selection.PINS_PATH, BASE['fsharpCore']['packageMember']['sha256'], '3' * 64)
         with self.assertRaisesRegex(selection.Refused, 'FSharp.Core.dll differs'):
+            selection.cross_check(BASE, self.root)
+
+    def test_a_carrier_comparing_with_another_package_is_refused(self):
+        self.edit(selection.CARRIER_PROFILE_PATH, 'cbf317a4583d7547666195fcada160fff695a1a6f4a7062701b01ee75d5d8971', '4' * 64)
+        with self.assertRaisesRegex(selection.Refused, 'canonical Fantomas pin'):
+            selection.cross_check(BASE, self.root)
+
+    def test_a_retained_build_of_another_commit_is_refused(self):
+        self.edit(selection.SOURCE_BUILD_RECORD, '"SDKSourceCommit": "3551975be08744f0418857c5bed8ab1545c5dd47"',
+                  '"SDKSourceCommit": "' + '5' * 40 + '"')
+        with self.assertRaisesRegex(selection.Refused, 'retained VMR build is not of the signed'):
             selection.cross_check(BASE, self.root)
 
     def test_a_changed_retained_notice_is_refused(self):

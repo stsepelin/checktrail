@@ -197,7 +197,7 @@ test(
       { cwd: root, timeout: 120000, maxBuffer: 1 << 20 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 46 tests/u);
+    assert.match(result.stderr, /Ran 54 tests/u);
     // The four Windows job controls run on the carrier runner; here they are skipped, never passed.
     assert.match(result.stderr, /\nOK \(skipped=4\)\s*$/u);
     assert.equal(
@@ -240,6 +240,7 @@ test(
       carrierProfileBound: true,
       bundledFSharpCoreIsPackageMember: true,
       retainedNoticesUnchanged: true,
+      sourceBuildIsSignedCommit: true,
     });
   },
 );
