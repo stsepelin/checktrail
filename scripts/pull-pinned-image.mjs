@@ -58,6 +58,12 @@ const transient = (error, reference) => {
     ) ||
     text.trim() ===
       'Error response from daemon: Get "https://public.ecr.aws/v2/": context deadline exceeded' ||
+    // A registry or token endpoint that did not finish the TLS handshake in
+    // time returned nothing; the next attempt still pulls the same digest.
+    // Handshake failures and certificate errors are not timeouts and stay final.
+    /^Error response from daemon: (?:[^\n"]*"[a-z0-9./:@-]+": )?(?:failed to authorize: failed to fetch (?:oauth|anonymous) token: )?(?:Get|Head|Post) "https:\/\/(?:auth\.docker\.io\/token|registry-1\.docker\.io\/v2\/|public\.ecr\.aws\/(?:v2\/|token\/)|mcr\.microsoft\.com\/v2\/)[^"\s]*": net\/http: TLS handshake timeout$/.test(
+      text.trim(),
+    ) ||
     /(?:^|\s)toomanyrequests:\s*Rate exceeded(?:\s|$)/i.test(text) ||
     /(?:unexpected (?:HTTP )?status(?: code)?|HTTP response code|received status)[^\n]{0,200}\b(?:429|500|502|503|504)\b/i.test(
       text,

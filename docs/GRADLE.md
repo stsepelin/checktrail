@@ -22,7 +22,12 @@ The tool preparer bounds HTTPS redirects to the upstream distribution hosts,
 checks the exact archive length and pinned SHA-256 before extraction, and verifies
 every extracted file before publication. It preserves corrupt existing caches and
 rejects links. The dependency preparer downloads only the fixed public fixture's
-pinned Maven-layout JAR/POM closure as data. It requires an absent destination and
+pinned Maven-layout JAR/POM closure as data. A throttled (429) or temporarily
+unavailable (502, 503, 504) answer is requested again at most four times, after
+the server's `Retry-After` or a 2, 5, 15 and 30 second schedule, within one
+180-second budget; a requested wait over a minute or past that budget fails.
+Every delivered body is still checked against its pinned size and SHA-256, and a
+mismatch is never retried. It requires an absent destination and
 publishes the verified tree and manifest together. Neither command activates
 execution. Publisher signatures and the full component/license closure remain
 unverified. Agents use their configured foreground environment runner for native

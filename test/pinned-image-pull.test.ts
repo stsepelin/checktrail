@@ -609,3 +609,90 @@ test("pinned image pull timeout continuation refuses unproven cleanup malformed 
     assert.equal(waits, 0, JSON.stringify(change));
   }
 });
+test("pinned image delivery retries a registry TLS handshake timeout and keeps handshake failures and other hosts final", async () => {
+  const mirror =
+    "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32";
+  // The daemon's answer when the Docker Hub token endpoint stalls mid-handshake.
+  const observed = `Error response from daemon: failed to resolve reference "${mirror}": failed to authorize: failed to fetch oauth token: Post "https://auth.docker.io/token": net/http: TLS handshake timeout`;
+  for (const [image, stderr] of [
+    [mirror, observed],
+    [
+      mirror,
+      'Error response from daemon: Get "https://registry-1.docker.io/v2/": net/http: TLS handshake timeout',
+    ],
+    [
+      reference,
+      'Error response from daemon: Get "https://public.ecr.aws/v2/": net/http: TLS handshake timeout',
+    ],
+  ] as const) {
+    const calls: string[] = [],
+      waits: number[] = [];
+    const result = await pullPinnedImage(image, {
+      runImpl: async (pulled: string) => {
+        calls.push(pulled);
+        if (calls.length < 3) throw failure(stderr + "\n");
+      },
+      delayImpl: async (ms: number) => {
+        waits.push(ms);
+      },
+      onRetry: async () => {},
+    });
+    assert.deepEqual(calls, [image, image, image], stderr);
+    assert.deepEqual(waits, [2000, 5000], stderr);
+    assert.deepEqual(result, {
+      reference: image,
+      attempts: 3,
+      deliveryComplete: true,
+    });
+  }
+  // The same bounded schedule still ends in the original error.
+  const persistent = failure(observed);
+  let attempts = 0;
+  await assert.rejects(
+    pullPinnedImage(mirror, {
+      runImpl: async () => {
+        attempts++;
+        throw persistent;
+      },
+      delayImpl: async () => {},
+      onRetry: async () => {},
+    }),
+    (actual: unknown) => actual === persistent,
+  );
+  assert.equal(attempts, 5);
+  for (const error of [
+    failure(observed.replace("TLS handshake timeout", "TLS handshake failure")),
+    failure(
+      observed.replace(
+        "net/http: TLS handshake timeout",
+        "tls: failed to verify certificate: x509: certificate signed by unknown authority",
+      ),
+    ),
+    failure(
+      observed.replace("auth.docker.io/token", "auth.docker.io.invalid/token"),
+    ),
+    failure(observed.replace("https://", "http://")),
+    failure(observed + " after manifest digest mismatch"),
+    failure("manifest unknown\n" + observed),
+    Object.assign(failure(observed), { signal: "SIGTERM" }),
+    Object.assign(failure(observed), { code: "ABORT_ERR" }),
+  ]) {
+    let attempts = 0,
+      delays = 0;
+    await assert.rejects(
+      pullPinnedImage(mirror, {
+        runImpl: async () => {
+          attempts++;
+          throw error;
+        },
+        delayImpl: async () => {
+          delays++;
+        },
+        onRetry: async () => {},
+      }),
+      (actual: unknown) => actual === error,
+    );
+    assert.equal(attempts, 1, String(error.stderr));
+    assert.equal(delays, 0);
+  }
+});

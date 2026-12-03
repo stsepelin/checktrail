@@ -616,7 +616,9 @@ HTTP 429, 500, 502, 503 or 504 delivery responses. It admits at most five attemp
 with two-, five-, fifteen- and thirty-second waits, within one 180-second monotonic
 wall budget. Every attempt uses the same digest reference. Cancellation, command
 timeouts, authentication failures, unknown errors and exhausted attempts remain
-failures. CI prepares the selected images before Docker's implicit first pull;
+failures. A daemon report that the TLS handshake with the Docker Hub token or
+registry endpoint, public ECR or MCR timed out is also retried on that schedule;
+TLS handshake failures, certificate errors and other hosts are not. CI prepares the selected images before Docker's implicit first pull;
 existing job matrices, conditions and native acceptance commands are preserved.
 
 This follows two hosted preparation failures with `toomanyrequests: Rate exceeded`.
