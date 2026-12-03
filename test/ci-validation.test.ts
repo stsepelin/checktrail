@@ -1092,3 +1092,54 @@ test("CI cancellation after mutation completion stops both reached package worke
     await finished;
   }
 });
+
+test("php-extensions-arm64 job limit covers its slowest successful run on a degraded hosted runner", async () => {
+  const workflow = parse(
+    await readFile(
+      new URL("../../.github/workflows/ci.yml", import.meta.url),
+      "utf8",
+    ),
+  ) as { jobs: Record<string, { "timeout-minutes": number }> };
+  const record = JSON.parse(
+    await readFile(
+      new URL(
+        "../../docs/measurements/php-extensions-arm64-budget-2026-12-03.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as {
+    workflow: { job: string };
+    jobs: Array<{
+      conclusion: string;
+      jobSeconds: number;
+      stageMs: Record<string, number>;
+    }>;
+  };
+  assert.equal(record.workflow.job, "php-extensions-arm64");
+  const succeeded = record.jobs.filter((job) => job.conclusion === "success"),
+    degraded = record.jobs.filter((job) => job.conclusion === "cancelled");
+  assert.ok(succeeded.length >= 10);
+  assert.ok(degraded.length >= 1);
+  const median = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b),
+      middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2
+      ? sorted[middle]!
+      : (sorted[middle - 1]! + sorted[middle]!) / 2;
+  };
+  let slowdown = 1;
+  for (const job of degraded)
+    for (const [stage, ms] of Object.entries(job.stageMs)) {
+      const usual = median(succeeded.map((row) => row.stageMs[stage]!));
+      assert.ok(Number.isFinite(usual) && usual > 0, stage);
+      slowdown = Math.max(slowdown, ms / usual);
+    }
+  const slowest = Math.max(...succeeded.map((job) => job.jobSeconds)),
+    limit = workflow.jobs["php-extensions-arm64"]!["timeout-minutes"];
+  assert.ok(slowdown > 2, "the record carries the degraded runner");
+  assert.ok(
+    limit * 60 >= slowdown * slowest,
+    `${limit} min is below ${slowdown.toFixed(2)} x ${slowest} s`,
+  );
+});
