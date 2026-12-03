@@ -20,7 +20,9 @@
     "captureFiles": 20000,
     "walkEntries": 3000000,
     "downloadBytes": 536870912,
-    "logKeepBytes": 67108864
+    "logKeepBytes": 67108864,
+    "reportBytes": 16777216,
+    "reportTotalBytes": 268435456
   },
   "publisherKey": {
     "file": "adoptium-public-key.asc",

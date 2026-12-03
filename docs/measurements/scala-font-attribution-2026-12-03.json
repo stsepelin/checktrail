@@ -3204,6 +3204,7 @@
       "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.ttf",
       "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.woff"
     ],
+    "embeddedReferenceUnavailable": [],
     "familiesWithoutRetainedNotice": [],
     "materialIconsNotice": "CC-BY-4.0 root notice retained by docs/measurements/artifact-identities-2026-10-21/scala-material-font-bindings.json"
   },

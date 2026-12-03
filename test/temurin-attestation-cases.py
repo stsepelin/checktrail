@@ -9,6 +9,7 @@ import copy
 import gzip
 import hashlib
 import importlib.util
+import inspect
 import io
 import json
 from pathlib import Path
@@ -125,7 +126,7 @@ def record():
         'notices': [notices(archive_id) for archive_id in sorted(m.ARCHIVES)],
         'image': {'repository': m.IMAGE_REPOSITORY, 'index': m.IMAGE_INDEX, 'indexFile': {'bytes': 2371, 'sha256': m.IMAGE_INDEX[7:]}, 'dockerfiles': ['scripts/synthetic-tools.Dockerfile'],
                   'variants': [variant(platform) for platform in sorted(m.IMAGE_PLATFORMS)]},
-        'privateReceipts': [{'file': 'gpgv-status.json', 'bytes': 4959, 'sha256': '9f' * 32}],
+        'privateReceipts': [{'file': name, 'bytes': 4959 + index, 'sha256': '%02x' % (0x9f - index) * 32} for index, name in enumerate(m.PRIVATE_RECEIPTS)],
         'remainingRowObligations': list(m.REMAINING_ROW_OBLIGATIONS),
     }
     m.finish(value)
@@ -209,32 +210,40 @@ class RecordChecks(unittest.TestCase):
         value['key']['crossSources'][0]['usedAsKeyring'] = True
         self.refused(value, 'cross-check source names another key')
 
-    def test_signature_by_another_key_is_not_verified(self):
+    def test_signature_by_another_key_is_refused(self):
         value = record()
         row = archive_of(value, 'jdk25-x64-alpine')
         row['signature']['gpgv'] = validsig(signer=OTHER, primary=OTHER)
         row['signature']['facts'].update(issuerKeyId=OTHER[-16:], issuerFingerprint=OTHER)
-        self.refused(value, 'signature state differs from its gpgv evidence')
         row['publisherSignatureVerified'] = False
-        self.refused(value, 'Requirement .* state differs|Unresolved inputs differ|consumedBinaryEdgesJoined')
         m.finish(value)
-        summary = m.check_record(value)
-        self.assertFalse(summary['consumedBinaryEdgesJoined'])
-        self.assertIn('signature:jdk25-x64-alpine', [row['id'] for row in value['unresolvedInputs']])
+        self.refused(value, 'does not name the pinned publisher key')
 
-    def test_pinned_subkey_under_another_primary_is_not_verified(self):
+    def test_pinned_subkey_under_another_primary_is_refused(self):
         value = record()
         row = archive_of(value, 'jdk25-aarch64-alpine')
         row['signature'] = dict(row['signature'], **signature(signer=SUBKEY))
         row['signature']['gpgv'] = validsig(signer=SUBKEY, primary=OTHER)
-        self.refused(value, 'signature state differs from its gpgv evidence')
+        self.refused(value, 'does not name the pinned publisher key')
 
-    def test_unpinned_subkey_of_pinned_primary_is_not_verified(self):
+    def test_unpinned_subkey_of_pinned_primary_is_refused(self):
         value = record()
         row = archive_of(value, 'jdk25-x64-alpine')
         row['signature'] = dict(row['signature'], **signature(signer=OTHER))
         row['signature']['gpgv'] = validsig(signer=OTHER, primary=PRIMARY)
-        self.refused(value, 'signature state differs from its gpgv evidence')
+        self.refused(value, 'does not name the pinned publisher key')
+
+    def test_self_consistent_sbom_signer_outside_the_pinned_key_is_refused(self):
+        value = record()
+        sbom = archive_of(value, 'jdk8-aarch64-linux')['sbom']
+        sbom['signature'] = signature('0d' * 32, signer=OTHER)
+        sbom['signature']['gpgv'] = validsig(signer=OTHER, primary=OTHER)
+        self.refused(value, 'SBOM: a valid signature does not name the pinned publisher key')
+
+    def test_unverified_sbom_stays_optional(self):
+        value = record()
+        archive_of(value, 'jdk8-aarch64-linux')['sbom']['signature']['gpgv'] = {'result': 'ERRSIG', 'exitCode': 2, 'keyId': OTHER[-16:]}
+        self.assertTrue(m.check_record(value)['consumedBinaryEdgesJoined'])
 
     def test_badsig_and_errsig_are_not_verifications(self):
         for status in (badsig(), {'result': 'ERRSIG', 'exitCode': 2, 'keyId': PRIMARY[-16:]}):
@@ -526,6 +535,22 @@ class RecordChecks(unittest.TestCase):
         value['privateReceipts'][0]['sha256'] = 'not-a-digest'
         self.refused(value, 'Private receipt without an identity')
 
+    def test_each_private_receipt_is_bound_exactly_once(self):
+        value = record()
+        value['privateReceipts'] = value['privateReceipts'][:1]
+        self.refused(value, 'exactly one identity for each file')
+        value = record()
+        value['privateReceipts'].append(dict(value['privateReceipts'][0]))
+        self.refused(value, 'exactly one identity for each file')
+        value = record()
+        value['privateReceipts'][3]['file'] = 'other-log.json'
+        self.refused(value, 'exactly one identity for each file')
+
+    def test_private_receipt_sizes_and_digests_are_not_pinned(self):
+        value = record()
+        value['privateReceipts'][2].update(bytes=234228, sha256='3d' * 32)
+        self.assertTrue(m.check_record(value)['consumedBinaryEdgesJoined'])
+
     def test_sbom_must_stay_optional(self):
         value = record()
         archive_of(value, 'jdk25-x64-alpine')['sbom']['recordedNotRequired'] = False
@@ -722,6 +747,30 @@ class RepositoryBinding(unittest.TestCase):
 
     def test_synthetic_repository_cross_checks(self):
         self.assertTrue(m.cross_check(self.value, self.root))
+
+    def test_record_is_written_only_when_both_checks_accept_it(self):
+        target = self.root / 'written.json'
+        m.write_record(self.value, target, self.root)
+        self.assertTrue(m.check_record(json.loads(target.read_text()))['consumedBinaryEdgesJoined'])
+        refused = record()
+        synthetic_repository(self.folder.name, refused)
+        refused['key']['crossSources'][0]['primaryFingerprints'] = [OTHER]
+        other = self.root / 'refused.json'
+        with self.assertRaisesRegex(m.Refused, 'cross-check source names another key'):
+            m.write_record(refused, other, self.root)
+        self.assertFalse(other.exists())
+        stale = record()
+        synthetic_repository(self.folder.name, stale)
+        [row for row in stale['pins'] if row['name'] == 'jdk25-toolchain'][0]['pinsSha256'] = '6b' * 32
+        with self.assertRaisesRegex(m.Refused, 'pins differ from the repository source'):
+            m.write_record(stale, other, self.root)
+        self.assertFalse(other.exists())
+
+    def test_verify_writes_only_checked_records(self):
+        # verify needs real downloads, so its source is read: the record file is opened only by write_record.
+        source = inspect.getsource(m.verify)
+        self.assertIn('return write_record(record, arguments.record, root)', source)
+        self.assertNotIn("open(arguments.record", source)
 
     def test_changed_verifier_is_refused(self):
         path = self.root / m.VERIFIER_PATH

@@ -272,6 +272,18 @@ def locate_output(root, declared, limit_entries, exact=False):
     return {'path': candidates[0] if len(candidates) == 1 else None, 'candidates': candidates}
 
 
+def bounded_reports(root, reports, budget):
+    """Parse reports one at a time within per-file and aggregate bounds."""
+    bodies = []; total = 0; skipped = []
+    for rel in reports:
+        size = (pathlib.Path(root) / rel).stat().st_size
+        if size > budget['reportBytes'] or total + size > budget['reportTotalBytes']:
+            skipped.append(rel); continue
+        total += size; bodies.append((rel, (pathlib.Path(root) / rel).read_bytes()))
+    return {'summary': junit_summary(bodies) if bodies else None, 'reportsOverBound': skipped,
+            'summaryComplete': not skipped and bool(bodies)}
+
+
 def junit_summary(paths_and_bodies):
     """Totals from surefire XML; failed, errored and skipped cases are kept as counts and names."""
     totals = {'suites': 0, 'tests': 0, 'failures': 0, 'errors': 0, 'skipped': 0}
@@ -305,11 +317,19 @@ def wrapper_image(text):
 
 
 def classify_outputs(rows):
-    """Required outputs must exist; publisher equality is recorded, never required."""
-    missing = [r['path'] for r in rows if r['required'] and not r['present']]
+    """Required outputs must exist, be nonempty and be retained in the capture;
+    publisher equality is recorded, never required."""
+    missing = [r['path'] for r in rows if r['required'] and not (r['present'] and r.get('bytes', 0) > 0 and r.get('retained'))]
     return {'requiredOutputsPresent': not missing, 'missingRequiredOutputs': missing,
             'publisherByteEqualOutputs': sorted(r['path'] for r in rows if r.get('publisherByteEqual')),
             'publisherByteDifferentOutputs': sorted(r['path'] for r in rows if r['present'] and not r.get('publisherByteEqual'))}
+
+
+def output_creditable(output, stage_row):
+    """A native library counts only when its target ran after its checked-in copy was removed."""
+    if 'target' not in output:
+        return True
+    return bool(stage_row and stage_row.get('started') and output['path'] in stage_row.get('prebuiltRemovedBeforeRun', []))
 
 
 def expected_required(profile):
@@ -326,13 +346,16 @@ def facet_outcomes(stages, outputs, window, expected):
     window ended; a stage the window prevented from starting is not one."""
     stopped = [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and s['required'] and s['started']]
     controller = [s['name'] for s in stages if s['stopReason'] not in (None, 'window-exhausted')]
+    # Without proven teardown neither completion nor a cutoff is credited.
+    unisolated = [s['name'] for s in stages if s.get('teardownIncomplete')]
     rows = {s['name']: s for s in stages}
     required_ok = bool(expected) and all(n in rows and rows[n]['exitCode'] == 0 and rows[n]['stopReason'] is None for n in expected)
-    source_build = required_ok and not stopped and not controller and outputs['requiredOutputsPresent']
+    source_build = required_ok and not stopped and not controller and not unisolated and outputs['requiredOutputsPresent']
     return {
-        'originalCommandsCompleted': required_ok and not stopped and not controller,
+        'originalCommandsCompleted': required_ok and not stopped and not controller and not unisolated,
         'sourceBuildFacet': source_build,
-        'measuredBudgetExhaustion': bool(stopped) and not controller,
+        'measuredBudgetExhaustion': bool(stopped) and not controller and not unisolated,
+        'teardownIncompleteStages': unisolated,
         'exhaustedStages': stopped,
         'unstartedAtWindowEnd': [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and not s['started']],
         'missingExpectedStages': [n for n in expected if n not in rows],
@@ -562,12 +585,24 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
         account = {'user': marker['buildUid'], 'group': marker['buildGid'], 'extra_groups': list(extra_groups or [])} if identity is None else identity
         p = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=so, stderr=se, start_new_session=True, **account)
         row['started'] = True
-        while p.poll() is None:
-            if time.monotonic() >= deadline:
-                row['stopReason'] = 'window-exhausted'; break
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                # Exit is observed only inside the window; a command still running, or
+                # first seen finished, at the deadline is a cutoff.
+                if p.poll() is None or not row.get('exitObservedInWindow'):
+                    row['stopReason'] = 'window-exhausted'
+                break
+            try:
+                p.wait(timeout=min(1.0, remaining))
+                row['exitObservedInWindow'] = time.monotonic() < deadline
+                if not row['exitObservedInWindow']:
+                    row['stopReason'] = 'window-exhausted'
+                break
+            except subprocess.TimeoutExpired:
+                pass
             if out.stat().st_size > budget['logBytesPerStream'] or err.stat().st_size > budget['logBytesPerStream']:
                 row['stopReason'] = 'log-bound'; break
-            time.sleep(1)
         row['cutoffAt'] = utc(time.time()) if row['stopReason'] else None
         row['ownedProcessCleanup'] = common.cleanup_owned(p, {marker['buildUid']}, seconds=30)
     row['exitCode'] = p.returncode
@@ -576,7 +611,8 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
     row['reapedBuildUser'] = (reap or reap_build_user)(marker['buildUid'])
     if marker.get('dockerGid') is not None:
         row['containers'] = remove_new_containers(marker['baselineContainers'])
-    if row['reapedBuildUser']['remaining'] or row.get('containers', {}).get('remaining'):
+    row['groupAfterTeardown'] = common.owned_group_frame(p.pid)['members']
+    if row['reapedBuildUser']['remaining'] or row.get('containers', {}).get('remaining') or row['groupAfterTeardown']:
         row['teardownIncomplete'] = True
         if row['stopReason'] is None:
             row['stopReason'] = 'teardown-incomplete'
@@ -674,7 +710,10 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
         if time.monotonic() >= deadline:
             stages += not_run_targets(image['targets'], 'the window ended before its image was pulled', 'window-exhausted')
             continue
-        record_image(marker['work'], image['reference']); created = [image['reference']]
+        # Only references this job adds are recorded for removal; one already on the runner is left alone.
+        before = image_names(); created = []
+        if image['reference'] not in before:
+            record_image(marker['work'], image['reference']); created.append(image['reference'])
         pull = run_stage(common, marker, 'pull-' + image['variable'], ['docker', 'pull', image['reference']], copy / 'native', env, deadline, logs, budget, groups)
         pull['required'] = False; pull['image'] = image['reference']; stages.append(pull)
         if pull['stopReason'] == 'teardown-incomplete':
@@ -691,8 +730,12 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
             if gen['exitCode'] == 0 and gen['stopReason'] is None and contained_regular(copy / 'native', image['wrapper']):
                 name = wrapper_image((copy / 'native' / image['wrapper']).read_text(errors='replace'))
                 registry = quick(['docker', 'buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest.Digest}}', name], timeout=120, check=False)
-                record_image(marker['work'], name); created.append(name)
-                tagged = quick(['docker', 'tag', image['reference'], name], check=False)
+                if name in image_names():
+                    tagged = subprocess.CompletedProcess([], 1)
+                    gen['wrapperTagPreexisting'] = True
+                else:
+                    record_image(marker['work'], name); created.append(name)
+                    tagged = quick(['docker', 'tag', image['reference'], name], check=False)
                 gen['wrapperImage'] = {'name': name, 'boundToDeclaredDigest': image['reference'], 'tagExit': tagged.returncode,
                                        'registryDigestOfName': registry.stdout.decode().strip().strip('"') if registry.returncode == 0 else None}
                 if tagged.returncode == 0:
@@ -717,7 +760,9 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
 def finalize(args):
     ctx = run_context(os.environ)
     profiles = load_profiles(); budget = profiles['budget']; profile = profiles['producers'][args.producer]
-    work = work_root(ctx); marker = json.loads((work / 'control' / 'OWNERSHIP.json').read_text())
+    work = work_root(ctx)
+    marker_path = work / 'control' / 'OWNERSHIP.json'
+    marker = json.loads(marker_path.read_text()) if marker_path.is_file() and not marker_path.is_symlink() else {'producer': args.producer, 'state': 'no marker written'}
     need(marker['producer'] == args.producer, 'ownership marker differs')
     capture = pathlib.Path(args.capture); need(not os.path.lexists(capture), 'fresh capture directory'); capture.mkdir(mode=0o755)
     observation_path = work / 'control' / 'OBSERVATION.json'
@@ -731,7 +776,7 @@ def finalize(args):
         size = source.stat().st_size if prefix is None else min(prefix, source.stat().st_size)
         if total[0] + size > budget['captureBytes'] or total[1] + 1 > budget['captureFiles']:
             # The result is still written; an omitted file keeps its identity in the record.
-            omitted.append({'relative': relative, **file_identity(source)}); return
+            omitted.append({'relative': relative, **file_identity(source)}); return False
         total[0] += size; total[1] += 1
         target = capture / 'files' / relative; target.parent.mkdir(parents=True, exist_ok=True)
         with open(source, 'rb') as src, open(target, 'xb') as dst:
@@ -741,27 +786,28 @@ def finalize(args):
                 need(block, 'file shrank while copied')
                 dst.write(block); remaining -= len(block)
         target.chmod(0o644)
+        return True
 
-    truncated = []
-    for log in sorted((work / 'logs').iterdir()):
-        need(log.is_file() and not log.is_symlink(), 'log is a regular file')
-        if log.stat().st_size > budget['logKeepBytes']:
-            truncated.append({'log': log.name, **file_identity(log), 'keptBytes': budget['logKeepBytes']})
-        keep(log, 'logs/' + log.name, budget['logKeepBytes'])
     outputs = []
     for o in profile['outputs']:
         stage = o.get('stage') or ('target-' + o['target'] if 'target' in o else profile['stages'][-1]['name'])
         copy_name = copies.get(stage)
         located = locate_output(work / 'copies' / copy_name, o['path'], budget['walkEntries'], exact='target' in o) if copy_name else {'path': None, 'candidates': []}
-        present = located['path'] is not None
+        present = located['path'] is not None and output_creditable(o, {r['name']: r for r in stages}.get(stage))
         path = work / 'copies' / copy_name / located['path'] if present else None
         row = {'path': o['path'], 'stage': stage, 'required': o['required'], 'present': present,
                'foundAt': located['path'], 'foundAtDeclaredPath': located['path'] == o['path'], 'candidates': located['candidates']}
         if present:
             row.update(file_identity(path))
             row['publisherByteEqual'] = row['sha256'] == o['publishedSha256'] and row['bytes'] == o.get('publishedBytes', row['bytes'])
-            keep(path, 'outputs/' + copy_name + '/' + o['path'])
+            row['retained'] = keep(path, 'outputs/' + copy_name + '/' + o['path'])
         outputs.append(row)
+    truncated = []
+    for log in sorted((work / 'logs').iterdir()) if (work / 'logs').is_dir() else []:
+        need(log.is_file() and not log.is_symlink(), 'log is a regular file')
+        if log.stat().st_size > budget['logKeepBytes']:
+            truncated.append({'log': log.name, **file_identity(log), 'keptBytes': budget['logKeepBytes']})
+        keep(log, 'logs/' + log.name, budget['logKeepBytes'])
     found_elsewhere = []
     for copy_name in sorted(set(copies.values())):
         root = work / 'copies' / copy_name
@@ -780,9 +826,8 @@ def finalize(args):
         if stage.get('testReports') and stage['name'] in copies:
             root = work / 'copies' / copies[stage['name']]
             reports = match_globs(root, profile['testReportGlobs'], budget['walkEntries'])
-            tests.append({'stage': stage['name'], 'reports': len(reports),
-                          'summary': junit_summary([(r, (root / r).read_bytes()) for r in reports]) if reports else None,
-                          'emptyIsNotPassing': True})
+            tests.append({'stage': stage['name'], 'reports': len(reports), 'emptyIsNotPassing': True,
+                          **bounded_reports(root, reports, budget)})
     observed_tools = []
     for t in profile.get('observedToolIdentities', []):
         hits = find_named(work / t['under'], t['name'], budget['walkEntries']) if (work / t['under']).is_dir() else []
@@ -793,8 +838,8 @@ def finalize(args):
     result = {'schemaVersion': 1, 'workPackage': 'A09', 'producer': args.producer, 'row': profile['row'],
               'runId': ctx['run'], 'attempt': ctx['attempt'], 'head': ctx['head'],
               'originalRecipe': profile['originalRecipe'], 'deviations': profile['deviations'],
-              'selectionNotes': profile['selectionNotes'], 'inputs': marker['inputs'], 'source': marker['source'],
-              'host': marker['host'], 'window': window, 'stages': stages, 'headers': observation['headers'],
+              'selectionNotes': profile['selectionNotes'], 'preparationState': marker.get('state'),
+              'inputs': marker.get('inputs'), 'source': marker.get('source'), 'host': marker.get('host'), 'window': window, 'stages': stages, 'headers': observation['headers'],
               'outputs': outputs, 'outputSummary': summary, 'outputsFoundByName': found_elsewhere,
               'testOutcomes': tests, 'observedToolIdentities': observed_tools,
               'truncatedLogs': truncated, 'omittedFromCapture': omitted, 'expectedRequiredStages': expected_required(profile),

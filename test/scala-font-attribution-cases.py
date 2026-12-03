@@ -227,6 +227,10 @@ class Fixture(object):
         primary_record = {'compiler': compiler, 'members': [{'primaryPayloadUrl': F.GSTATIC + 'lato/v11/synthetic137.ttf', 'compilerMember': PREFIX + 'lato-v11-latin-100.ttf', 'bytes': len(lato), 'sha256': sha(lato), 'exactPayloadMatch': True}],
                           'partition': {'compilerFontFiles': len(self.members), 'remainingMembers': remaining}}
         (evidence / 'scala-material-font-bindings.json').write_text(json.dumps(material_record))
+        inventory = {'inputs': [{'artifact': 'scala-2.13.18.zip', 'bytes': 137, 'sha256': '8' * 64}, dict(compiler)],
+                     'scalaCompilerResources': [{'member': PREFIX + 'index.js', 'bytes': 137, 'sha256': '9' * 64}] + [{'member': PREFIX + n, 'bytes': len(b), 'sha256': sha(b)} for n, b in sorted(self.members.items())]}
+        (evidence / 'scala-component-inventory.json').write_text(json.dumps(inventory))
+        self.inventory_path = evidence / 'scala-component-inventory.json'
         (evidence / 'scala-primary-font-payload-bindings.json').write_text(json.dumps(primary_record))
         self.notice_bodies = {'Open Sans': b'Synthetic Apache notice 137\n', 'Lato': b'Synthetic OFL notice for Lato 137\n', 'Source Code Pro': b'Synthetic OFL notice for Source 137\n'}
         self.payloads = [
@@ -656,7 +660,78 @@ class Classification(unittest.TestCase):
         self.refused(mutate, 'binding names no earlier record entry')
 
     def test_retained_notice_license_must_be_known(self):
-        self.refused(lambda r: r['retainedNotices'][0].update(license='MIT'), 'retained notice family or license invalid')
+        # Even a declaration that agrees with the record cannot name a license
+        # this checker has no reference URLs for.
+        record = copy.deepcopy(self.record)
+        record['retainedNotices'][0]['license'] = 'MIT'
+        upstream = [dict(e, license='MIT') if e['kind'] == 'notice' and e['family'] == record['retainedNotices'][0]['family'] else e for e in self.fixture.upstream]
+        with self.assertRaisesRegex(F.Refused, 'retained notice family or license invalid'):
+            F.check(record, self.fixture.repository, self.fixture.notices, self.fixture.payloads, upstream)
+
+    def test_member_identity_is_joined_to_the_component_inventory(self):
+        self.refused(lambda r: self.member(r, 'open-sans-v13-latin-700.woff').update(bytes=0, sha256='0' * 64), 'member identity differs from the component inventory')
+        self.refused(lambda r: self.member(r, 'lato-v11-latin-100.woff').update(bytes=self.member(r, 'lato-v11-latin-100.woff')['bytes'] + 1), 'member identity differs from the component inventory')
+
+    def test_inventory_must_name_the_compiler_and_every_member(self):
+        inventory = json.loads(self.fixture.inventory_path.read_text())
+        rows = inventory['scalaCompilerResources']
+        inventory['scalaCompilerResources'] = [x for x in rows if not x['member'].endswith('lato-v11-latin-100.eot')]
+        self.fixture.inventory_path.write_text(json.dumps(inventory))
+        with self.assertRaisesRegex(F.Refused, 'does not list every font member'):
+            self.check(self.record)
+        inventory['scalaCompilerResources'] = rows + [rows[-1]]
+        self.fixture.inventory_path.write_text(json.dumps(inventory))
+        with self.assertRaisesRegex(F.Refused, 'lists a font member twice'):
+            self.check(self.record)
+        inventory['scalaCompilerResources'] = rows
+        inventory['inputs'][1]['sha256'] = '2' * 64
+        self.fixture.inventory_path.write_text(json.dumps(inventory))
+        with self.assertRaisesRegex(F.Refused, 'component inventory names another compiler JAR'):
+            self.check(self.record)
+
+    def test_inventory_entries_for_other_resources_are_a_valid_near_miss(self):
+        self.assertIn(PREFIX + 'index.js', [x['member'] for x in json.loads(self.fixture.inventory_path.read_text())['scalaCompilerResources']])
+        self.assertEqual(self.check(self.record)['members'], 10)
+
+    def test_retained_notices_must_be_the_declared_upstream_notices(self):
+        def zero(r):
+            notice = [n for n in r['retainedNotices'] if n['family'] == 'Open Sans'][0]
+            notice['commit'] = '0' * 40
+        self.refused(zero, 'retained notices differ from the declared upstream notices')
+        self.refused(lambda r: [n for n in r['retainedNotices'] if n['family'] == 'Lato'][0].update(path='ofl/lato/OTHER.txt'), 'retained notices differ from the declared upstream notices')
+        self.refused(lambda r: r['retainedNotices'].pop(), 'retained notices differ from the declared upstream notices')
+
+    def test_attribution_must_use_its_family_notice(self):
+        def other(r):
+            lato = [n for n in r['retainedNotices'] if n['family'] == 'Lato'][0]
+            self.member(r, 'open-sans-v13-latin-700.woff')['attribution']['retainedNotice'] = lato['file']
+        self.refused(other, 'attribution names another family notice')
+
+    def test_unavailable_comparison_keeps_notice_closure_open(self):
+        def drop(r):
+            for row in r['members']:
+                if row['member'].endswith('source-code-pro-v6-latin-700.woff'):
+                    row['embeddedNames'] = None
+                    row['noticeCoverage'].update(embeddedLicenseURLs=None, embeddedReferenceMatchesNotice=None)
+            r['noticeGaps']['embeddedReferenceDiffersFromRetainedNotice'] = []
+            r['completeNoticeClosureVerified'] = True
+        self.refused(drop, 'unavailable notice comparisons differ from the recomputed list')
+
+        def listed(r):
+            drop(r)
+            r['noticeGaps']['embeddedReferenceUnavailable'] = [PREFIX + 'source-code-pro-v6-latin-700.woff']
+        self.refused(listed, 'notice closure overclaimed or understated')
+
+    def test_listed_unavailable_comparison_with_closure_false_is_a_valid_near_miss(self):
+        record = copy.deepcopy(self.record)
+        for row in record['members']:
+            if row['member'].endswith('source-code-pro-v6-latin-700.woff'):
+                row['embeddedNames'] = None
+                row['noticeCoverage'].update(embeddedLicenseURLs=None, embeddedReferenceMatchesNotice=None)
+        record['noticeGaps']['embeddedReferenceDiffersFromRetainedNotice'] = []
+        record['noticeGaps']['embeddedReferenceUnavailable'] = [PREFIX + 'source-code-pro-v6-latin-700.woff']
+        self.assertEqual(self.check(record)['members'], 10)
+        self.assertFalse(record['completeNoticeClosureVerified'])
 
     def test_notice_gaps_are_recomputed(self):
         def mutate(r):
@@ -675,6 +750,17 @@ class Classification(unittest.TestCase):
             self.assertTrue(record['completeNoticeClosureVerified'])
             F.check(record, fixture.repository, fixture.notices, fixture.payloads, fixture.upstream)
             record['completeNoticeClosureVerified'] = False
+            with self.assertRaisesRegex(F.Refused, 'notice closure overclaimed or understated'):
+                F.check(record, fixture.repository, fixture.notices, fixture.payloads, fixture.upstream)
+            # With nothing unbound and no mismatch, an unavailable comparison
+            # alone must keep closure open.
+            for row in record['members']:
+                if row['member'].endswith('source-code-pro-v6-latin-700.woff'):
+                    row['embeddedNames'] = None
+                    row['noticeCoverage'].update(embeddedLicenseURLs=None, embeddedReferenceMatchesNotice=None)
+            record['noticeGaps']['embeddedReferenceUnavailable'] = [PREFIX + 'source-code-pro-v6-latin-700.woff']
+            F.check(record, fixture.repository, fixture.notices, fixture.payloads, fixture.upstream)
+            record['completeNoticeClosureVerified'] = True
             with self.assertRaisesRegex(F.Refused, 'notice closure overclaimed or understated'):
                 F.check(record, fixture.repository, fixture.notices, fixture.payloads, fixture.upstream)
 

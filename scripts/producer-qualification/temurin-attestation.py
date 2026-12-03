@@ -149,6 +149,9 @@ REQUIRED_NOTICES = {
     'jdk25-x64-alpine': ('NOTICE', 'legal/java.base/ASSEMBLY_EXCEPTION', 'legal/java.base/LICENSE', 'release'),
 }
 
+# Private receipts verify writes; the record binds exactly one identity for each.
+PRIVATE_RECEIPTS = ('gpgv-status.json', 'image-views.json', 'archive-entries.json', 'acquisition.json')
+
 LIMITS = {'metadata': 8 * 1024**2, 'archive': 512 * 1024**2, 'layer': 512 * 1024**2, 'statusOutput': 64 * 1024}
 
 REQUIREMENTS = (
@@ -517,9 +520,9 @@ def verify(arguments):
     private = Path(arguments.private)
     private.mkdir(mode=0o700, exist_ok=True)
     bound = []
-    for name, value in (('gpgv-status.json', receipts), ('image-views.json', listing),
-                        ('archive-entries.json', {key: sorted([n, r] for n, r in value.items()) for key, value in entries_by_id.items()}),
-                        ('acquisition.json', acquisition)):
+    for name, value in zip(PRIVATE_RECEIPTS, (receipts, listing,
+                                              {key: sorted([n, r] for n, r in value.items()) for key, value in entries_by_id.items()},
+                                              acquisition)):
         raw = (json.dumps(value, indent=1, sort_keys=True) + '\n').encode()
         (private / name).write_bytes(raw)
         bound.append(dict(identity(raw), file=name))
@@ -540,8 +543,15 @@ def verify(arguments):
         'image': {'repository': IMAGE_REPOSITORY, 'index': IMAGE_INDEX, 'indexFile': identity(index_raw), 'dockerfiles': dockerfiles, 'variants': variants},
         'privateReceipts': bound, 'remainingRowObligations': list(REMAINING_ROW_OBLIGATIONS),
     }
+    return write_record(record, arguments.record, root)
+
+
+def write_record(record, path, root):
+    """Derive the verdict, then write the record only if both record checks accept it."""
     finish(record)
-    with open(arguments.record, 'x') as handle:
+    check_record(record)
+    cross_check(record, root)
+    with open(path, 'x') as handle:
         json.dump(record, handle, indent=2, sort_keys=True)
         handle.write('\n')
     return record
@@ -619,6 +629,7 @@ def check_signature(row, label):
     require(row['releaseAssetDigest'] == 'sha256:' + row['sha256'], label + ': signature differs from its release asset digest')
     require(row['fingerprintAsserted'] is True, label + ': signer fingerprint was recorded but not asserted')
     if row['gpgv']['result'] == 'VALIDSIG':
+        require(pinned_validsig(row['gpgv']), label + ': a valid signature does not name the pinned publisher key')
         facts = row['facts']
         require(facts['issuerKeyId'] == row['gpgv']['signingFingerprint'][-16:], label + ': signature issuer differs from the verifying key')
         require(facts.get('issuerFingerprint', row['gpgv']['signingFingerprint']) == row['gpgv']['signingFingerprint'],
@@ -717,6 +728,8 @@ def check_record(record):
         require(row['javaVersionEnv'] == archives[spec['archive']]['release'], platform + ' image names another JDK release')
 
     require(isinstance(record.get('privateReceipts'), list) and record['privateReceipts'], 'Private receipts are not bound')
+    require([row.get('file') for row in record['privateReceipts']] == list(PRIVATE_RECEIPTS),
+            'Private receipts must bind exactly one identity for each file verify writes')
     for row in record['privateReceipts']:
         require(re.fullmatch(r'[0-9a-f]{64}', row.get('sha256', '')) and row.get('bytes', 0) > 0 and row.get('file'), 'Private receipt without an identity')
     require(record.get('remainingRowObligations') == list(REMAINING_ROW_OBLIGATIONS), 'Remaining row obligations differ')

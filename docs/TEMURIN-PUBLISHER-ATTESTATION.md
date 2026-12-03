@@ -144,11 +144,14 @@ are not restated.
 
 8. **SBOMs.** Adoptium publishes a CycloneDX SBOM per archive with its own
    `.sig`. All three SBOM signatures verify with the same key. They are
-   recorded as such and are not required.
+   recorded as such and are not required. A signature recorded as `VALIDSIG`,
+   for an archive or an SBOM, must still name the pinned key.
 
 Full `gpgv` status output, the image views, the archive member lists and the
 acquisition log are retained privately. The record binds them by SHA-256 in
-`privateReceipts`.
+`privateReceipts`, exactly one identity for each of the four files. `verify`
+runs `check-record` and the repository cross-check on the finished record and
+writes it only if both accept it.
 
 ## What stays open
 

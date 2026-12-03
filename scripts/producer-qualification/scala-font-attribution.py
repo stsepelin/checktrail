@@ -38,6 +38,7 @@ PROFILE = 'scala-2.13.18-compiler-font-attribution-v1'
 MEMBER_PREFIX = 'scala/tools/nsc/doc/html/resource/lib/'
 FONT_EXTENSIONS = ('eot', 'ttf', 'woff')
 JAR_URL = 'https://repo1.maven.org/maven2/org/scala-lang/scala-compiler/2.13.18/scala-compiler-2.13.18.jar'
+INVENTORY_RECORD = 'docs/measurements/artifact-identities-2026-10-21/scala-component-inventory.json'
 EARLIER_RECORDS = {
     'material': 'docs/measurements/artifact-identities-2026-10-21/scala-material-font-bindings.json',
     'primary': 'docs/measurements/artifact-identities-2026-10-21/scala-primary-font-payload-bindings.json',
@@ -488,7 +489,16 @@ def earlier_partition(repository):
     hosted = {m['compilerMember']: m for m in primary['members'] if m.get('exactPayloadMatch') is True}
     every = list(exact) + list(hosted) + list(remaining)
     require(len(every) == len(set(every)) == primary['partition']['compilerFontFiles'], 'earlier partition does not close')
-    return {'compiler': compiler, 'exact': exact, 'hosted': hosted, 'remaining': remaining, 'members': sorted(every), 'materialUpstream': material['upstream']}
+    inventory = read_json(Path(repository) / INVENTORY_RECORD)
+    inputs = [i for i in inventory['inputs'] if i.get('artifact') == compiler['artifact']]
+    require(len(inputs) == 1 and inputs[0]['sha256'] == compiler['sha256'] and inputs[0]['bytes'] == compiler['bytes'], 'component inventory names another compiler JAR')
+    resources = {}
+    for row in inventory['scalaCompilerResources']:
+        if row['member'] in every:
+            require(row['member'] not in resources, 'component inventory lists a font member twice')
+            resources[row['member']] = {'bytes': row['bytes'], 'sha256': row['sha256']}
+    require(sorted(resources) == sorted(every), 'component inventory does not list every font member')
+    return {'compiler': compiler, 'exact': exact, 'hosted': hosted, 'remaining': remaining, 'members': sorted(every), 'materialUpstream': material['upstream'], 'inventory': resources}
 
 
 def fetch(url, limit):
@@ -684,6 +694,7 @@ def assemble(rows, partition, retained, arguments):
     unbound = [r['member'] for r in rows if r['state'] == 'unbound']
     partial = [r['member'] for r in rows if (r.get('binding') or {}).get('source') == 'mtx-block1-table-equality']
     differs = [r['member'] for r in rows if r['noticeCoverage']['embeddedReferenceMatchesNotice'] is False]
+    unavailable = [r['member'] for r in rows if r['noticeCoverage']['retainedNotice'] is not None and r['embeddedNames'] is None]
     no_notice = [r['member'] for r in rows if r['noticeCoverage']['retainedNotice'] is None and r['noticeCoverage']['family'] != 'Material Icons']
     return {
         'schemaVersion': SCHEMA_VERSION,
@@ -695,7 +706,7 @@ def assemble(rows, partition, retained, arguments):
         'members': rows,
         'partition': {'compilerFontFiles': len(rows), 'counts': counts, 'earlierRemainingMembers': sorted(remaining), 'earlierRemainingCounts': remaining_counts, 'unboundMembers': unbound, 'mtxBlock1PartialBindings': partial},
         'retainedNotices': retained,
-        'noticeGaps': {'embeddedReferenceDiffersFromRetainedNotice': differs, 'familiesWithoutRetainedNotice': sorted(set(family_of(m) for m in no_notice)), 'materialIconsNotice': 'CC-BY-4.0 root notice retained by ' + EARLIER_RECORDS['material']},
+        'noticeGaps': {'embeddedReferenceDiffersFromRetainedNotice': differs, 'embeddedReferenceUnavailable': unavailable, 'familiesWithoutRetainedNotice': sorted(set(family_of(m) for m in no_notice)), 'materialIconsNotice': 'CC-BY-4.0 root notice retained by ' + EARLIER_RECORDS['material']},
         'search': {
             'method': 'Versioned fonts.gstatic.com URLs collected from public code search results, then identifiers composed from the observed 21-character prefixes and 22-character tails of the same family; only an exact SHA-256 match with a member counts.',
             'candidateURLsCollected': arguments.collected,
@@ -708,7 +719,7 @@ def assemble(rows, partition, retained, arguments):
         'fontGenerationReproduced': False,
         'conversionOrSubsettingReproduced': False,
         'completeFontAttributionVerified': not unbound,
-        'completeNoticeClosureVerified': not unbound and not differs and not no_notice,
+        'completeNoticeClosureVerified': not unbound and not differs and not no_notice and not unavailable,
         'gateAComplete': False,
         'inferenceInvoked': False,
         'fieldEvaluationExecuted': False,
@@ -744,6 +755,7 @@ def check(record, repository, notices_dir, payloads=None, upstream=None):
     by_name = {row['member']: row for row in rows}
     for row in rows:
         require(row.get('state') in STATES, 'unknown state for ' + row['member'])
+        require(partition['inventory'][row['member']] == {'bytes': row['bytes'], 'sha256': row['sha256']}, 'member identity differs from the component inventory: ' + row['member'])
         require(row['format'] == row['member'].rsplit('.', 1)[-1] and row['format'] in FONT_EXTENSIONS, 'format differs from the member name')
         require(re.fullmatch('[0-9a-f]{64}', row['sha256']) and re.fullmatch('[0-9a-f]{40}', row['gitBlobSha1']), 'member identity malformed')
         eot = row.get('eot')
@@ -781,7 +793,9 @@ def check(record, repository, notices_dir, payloads=None, upstream=None):
             attribution = row.get('attribution') or {}
             strings = (row.get('embeddedNames') or {}).get('licenseDescription', []) + (row.get('embeddedNames') or {}).get('licenseURL', [])
             require(attribution.get('embeddedLicenseStrings') and set(attribution['embeddedLicenseStrings']) <= set(strings), 'attribution has no license string from the member itself')
+            family_files = [n['file'] for n in record['retainedNotices'] if n['family'] == family_of(row['member'])]
             require(attribution.get('retainedNotice') in {n['file'] for n in record['retainedNotices']}, 'attribution names no retained notice')
+            require(family_files == [attribution['retainedNotice']], 'attribution names another family notice')
             require(attribution.get('family') == family_of(row['member']), 'attribution family differs')
         else:
             require(isinstance(row.get('reason'), str) and row['reason'], 'unbound member has no reason')
@@ -816,11 +830,15 @@ def check(record, repository, notices_dir, payloads=None, upstream=None):
         require(re.fullmatch('[0-9a-f]{40}', notice['commit']), 'retained notice not pinned to a commit')
         files.add(notice['file'])
     require(len(files) == len(record['retainedNotices']), 'retained notice listed twice')
+    declared_notices = sorted((GOOGLE_FONTS, e['commit'], e['path'], e['family'], e['license'], e['gitBlobSha1']) for e in upstream if e['kind'] == 'notice')
+    retained_notices = sorted((n.get('repository'), n.get('commit'), n.get('path'), n.get('family'), n.get('license'), n.get('gitBlobSha1')) for n in record['retainedNotices'])
+    require(retained_notices == declared_notices, 'retained notices differ from the declared upstream notices')
     family_notices = {}
     for notice in record['retainedNotices']:
         require(notice['family'] not in family_notices and notice['license'] in FAMILY_LICENSE_URLS, 'retained notice family or license invalid')
         family_notices[notice['family']] = notice
     differs = []
+    unavailable = []
     without = set()
     for row in rows:
         coverage = row['noticeCoverage']
@@ -833,6 +851,8 @@ def check(record, repository, notices_dir, payloads=None, upstream=None):
         require(coverage.get('embeddedReferenceMatchesNotice') is matches, 'notice reference comparison differs from the recorded URLs')
         if matches is False:
             differs.append(row['member'])
+        if notice is not None and names is None:
+            unavailable.append(row['member'])
         if notice is None and family != 'Material Icons':
             without.add(family)
     counts = {state: sum(1 for r in rows if r['state'] == state) for state in STATES}
@@ -848,7 +868,8 @@ def check(record, repository, notices_dir, payloads=None, upstream=None):
     require(record['completeFontAttributionVerified'] is (not unbound), 'font attribution closure overclaimed or understated')
     gaps = record['noticeGaps']
     require(sorted(gaps['embeddedReferenceDiffersFromRetainedNotice']) == sorted(differs) and sorted(gaps['familiesWithoutRetainedNotice']) == sorted(without), 'notice gaps differ from the recomputed comparison')
-    notice_closed = not unbound and not differs and not without
+    require(sorted(gaps.get('embeddedReferenceUnavailable', [None])) == sorted(unavailable), 'unavailable notice comparisons differ from the recomputed list')
+    notice_closed = not unbound and not differs and not without and not unavailable
     require(record['completeNoticeClosureVerified'] is notice_closed, 'notice closure overclaimed or understated')
     for flag in ('fontGenerationReproduced', 'conversionOrSubsettingReproduced', 'gateAComplete', 'inferenceInvoked', 'fieldEvaluationExecuted'):
         require(record[flag] is False, flag + ' must stay false')

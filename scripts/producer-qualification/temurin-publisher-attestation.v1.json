@@ -2846,10 +2846,10 @@
     }
   ],
   "unresolvedInputs": [],
-  "verifiedAt": "2026-12-03T09:48:10Z",
+  "verifiedAt": "2026-12-03T10:11:02Z",
   "verifier": {
-    "bytes": 52217,
+    "bytes": 52909,
     "path": "scripts/producer-qualification/temurin-attestation.py",
-    "sha256": "26e0e537073db3e60b6de857886aa602f126d2d5b86c3f6236452abf698dd2cf"
+    "sha256": "b55c5b82bbb515abd912c3d319944a7ece3d3b7de0bcd662ba130c05d2debf3c"
   }
 }

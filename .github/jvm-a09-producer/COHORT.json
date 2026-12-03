@@ -6,13 +6,13 @@
   },
   {
     "file": "controller.py",
-    "bytes": 48911,
-    "sha256": "4cc8ef320763213f7a5d54fc3cbecf88761c427f79aefce00be6f1c3558063a3"
+    "bytes": 51562,
+    "sha256": "6607bb0d817e26fc9fd8987120ff841a8959a1580cf7597a4fd96f5e895cbd70"
   },
   {
     "file": "profiles.json",
-    "bytes": 23638,
-    "sha256": "7a293208a9137be9f2498855586bc6757b11b065f7d4c9b36a6d96f4e8292f0a"
+    "bytes": 23702,
+    "sha256": "91f9db884f475b4bc692486351fc0b0538773f31dad7730dac65e92391eedd89"
   },
   {
     "file": "reused/common.py",
@@ -21,7 +21,7 @@
   },
   {
     "file": "test_controller.py",
-    "bytes": 23048,
-    "sha256": "8396ce4bd7e4103f19c52b8eff6d192464d4a7248de544fe31d604358468440a"
+    "bytes": 25949,
+    "sha256": "32725654aad085b4d644cd686178ec56fd07db99a53e6c02cfaa2ef73786dcd8"
   }
 ]

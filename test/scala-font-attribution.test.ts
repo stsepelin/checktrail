@@ -33,7 +33,7 @@ test(
       { cwd: root, timeout: 120000, maxBuffer: 65536 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 75 tests/u);
+    assert.match(result.stderr, /Ran 82 tests/u);
     assert.match(result.stderr, /\nOK\s*$/u);
   },
 );

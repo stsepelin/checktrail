@@ -136,8 +136,8 @@ def stage(name, exit_code=0, stop=None, required=True, started=True):
     return {'name': name, 'exitCode': exit_code, 'stopReason': stop, 'required': required, 'started': started}
 
 
-def outputs(present=True, equal=False):
-    return C.classify_outputs([{'path': 'a.jar', 'required': True, 'present': present, 'publisherByteEqual': equal}])
+def outputs(present=True, equal=False, size=4127, retained=True):
+    return C.classify_outputs([{'path': 'a.jar', 'required': True, 'present': present, 'publisherByteEqual': equal, 'bytes': size, 'retained': retained}])
 
 
 WINDOW = {'budgetSeconds': 18000, 'windowSeconds': 15943.25}
@@ -199,6 +199,30 @@ class Facets(unittest.TestCase):
         self.assertEqual(len(rows), 15)
         f = C.facet_outcomes([stage('download-includes')] + rows, outputs(), WINDOW, C.expected_required(profile))
         self.assertFalse(f['originalCommandsCompleted']); self.assertFalse(f['sourceBuildFacet'])
+
+    def test_empty_required_output_is_not_a_source_build(self):
+        self.assertFalse(C.facet_outcomes([stage('build')], outputs(size=0), WINDOW, EXPECTED)['sourceBuildFacet'])
+
+    def test_unretained_required_output_is_not_a_source_build(self):
+        self.assertFalse(C.facet_outcomes([stage('build')], outputs(retained=False), WINDOW, EXPECTED)['sourceBuildFacet'])
+
+    def test_byte_different_nonempty_output_keeps_the_source_build(self):
+        self.assertTrue(C.facet_outcomes([stage('build')], outputs(equal=False, size=1), WINDOW, EXPECTED)['sourceBuildFacet'])
+
+    def test_unproven_teardown_credits_neither_build_nor_exhaustion(self):
+        done = dict(stage('build'), teardownIncomplete=True)
+        self.assertFalse(C.facet_outcomes([done], outputs(), WINDOW, EXPECTED)['sourceBuildFacet'])
+        cut = dict(stage('build', exit_code=-15, stop='window-exhausted'), teardownIncomplete=True)
+        f = C.facet_outcomes([cut], outputs(present=False), WINDOW, EXPECTED)
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['teardownIncompleteStages'], ['build'])
+
+    def test_native_output_needs_its_target_run_after_removal(self):
+        o = {'path': 'native/x/libjlinenative.so', 'target': 'linux-x86'}
+        self.assertFalse(C.output_creditable(o, None))
+        self.assertFalse(C.output_creditable(o, {'started': False, 'prebuiltRemovedBeforeRun': [o['path']]}))
+        self.assertFalse(C.output_creditable(o, {'started': True, 'prebuiltRemovedBeforeRun': []}))
+        self.assertTrue(C.output_creditable(o, {'started': True, 'prebuiltRemovedBeforeRun': [o['path']]}))
+        self.assertTrue(C.output_creditable({'path': 'target/a.jar'}, None))
 
     def test_no_facet_claims_publisher_attestation(self):
         f = C.facet_outcomes([stage('build')], outputs(equal=True), WINDOW, EXPECTED)
@@ -289,6 +313,14 @@ class Data(unittest.TestCase):
         s = C.junit_summary([('r.xml', body)])
         self.assertEqual((s['tests'], s['passed'], s['failures'], s['errors'], s['skipped']), (7, 3, 1, 1, 2))
         self.assertEqual([c['kind'] for c in s['failingCases']], ['failure', 'error'])
+
+    def test_oversized_report_leaves_the_summary_incomplete(self):
+        self.write('a/target/surefire-reports/TEST-a.xml', b'<testsuite tests="1"/>')
+        self.write('b/target/surefire-reports/TEST-b.xml', b'<testsuite tests="2"/>' + b' ' * 64)
+        budget = {'reportBytes': 32, 'reportTotalBytes': 1024}
+        r = C.bounded_reports(self.root, ['a/target/surefire-reports/TEST-a.xml', 'b/target/surefire-reports/TEST-b.xml'], budget)
+        self.assertEqual(r['reportsOverBound'], ['b/target/surefire-reports/TEST-b.xml'])
+        self.assertFalse(r['summaryComplete']); self.assertEqual(r['summary']['tests'], 1)
 
     def test_junit_with_doctype_is_refused(self):
         with self.assertRaisesRegex(C.Refusal, 'DTD'):
@@ -403,6 +435,15 @@ class Stages(unittest.TestCase):
     def test_command_after_the_window_never_starts(self):
         row = self.run_stage('late', ['/bin/sh', '-c', 'exit 0'], -1)
         self.assertEqual((row['started'], row['stopReason']), (False, 'window-exhausted'))
+
+    def test_exit_after_the_deadline_is_a_cutoff(self):
+        row = self.run_stage('late-exit', ['/bin/sh', '-c', 'sleep 0.4; exit 0'], 0.15)
+        self.assertEqual(row['stopReason'], 'window-exhausted')
+
+    def test_exit_inside_the_window_is_completion(self):
+        row = self.run_stage('quick-exit', ['/bin/sh', '-c', 'exit 0'], 20)
+        self.assertEqual((row['exitCode'], row['stopReason'], row['exitObservedInWindow']), (0, None, True))
+        self.assertEqual(row['groupAfterTeardown'], [])
 
     def test_log_bound_applies_after_a_fast_exit(self):
         self.budget['logBytesPerStream'] = 2
