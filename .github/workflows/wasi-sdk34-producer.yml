@@ -1,0 +1,107 @@
+name: WASI SDK 34 original arm64-macos producer
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wasi-sdk34-original-producer
+  cancel-in-progress: false
+jobs:
+  producer:
+    runs-on: macos-15
+    # Section 2a budget: preparation, the original build and finalize,
+    # capture, upload and cleanup all inside one five-hour job.
+    timeout-minutes: 300
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - name: Record the job clock before any preparation
+        timeout-minutes: 1
+        shell: bash
+        run: date -u +%s > "$RUNNER_TEMP/wasi34-job-start"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install the frozen first-party controller as root-owned data
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" /usr/bin/python3 -I -S -B - <<'PY_INSTALL'
+          import hashlib,json,os,pathlib,re,stat
+          COHORT_SHA256='9331f4ab7a6d0af6fcf4c449a4154f873649b774ce4f41437fd999edf589fed9'
+          run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];head=os.environ['GITHUB_SHA']
+          assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[a-f0-9]{40}',head)
+          source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/wasi-sdk34-producer'
+          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()==COHORT_SHA256
+          rows=json.loads(raw);assert len({r['file'] for r in rows})==len(rows)
+          assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}=={r['file'] for r in rows}|{'PUBLIC-COHORT.json'}
+          validated=[]
+          for row in rows:
+              name=row['file'];assert re.fullmatch(r'((reused)/)?[A-Za-z][A-Za-z0-9_.-]+',name)
+              p=source/name;s=p.lstat();assert p==p.resolve() and stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_size==row['bytes']<=4*1024*1024
+              body=p.read_bytes();assert hashlib.sha256(body).hexdigest()==row['sha256'];validated.append((name,body))
+          destination=pathlib.Path('/private/tmp')/('checktrail-wasi34-controller-'+run+'-'+attempt)
+          assert not os.path.lexists(destination);destination.mkdir(mode=0o755)
+          for name,body in validated+[('PUBLIC-COHORT.json',raw)]:
+              p=destination/name;p.parent.mkdir(mode=0o755,parents=True,exist_ok=True)
+              with p.open('xb') as f:f.write(body)
+              p.chmod(0o444)
+          (destination/'ROOT-RECEIPT.json').write_text(json.dumps({'run':run,'attempt':attempt,'head':head,'cohortSHA256':COHORT_SHA256})+'\n')
+          for p in destination.rglob('*'):
+              if p.is_dir():p.chmod(0o555)
+          destination.chmod(0o555)
+          PY_INSTALL
+      - name: Run the first-party synthetic controls without any upstream execution
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/private/tmp/checktrail-wasi34-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          /usr/bin/python3 -I -S -B "$root/test_controller.py" -v
+      - name: Run the original build and finalize sequentially in this one job
+        timeout-minutes: 280
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/private/tmp/checktrail-wasi34-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/bin/env -i \
+            PATH=/usr/bin:/bin:/usr/sbin:/sbin GITHUB_ACTIONS="$GITHUB_ACTIONS" \
+            GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" \
+            CHECKTRAIL_CONTROLLER_UID="$(/usr/bin/id -u)" ImageVersion="${ImageVersion:-}" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            GITHUB_SHA="$GITHUB_SHA" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+            /usr/bin/python3 -I -S -B "$root/controller.py" run "$root/inputs.json" \
+            --sha256 9bdec45644dd14aad93b4db914ae624794c4d135941c3d72a51d513d98747478 \
+            --job-start-epoch "$(cat "$RUNNER_TEMP/wasi34-job-start")"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        timeout-minutes: 5
+        with:
+          name: wasi-sdk34-producer-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /private/tmp/checktrail-wasi34-${{ github.run_id }}-${{ github.run_attempt }}/capture
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove only the owned workspace and controller
+        if: always()
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/private/tmp/checktrail-wasi34-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if [ -e "$root" ]; then
+            sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_ACTIONS=true GITHUB_EVENT_NAME=workflow_dispatch RUNNER_ENVIRONMENT=github-hosted CHECKTRAIL_CONTROLLER_UID="$(/usr/bin/id -u)" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" /usr/bin/python3 -I -S -B "$root/controller.py" cleanup "/private/tmp/checktrail-wasi34-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          fi
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" /usr/bin/python3 -I -S -B - <<'PY_CLEAN'
+          import json,os,pathlib,re,shutil
+          COHORT_SHA256='9331f4ab7a6d0af6fcf4c449a4154f873649b774ce4f41437fd999edf589fed9'
+          run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt)
+          root=pathlib.Path('/private/tmp')/('checktrail-wasi34-controller-'+run+'-'+attempt)
+          if os.path.lexists(root):
+              assert root==root.resolve() and root.stat().st_uid==0
+              value=json.loads((root/'ROOT-RECEIPT.json').read_bytes());assert value=={'run':run,'attempt':attempt,'head':os.environ['GITHUB_SHA'],'cohortSHA256':COHORT_SHA256}
+              shutil.rmtree(root);assert not root.exists()
+          PY_CLEAN

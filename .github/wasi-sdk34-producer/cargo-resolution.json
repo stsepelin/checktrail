@@ -1,0 +1,807 @@
+{
+  "command": "cargo install --root <build>/wasm-component-ld --target=aarch64-apple-darwin wasm-component-ld@0.5.30",
+  "commandSource": "WebAssembly/wasi-sdk 5a0bf653 cmake/wasi-sdk-toolchain.cmake:269-287; RUST_TARGET from .github/workflows/main.yml:46-52,97-106",
+  "filteredRegistry": {
+    "2026-08-24T19:52:56Z": {
+      "entries": 19786,
+      "yankCandidatesChecked": {},
+      "yankedAfterCutoffRestored": []
+    },
+    "2026-08-24T21:26:57Z": {
+      "entries": 19787,
+      "yankCandidatesChecked": {},
+      "yankedAfterCutoffRestored": []
+    }
+  },
+  "identicalAtBothWindowEnds": true,
+  "identicalWithMsrvPreferenceDisabled": true,
+  "indexSnapshot": {
+    "files": 577,
+    "filesSHA256": "5974f3e6893a90615abec2a4738ca5534c6bd4b48dadb36462d4d68ec304601c",
+    "source": "https://index.crates.io/"
+  },
+  "originalJobLogAvailable": false,
+  "originalJobWindow": {
+    "end": "2026-08-24T21:26:57Z",
+    "job": 97570129091,
+    "run": 32770691650,
+    "start": "2026-08-24T19:52:56Z"
+  },
+  "publishedInsideWindow": [
+    "wasi-preview1-component-adapter-provider@48.0.1"
+  ],
+  "resolvedLockSHA256": "00e5c92cbabc815991fc46535df32cac055b6c59e5b8a20259eeb472c0aabfa8",
+  "resolvedPackages": 63,
+  "resolverCargo": "1.0.23",
+  "rootCrate": {
+    "name": "wasm-component-ld",
+    "packagedLockSHA256": "a15e0c2a8b30fd6f25826ee42f3dd7dba5bcb8fbe494f90b5d5953e367e253c5",
+    "packagedLockUsed": false,
+    "publishedAt": "2026-08-19T17:10:11Z",
+    "sha256": "baf08212b996e5acc1338cb354247de0d7cd82ada2e6568cdc5a662a998fddbd",
+    "version": "0.5.30"
+  },
+  "schemaVersion": 1,
+  "selected": [
+    {
+      "bytes": 28916,
+      "checksum": "824a212faf96e9acacdbd09febd34438f8f711fb84e09a8916013cd7815ca28d",
+      "name": "anstream",
+      "publishedAt": "2026-02-11T13:23:11Z",
+      "version": "1.0.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-02-11T13:23:11Z"
+        }
+      ]
+    },
+    {
+      "bytes": 17787,
+      "checksum": "940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000",
+      "name": "anstyle",
+      "publishedAt": "2026-03-13T18:59:28Z",
+      "version": "1.0.14",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-03-13T18:59:28Z"
+        }
+      ]
+    },
+    {
+      "bytes": 22042,
+      "checksum": "52ce7f38b242319f7cabaa6813055467063ecdc9d355bbb4ce0c68908cd8130e",
+      "name": "anstyle-parse",
+      "publishedAt": "2026-02-11T13:23:08Z",
+      "version": "1.0.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-02-11T13:23:08Z"
+        }
+      ]
+    },
+    {
+      "bytes": 10264,
+      "checksum": "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc",
+      "name": "anstyle-query",
+      "publishedAt": "2025-11-13T17:30:22Z",
+      "version": "1.1.5",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-11-13T17:30:22Z"
+        }
+      ]
+    },
+    {
+      "bytes": 12638,
+      "checksum": "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d",
+      "name": "anstyle-wincon",
+      "publishedAt": "2025-11-13T17:30:26Z",
+      "version": "3.0.11",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-11-13T17:30:26Z"
+        }
+      ]
+    },
+    {
+      "bytes": 48819,
+      "checksum": "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
+      "name": "anyhow",
+      "publishedAt": "2026-07-18T20:59:37Z",
+      "version": "1.0.104",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-18T20:59:37Z"
+        }
+      ]
+    },
+    {
+      "bytes": 51395,
+      "checksum": "b588b76d00fde79687d7646a9b5bdf3cc0f655e0bbd080335a95d7e96f3587da",
+      "name": "bitflags",
+      "publishedAt": "2026-07-15T20:36:19Z",
+      "version": "2.13.1",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-15T20:36:19Z"
+        }
+      ]
+    },
+    {
+      "bytes": 98671,
+      "checksum": "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649",
+      "name": "bumpalo",
+      "publishedAt": "2026-05-22T14:59:11Z",
+      "version": "3.20.3",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-05-22T14:59:11Z"
+        }
+      ]
+    },
+    {
+      "bytes": 9360,
+      "checksum": "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801",
+      "name": "cfg-if",
+      "publishedAt": "2025-10-15T08:12:46Z",
+      "version": "1.0.4",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-10-15T08:12:46Z"
+        }
+      ]
+    },
+    {
+      "bytes": 64815,
+      "checksum": "473c7e07f409a8d772161724aa8db6a765a2532a70f9667eeb7b49d3d02fbdca",
+      "name": "clap",
+      "publishedAt": "2026-08-06T14:03:25Z",
+      "version": "4.6.6",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-08-06T14:03:25Z"
+        }
+      ]
+    },
+    {
+      "bytes": 171756,
+      "checksum": "7b48fea5a88e9ae728a2dcbedbfc0e730f7d60da42e1cb049a83c9fb8b789889",
+      "name": "clap_builder",
+      "publishedAt": "2026-08-06T14:03:23Z",
+      "version": "4.6.6",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-08-06T14:03:23Z"
+        }
+      ]
+    },
+    {
+      "bytes": 33533,
+      "checksum": "d012d2b9d65aca7f18f4d9878a045bc17899bba951561ba5ec3c2ba1eed9a061",
+      "name": "clap_derive",
+      "publishedAt": "2026-07-21T21:59:21Z",
+      "version": "4.6.4",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-21T21:59:21Z"
+        }
+      ]
+    },
+    {
+      "bytes": 13470,
+      "checksum": "c8d4a3bb8b1e0c1050499d1815f5ab16d04f0959b233085fb31653fbfc9d98f9",
+      "name": "clap_lex",
+      "publishedAt": "2026-03-12T19:10:37Z",
+      "version": "1.1.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-03-12T19:10:37Z"
+        }
+      ]
+    },
+    {
+      "bytes": 8187,
+      "checksum": "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570",
+      "name": "colorchoice",
+      "publishedAt": "2026-03-13T18:59:29Z",
+      "version": "1.0.5",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-03-13T18:59:29Z"
+        }
+      ]
+    },
+    {
+      "bytes": 7419,
+      "checksum": "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f",
+      "name": "equivalent",
+      "publishedAt": "2025-02-14T22:14:18Z",
+      "version": "1.0.2",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-02-14T22:14:18Z"
+        }
+      ]
+    },
+    {
+      "bytes": 12002,
+      "checksum": "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb",
+      "name": "errno",
+      "publishedAt": "2025-09-09T04:35:15Z",
+      "version": "0.3.14",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-09-09T04:35:15Z"
+        }
+      ]
+    },
+    {
+      "bytes": 20782,
+      "checksum": "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223",
+      "name": "fastrand",
+      "publishedAt": "2026-07-19T12:40:53Z",
+      "version": "2.5.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-19T12:40:53Z"
+        }
+      ]
+    },
+    {
+      "bytes": 23329,
+      "checksum": "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb",
+      "name": "foldhash",
+      "publishedAt": "2025-08-23T19:14:01Z",
+      "version": "0.2.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-08-23T19:14:01Z"
+        }
+      ]
+    },
+    {
+      "bytes": 52437,
+      "checksum": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099",
+      "name": "getrandom",
+      "publishedAt": "2026-06-17T18:01:59Z",
+      "version": "0.4.3",
+      "yankActions": []
+    },
+    {
+      "bytes": 155512,
+      "checksum": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a",
+      "name": "hashbrown",
+      "publishedAt": "2026-05-09T04:35:04Z",
+      "version": "0.17.1",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-05-09T04:35:04Z"
+        }
+      ]
+    },
+    {
+      "bytes": 11517,
+      "checksum": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
+      "name": "heck",
+      "publishedAt": "2024-03-12T22:42:23Z",
+      "version": "0.5.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2024-03-12T22:42:23Z"
+        }
+      ]
+    },
+    {
+      "bytes": 12883,
+      "checksum": "3d3067d79b975e8844ca9eb072e16b31c3c1c36928edf9c6789548c524d0d954",
+      "name": "id-arena",
+      "publishedAt": "2026-01-14T21:40:46Z",
+      "version": "2.3.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-01-14T21:40:46Z"
+        }
+      ]
+    },
+    {
+      "bytes": 104085,
+      "checksum": "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9",
+      "name": "indexmap",
+      "publishedAt": "2026-04-09T18:03:04Z",
+      "version": "2.14.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-04-09T18:03:04Z"
+        }
+      ]
+    },
+    {
+      "bytes": 7548,
+      "checksum": "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695",
+      "name": "is_terminal_polyfill",
+      "publishedAt": "2025-10-21T17:00:14Z",
+      "version": "1.70.2",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-10-21T17:00:14Z"
+        }
+      ]
+    },
+    {
+      "bytes": 15935,
+      "checksum": "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682",
+      "name": "itoa",
+      "publishedAt": "2026-03-20T00:12:37Z",
+      "version": "1.0.18",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-03-20T00:12:37Z"
+        }
+      ]
+    },
+    {
+      "bytes": 14138,
+      "checksum": "09edd9e8b54e49e587e4f6295a7d29c3ea94d469cb40ab8ca70b288248a81db2",
+      "name": "leb128fmt",
+      "publishedAt": "2023-10-02T21:31:24Z",
+      "version": "0.1.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2023-10-02T21:31:24Z"
+        }
+      ]
+    },
+    {
+      "bytes": 27407,
+      "checksum": "803ec87c9cfb29b9d2633f20cba1f488db3fd53f2158b1024cbefb47ba05d413",
+      "name": "lexopt",
+      "publishedAt": "2026-02-28T22:31:39Z",
+      "version": "0.3.2",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-02-28T22:31:39Z"
+        }
+      ]
+    },
+    {
+      "bytes": 851502,
+      "checksum": "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2",
+      "name": "libc",
+      "publishedAt": "2026-07-21T21:33:28Z",
+      "version": "0.2.189",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-21T21:33:28Z"
+        }
+      ]
+    },
+    {
+      "bytes": 3006116,
+      "checksum": "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53",
+      "name": "linux-raw-sys",
+      "publishedAt": "2025-12-23T00:00:07Z",
+      "version": "0.12.1",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-12-23T00:00:07Z"
+        }
+      ]
+    },
+    {
+      "bytes": 53395,
+      "checksum": "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6",
+      "name": "log",
+      "publishedAt": "2026-08-22T11:44:27Z",
+      "version": "0.4.34",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-08-22T11:44:27Z"
+        }
+      ]
+    },
+    {
+      "bytes": 99165,
+      "checksum": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "name": "memchr",
+      "publishedAt": "2026-07-08T00:49:54Z",
+      "version": "2.8.3",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-08T00:49:54Z"
+        }
+      ]
+    },
+    {
+      "bytes": 35010,
+      "checksum": "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50",
+      "name": "once_cell",
+      "publishedAt": "2026-03-12T10:59:52Z",
+      "version": "1.21.4",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-03-12T10:59:52Z"
+        }
+      ]
+    },
+    {
+      "bytes": 7448,
+      "checksum": "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe",
+      "name": "once_cell_polyfill",
+      "publishedAt": "2025-10-21T16:41:12Z",
+      "version": "1.70.2",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-10-21T16:41:12Z"
+        }
+      ]
+    },
+    {
+      "bytes": 59588,
+      "checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "name": "proc-macro2",
+      "publishedAt": "2026-07-19T00:18:25Z",
+      "version": "1.0.107",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-19T00:18:25Z"
+        }
+      ]
+    },
+    {
+      "bytes": 31622,
+      "checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "name": "quote",
+      "publishedAt": "2026-07-19T00:16:57Z",
+      "version": "1.0.47",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-19T00:16:57Z"
+        }
+      ]
+    },
+    {
+      "bytes": 65303,
+      "checksum": "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf",
+      "name": "r-efi",
+      "publishedAt": "2026-02-03T09:53:46Z",
+      "version": "6.0.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-02-03T09:53:46Z"
+        }
+      ]
+    },
+    {
+      "bytes": 425241,
+      "checksum": "b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190",
+      "name": "rustix",
+      "publishedAt": "2026-02-22T16:22:51Z",
+      "version": "1.1.4",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-02-22T16:22:51Z"
+        }
+      ]
+    },
+    {
+      "bytes": 33064,
+      "checksum": "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd",
+      "name": "semver",
+      "publishedAt": "2026-04-04T00:25:14Z",
+      "version": "1.0.28",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-04-04T00:25:14Z"
+        }
+      ]
+    },
+    {
+      "bytes": 83669,
+      "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "name": "serde",
+      "publishedAt": "2026-07-18T23:05:13Z",
+      "version": "1.0.229",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-18T23:05:13Z"
+        }
+      ]
+    },
+    {
+      "bytes": 63100,
+      "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "name": "serde_core",
+      "publishedAt": "2026-07-18T23:05:10Z",
+      "version": "1.0.229",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-18T23:05:10Z"
+        }
+      ]
+    },
+    {
+      "bytes": 59864,
+      "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "name": "serde_derive",
+      "publishedAt": "2026-07-18T23:05:07Z",
+      "version": "1.0.229",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-18T23:05:07Z"
+        }
+      ]
+    },
+    {
+      "bytes": 156556,
+      "checksum": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14",
+      "name": "serde_json",
+      "publishedAt": "2026-07-20T05:54:44Z",
+      "version": "1.0.151",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-20T05:54:44Z"
+        }
+      ]
+    },
+    {
+      "bytes": 14266,
+      "checksum": "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f",
+      "name": "strsim",
+      "publishedAt": "2024-04-02T22:18:09Z",
+      "version": "0.11.1",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2024-04-02T22:18:09Z"
+        }
+      ]
+    },
+    {
+      "bytes": 313047,
+      "checksum": "e6275cddf4610d1775e6d1fe9469b2e77d0f39fd98fb7450901b821e0c53649f",
+      "name": "syn",
+      "publishedAt": "2026-08-24T00:39:54Z",
+      "version": "3.0.4",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-08-24T00:39:54Z"
+        }
+      ]
+    },
+    {
+      "bytes": 44780,
+      "checksum": "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd",
+      "name": "tempfile",
+      "publishedAt": "2026-03-11T00:20:04Z",
+      "version": "3.27.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-03-11T00:20:04Z"
+        }
+      ]
+    },
+    {
+      "bytes": 49298,
+      "checksum": "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75",
+      "name": "unicode-ident",
+      "publishedAt": "2026-02-16T02:46:44Z",
+      "version": "1.0.24",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-02-16T02:46:44Z"
+        }
+      ]
+    },
+    {
+      "bytes": 282768,
+      "checksum": "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254",
+      "name": "unicode-width",
+      "publishedAt": "2025-10-06T14:33:47Z",
+      "version": "0.2.2",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-10-06T14:33:47Z"
+        }
+      ]
+    },
+    {
+      "bytes": 13499,
+      "checksum": "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821",
+      "name": "utf8parse",
+      "publishedAt": "2024-06-08T07:07:41Z",
+      "version": "0.2.2",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2024-06-08T07:07:41Z"
+        }
+      ]
+    },
+    {
+      "bytes": 43680,
+      "checksum": "adc4fda540d3cc95a4a61737f4fedf8c266a41d711efa64b7288597a94c5f452",
+      "name": "wasi-preview1-component-adapter-provider",
+      "publishedAt": "2026-08-20T17:09:18Z",
+      "version": "46.0.3",
+      "yankActions": []
+    },
+    {
+      "bytes": 32453,
+      "checksum": "baf08212b996e5acc1338cb354247de0d7cd82ada2e6568cdc5a662a998fddbd",
+      "name": "wasm-component-ld",
+      "publishedAt": "2026-08-19T17:10:11Z",
+      "root": true,
+      "version": "0.5.30",
+      "yankActions": []
+    },
+    {
+      "bytes": 92126,
+      "checksum": "7d8ad9f0a39050867bda22e6486c316e2e52d20a42154d5bc433934bf738d085",
+      "name": "wasm-encoder",
+      "publishedAt": "2026-08-19T18:34:30Z",
+      "version": "0.257.1",
+      "yankActions": []
+    },
+    {
+      "bytes": 92131,
+      "checksum": "e974fe6821a8cf64575d51ea2194e2c8f77e7b66e9afe7419ce8a97f9ee0d251",
+      "name": "wasm-encoder",
+      "publishedAt": "2026-08-24T17:11:58Z",
+      "version": "0.258.0",
+      "yankActions": []
+    },
+    {
+      "bytes": 27252,
+      "checksum": "57460ad9bce753e8a80d47a445cb87c8724ea57f463d9c906a947c41032ce1ac",
+      "name": "wasm-metadata",
+      "publishedAt": "2026-08-19T18:34:48Z",
+      "version": "0.257.1",
+      "yankActions": []
+    },
+    {
+      "bytes": 278931,
+      "checksum": "d92fc335fb6d48f46bda1d8b26b69e28320c15ac3272208333833d6e217e2b4a",
+      "name": "wasmparser",
+      "publishedAt": "2026-08-19T18:34:25Z",
+      "version": "0.257.1",
+      "yankActions": []
+    },
+    {
+      "bytes": 278929,
+      "checksum": "d9a61719f93a87b16d325921e251800c4833f8fab50fa21c7de73aed50086313",
+      "name": "wasmparser",
+      "publishedAt": "2026-08-24T17:11:53Z",
+      "version": "0.258.0",
+      "yankActions": []
+    },
+    {
+      "bytes": 169960,
+      "checksum": "97f7defc7ecca8b19ac7f824598eadd0c53985ee00c74060d65051e9da5b58a1",
+      "name": "wast",
+      "publishedAt": "2026-08-24T17:12:00Z",
+      "version": "258.0.0",
+      "yankActions": []
+    },
+    {
+      "bytes": 13667,
+      "checksum": "7555c008cca87f2ac58d9f83ccda7e7b44611093ce28eb28f052e7c78024b9bf",
+      "name": "wat",
+      "publishedAt": "2026-08-24T17:12:02Z",
+      "version": "1.258.0",
+      "yankActions": []
+    },
+    {
+      "bytes": 6133,
+      "checksum": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+      "name": "windows-link",
+      "publishedAt": "2025-10-06T17:35:08Z",
+      "version": "0.2.1",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-10-06T17:35:08Z"
+        }
+      ]
+    },
+    {
+      "bytes": 2517186,
+      "checksum": "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc",
+      "name": "windows-sys",
+      "publishedAt": "2025-10-06T19:18:30Z",
+      "version": "0.61.2",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2025-10-06T19:18:30Z"
+        }
+      ]
+    },
+    {
+      "bytes": 7046,
+      "checksum": "3ab703352da6a72f35c39a533526393725640575bb211f61987a2748323ad956",
+      "name": "winsplit",
+      "publishedAt": "2022-08-04T17:32:45Z",
+      "version": "0.1.0",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2022-08-04T17:32:45Z"
+        }
+      ]
+    },
+    {
+      "bytes": 319279,
+      "checksum": "2e8b7d04a4c9491ffea354923ed70c8826d52c699fe20a52e8ceca95017dddb8",
+      "name": "wit-component",
+      "publishedAt": "2026-08-19T18:34:50Z",
+      "version": "0.257.1",
+      "yankActions": []
+    },
+    {
+      "bytes": 188550,
+      "checksum": "6f815340f0bb65d9775ae21e56b503b496683557b9b627b195d2766c25fb24ae",
+      "name": "wit-parser",
+      "publishedAt": "2026-08-19T18:34:46Z",
+      "version": "0.257.1",
+      "yankActions": []
+    },
+    {
+      "bytes": 28612,
+      "checksum": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+      "name": "zmij",
+      "publishedAt": "2026-07-13T12:58:53Z",
+      "version": "1.0.23",
+      "yankActions": [
+        {
+          "action": "publish",
+          "time": "2026-07-13T12:58:53Z"
+        }
+      ]
+    }
+  ]
+}

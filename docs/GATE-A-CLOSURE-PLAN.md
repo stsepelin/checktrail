@@ -403,6 +403,67 @@ separate lifecycle decision and contributes no producer acceptance.
 - **A02 open questions.** The [reconciliation record](GATE-A-A02-RECONCILIATION.md#open-questions-and-rulings)
   applies the conservative ruling to each: nothing is credited on an assumption.
 
+### Decisions (2026-12-03): A08 WASI SDK 34
+
+These resolve R-WA5 and R-WA6 and correct W5. The carrier is
+`.github/wasi-sdk34-producer/` with the manual workflow
+`.github/workflows/wasi-sdk34-producer.yml`. A08 stays open, and so do its rows.
+
+- **Single job (R-WA5).** The measured job runs upstream `ci/build.sh` and then
+  `ci/merge-artifacts.sh` one after the other in one hosted job. Both are
+  unchanged and use the original environment of upstream `main.yml:46-53,97-106`.
+  This composition is faithful. The `arm64-macos` matrix entry does not set
+  `WASI_SDK_CI_SKIP_SYSROOT`, so its own job builds the sysroot and
+  compiler-rt. `merge-artifacts.sh:43-55` uses the `x86_64-linux` artifacts
+  only when a build lacks its own, and the `x86_64-linux` copies (`:81-84`) and
+  `.deb` packaging are not part of the `arm64-macos` archive. The finalize step
+  therefore receives only this job's `dist-arm64-macos`. The controller refuses
+  any other `dist-*` input and refuses a build that lacks its own sysroot or
+  compiler-rt. The original finalize ran on ubuntu-24.04; the runner's GNU
+  tar 1.35, the same version, stands in for its `tar`. The finalize job's
+  container and package steps publish nothing to the selected archive.
+- **Component linker.** The selected archive's linker is
+  `wasm-component-ld@0.5.30` (`cmake/wasi-sdk-toolchain.cmake:272`), and the
+  published binary embeds `wasm-component-ld-0.5.30`. The `0.5.21` in W5 comes
+  from upstream's `build-only-sysroot` CI job (`main.yml:192`), which contributes
+  nothing to the selected archive.
+- **Unlocked Cargo resolution.** The job logs of run 32770691650 have expired,
+  so the original unlocked `cargo install` resolution is reconstructed. Each
+  crates.io index entry is kept only if its `pubtime` falls at or before the
+  original job's start (2026-08-24T19:52:56Z) or its end (21:26:57Z), and the
+  original image's Cargo 1.96.0 resolves against that set. The packaged lock is
+  not used. Both ends give the same 63 packages, with lock SHA-256
+  `00e5c92c…`, and so does a resolution with Cargo's MSRV preference disabled.
+  No yanked version outranks a selected one. The reconstruction contains all
+  23 crate versions whose source paths are embedded in the published binary,
+  an independent partial observation of the original graph. The build resolves
+  offline against exactly that crate set, and before the build the controller
+  checks that it reproduces the committed lock byte for byte.
+- **Wasmtime (R-WA6).** The selected Wasmtime is **48.0.1**, the version the
+  repository's consumers use. The Tree-sitter 0.27.0 loader compiles
+  `wasmtime-c-api-impl` 48.0.1 from its locked crates (`--features=wasm`). The
+  0.27.0 C library stages link the prebuilt 48.0.1 `aarch64-macos` C API
+  (`9e3c636e…`), which upstream's own `cargo metadata` selector chooses. The
+  grammar build compiles with `--target=wasm32-wasip1` and links with
+  `wasm-ld`, so it invokes neither Wasmtime nor `wasm-component-ld`. The 48.0.5
+  crates are lock entries of the 0.27.1 workspace, and the web runtime build
+  does not compile them: `wasm` is not a default feature and `xtask` does not
+  enable it. The A08 Wasmtime action is therefore a producer facet for the
+  48.0.1 C API, which this carrier does not cover.
+- **Newly found selected edges.** These need rows in A02/A12. libxml2 2.15.2 is
+  built inside and shipped as `lib/libxml2.16.1.2.dylib`. GNU config
+  `f992bcc0` supplies `share/misc/config.{sub,guess}`. The three LLVM patches
+  under `src/` are applied to the sysroot runtimes.
+  `wasi-preview1-component-adapter-provider` 46.0.3, a Wasmtime-project
+  adapter, is embedded in `wasm-component-ld`. Wasmtime 46.0.1 is the test
+  runner `ctest` uses and contributes no output.
+- **Recorded deviations.** macos-14 is retired, so the job runs on macos-15
+  with the selected Xcode 16.4 instead of the original default Xcode 15.4.
+  ccache starts empty, while the original restored an earlier cache.
+  Rust 1.96.0, CMake 4.3.4, Ninja 1.13.2 and ccache 4.14 come from publisher
+  archives with the original image's versions (image `20260629.0180`, inferred
+  from release order).
+
 ## 6. Final acceptance and reporting
 
 At each work session, resume the first open item whose dependencies and permissions
