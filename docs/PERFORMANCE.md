@@ -69,3 +69,25 @@ Git impact selection, long-running jobs, concurrent users and peak memory across
 whole process trees need separate performance evidence. Measurements do not
 establish detection quality or false-positive rates. The separate development
 corpus and its limited native comparisons are described in [EVALUATION.md](EVALUATION.md).
+
+## Hosted CI wall time
+
+[The CI wall-time record](measurements/ci-wall-time-2026-12-01.json) reads the
+last 30 completed `Verify` runs for pull requests and pushes to `main`
+(2026-11-24 to 2026-12-01) through read-only GitHub API requests. Each attempt
+separates queue time, from attempt start to the first job on a runner, from
+execution, from that start to the last executed job's end.
+
+The ordinary pull-request objective of 10–20 minutes is not met. Across 11
+finished first attempts of pull requests, queue time had a median of 0.07
+minutes and p90 of 23.1, execution a median of 158.4 and p90 of 222.3 minutes,
+and no attempt finished within 20 minutes (minimum 39.1). Eight of them ran
+160 or more jobs. The four finished `main` pushes all failed, with execution
+from 138.4 to 209.4 minutes. Only two partial reruns, executing two or three
+jobs, finished within 20 minutes. The largest observed delay between a job's
+creation and its start was 183 minutes; the record does not show whether that
+job was waiting for a runner. Seven jobs in finished attempts were cancelled
+with no runner assigned; they count as runner-availability events, not
+executions, although the API does not record the cause. Fourteen of the 30 runs were cancelled; each ended within 31 seconds
+of a newer run for the same branch, consistent with the workflow's concurrency
+group replacing it.
