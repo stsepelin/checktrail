@@ -27,6 +27,11 @@ const allowed = new Set([
   "macos-26",
   "windows-2025",
 ]);
+// Original producers whose selected recipe names the macos-15 image.
+const selectedMacos15Producers = new Set([
+  "native-tree027-producer.yml",
+  "native-binaryen132-producer.yml",
+]);
 function verifyLabels(workflow: Workflow, filename?: string) {
   for (const [id, job] of Object.entries(workflow.jobs)) {
     const runner = job["runs-on"];
@@ -39,7 +44,7 @@ function verifyLabels(workflow: Workflow, filename?: string) {
       assert.ok(
         label !== undefined &&
           (allowed.has(label) ||
-            (filename === "native-tree027-producer.yml" &&
+            (selectedMacos15Producers.has(filename ?? "") &&
               id === "producer" &&
               label === "macos-15")),
         `${id} has an unselected runner: ${label}`,
@@ -68,8 +73,12 @@ test("every workflow selects the explicit Ubuntu 26.04 hosted labels", () => {
   }
 });
 
-test("Tree-sitter original producer alone retains its selected macOS 15 runner", () => {
-  const filename = "native-tree027-producer.yml";
+for (const filename of selectedMacos15Producers)
+  test(`${filename} alone retains its selected macOS 15 runner`, () => {
+    verifySelectedMacos15Producer(filename);
+  });
+
+function verifySelectedMacos15Producer(filename: string) {
   const workflow = workflows.get(filename)!;
   assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
   assert.deepEqual(Object.keys(workflow.jobs), ["producer"]);
@@ -100,7 +109,7 @@ test("Tree-sitter original producer alone retains its selected macOS 15 runner",
     changed.jobs.producer!["runs-on"] = label;
     assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
   }
-});
+}
 
 test("the pinned actionlint compatibility declaration allows only the two exact hosted labels", async () => {
   const config = parse(
