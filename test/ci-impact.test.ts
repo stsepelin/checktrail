@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile, rm, mkdir } from "node:fs/promises";
+import {
+  readFile,
+  writeFile,
+  rm,
+  mkdir,
+  chmod,
+  symlink,
+} from "node:fs/promises";
 import { execFileSync, spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { parse } from "yaml";
@@ -1295,37 +1302,68 @@ test("CI documentary measurements are named by no first-party code outside the r
 });
 const addedRecord = "docs/measurements/ci-wall-time-2137-12-01.json";
 const addedDirectory = "docs/measurements/go-c-root-hosted-2137-10-31/";
-const trackedForAdmission = [
+// Present at the start of the change and still tracked afterwards.
+const startForAdmission = [
   "README.md",
   "docs/PLAN.md",
   "docs/measurements/existing-record-2137.json",
-  "docs/measurements/artifact-identities-2026-10-21/new-record.json",
+  "docs/measurements/artifact-identities-2026-10-21/older.json",
   "docs/measurements/occupied-2137/older.json",
-  "docs/measurements/occupied-2137/new.json",
-  "docs/measurements/a/b/deep.json",
-  "docs/measurements/record.jsonl",
+  "docs/measurements/vacated-2137/README.md",
   "scripts/reader.mjs",
+];
+const addedForAdmission = [
   addedRecord,
   addedDirectory + "observation.json",
   addedDirectory + "notes.json",
+  "docs/measurements/artifact-identities-2026-10-21/new-record.json",
+  "docs/measurements/occupied-2137/new.json",
+  "docs/measurements/vacated-2137/record.json",
+  "docs/measurements/a/b/deep.json",
+  "docs/measurements/record.jsonl",
+  "docs/measurements/linked-2137.json",
+  "docs/measurements/executable-2137.json",
 ];
+// The vacated directory's README is deleted by the change.
+const checkoutForAdmission = [
+  ...startForAdmission.filter((file) => !file.includes("vacated")),
+  ...addedForAdmission,
+].map((file) => ({
+  path: file,
+  type: "blob",
+  mode: file.includes("linked")
+    ? "120000"
+    : file.includes("executable")
+      ? "100755"
+      : "100644",
+}));
 const admit = (
   added: string[],
   references: Record<string, string[]> = {},
-  files = trackedForAdmission,
+  searched: string[] = [],
 ) =>
   admitAddedMeasurementRecords({
     added,
-    files,
-    referencedBy: (name: string) => references[name] ?? [],
+    startFiles: startForAdmission,
+    checkout: checkoutForAdmission,
+    referencedBy: (name: string) => {
+      searched.push(name);
+      return references[name] ?? [];
+    },
   });
-test("CI admits only added measurement records that no tracked code names and no existing directory holds", () => {
+test("CI admits only added regular measurement records that no tracked code names and no earlier directory held", () => {
   const candidates = [
     addedRecord,
     addedDirectory + "observation.json",
     addedDirectory + "notes.json",
   ];
-  assert.deepEqual(admit(candidates), candidates.toSorted());
+  const searched: string[] = [];
+  assert.deepEqual(admit(candidates, {}, searched), candidates.toSorted());
+  // One search per distinct name: both nested records share their directory.
+  assert.deepEqual(searched.toSorted(), [
+    "ci-wall-time-2137-12-01.json",
+    "go-c-root-hosted-2137-10-31",
+  ]);
   // Markdown and the record's own new directory may name it.
   assert.deepEqual(
     admit(candidates, {
@@ -1359,15 +1397,43 @@ test("CI admits only added measurement records that no tracked code names and no
     );
   }
   for (const file of [
-    // Joins a directory that existing code could enumerate.
+    // A directory that held a file at the start, even one deleted since.
     "docs/measurements/occupied-2137/new.json",
+    "docs/measurements/vacated-2137/record.json",
     "docs/measurements/artifact-identities-2026-10-21/new-record.json",
     "docs/measurements/a/b/deep.json",
     "docs/measurements/record.jsonl",
-    // Not present in the checkout.
+    // Not a regular data file in the checkout.
+    "docs/measurements/linked-2137.json",
+    "docs/measurements/executable-2137.json",
+    // Not present in the checkout, or present at the start.
     "docs/measurements/absent-2137.json",
+    "docs/measurements/existing-record-2137.json",
   ])
     assert.deepEqual(admit([file]), [], file);
+  // A bulk import is left to full verification without any search.
+  const bulk = Array.from(
+    { length: 257 },
+    (_, index) => `docs/measurements/bulk-${index}-2137.json`,
+  );
+  const bulkSearches: string[] = [];
+  assert.deepEqual(
+    admitAddedMeasurementRecords({
+      added: bulk,
+      startFiles: startForAdmission,
+      checkout: bulk.map((file) => ({
+        path: file,
+        type: "blob",
+        mode: "100644",
+      })),
+      referencedBy: (name: string) => {
+        bulkSearches.push(name);
+        return [];
+      },
+    }),
+    [],
+  );
+  assert.deepEqual(bulkSearches, []);
   assert.throws(
     () => admit(["docs/measurements/../escape.json"]),
     /Invalid added-record inventory/u,
@@ -1376,7 +1442,8 @@ test("CI admits only added measurement records that no tracked code names and no
     () =>
       admitAddedMeasurementRecords({
         added: [addedRecord],
-        files: trackedForAdmission,
+        startFiles: startForAdmission,
+        checkout: checkoutForAdmission,
         referencedBy: () => "scripts/reader.mjs",
       }),
     /Invalid reference search result/u,
@@ -1434,26 +1501,44 @@ test("CI docs plus admitted added records keep only the Markdown controls, and u
       "full",
     );
 });
-test("CI added-record admission reads the Git range and tracked names of a real checkout", async (t) => {
+test("CI added-record admission reads the Git range and committed names of a real checkout", async (t) => {
   const directory = await fixture(t, {
     "docs/measurements/existing-2137.json": "{}\n",
     "docs/measurements/occupied-2137/older.json": "{}\n",
+    "docs/measurements/vacated-2137/README.md": "Vacated\n",
     "scripts/reader.mjs": 'readFile("docs/measurements/named-2137.json")\n',
+    "scripts/hidden-reader.mjs":
+      'readFile("docs/measurements/hidden-2137.json")\n',
   });
   const git = (...args: string[]) =>
-    execFileSync("git", args, { cwd: directory, encoding: "utf8" }).trim();
+    execFileSync("git", ["-c", "commit.gpgsign=false", ...args], {
+      cwd: directory,
+      encoding: "utf8",
+    }).trim();
   git("init", "--initial-branch=main");
   git("config", "user.email", "ci@example.invalid");
   git("config", "user.name", "Synthetic CI");
   git("add", ".");
   git("commit", "-m", "base");
   const base = git("rev-parse", "HEAD");
+  // A side commit that the merge-base form must not treat as the start.
+  git("switch", "-c", "side");
+  await writeFile(
+    path.join(directory, "docs/measurements/side-2137.json"),
+    "{}\n",
+  );
+  git("add", ".");
+  git("commit", "-m", "side");
+  const side = git("rev-parse", "HEAD");
+  git("switch", "main");
   const head = {
     "docs/PLAN.md": "Records: free-2137.json and run-2137/\n",
     "docs/measurements/existing-2137.json": '{"changed":137}\n',
     "docs/measurements/free-2137.json": "{}\n",
     "docs/measurements/named-2137.json": "{}\n",
+    "docs/measurements/hidden-2137.json": "{}\n",
     "docs/measurements/occupied-2137/new.json": "{}\n",
+    "docs/measurements/vacated-2137/record.json": "{}\n",
     "docs/measurements/run-2137/observation.json":
       '{"self":"docs/measurements/run-2137/observation.json"}\n',
   };
@@ -1461,52 +1546,94 @@ test("CI added-record admission reads the Git range and tracked names of a real 
     await mkdir(path.dirname(path.join(directory, file)), { recursive: true });
     await writeFile(path.join(directory, file), text);
   }
-  git("add", ".");
+  await rm(path.join(directory, "docs/measurements/vacated-2137/README.md"));
+  await symlink(
+    "../../scripts/reader.mjs",
+    path.join(directory, "docs/measurements/linked-2137.json"),
+  );
+  git("add", "-A");
   git("commit", "-m", "head");
-  const files = git("ls-files", "-z").split("\0").filter(Boolean);
-  assert.deepEqual(
-    addedMeasurementRecordAdmission({
-      range: base + "..." + git("rev-parse", "HEAD"),
-      files,
-      repository: directory,
-    }),
-    [
+  const end = git("rev-parse", "HEAD");
+  // An unreadable working file still names its record in the commit.
+  if (process.platform !== "win32")
+    await chmod(path.join(directory, "scripts/hidden-reader.mjs"), 0o000);
+  try {
+    const expected = [
       "docs/measurements/free-2137.json",
       "docs/measurements/run-2137/observation.json",
-    ],
-  );
-  // An unreadable range admits nothing.
-  assert.deepEqual(
-    addedMeasurementRecordAdmission({
-      range: "f".repeat(40) + "..." + base,
-      files,
-      repository: directory,
-    }),
-    [],
-  );
+    ];
+    assert.deepEqual(
+      addedMeasurementRecordAdmission({
+        start: base,
+        end,
+        repository: directory,
+      }),
+      expected,
+    );
+    assert.deepEqual(
+      addedMeasurementRecordAdmission({
+        start: side,
+        end,
+        mergeBase: true,
+        repository: directory,
+      }),
+      expected,
+    );
+    // An unreadable range or an exhausted search budget admits nothing.
+    for (const options of [
+      { start: "f".repeat(40), end },
+      { start: base, end, budgetMs: 0 },
+    ])
+      assert.deepEqual(
+        addedMeasurementRecordAdmission({ ...options, repository: directory }),
+        [],
+      );
+  } finally {
+    if (process.platform !== "win32")
+      await chmod(path.join(directory, "scripts/hidden-reader.mjs"), 0o644);
+  }
+});
+// Sites that compose a path under docs/measurements, or reach docs/ as a
+// whole, rather than naming one record.
+const dynamicMeasurementReader =
+  /["'`/]measurements(?:\/(?![A-Za-z0-9._-])|(?![A-Za-z0-9._/-]))|(?:readdir|opendir|glob|walk|listdir|scandir|iterdir)[^\n]*["'`/]docs(?![A-Za-z0-9._-])|["'`/]docs\/["'`]|["'`/]docs\/?["'`][^\n]*(?:readdir|opendir|glob|walk|listdir|scandir|iterdir)/gu;
+test("CI dynamic measurement reader pattern finds composed and globbed paths but not named records", () => {
+  for (const site of [
+    "readFile('docs/measurements/' + name)",
+    "readFile(`docs/measurements/${name}`)",
+    "ls docs/measurements/*.json",
+    'path.join(root, "docs", "measurements", name)',
+    "readdirSync('docs/measurements')",
+    "new URL('../docs/' + name, base)",
+    "readdirSync('docs', { recursive: true })",
+    "glob('docs/**/*.json')",
+  ])
+    assert.notEqual(site.match(dynamicMeasurementReader), null, site);
+  for (const site of [
+    "readFile('docs/measurements/evaluation-2137.json')",
+    "readFile(`docs/measurements/run-2137/observation.json`)",
+    'issues.add("unknown-measurements")',
+    "arm.measurements.slotElapsedMs",
+    "// documentation measurements are data",
+    "docs/PLAN.md",
+    "cp -r docs/ out/",
+  ])
+    assert.equal(site.match(dynamicMeasurementReader), null, site);
 });
 test("CI code that builds names under docs/measurements at run time is a reviewed finite set", async () => {
   // Added-record admission searches for the record's name. Code that composes
   // names under the measurements directory, or reaches docs/ as a whole, could
   // read a new record without naming it, so each site is reviewed here.
   const reviewed: Record<string, number> = {
-    // Producer bundle documentation archives, unrelated to this repository.
-    "scripts/acquire-node-original-inputs.mjs": 2,
-    "scripts/producer-qualification/node-original-profile.mjs": 2,
-    "scripts/qualify-node-original-producer.mjs": 1,
-    // Routing policy prefixes.
-    "scripts/ci-impact.mjs": 1,
-    "test/context-runtime-proof-ci.test.ts": 1,
-    "test/ci-impact.test.ts": 1,
-    // Expose the installed package's docs to tests that name their records.
-    "scripts/verify-attempt-outputs-package.mjs": 2,
-    "scripts/verify-consumer-impact-package.mjs": 2,
-    "scripts/verify-native-attempt-journals-package.mjs": 2,
-    "scripts/verify-native-engine-journals-package.mjs": 2,
-    "scripts/verify-task-archives-package.mjs": 2,
-    // Synthetic consumer or fixture directories.
-    "scripts/verify-import-context-package.mjs": 1,
-    "test/gcc12-attestation-cases.py": 1,
+    // Patterns, prefixes and comments that name a path shape rather than read one.
+    "scripts/audit-context-grammars.mjs": 1,
+    "scripts/ci-impact.mjs": 3,
+    "test/context-runtime-proof-ci.test.ts": 3,
+    "test/ci-impact.test.ts": 13,
+    // Node producer bundle archives under the bundle's own docs/ directory.
+    "scripts/acquire-node-original-inputs.mjs": 1,
+    "scripts/producer-qualification/node-original-profile.mjs": 3,
+    "test/node-original-transport-posix.test.ts": 1,
     // Each loops over literal record names, or follows a name stored in an
     // existing record (agent-pilot-v1.json), so a new record is never read.
     "test/agent-evaluation.test.ts": 1,
@@ -1515,8 +1642,7 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
     "test/external-ruff.test.ts": 1,
     "test/impact.test.ts": 1,
   };
-  const pattern =
-    /docs\/measurements\/?["'`]|["'`]measurements\/?["'`]|["'`]docs\/?["'`]/gu;
+  const checkout = fileURLToPath(root);
   const actual: Record<string, number> = {};
   for (const file of execFileSync(
     "git",
@@ -1537,9 +1663,10 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
     .split("\0")
     .filter(Boolean)) {
     if (/\.(?:md|json|lock)$/u.test(file)) continue;
-    const bytes = await readFile(new URL(file, root));
+    const bytes = await readFile(path.join(checkout, file));
     if (bytes.includes(0)) continue;
-    const count = bytes.toString("utf8").match(pattern)?.length ?? 0;
+    const count =
+      bytes.toString("utf8").match(dynamicMeasurementReader)?.length ?? 0;
     if (count) actual[file] = count;
   }
   assert.deepEqual(actual, reviewed);

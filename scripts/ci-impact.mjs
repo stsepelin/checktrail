@@ -235,56 +235,86 @@ const validPath = (file) =>
   file.length <= 1024 &&
   !path.posix.isAbsolute(file) &&
   !file.split("/").some((p) => ["", ".", ".."].includes(p));
-// The caller supplies the complete tracked inventory it used for the native
-// input contract. Pure metadata only; the planner never reads the filesystem.
 // A measurement record at most one directory below docs/measurements/.
 const addedRecordShape =
   /^docs\/measurements\/(?:[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*\.json$/u;
+// More candidates than this are a bulk import that the full route verifies.
+const maximumAddedRecordCandidates = 256;
 /**
  * Select the records a change adds that no existing code can read. A record
- * qualifies when the change adds it outside the retained artifact directory,
- * its subdirectory (if any) holds only files this change adds, and no tracked
- * file other than Markdown names it. A nested record is searched by its
- * directory name, since any reader of a new directory has to name it.
- * Readers that build names under docs/measurements/ at run time are pinned by
- * a reviewed test; this function does not infer them.
+ * qualifies when the change adds it outside the retained artifact directory as
+ * a regular file, its subdirectory (if any) held nothing at the start of the
+ * change and holds only added files in the checkout, and no tracked file other
+ * than Markdown names it. A nested record is searched by its directory name,
+ * since any reader of a new directory has to name it. Readers that build names
+ * under docs/measurements/ at run time are pinned by a reviewed test; this
+ * function does not infer them.
  */
-export function admitAddedMeasurementRecords({ added, files, referencedBy }) {
+export function admitAddedMeasurementRecords({
+  added,
+  startFiles,
+  checkout,
+  referencedBy,
+}) {
   assert.ok(
     Array.isArray(added) &&
       added.length <= 10000 &&
       added.every(validPath) &&
-      Array.isArray(files) &&
-      files.length <= 100000 &&
-      files.every(validPath),
+      Array.isArray(startFiles) &&
+      startFiles.length <= 100000 &&
+      startFiles.every(validPath) &&
+      Array.isArray(checkout) &&
+      checkout.length <= 100000 &&
+      checkout.every(
+        (entry) =>
+          entry &&
+          validPath(entry.path) &&
+          typeof entry.mode === "string" &&
+          typeof entry.type === "string",
+      ),
     "Invalid added-record inventory",
   );
+  const candidates = added.filter(
+    (file) =>
+      addedRecordShape.test(file) &&
+      !file.startsWith(retainedArtifactDirectory),
+  );
+  if (candidates.length > maximumAddedRecordCandidates) return [];
   const addedFiles = new Set(added),
-    tracked = new Set(files);
-  return added
+    before = new Set(startFiles),
+    regular = new Set(
+      checkout
+        .filter((entry) => entry.type === "blob" && entry.mode === "100644")
+        .map((entry) => entry.path),
+    ),
+    searches = new Map();
+  const holdersOf = (name) => {
+    if (!searches.has(name)) {
+      const holders = referencedBy(name);
+      assert.ok(
+        Array.isArray(holders) && holders.every(validPath),
+        "Invalid reference search result",
+      );
+      searches.set(name, holders);
+    }
+    return searches.get(name);
+  };
+  return candidates
     .filter((file) => {
-      if (
-        !addedRecordShape.test(file) ||
-        file.startsWith(retainedArtifactDirectory) ||
-        !tracked.has(file)
-      )
-        return false;
+      if (!regular.has(file) || before.has(file)) return false;
       const parts = file.split("/");
       const directory =
         parts.length === 4 ? parts.slice(0, 3).join("/") + "/" : null;
       if (
         directory &&
-        files.some(
-          (other) => other.startsWith(directory) && !addedFiles.has(other),
-        )
+        (startFiles.some((other) => other.startsWith(directory)) ||
+          checkout.some(
+            (entry) =>
+              entry.path.startsWith(directory) && !addedFiles.has(entry.path),
+          ))
       )
         return false;
-      const holders = referencedBy(parts[2]);
-      assert.ok(
-        Array.isArray(holders) && holders.every(validPath),
-        "Invalid reference search result",
-      );
-      return holders.every(
+      return holdersOf(parts[2]).every(
         (holder) =>
           holder.endsWith(".md") ||
           (directory ? holder.startsWith(directory) : holder === file),
@@ -292,6 +322,8 @@ export function admitAddedMeasurementRecords({ added, files, referencedBy }) {
     })
     .sort();
 }
+// The caller supplies the complete tracked inventory it used for the native
+// input contract. Pure metadata only; the planner never reads the filesystem.
 export function producerInventoryFingerprint(files) {
   if (
     !Array.isArray(files) ||

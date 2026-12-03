@@ -1032,8 +1032,12 @@ const metadataGit = (args, cwd = undefined) =>
     },
   );
 
-// Tracked files in the checkout whose bytes contain the exact name.
-function trackedFilesNaming(name, cwd) {
+// Files of the checked-out commit whose committed bytes contain the exact name.
+// Searching the commit, not the working files, keeps an unreadable or edited
+// file from looking like a file that does not name it.
+function committedFilesNaming(name, cwd, deadline) {
+  const timeout = Math.min(30000, deadline - Date.now());
+  assert.ok(timeout > 0, "Added-record reference search budget exhausted");
   const result = spawnSync(
     "git",
     [
@@ -1047,11 +1051,12 @@ function trackedFilesNaming(name, cwd) {
       "-F",
       "-e",
       name,
+      "HEAD",
       "--",
     ],
     {
       encoding: "utf8",
-      timeout: 30000,
+      timeout,
       maxBuffer: 4 * 1048576,
       stdio: ["ignore", "pipe", "pipe"],
       cwd,
@@ -1063,23 +1068,54 @@ function trackedFilesNaming(name, cwd) {
       },
     },
   );
-  // git grep exits 1 when nothing matches and 0 with matches; anything else
-  // (including a timeout) refuses admission.
-  if (result.status === 1 && result.stdout === "" && !result.error) return [];
+  // git grep exits 1 with no output when nothing matches. Any diagnostic,
+  // signal, timeout or other status refuses admission.
+  assert.ok(
+    !result.error && result.signal === null && result.stderr === "",
+    "Tracked reference search failed",
+  );
+  if (result.status === 1 && result.stdout === "") return [];
   assert.equal(result.status, 0, "Tracked reference search failed");
-  return result.stdout.split("\0").filter(Boolean);
+  return result.stdout
+    .split("\0")
+    .filter(Boolean)
+    .map((match) => {
+      assert.ok(match.startsWith("HEAD:"), "Unexpected reference search path");
+      return match.slice("HEAD:".length);
+    });
 }
+const treeRows = (revision, cwd) =>
+  metadataGit(["ls-tree", "-r", "-z", "--full-tree", revision], cwd)
+    .split("\0")
+    .filter(Boolean)
+    .map((row) => {
+      const separator = row.indexOf("\t");
+      assert.ok(separator > 0, "Malformed Git tree entry");
+      const [mode, type] = row.slice(0, separator).split(" ");
+      return { path: row.slice(separator + 1), mode, type };
+    });
 /**
- * Added measurement records in `range` that the checkout at `repository`
- * neither names nor could enumerate. Any failure admits nothing, which leaves
- * those records on full verification.
+ * Added measurement records between `start` (or, with `mergeBase`, the merge
+ * base of `start` and `end`) and `end` that the checked-out
+ * commit at `repository` neither names nor could enumerate. All reference
+ * searches share one budget. Any failure admits nothing, which leaves those
+ * records on full verification.
  */
 export function addedMeasurementRecordAdmission({
-  range,
-  files,
+  start: from,
+  end,
+  mergeBase = false,
   repository = undefined,
+  budgetMs = 60000,
 }) {
   try {
+    assert.match(from, /^[a-f0-9]{40}$/u);
+    assert.match(end, /^[a-f0-9]{40}$/u);
+    const start = mergeBase
+      ? metadataGit(["merge-base", from, end], repository).trim()
+      : from;
+    assert.match(start, /^[a-f0-9]{40}$/u);
+    const deadline = Date.now() + budgetMs;
     const added = metadataGit(
       [
         "diff",
@@ -1089,7 +1125,7 @@ export function addedMeasurementRecordAdmission({
         "-z",
         "--no-renames",
         "--diff-filter=A",
-        range,
+        start + ".." + end,
         "--",
       ],
       repository,
@@ -1098,8 +1134,9 @@ export function addedMeasurementRecordAdmission({
       .filter(Boolean);
     return admitAddedMeasurementRecords({
       added,
-      files,
-      referencedBy: (name) => trackedFilesNaming(name, repository),
+      startFiles: treeRows(start, repository).map((row) => row.path),
+      checkout: treeRows("HEAD", repository),
+      referencedBy: (name) => committedFilesNaming(name, repository, deadline),
     });
   } catch (error) {
     process.stderr.write(
@@ -1153,8 +1190,9 @@ export async function main() {
         .split("\0")
         .filter(Boolean);
       addedMeasurementRecords = addedMeasurementRecordAdmission({
-        range: base + "..." + head,
-        files,
+        start: base,
+        end: head,
+        mergeBase: true,
       });
       if (
         changed.includes("package.json") ||
@@ -1345,8 +1383,8 @@ export async function main() {
         .split("\0")
         .filter(Boolean);
       addedMeasurementRecords = addedMeasurementRecordAdmission({
-        range: before + ".." + after,
-        files,
+        start: before,
+        end: after,
       });
       qualifiedPush = Object.freeze({
         schemaVersion: 1,

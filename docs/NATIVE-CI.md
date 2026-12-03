@@ -318,21 +318,26 @@ verification; a routing test fails when code starts naming another one.
 
 A measurement record that a change adds takes the Markdown route when nothing
 existing can read it. The planner admits `docs/measurements/NAME.json` or
-`docs/measurements/DIR/NAME.json` only when the record is added by the
-`base...head` (or qualified `before..after`) range, lies outside the retained
-artifact directory, joins no directory that already held a tracked file, and
-no tracked checkout file except Markdown contains its name (for a nested record,
-its new directory name; files inside that new directory may name it). A
-`git grep` failure, timeout or unreadable range admits nothing. Changed or
-deleted records, deeper paths, other extensions and every other neighbour keep
-their existing routes. Code that composes names under `docs/measurements/` at
-run time or reaches `docs/` as a whole could read a record without naming it;
-those sites are a reviewed, counted set in `test/ci-impact.test.ts`, and a new
-one fails that always-selected test until it is reviewed. The admission is a
-lexical boundary over this repository's own files, not a proof about arbitrary
-code. Declared native owners of an admitted record are still selected. Like
-Markdown, an admitted record does not run the package/mutation phase, although
-`docs/` is packaged.
+`docs/measurements/DIR/NAME.json` only when the record is added between the
+merge base and the PR head (or a qualified push's `before` and `after`), is a
+regular `100644` blob in the checked-out commit, lies outside the retained
+artifact directory, joins no directory that held a file at the start of the
+range or holds a file the change did not add, and no file of the checked-out
+commit except Markdown contains its name (for a nested record, its new
+directory name; files inside that new directory may name it). The search reads
+committed bytes, so an unreadable or edited working file cannot hide a reader.
+One search runs per distinct name, all searches share a 60-second budget, and a
+change adding more than 256 candidate records admits none. A Git failure,
+diagnostic, timeout or exhausted budget admits nothing. Changed or deleted
+records, deeper paths, other extensions, symlinks and every other neighbour
+keep their existing routes. Code that composes names under `docs/measurements/`
+or `docs/` at run time, or enumerates `docs/`, could read a record without
+naming it; those sites are a reviewed, counted set in `test/ci-impact.test.ts`,
+and a new one fails that always-selected test until it is reviewed. The
+admission is a lexical boundary over this repository's own files, not a proof
+about arbitrary code. Declared native owners of an admitted record are still
+selected. Like Markdown, an admitted record does not run the package/mutation
+phase, although `docs/` is packaged.
 
 Fixture, controller, retained-data and Markdown affected runs avoid unrelated
 language tool preparation and the full package/mutation phase. That phase is
