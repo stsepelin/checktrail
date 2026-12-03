@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "profile": "fantomas-8.0.7-default-pipeline-v1",
+  "workPackage": "A10",
+  "fantomas": {
+    "repository": "fsprojects/fantomas",
+    "version": "8.0.7",
+    "commit": "13099e465c1c85da6e84451e7eed34c8f0934044",
+    "tree": "e81937005d449e6ee078268458aeb99c76fafbdc",
+    "trackedFiles": 6263,
+    "releaseWorkflow": ".github/workflows/release.yml",
+    "releaseRunner": "windows-latest",
+    "defaultPipelineWorkflow": ".github/workflows/main.yml"
+  },
+  "runner": "windows-2025",
+  "sdk": {
+    "version": "11.0.100-rc.1.26425.128",
+    "rid": "win-x64",
+    "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100-rc.1.26425.128/dotnet-sdk-11.0.100-rc.1.26425.128-win-x64.zip",
+    "bytes": 333079505,
+    "sha256": "0354c2bea15868c95d14e52b527c192e42f95353e7ccc2691dd37314725be36a",
+    "sha512": "c3eed164874adc524c36345f74b0d865520f44278c1e429daea5b54b94d38bb8f386b75daeb689a0d6bf85ea07f7959c8999ebc5e1e95f2c1665054689823c2f",
+    "selectionRecord": "scripts/producer-qualification/fantomas-sdk11-selection.v1.json"
+  },
+  "publishedPackage": {
+    "id": "Fantomas",
+    "version": "8.0.7",
+    "file": "fantomas.8.0.7.nupkg",
+    "url": "https://api.nuget.org/v3-flatcontainer/fantomas/8.0.7/fantomas.8.0.7.nupkg",
+    "bytes": 7093840,
+    "sha256": "cbf317a4583d7547666195fcada160fff695a1a6f4a7062701b01ee75d5d8971"
+  },
+  "fsharpCorePackage": {
+    "id": "FSharp.Core",
+    "version": "10.1.203",
+    "bytes": 3058847,
+    "sha256": "b8ecba5c6b8713aad28c8f3c2b98a633aeeffa877ae389ea429b99650202fcd5"
+  },
+  "generatedDocuments": {
+    "record": "docs/measurements/artifact-identities-2026-10-21/fantomas-sdk-generated-documents.json",
+    "fileName": ".NETStandard,Version=v2.0.AssemblyAttributes.fs",
+    "projects": ["Fantomas.Core", "Fantomas.FCS"],
+    "projectedBytes": 201,
+    "projectedSha256": "a6210cd5e6a4620b34cbb2d9194fde6789d29376565de2e5eee130ffde00a78d"
+  },
+  "environment": {
+    "set": {
+      "CI": "true",
+      "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "true",
+      "DOTNET_CLI_TELEMETRY_OPTOUT": "true",
+      "DOTNET_MULTILEVEL_LOOKUP": "0"
+    },
+    "locationVariablesReplaced": [
+      "DOTNET_ROOT",
+      "DOTNET_ROOT(X86)",
+      "DOTNET_ROOT_X64",
+      "DOTNET_INSTALL_DIR",
+      "DOTNET_HOST_PATH",
+      "NUGET_PACKAGES",
+      "MSBUILD_EXE_PATH",
+      "MSBUILDEXTENSIONSPATH",
+      "MSBUILDSDKSPATH"
+    ]
+  },
+  "phases": [
+    {
+      "name": "init",
+      "kind": "original",
+      "argv": ["{dotnet}", "fsi", "build.fsx", "-p", "Init"],
+      "origin": "release.yml and main.yml step Init: dotnet fsi build.fsx -p Init"
+    },
+    {
+      "name": "default-pipeline",
+      "kind": "original",
+      "argv": ["{dotnet}", "fsi", "build.fsx"],
+      "origin": "main.yml step Build: dotnet fsi build.fsx, the Build pipeline (runIfOnlySpecified false)"
+    },
+    {
+      "name": "separate-pack",
+      "kind": "separate-facet",
+      "when": "no-package-after-default-pipeline",
+      "argv": ["{dotnet}", "pack", "-c", "Release"],
+      "origin": "build.fsx Release pipeline, stage Pack; runs only when the default pipeline left no Fantomas package"
+    },
+    {
+      "name": "package-signatures",
+      "kind": "observation",
+      "argv": [
+        "{dotnet}",
+        "nuget",
+        "verify",
+        "--all",
+        "--verbosity",
+        "detailed",
+        "{publishedPackage}",
+        "{fsharpCorePackage}"
+      ],
+      "maxSeconds": 600,
+      "origin": "SDK NuGet signature verification of the published Fantomas package and the restored FSharp.Core package"
+    }
+  ],
+  "notRun": [
+    {
+      "command": "dotnet fsi build.fsx -p Release",
+      "reason": "Its Release stage pushes packages to NuGet and creates a GitHub release; publishing is not authorized and the job holds no credentials. Its Build, UnitTests and Pack stages run the same dotnet commands as the default pipeline without --no-restore and --tl."
+    }
+  ],
+  "budget": {
+    "jobTimeoutMinutes": 300,
+    "preparationStepMinutes": {
+      "checkout": 3,
+      "sourceCheckout": 3,
+      "controls": 4,
+      "prepare": 15
+    },
+    "runStepMinutes": 240,
+    "runStepTeardownSeconds": 240,
+    "finalizationStepMinutes": {
+      "capture": 15,
+      "upload": 10,
+      "cleanup": 5
+    },
+    "jobOverheadMinutes": 5
+  },
+  "limits": {
+    "captureBytes": 805306368,
+    "captureFiles": 40000,
+    "logBytes": 268435456,
+    "catalogFiles": 60000,
+    "lingeringTerminationSeconds": 60
+  }
+}

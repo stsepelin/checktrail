@@ -1,0 +1,421 @@
+{
+  "archive": {
+    "bytes": 333079505,
+    "name": "dotnet-sdk-11.0.100-rc.1.26425.128-win-x64.zip",
+    "rid": "win-x64",
+    "sha256": "0354c2bea15868c95d14e52b527c192e42f95353e7ccc2691dd37314725be36a",
+    "sha512": "c3eed164874adc524c36345f74b0d865520f44278c1e429daea5b54b94d38bb8f386b75daeb689a0d6bf85ea07f7959c8999ebc5e1e95f2c1665054689823c2f",
+    "summary": {
+      "crcManifestSha256": "266515b98fe832743607cedac13ef352aebdbb13757f093d87883853f38ff3c7",
+      "entries": 5458,
+      "files": 5458,
+      "rootNotices": [
+        {
+          "bytes": 9519,
+          "member": "LICENSE.txt",
+          "sha256": "7f6839a61ce892b79c6549e2dc5a81fdbd240a0b260f8881216b45b7fda8b45d"
+        },
+        {
+          "bytes": 79619,
+          "member": "ThirdPartyNotices.txt",
+          "sha256": "5e8ef9298926626681f96ec65baa4a7a5cb79d3651aef9357e2f118fd4d6b301"
+        }
+      ],
+      "sdkDirectories": ["11.0.100-rc.1.26425.128"]
+    },
+    "transport": {
+      "bytes": 333079505,
+      "effectiveUrl": "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100-rc.1.26425.128/dotnet-sdk-11.0.100-rc.1.26425.128-win-x64.zip",
+      "httpStatus": 200,
+      "sha256": "0354c2bea15868c95d14e52b527c192e42f95353e7ccc2691dd37314725be36a",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100-rc.1.26425.128/dotnet-sdk-11.0.100-rc.1.26425.128-win-x64.zip"
+    },
+    "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100-rc.1.26425.128/dotnet-sdk-11.0.100-rc.1.26425.128-win-x64.zip"
+  },
+  "claims": {
+    "a10Closed": false,
+    "gateAComplete": false,
+    "historicalByteEqualityClaimed": false,
+    "publisherSdkActuallyUsedByFantomasObserved": false,
+    "sourceBuildClaimed": false,
+    "sourceBuiltSdkStandsInForPublisherBinary": false
+  },
+  "fantomas": {
+    "commit": "13099e465c1c85da6e84451e7eed34c8f0934044",
+    "globalJson": {
+      "rollForward": "latestMinor",
+      "version": "11.0.100-rc.1.26425.128"
+    },
+    "releaseRunner": "windows-latest",
+    "repository": "fsprojects/fantomas",
+    "tree": "e81937005d449e6ee078268458aeb99c76fafbdc"
+  },
+  "fsharpCore": {
+    "bytes": 3058847,
+    "id": "FSharp.Core",
+    "packageMember": {
+      "bytes": 2396976,
+      "licenseExpression": "MIT",
+      "licenseFilePresent": false,
+      "member": "lib/netstandard2.1/FSharp.Core.dll",
+      "nuspecRepositoryCommit": "c23858a6d860abe3ca94f9ac630c3e61b2625664",
+      "nuspecVersion": "10.1.203",
+      "repositorySignaturePresent": true,
+      "sha256": "4a626d62bb15815b6404567aa1bd37d9f2208e8e3c99c3c346d0efcfca72af6c"
+    },
+    "repositoryCommit": "c23858a6d860abe3ca94f9ac630c3e61b2625664",
+    "sha256": "b8ecba5c6b8713aad28c8f3c2b98a633aeeffa877ae389ea429b99650202fcd5",
+    "url": "https://api.nuget.org/v3-flatcontainer/fsharp.core/10.1.203/fsharp.core.10.1.203.nupkg",
+    "version": "10.1.203"
+  },
+  "metadata": {
+    "release.json": {
+      "cms": {
+        "certificateChainVerified": true,
+        "controls": {
+          "changedContent": {
+            "exitCode": 4,
+            "result": "BAD_SIGNATURE"
+          },
+          "embeddedCertificatesAsAnchor": {
+            "exitCode": 4,
+            "result": "UNTRUSTED"
+          },
+          "smimePurpose": {
+            "exitCode": 4,
+            "result": "WRONG_PURPOSE"
+          }
+        },
+        "expiration": "2027-02-08T16:26:03Z",
+        "file": "release.json.20261110162603.p7s",
+        "openssl": {
+          "embeddedCertificateSha256": [
+            "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+            "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81"
+          ],
+          "exitCode": 0,
+          "result": "VERIFIED",
+          "signerCertificateSha256": "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81"
+        },
+        "purpose": "codesign",
+        "revocationChecked": false,
+        "signatureVerified": true,
+        "structure": {
+          "certificates": [
+            {
+              "issuerCommonNames": ["DigiCert Trusted Root G4"],
+              "sha256": "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+              "subjectCommonNames": [
+                "DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"
+              ]
+            },
+            {
+              "issuerCommonNames": [
+                "DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"
+              ],
+              "sha256": "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81",
+              "subjectCommonNames": ["Microsoft Corporation"]
+            }
+          ],
+          "detached": true,
+          "signedAttributesPresent": false,
+          "timestampSigningTime": "2026-11-10T16:31:06Z",
+          "timestampVerified": false
+        },
+        "transport": {
+          "bytes": 10396,
+          "effectiveUrl": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/11.0.0-rc.1/release.json.20261110162603.p7s",
+          "httpStatus": 200,
+          "sha256": "675cbca212421cc41a7159824e8977279ec47ecfcf516ee0bba5e9da287de75a",
+          "url": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/11.0.0-rc.1/release.json.20261110162603.p7s"
+        },
+        "trustRootCertificateSha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
+        "verifiedBeforeExpiration": true
+      },
+      "listedSha512": "c3eed164874adc524c36345f74b0d865520f44278c1e429daea5b54b94d38bb8f386b75daeb689a0d6bf85ea07f7959c8999ebc5e1e95f2c1665054689823c2f",
+      "transport": {
+        "bytes": 53560,
+        "effectiveUrl": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/11.0.0-rc.1/release.json",
+        "httpStatus": 200,
+        "sha256": "0ef1048ffb9f6f39fe13fe6e8a2ed4a21036bde78a206d996bcfe8dc0bfa03c2",
+        "url": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/11.0.0-rc.1/release.json"
+      },
+      "url": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/11.0.0-rc.1/release.json"
+    },
+    "releases.json": {
+      "cms": {
+        "certificateChainVerified": true,
+        "controls": {
+          "changedContent": {
+            "exitCode": 4,
+            "result": "BAD_SIGNATURE"
+          },
+          "embeddedCertificatesAsAnchor": {
+            "exitCode": 4,
+            "result": "UNTRUSTED"
+          },
+          "smimePurpose": {
+            "exitCode": 4,
+            "result": "WRONG_PURPOSE"
+          }
+        },
+        "expiration": "2027-02-08T16:26:03Z",
+        "file": "releases.json.20261110162603.p7s",
+        "openssl": {
+          "embeddedCertificateSha256": [
+            "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+            "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81"
+          ],
+          "exitCode": 0,
+          "result": "VERIFIED",
+          "signerCertificateSha256": "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81"
+        },
+        "purpose": "codesign",
+        "revocationChecked": false,
+        "signatureVerified": true,
+        "structure": {
+          "certificates": [
+            {
+              "issuerCommonNames": ["DigiCert Trusted Root G4"],
+              "sha256": "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+              "subjectCommonNames": [
+                "DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"
+              ]
+            },
+            {
+              "issuerCommonNames": [
+                "DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"
+              ],
+              "sha256": "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81",
+              "subjectCommonNames": ["Microsoft Corporation"]
+            }
+          ],
+          "detached": true,
+          "signedAttributesPresent": false,
+          "timestampSigningTime": "2026-11-10T16:31:06Z",
+          "timestampVerified": false
+        },
+        "transport": {
+          "bytes": 10395,
+          "effectiveUrl": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json.20261110162603.p7s",
+          "httpStatus": 200,
+          "sha256": "3a99f46ddf256d1ec0037be41230143a93cafdf64a8ac35fc828e47d50032405",
+          "url": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json.20261110162603.p7s"
+        },
+        "trustRootCertificateSha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
+        "verifiedBeforeExpiration": true
+      },
+      "listedSha512": "c3eed164874adc524c36345f74b0d865520f44278c1e429daea5b54b94d38bb8f386b75daeb689a0d6bf85ea07f7959c8999ebc5e1e95f2c1665054689823c2f",
+      "transport": {
+        "bytes": 594221,
+        "effectiveUrl": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json",
+        "httpStatus": 200,
+        "sha256": "5c40c300da0264784179b299169e8c15cb02f8a1e0363dede2a4f5046de1fcc0",
+        "url": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json"
+      },
+      "url": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json"
+    }
+  },
+  "notices": [
+    {
+      "byteIdenticalToRetained": true,
+      "bytes": 10002,
+      "component": "Fantomas 8.0.7",
+      "gitBlobSha1": "4c70f25e1deece21d7342cb399e2b705682fd73a",
+      "id": "fantomas-license",
+      "retained": "docs/measurements/artifact-identities-2026-10-21/fantomas-LICENSE.txt",
+      "retainedSha256": "afbf346a88919ce664b55a0078d385dfbd26c11b3f74043928055e99aea1eb6c",
+      "sha256": "afbf346a88919ce664b55a0078d385dfbd26c11b3f74043928055e99aea1eb6c",
+      "sourceCommit": "13099e465c1c85da6e84451e7eed34c8f0934044",
+      "sourceMember": "LICENSE.md",
+      "sourceRepository": "fsprojects/fantomas",
+      "transport": {
+        "bytes": 10002,
+        "effectiveUrl": "https://raw.githubusercontent.com/fsprojects/fantomas/13099e465c1c85da6e84451e7eed34c8f0934044/LICENSE.md",
+        "httpStatus": 200,
+        "sha256": "afbf346a88919ce664b55a0078d385dfbd26c11b3f74043928055e99aea1eb6c",
+        "url": "https://raw.githubusercontent.com/fsprojects/fantomas/13099e465c1c85da6e84451e7eed34c8f0934044/LICENSE.md"
+      }
+    },
+    {
+      "byteIdenticalToRetained": true,
+      "bytes": 1106,
+      "component": "Fantomas.FCS (dotnet/fsharp)",
+      "gitBlobSha1": "c35b1079d3c59b514e5a9f54eb92a912abe9b1a6",
+      "id": "fcs-license",
+      "retained": "docs/measurements/artifact-identities-2026-10-21/fantomas-fcs-upstream-LICENSE.txt",
+      "retainedSha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+      "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+      "sourceCommit": "5e9647f158fe282462aba57ed83ada910a91b90e",
+      "sourceMember": "License.txt",
+      "sourceRepository": "dotnet/fsharp",
+      "transport": {
+        "bytes": 1106,
+        "effectiveUrl": "https://raw.githubusercontent.com/dotnet/fsharp/5e9647f158fe282462aba57ed83ada910a91b90e/License.txt",
+        "httpStatus": 200,
+        "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+        "url": "https://raw.githubusercontent.com/dotnet/fsharp/5e9647f158fe282462aba57ed83ada910a91b90e/License.txt"
+      }
+    },
+    {
+      "byteIdenticalToRetained": true,
+      "bytes": 1452,
+      "component": "Fantomas.FCS (dotnet/fsharp)",
+      "gitBlobSha1": "cd3e0e3d04510767a5f5f9bc849cf10d95704350",
+      "id": "fcs-third-party-notices",
+      "retained": "docs/measurements/artifact-identities-2026-10-21/fantomas-fcs-upstream-ThirdPartyNotices.txt",
+      "retainedSha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+      "sha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+      "sourceCommit": "5e9647f158fe282462aba57ed83ada910a91b90e",
+      "sourceMember": "setup/resources/ThirdPartyNotices.txt",
+      "sourceRepository": "dotnet/fsharp",
+      "transport": {
+        "bytes": 1452,
+        "effectiveUrl": "https://raw.githubusercontent.com/dotnet/fsharp/5e9647f158fe282462aba57ed83ada910a91b90e/setup/resources/ThirdPartyNotices.txt",
+        "httpStatus": 200,
+        "sha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+        "url": "https://raw.githubusercontent.com/dotnet/fsharp/5e9647f158fe282462aba57ed83ada910a91b90e/setup/resources/ThirdPartyNotices.txt"
+      }
+    },
+    {
+      "byteIdenticalToRetained": true,
+      "bytes": 1106,
+      "component": "FSharp.Core 10.1.203",
+      "gitBlobSha1": "c35b1079d3c59b514e5a9f54eb92a912abe9b1a6",
+      "id": "fsharp-core-license",
+      "retained": "docs/measurements/artifact-identities-2026-10-21/fantomas-fcs-upstream-LICENSE.txt",
+      "retainedSha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+      "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+      "sourceCommit": "c23858a6d860abe3ca94f9ac630c3e61b2625664",
+      "sourceMember": "src/fsharp/License.txt",
+      "sourceRepository": "dotnet/dotnet",
+      "transport": {
+        "bytes": 1106,
+        "effectiveUrl": "https://raw.githubusercontent.com/dotnet/dotnet/c23858a6d860abe3ca94f9ac630c3e61b2625664/src/fsharp/License.txt",
+        "httpStatus": 200,
+        "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+        "url": "https://raw.githubusercontent.com/dotnet/dotnet/c23858a6d860abe3ca94f9ac630c3e61b2625664/src/fsharp/License.txt"
+      }
+    },
+    {
+      "byteIdenticalToRetained": true,
+      "bytes": 1452,
+      "component": "FSharp.Core 10.1.203",
+      "gitBlobSha1": "cd3e0e3d04510767a5f5f9bc849cf10d95704350",
+      "id": "fsharp-core-third-party-notices",
+      "retained": "docs/measurements/artifact-identities-2026-10-21/fantomas-fcs-upstream-ThirdPartyNotices.txt",
+      "retainedSha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+      "sha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+      "sourceCommit": "c23858a6d860abe3ca94f9ac630c3e61b2625664",
+      "sourceMember": "src/fsharp/setup/resources/ThirdPartyNotices.txt",
+      "sourceRepository": "dotnet/dotnet",
+      "transport": {
+        "bytes": 1452,
+        "effectiveUrl": "https://raw.githubusercontent.com/dotnet/dotnet/c23858a6d860abe3ca94f9ac630c3e61b2625664/src/fsharp/setup/resources/ThirdPartyNotices.txt",
+        "httpStatus": 200,
+        "sha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+        "url": "https://raw.githubusercontent.com/dotnet/dotnet/c23858a6d860abe3ca94f9ac630c3e61b2625664/src/fsharp/setup/resources/ThirdPartyNotices.txt"
+      }
+    }
+  ],
+  "profile": "fantomas-sdk11-selection-v1",
+  "reusedVerifierPath": "scripts/producer-qualification/dotnet-sdk10-attestation.py",
+  "schemaVersion": 1,
+  "selection": {
+    "carrierProfile": ".github/fantomas-producer/profile.json",
+    "carrierRunner": "windows-2025",
+    "reasons": [
+      "Fantomas global.json declares exactly this SDK, and its release workflow installs it with actions/setup-dotnet on windows-latest, which downloads the publisher archive for that version.",
+      "The consumed producer of the pinned nupkg is that publisher binary. The local VMR build is a different binary (11.0.100-dev, linux-arm64) and does not stand in for it under the conservative ruling (R-JV2, R-NT7).",
+      "The publisher binary is verifiable: two CMS-signed metadata files list its SHA-512."
+    ],
+    "rid": "win-x64",
+    "rollForwardNote": "rollForward latestMinor would accept a later 11.0 SDK; the carrier installs only the selected SDK into an isolated root, so no other SDK is resolvable.",
+    "runtimeVersion": "11.0.0-rc.1.26425.128",
+    "sdkVersion": "11.0.100-rc.1.26425.128",
+    "selected": "publisher-archive",
+    "sourceBuiltAlternative": {
+      "commit": "3551975be08744f0418857c5bed8ab1545c5dd47",
+      "record": "docs/measurements/dotnet-sdk11-original-producer-2026-11-16.json",
+      "rid": "linux-arm64",
+      "sdkVersion": "11.0.100-dev",
+      "standsInForPublisherBinary": false
+    }
+  },
+  "sourceRelease": {
+    "archive": {
+      "bytes": 485147437,
+      "effectiveUrl": "https://codeload.github.com/dotnet/dotnet/tar.gz/refs/tags/v11.0.100-rc.1.26425.128",
+      "httpStatus": 200,
+      "sha256": "bebdec9e699f90441c490381efba42a1ecad8e9705b25ca12d6d4e2210b6316d",
+      "url": "https://github.com/dotnet/dotnet/archive/refs/tags/v11.0.100-rc.1.26425.128.tar.gz"
+    },
+    "commit": "3551975be08744f0418857c5bed8ab1545c5dd47",
+    "controls": {
+      "changedLastByte": {
+        "exitCode": 1,
+        "keyId": "FDBF53C24DB4872E",
+        "result": "BADSIG"
+      },
+      "restored": {
+        "createdAt": "2026-08-26T06:55:19Z",
+        "exitCode": 0,
+        "primaryFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E",
+        "result": "VALIDSIG",
+        "signingFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E"
+      }
+    },
+    "githubReleasePublishedAt": "2026-09-09T14:59:28Z",
+    "gpgv": {
+      "createdAt": "2026-08-26T06:55:19Z",
+      "exitCode": 0,
+      "primaryFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E",
+      "result": "VALIDSIG",
+      "signingFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E"
+    },
+    "paxCommits": ["3551975be08744f0418857c5bed8ab1545c5dd47"],
+    "releaseJsonSdkVersion": "11.0.100-rc.1.26425.128",
+    "releaseJsonSourceVersion": "3551975be08744f0418857c5bed8ab1545c5dd47",
+    "releaseKeyPrimaryFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E",
+    "signature": {
+      "bytes": 827,
+      "effectiveUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/550902717/1a502688-7f40-4e8b-a8db-3b0806ca0145",
+      "facts": {
+        "armored": true,
+        "createdAt": "2026-08-26T06:55:19Z",
+        "hashAlgorithm": 8,
+        "issuerKeyId": "FDBF53C24DB4872E",
+        "publicKeyAlgorithm": 1,
+        "signatureType": 0
+      },
+      "httpStatus": 200,
+      "sha256": "d54e38af96f2ece6601698be473b333de677b5401b863bf540f0f9584fcc189a",
+      "url": "https://github.com/dotnet/dotnet/releases/download/v11.0.100-rc.1.26425.128/dotnet-11.0.100-rc.1.26425.128.tar.gz.sig"
+    },
+    "tag": "v11.0.100-rc.1.26425.128",
+    "tagRefAuthenticated": false,
+    "tagRefCommit": "3551975be08744f0418857c5bed8ab1545c5dd47",
+    "tagRefType": "commit"
+  },
+  "summary": {
+    "a10Closed": false,
+    "cmsVerifiedListings": ["releases.json", "release.json"],
+    "fsharpCoreMemberSha256": "4a626d62bb15815b6404567aa1bd37d9f2208e8e3c99c3c346d0efcfca72af6c",
+    "noticesByteIdenticalToRetained": [
+      "fantomas-license",
+      "fcs-license",
+      "fcs-third-party-notices",
+      "fsharp-core-license",
+      "fsharp-core-third-party-notices"
+    ],
+    "noticesDifferingFromRetained": [],
+    "publisherArchiveCmsVerified": true,
+    "sourceReleaseSignedCommit": "3551975be08744f0418857c5bed8ab1545c5dd47"
+  },
+  "tools": {
+    "gpgv": "gpgv (GnuPG) 2.5.24",
+    "openssl": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)"
+  },
+  "verifiedAt": "2026-12-03T08:28:34Z",
+  "verifierPath": "scripts/producer-qualification/fantomas-sdk11-selection.py"
+}
