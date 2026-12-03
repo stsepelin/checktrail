@@ -1339,6 +1339,12 @@ const addedForAdmission = [
   "docs/measurements/NUL.json",
   "docs/measurements/com1/record.json",
   "docs/measurements/nullable-2137.json",
+  "docs/measurements/survey-2137.json",
+  "docs/measurements/SURVEY-2137.json",
+  "docs/measurements/Batch-2137/first.json",
+  "docs/measurements/batch-2137/second.json",
+  "docs/measurements/round./data.json",
+  "docs/measurements/round.1/data.json",
 ];
 // The vacated directory's README is deleted by the change.
 const checkoutForAdmission = [
@@ -1426,8 +1432,27 @@ test("CI admits only added regular measurement records that no tracked code name
     // Names Windows cannot check out.
     "docs/measurements/NUL.json",
     "docs/measurements/com1/record.json",
+    "docs/measurements/round./data.json",
+    "docs/measurements/round /data.json",
   ])
     assert.deepEqual(admit([file]), [], file);
+  // Two spellings added together are one file or directory when case folds.
+  for (const pair of [
+    [
+      "docs/measurements/survey-2137.json",
+      "docs/measurements/SURVEY-2137.json",
+    ],
+    [
+      "docs/measurements/Batch-2137/first.json",
+      "docs/measurements/batch-2137/second.json",
+    ],
+  ])
+    assert.deepEqual(admit(pair), [], pair.join(" "));
+  // Near misses: an internal dot, and siblings in one exactly spelled new
+  // directory, are ordinary.
+  assert.deepEqual(admit(["docs/measurements/round.1/data.json"]), [
+    "docs/measurements/round.1/data.json",
+  ]);
   // A reserved name only as a prefix is an ordinary name.
   assert.deepEqual(admit(["docs/measurements/nullable-2137.json"]), [
     "docs/measurements/nullable-2137.json",
@@ -1549,6 +1574,9 @@ test("CI added-record admission reads the Git range and committed names of a rea
     "scripts/reader.mjs": 'readFile("docs/measurements/named-2137.json")\n',
     "scripts/hidden-reader.mjs":
       'readFile("docs/measurements/hidden-2137.json")\n',
+    // On a case-insensitive checkout this opens cased-2137.json.
+    "scripts/cased-reader.mjs":
+      'readFile("docs/measurements/CASED-2137.JSON")\n',
   });
   const git = (...args: string[]) =>
     execFileSync("git", ["-c", "commit.gpgsign=false", ...args], {
@@ -1578,6 +1606,7 @@ test("CI added-record admission reads the Git range and committed names of a rea
     "docs/measurements/both-2137.json": "{}\n",
     "docs/measurements/named-2137.json": "{}\n",
     "docs/measurements/hidden-2137.json": "{}\n",
+    "docs/measurements/cased-2137.json": "{}\n",
     "docs/measurements/occupied-2137/new.json": "{}\n",
     "docs/measurements/vacated-2137/record.json": "{}\n",
     "docs/measurements/run-2137/observation.json":
@@ -1687,6 +1716,80 @@ test("CI dynamic measurement reader pattern finds composed and globbed paths but
   ])
     assert.equal(site.match(dynamicMeasurementReader), null, site);
 });
+/**
+ * Index blobs by path, read from Git rather than the filesystem: a tracked
+ * symlink yields its link text, never the file it points to, and a dangling
+ * or directory link cannot make the scan fail.
+ */
+function trackedBlobs(cwd: string | URL) {
+  const entries = execFileSync("git", ["ls-files", "-s", "-z"], {
+    cwd,
+    encoding: "utf8",
+  })
+    .split("\0")
+    .filter(Boolean)
+    .map((row) => {
+      const [meta, file] = row.split("\t") as [string, string];
+      const [mode, object] = meta.split(" ") as [string, string];
+      return { file, mode, object };
+    });
+  const output = execFileSync("git", ["cat-file", "--batch"], {
+    cwd,
+    input: entries.map((entry) => entry.object).join("\n") + "\n",
+    maxBuffer: 1024 * 1048576,
+  });
+  const blobs = new Map<string, { mode: string; bytes: Buffer }>();
+  let offset = 0;
+  for (const entry of entries) {
+    const end = output.indexOf(10, offset);
+    const [object, type, size] = output
+      .subarray(offset, end)
+      .toString("utf8")
+      .split(" ");
+    assert.equal(object, entry.object);
+    assert.equal(type, "blob");
+    const bytes = output.subarray(end + 1, end + 1 + Number(size));
+    blobs.set(entry.file, { mode: entry.mode, bytes });
+    offset = end + 1 + Number(size) + 1;
+  }
+  return blobs;
+}
+test("CI reader scan reads tracked symlinks as their link text", async (t) => {
+  const directory = await fixture(t, {
+    "scripts/reader.mjs": "readdirSync('docs', { recursive: true })\n",
+  });
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-c", "commit.gpgsign=false", ...args], {
+      cwd: directory,
+      encoding: "utf8",
+    });
+  git("init", "--initial-branch=main");
+  if (process.platform !== "win32") {
+    await symlink("reader.mjs", path.join(directory, "scripts/linked.mjs"));
+    await symlink("absent.mjs", path.join(directory, "scripts/dangling.mjs"));
+    await symlink("..", path.join(directory, "scripts/parent"));
+  }
+  git("add", ".");
+  const blobs = trackedBlobs(directory);
+  const count = (file: string) =>
+    blobs.get(file)!.bytes.toString("utf8").match(dynamicMeasurementReader)
+      ?.length ?? 0;
+  // The regular reader is counted once; links contribute their own text.
+  assert.equal(count("scripts/reader.mjs"), 1);
+  if (process.platform !== "win32") {
+    assert.equal(blobs.get("scripts/linked.mjs")!.mode, "120000");
+    assert.equal(
+      blobs.get("scripts/linked.mjs")!.bytes.toString(),
+      "reader.mjs",
+    );
+    assert.equal(count("scripts/linked.mjs"), 0);
+    assert.equal(
+      blobs.get("scripts/dangling.mjs")!.bytes.toString(),
+      "absent.mjs",
+    );
+    assert.equal(blobs.get("scripts/parent")!.bytes.toString(), "..");
+  }
+});
 test("CI code that builds names under docs/measurements at run time is a reviewed finite set", async () => {
   // Added-record admission searches for the record's name. Code that composes
   // names under the measurements directory, or reaches docs/ as a whole, could
@@ -1696,7 +1799,7 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
     "scripts/audit-context-grammars.mjs": 1,
     "scripts/ci-impact.mjs": 3,
     "test/context-runtime-proof-ci.test.ts": 3,
-    "test/ci-impact.test.ts": 19,
+    "test/ci-impact.test.ts": 20,
     // Attributes for existing directories; a new record joins none of them.
     ".gitattributes": 5,
     ".prettierignore": 1,
@@ -1731,26 +1834,22 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
   ]);
   const checkout = fileURLToPath(root);
   const actual: Record<string, number> = {};
-  for (const file of execFileSync("git", ["ls-files", "-z"], {
-    cwd: root,
-    encoding: "utf8",
-  })
-    .split("\0")
-    .filter(Boolean)) {
+  const blobs = trackedBlobs(root);
+  for (const [file, { bytes }] of blobs) {
     if (
       file.startsWith("docs/") ||
       /\.(?:md|lock)$/u.test(file) ||
       notCode.has(file)
     )
       continue;
-    const bytes = await readFile(path.join(checkout, file));
     if (bytes.includes(0)) continue;
     const count =
       bytes.toString("utf8").match(dynamicMeasurementReader)?.length ?? 0;
     if (count) actual[file] = count;
   }
   assert.deepEqual(actual, reviewed);
-  for (const [file, blob] of Object.entries(reviewedReaders))
+  for (const [file, blob] of Object.entries(reviewedReaders)) {
+    assert.equal(blobs.get(file)?.mode, "100644", file);
     assert.equal(
       execFileSync(
         "git",
@@ -1760,6 +1859,7 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
       blob,
       file,
     );
+  }
 });
 test("CI stale contracts and non-PR events select the complete inventory while missing history does not broaden known PR inputs", () => {
   for (const baseline of [null, { complete: false }]) {

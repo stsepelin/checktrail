@@ -1032,9 +1032,10 @@ const metadataGit = (args, cwd = undefined) =>
     },
   );
 
-// Files of the checked-out commit whose committed bytes contain the exact name.
-// Searching the commit, not the working files, keeps an unreadable or edited
-// file from looking like a file that does not name it.
+// Files of the checked-out commit whose committed bytes contain the name in any
+// letter case. Searching the commit, not the working files, keeps an unreadable
+// or edited file from looking like a file that does not name it; ignoring case
+// counts a reader that a case-insensitive checkout would resolve to the record.
 function committedFilesNaming(name, cwd, deadline) {
   const timeout = Math.min(30000, deadline - Date.now());
   assert.ok(timeout > 0, "Added-record reference search budget exhausted");
@@ -1049,6 +1050,7 @@ function committedFilesNaming(name, cwd, deadline) {
       "-l",
       "-z",
       "-F",
+      "-i",
       "-e",
       name,
       "HEAD",

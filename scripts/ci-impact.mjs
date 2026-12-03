@@ -240,8 +240,10 @@ const addedRecordShape =
   /^docs\/measurements\/(?:[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*\.json$/u;
 // More candidates than this are a bulk import that the full route verifies.
 const maximumAddedRecordCandidates = 256;
-// Names Windows cannot check out; the narrowed route does not run Windows.
-const windowsReservedName = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/iu;
+// Names Windows cannot check out as written; the narrowed route does not run
+// Windows. Device names are reserved, and a trailing dot or space is dropped.
+const windowsReservedName =
+  /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)|[. ]$/iu;
 /**
  * Select the records a change adds that no existing code can read. A record
  * qualifies when the change adds it outside the retained artifact directory as
@@ -291,14 +293,24 @@ export function admitAddedMeasurementRecords({
   // or directory as an existing one, which its readers name.
   const folded = (file) => file.toLowerCase(),
     addedPaths = new Set(added);
+  const prefixes = (file) => {
+    const parts = file.split("/");
+    return parts.map((_, index) => parts.slice(0, index + 1).join("/"));
+  };
   const existing = new Set(
     [...startFiles, ...checkout.map((entry) => entry.path)]
       .filter((file) => !addedPaths.has(file))
-      .flatMap((file) => {
-        const parts = folded(file).split("/");
-        return parts.map((_, index) => parts.slice(0, index + 1).join("/"));
-      }),
+      .flatMap((file) => prefixes(folded(file))),
   );
+  // Paths added together collide too: two spellings of one folded file or
+  // directory become one entry on a case-insensitive checkout.
+  const spellings = new Map();
+  for (const file of [...startFiles, ...checkout.map((entry) => entry.path)])
+    for (const prefix of prefixes(file)) {
+      const key = folded(prefix);
+      if (!spellings.has(key)) spellings.set(key, new Set());
+      spellings.get(key).add(prefix);
+    }
   const addedFiles = new Set(added),
     before = new Set(startFiles),
     regular = new Set(
@@ -324,11 +336,10 @@ export function admitAddedMeasurementRecords({
       const parts = file.split("/");
       if (
         parts.slice(2).some((part) => windowsReservedName.test(part)) ||
-        parts
-          .slice(2)
-          .some((_, index) =>
-            existing.has(folded(parts.slice(0, index + 3).join("/"))),
-          )
+        parts.slice(2).some((_, index) => {
+          const key = folded(parts.slice(0, index + 3).join("/"));
+          return existing.has(key) || spellings.get(key).size > 1;
+        })
       )
         return false;
       const directory =
