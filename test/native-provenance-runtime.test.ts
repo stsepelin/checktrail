@@ -16,7 +16,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { fixture } from "./helpers.js";
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -1886,6 +1886,224 @@ test("native-license-provenance callback budgets cover every callback and its sl
     );
   }
 });
+
+const lifecycleAuditStartRecord = async () =>
+  JSON.parse(
+    await readFile(
+      path.join(
+        root,
+        "docs/measurements/native-provenance-lifecycle-audit-start-2026-12-04.json",
+      ),
+      "utf8",
+    ),
+  ) as {
+    samples: Array<{
+      platform: string;
+      startToBootstrapMs: number;
+      coordinatorToBootstrapMs: number;
+      coordinatorToReadyMs: number;
+    }>;
+  };
+const slowestWindowsAuditStart = async (
+  field: "startToBootstrapMs" | "coordinatorToBootstrapMs",
+) =>
+  Math.max(
+    ...(await lifecycleAuditStartRecord()).samples
+      .filter((row) => row.platform === "win32")
+      .map((row) => row[field]),
+  );
+// An engine whose runner preloads a fixed wait into every audit child. The wait
+// runs after the runner has armed the audit deadline and before the real pinned
+// child's first statement, as the Windows supervisor start does.
+async function delayedAuditEngine(t: TestContext, waitMs: number) {
+  const engine = await realpath(
+    await fixture(t, {
+      // The runner below is ESM whatever package encloses the temp directory.
+      "package.json": JSON.stringify({ type: "module" }),
+      "audit-start-delay.mjs":
+        `import { appendFileSync } from "node:fs";\n` +
+        `const started = Date.now();\n` +
+        `await new Promise((resolve) => setTimeout(resolve, ${waitMs}));\n` +
+        `appendFileSync(new URL("./waited.jsonl", import.meta.url), JSON.stringify({ pid: process.pid, waitedMs: Date.now() - started }) + "\\n");\n`,
+    }),
+  );
+  const runner = pathToFileURL(path.join(root, "dist/src/runner.js")).href,
+    delay = pathToFileURL(path.join(engine, "audit-start-delay.mjs")).href;
+  await writeFile(
+    path.join(engine, "runner.js"),
+    `import * as runner from ${JSON.stringify(runner)};\n` +
+      `export * from ${JSON.stringify(runner)};\n` +
+      `export function runProcess(root, command, options) {\n` +
+      `  return runner.runProcess(root, { ...command, args: ["--import", ${JSON.stringify(delay)}, ...command.args] }, options);\n` +
+      `}\n`,
+  );
+  return {
+    engine,
+    // The wait ran, in full, inside exactly the audit child that was observed.
+    async assertWaitedIn(pid: number) {
+      const waited = (await readFile(path.join(engine, "waited.jsonl"), "utf8"))
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { pid: number; waitedMs: number });
+      assert.equal(waited.length, 1);
+      assert.equal(waited[0]!.pid, pid);
+      // A timer can read a millisecond early against the wall clock.
+      assert.ok(
+        waited[0]!.waitedMs >= waitMs - 10,
+        String(waited[0]!.waitedMs),
+      );
+    },
+  };
+}
+// The Windows deadline keeps at least this multiple of the slowest measured
+// audit start; POSIX runners measured 2.8x or more under their 2-second one.
+const WINDOWS_DEADLINE_FACTOR = 4;
+const modelsWindowsStart = {
+  skip:
+    process.platform === "win32" &&
+    "Models the Windows supervisor start on POSIX; Windows runs the acceptance itself",
+  timeout: 120000,
+};
+
+test("native-license-provenance lifecycle deadline covers the slowest measured Windows audit start", async () => {
+  const { provenanceLifecycleDeadlineMs } =
+    await import("./native-license-provenance-fixture.js");
+  const windows = (await lifecycleAuditStartRecord()).samples.filter(
+    (row) => row.platform === "win32",
+  );
+  assert.ok(windows.length >= 40);
+  for (const row of windows)
+    assert.ok(
+      [
+        row.startToBootstrapMs,
+        row.coordinatorToBootstrapMs,
+        row.coordinatorToReadyMs,
+      ].every((ms) => Number.isSafeInteger(ms) && ms > 0) &&
+        row.coordinatorToReadyMs >= row.coordinatorToBootstrapMs &&
+        row.startToBootstrapMs > row.coordinatorToBootstrapMs,
+      JSON.stringify(row),
+    );
+  // POSIX keeps the deadline the control had before the Windows measurement.
+  assert.equal(provenanceLifecycleDeadlineMs("linux"), 2000);
+  assert.equal(provenanceLifecycleDeadlineMs("darwin"), 2000);
+  const slowest = Math.max(...windows.map((row) => row.coordinatorToReadyMs)),
+    deadline = provenanceLifecycleDeadlineMs("win32");
+  assert.ok(
+    deadline >= WINDOWS_DEADLINE_FACTOR * slowest,
+    `Windows lifecycle deadline ${deadline} ms is below ${WINDOWS_DEADLINE_FACTOR} x ${slowest} ms`,
+  );
+  // The acceptance callback must take its deadline from the table.
+  const source = await readFile(
+    path.join(root, "test/gate-native-license-provenance.test.ts"),
+    "utf8",
+  );
+  assert.match(
+    source,
+    /runProvenanceLifecycleControl\(t, mode, \{\s*auditTimeoutMs:\s*mode === "timeout" \? provenanceLifecycleDeadlineMs\(\) : 15000,\s*\}\)/u,
+  );
+});
+
+test(
+  "provenance lifecycle cancellation waits for an audit bootstrap later than the slowest measured Windows start",
+  modelsWindowsStart,
+  async (t) => {
+    const { runProvenanceLifecycleControl } =
+      await import("./native-license-provenance-fixture.js");
+    // One and a half times the slowest whole start, from the validation call
+    // to the audit child's bootstrap, injected into the audit child alone.
+    const waitMs = Math.ceil(
+        1.5 * (await slowestWindowsAuditStart("startToBootstrapMs")),
+      ),
+      delayed = await delayedAuditEngine(t, waitMs);
+    // The run itself stays inside its 30-second validation deadline.
+    assert.ok(waitMs <= 20000, String(waitMs));
+    const { child } = await runProvenanceLifecycleControl(t, "cancel", {
+      auditTimeoutMs: 30000,
+      engineRoot: delayed.engine,
+    });
+    await delayed.assertWaitedIn(child.pid);
+  },
+);
+
+test(
+  "provenance lifecycle timeout control reaches the real audit bootstrap after the slowest measured Windows audit start",
+  modelsWindowsStart,
+  async (t) => {
+    const { provenanceLifecycleDeadlineMs, runProvenanceLifecycleControl } =
+      await import("./native-license-provenance-fixture.js");
+    // Twice the slowest audit start the Windows deadline has to cover.
+    const waitMs =
+        2 * (await slowestWindowsAuditStart("coordinatorToBootstrapMs")),
+      delayed = await delayedAuditEngine(t, waitMs);
+    const { child } = await runProvenanceLifecycleControl(t, "timeout", {
+      auditTimeoutMs: provenanceLifecycleDeadlineMs("win32"),
+      engineRoot: delayed.engine,
+    });
+    await delayed.assertWaitedIn(child.pid);
+  },
+);
+
+test(
+  "provenance bootstrap observation fails promptly when the audit deadline stops the child before its bootstrap",
+  modelsWindowsStart,
+  async (t) => {
+    const {
+      provenanceFixture,
+      runProvenance,
+      observeProvenanceBootstrap,
+      retainedProvenanceReceipt,
+    } = await import("./native-license-provenance-fixture.js");
+    // The child waits 3700 ms before its first statement; its deadline is
+    // 1300 ms, so the run settles without ever writing the bootstrap row.
+    const delayed = await delayedAuditEngine(t, 3700),
+      f = await provenanceFixture(t),
+      packed = await f.prepare({
+        engineRoot: delayed.engine,
+        limits: { auditTimeoutMs: 1300, auditOutputBytes: 1024 * 1024 },
+      });
+    let settledAt = 0;
+    const running = runProvenance(f.project, packed.reference).finally(
+      () => (settledAt = performance.now()),
+    );
+    try {
+      await assert.rejects(
+        observeProvenanceBootstrap(f.journal, running),
+        /must be reached before steering; the provenance run settled before its audit child entered bootstrap/u,
+      );
+      // The observation ended with the run, not after a fixed window.
+      const lag = performance.now() - settledAt;
+      assert.ok(settledAt > 0 && lag < 1000, String(lag));
+    } finally {
+      const receipt = retainedProvenanceReceipt(await running);
+      // The run settled because the audit deadline fired, not for another reason.
+      assert.equal(receipt.audits[0]!.phase, "npm-production");
+      assert.equal(receipt.audits[0]!.timedOut, true);
+      assert.ok(receipt.audits.slice(1).every((row) => row.state === "unrun"));
+    }
+    await assert.rejects(
+      readFile(path.join(delayed.engine, "waited.jsonl"), "utf8"),
+      { code: "ENOENT" },
+    );
+  },
+);
+
+test(
+  "provenance lifecycle cancellation waits for an inspection that starts after the former five-second window",
+  modelsWindowsStart,
+  async (t) => {
+    const { runProvenanceLifecycleControl } =
+      await import("./native-license-provenance-fixture.js");
+    // The bootstrap row is visible at once; only the inspection is late.
+    const { inspection, inspectionWaitMs } =
+      await runProvenanceLifecycleControl(t, "cancel", {
+        auditTimeoutMs: 15000,
+        inspectionDelayMs: 6500,
+      });
+    assert.ok(Number.isSafeInteger(inspection.pid) && inspection.pid > 0);
+    // The inspection wait itself crossed the former five-second limit.
+    assert.ok(inspectionWaitMs > 5000, String(inspectionWaitMs));
+  },
+);
 
 test("installed provenance command checks use actual portable arguments and reject source fallback or output-only claims", async () => {
   const ts = await import("typescript");
