@@ -249,9 +249,22 @@ def find_named(root, name, limit_entries, skip=('.git',)):
     return sorted(found)
 
 
+def copy_root(work, name):
+    """The build copy, only if neither it nor `copies/` has been replaced by a link.
+
+    The build user owns `copies/`, so it could swap its copy for a link to
+    anything; such a copy is not read at all."""
+    parent = pathlib.Path(work) / 'copies'; root = parent / safe_relative(name)
+    if '/' in name or parent.is_symlink() or not parent.is_dir() or root.is_symlink() or not root.is_dir():
+        return None
+    return root
+
+
 def contained_regular(root, relative):
     """A regular file under root reached without any symbolic link on its path."""
     root = pathlib.Path(root); current = root
+    if root.is_symlink():
+        return False
     for part in safe_relative(relative).split('/'):
         current = current / part
         if current.is_symlink():
@@ -273,15 +286,23 @@ def locate_output(root, declared, limit_entries, exact=False):
 
 
 def bounded_reports(root, reports, budget):
-    """Parse reports one at a time within per-file and aggregate bounds."""
-    bodies = []; total = 0; skipped = []
+    """Parse reports one at a time within per-file and aggregate bounds.
+
+    A report that does not parse, such as one cut short when its test stage was
+    stopped, is listed and leaves the summary incomplete; it never discards the run."""
+    bodies = []; total = 0; skipped = []; unparsed = []
     for rel in reports:
         size = (pathlib.Path(root) / rel).stat().st_size
         if size > budget['reportBytes'] or total + size > budget['reportTotalBytes']:
             skipped.append(rel); continue
-        total += size; bodies.append((rel, (pathlib.Path(root) / rel).read_bytes()))
+        total += size; body = (pathlib.Path(root) / rel).read_bytes()
+        try:
+            junit_summary([(rel, body)])
+        except (ElementTree.ParseError, Refusal, ValueError) as error:
+            unparsed.append({'report': rel, 'error': type(error).__name__}); continue
+        bodies.append((rel, body))
     return {'summary': junit_summary(bodies) if bodies else None, 'reportsOverBound': skipped,
-            'summaryComplete': not skipped and bool(bodies)}
+            'reportsUnparsed': unparsed, 'summaryComplete': not skipped and not unparsed and bool(bodies)}
 
 
 def junit_summary(paths_and_bodies):
@@ -573,11 +594,19 @@ def remove_new_containers(baseline):
 
 # ---------------------------------------------------------------- observe
 
-def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, extra_groups=None, identity=None, reap=None):
+def deadline_outcome(still_running):
+    """Only a command seen still running at the deadline was cut off by the budget.
+
+    One first seen finished after the deadline may have exited before or after it,
+    so it is neither a completion nor a measured exhaustion."""
+    return 'window-exhausted' if still_running else 'late-observation'
+
+
+def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, extra_groups=None, identity=None, reap=None, clock=time.monotonic):
     out = logs / (stage + '.stdout'); err = logs / (stage + '.stderr')
     row = {'name': stage, 'argv': argv, 'cwd': str(pathlib.Path(cwd).relative_to(marker['work'])), 'started': False,
            'exitCode': None, 'stopReason': None}
-    if time.monotonic() >= deadline:
+    if clock() >= deadline:
         row['stopReason'] = 'window-exhausted'; row['startedAt'] = None
         return row
     start = time.time(); mono = time.monotonic()
@@ -586,18 +615,15 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
         p = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=so, stderr=se, start_new_session=True, **account)
         row['started'] = True
         while True:
-            remaining = deadline - time.monotonic()
+            remaining = deadline - clock()
             if remaining <= 0:
-                # Exit is observed only inside the window; a command still running, or
-                # first seen finished, at the deadline is a cutoff.
-                if p.poll() is None or not row.get('exitObservedInWindow'):
-                    row['stopReason'] = 'window-exhausted'
+                row['stopReason'] = deadline_outcome(p.poll() is None)
                 break
             try:
                 p.wait(timeout=min(1.0, remaining))
-                row['exitObservedInWindow'] = time.monotonic() < deadline
+                row['exitObservedInWindow'] = clock() < deadline
                 if not row['exitObservedInWindow']:
-                    row['stopReason'] = 'window-exhausted'
+                    row['stopReason'] = deadline_outcome(False)
                 break
             except subprocess.TimeoutExpired:
                 pass
@@ -658,7 +684,7 @@ def run_profile(common, marker, profile, producer, deadline, logs, home, budget,
         env = build_environment(profile, stage, marker['toolRoots'], home)
         row = run_stage(common, marker, stage['name'], stage['argv'], copy / stage['cwd'], env, deadline, logs, budget, groups)
         row['required'] = stage['required']; row['copy'] = copy.name; stages.append(row)
-        if row['stopReason'] in ('window-exhausted', 'teardown-incomplete'):
+        if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
             return
         if stage['required'] and row['exitCode'] != 0 and any(s['copy'] == 'same' for s in profile['stages'][len(stages):]):
             return
@@ -747,7 +773,7 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
             removed = remove_prebuilt(copy, profile, target)
             row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', 'make ' + target, '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
             row['required'] = True; row['target'] = target; row['prebuiltRemovedBeforeRun'] = removed; stages.append(row)
-            if row['stopReason'] in ('window-exhausted', 'teardown-incomplete'):
+            if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
                 rest = image['targets'][image['targets'].index(target) + 1:] + [t for later in profile['images'][profile['images'].index(image) + 1:] for t in later['targets']]
                 stages += not_run_targets(rest, 'an earlier stage ' + row['stopReason'], 'window-exhausted' if row['stopReason'] == 'window-exhausted' else None)
                 return
@@ -788,13 +814,16 @@ def finalize(args):
         target.chmod(0o644)
         return True
 
-    outputs = []
+    outputs = []; rejected_copies = set()
     for o in profile['outputs']:
         stage = o.get('stage') or ('target-' + o['target'] if 'target' in o else profile['stages'][-1]['name'])
         copy_name = copies.get(stage)
-        located = locate_output(work / 'copies' / copy_name, o['path'], budget['walkEntries'], exact='target' in o) if copy_name else {'path': None, 'candidates': []}
+        root = copy_root(work, copy_name) if copy_name else None
+        if copy_name and root is None:
+            rejected_copies.add(copy_name)
+        located = locate_output(root, o['path'], budget['walkEntries'], exact='target' in o) if root else {'path': None, 'candidates': []}
         present = located['path'] is not None and output_creditable(o, {r['name']: r for r in stages}.get(stage))
-        path = work / 'copies' / copy_name / located['path'] if present else None
+        path = root / located['path'] if present else None
         row = {'path': o['path'], 'stage': stage, 'required': o['required'], 'present': present,
                'foundAt': located['path'], 'foundAtDeclaredPath': located['path'] == o['path'], 'candidates': located['candidates']}
         if present:
@@ -810,7 +839,9 @@ def finalize(args):
         keep(log, 'logs/' + log.name, budget['logKeepBytes'])
     found_elsewhere = []
     for copy_name in sorted(set(copies.values())):
-        root = work / 'copies' / copy_name
+        root = copy_root(work, copy_name)
+        if root is None:
+            rejected_copies.add(copy_name); continue
         for rel in match_globs(root, profile['captureGlobs'] + profile['testReportGlobs'], budget['walkEntries']):
             keep(root / rel, 'captured/' + copy_name + '/' + rel)
         names = set(profile.get('outputSearchNames', []))
@@ -824,7 +855,10 @@ def finalize(args):
     tests = []
     for stage in profile['stages']:
         if stage.get('testReports') and stage['name'] in copies:
-            root = work / 'copies' / copies[stage['name']]
+            root = copy_root(work, copies[stage['name']])
+            if root is None:
+                rejected_copies.add(copies[stage['name']])
+                tests.append({'stage': stage['name'], 'reports': 0, 'summary': None, 'summaryComplete': False, 'copyRejected': True}); continue
             reports = match_globs(root, profile['testReportGlobs'], budget['walkEntries'])
             tests.append({'stage': stage['name'], 'reports': len(reports), 'emptyIsNotPassing': True,
                           **bounded_reports(root, reports, budget)})
@@ -842,7 +876,7 @@ def finalize(args):
               'inputs': marker.get('inputs'), 'source': marker.get('source'), 'host': marker.get('host'), 'window': window, 'stages': stages, 'headers': observation['headers'],
               'outputs': outputs, 'outputSummary': summary, 'outputsFoundByName': found_elsewhere,
               'testOutcomes': tests, 'observedToolIdentities': observed_tools,
-              'truncatedLogs': truncated, 'omittedFromCapture': omitted, 'expectedRequiredStages': expected_required(profile),
+              'truncatedLogs': truncated, 'omittedFromCapture': omitted, 'rejectedCopies': sorted(rejected_copies), 'expectedRequiredStages': expected_required(profile),
               'facetOutcomes': facet_outcomes(stages, summary, window, expected_required(profile)) if window else {'originalCommandsCompleted': False, 'sourceBuildFacet': False, 'measuredBudgetExhaustion': False, 'reason': 'no observation window was opened'},
               'finalizedAt': utc(time.time()), 'captureFiles': total[1], 'captureBytes': total[0],
               'sandboxClaimed': False}

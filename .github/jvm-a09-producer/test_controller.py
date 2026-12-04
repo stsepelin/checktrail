@@ -165,6 +165,15 @@ class Facets(unittest.TestCase):
         self.assertFalse(f['measuredBudgetExhaustion']); self.assertTrue(f['sourceBuildFacet'])
         self.assertEqual(f['exhaustedOptionalStages'], ['tests'])
 
+    def test_late_observed_exit_is_neither_completion_nor_exhaustion(self):
+        f = C.facet_outcomes([stage('build', exit_code=0, stop='late-observation')], outputs(), WINDOW, EXPECTED)
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertFalse(f['sourceBuildFacet'])
+        self.assertEqual(f['controllerStoppedStages'], ['build'])
+
+    def test_only_a_running_command_at_the_deadline_is_exhaustion(self):
+        self.assertEqual(C.deadline_outcome(True), 'window-exhausted')
+        self.assertEqual(C.deadline_outcome(False), 'late-observation')
+
     def test_log_bound_stop_is_a_controller_stop_not_exhaustion(self):
         f = C.facet_outcomes([stage('build', exit_code=-15, stop='log-bound')], outputs(), WINDOW, EXPECTED)
         self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['controllerStoppedStages'], ['build'])
@@ -322,6 +331,37 @@ class Data(unittest.TestCase):
         self.assertEqual(r['reportsOverBound'], ['b/target/surefire-reports/TEST-b.xml'])
         self.assertFalse(r['summaryComplete']); self.assertEqual(r['summary']['tests'], 1)
 
+    def test_truncated_report_is_listed_without_losing_the_summary(self):
+        self.write('a/target/surefire-reports/TEST-a.xml', b'<testsuite tests="3" failures="1"><testcase name="x"><failure/></testcase></testsuite>')
+        self.write('b/target/surefire-reports/TEST-b.xml', b'<testsuite tests="4"><testcase name="cut')
+        budget = {'reportBytes': 4096, 'reportTotalBytes': 65536}
+        r = C.bounded_reports(self.root, ['a/target/surefire-reports/TEST-a.xml', 'b/target/surefire-reports/TEST-b.xml'], budget)
+        self.assertEqual(r['reportsUnparsed'], [{'report': 'b/target/surefire-reports/TEST-b.xml', 'error': 'ParseError'}])
+        self.assertFalse(r['summaryComplete']); self.assertEqual((r['summary']['tests'], r['summary']['failures']), (3, 1))
+
+    def test_complete_reports_give_a_complete_summary(self):
+        self.write('a/target/surefire-reports/TEST-a.xml', b'<testsuite tests="3" skipped="1"/>')
+        self.write('b/target/surefire-reports/TEST-b.xml', b'<testsuite tests="4"/>')
+        budget = {'reportBytes': 4096, 'reportTotalBytes': 65536}
+        r = C.bounded_reports(self.root, ['a/target/surefire-reports/TEST-a.xml', 'b/target/surefire-reports/TEST-b.xml'], budget)
+        self.assertEqual((r['reportsUnparsed'], r['summaryComplete'], r['summary']['tests']), ([], True, 7))
+
+    def test_copy_replaced_by_a_link_is_not_read(self):
+        self.write('outside/target/a.jar'); (self.root / 'copies').mkdir()
+        (self.root / 'copies/build').symlink_to(self.root / 'outside')
+        self.assertIsNone(C.copy_root(self.root, 'build'))
+        self.assertFalse(C.contained_regular(self.root / 'copies/build', 'target/a.jar'))
+
+    def test_copies_directory_replaced_by_a_link_is_not_read(self):
+        self.write('elsewhere/build/target/a.jar')
+        (self.root / 'copies').symlink_to(self.root / 'elsewhere')
+        self.assertIsNone(C.copy_root(self.root, 'build'))
+
+    def test_real_copy_directory_is_read(self):
+        self.write('copies/build/target/a.jar')
+        root = C.copy_root(self.root, 'build')
+        self.assertEqual(root, self.root / 'copies/build'); self.assertTrue(C.contained_regular(root, 'target/a.jar'))
+
     def test_junit_with_doctype_is_refused(self):
         with self.assertRaisesRegex(C.Refusal, 'DTD'):
             C.junit_summary([('r.xml', b'<!DOCTYPE x [<!ENTITY a "b">]><testsuite tests="1"/>')])
@@ -465,6 +505,29 @@ class Stages(unittest.TestCase):
         row = self.run_stage('quick-exit', self.sh('exit 0'), 20)
         self.assertEqual((row['exitCode'], row['stopReason'], row['exitObservedInWindow']), (0, None, True))
         self.assertEqual(row['groupAfterTeardown'], [])
+
+    def clocked_stage(self, name, body):
+        """Run with a clock that is inside the window at start and past it, half a second later, at the first check."""
+        deadline = 1000.0; calls = []
+
+        def clock():
+            calls.append(1)
+            if len(calls) == 1:
+                return deadline - 10
+            if len(calls) == 2:
+                time.sleep(0.5)
+            return deadline + 1
+        return C.run_stage(self.common, self.marker, name, self.sh(body), self.work, {'PATH': '/usr/bin:/bin'},
+                           deadline, self.work / 'logs', self.budget, identity={},
+                           reap=lambda uid: {'killed': [], 'remaining': 0}, clock=clock)
+
+    def test_exit_first_seen_after_the_deadline_is_a_late_observation(self):
+        row = self.clocked_stage('finished', 'exit 0')
+        self.assertEqual((row['exitCode'], row['stopReason']), (0, 'late-observation'))
+
+    def test_command_still_running_at_the_deadline_is_a_cutoff(self):
+        row = self.clocked_stage('running', 'sleep 5; exit 0')
+        self.assertEqual(row['stopReason'], 'window-exhausted'); self.assertLess(row['exitCode'], 0)
 
     def test_log_bound_applies_after_a_fast_exit(self):
         self.budget['logBytesPerStream'] = 2

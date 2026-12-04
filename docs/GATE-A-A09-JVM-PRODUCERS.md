@@ -74,7 +74,9 @@ declares its numbers before the original command starts and retains them in
 
 A required command still running at the end of its window is stopped and recorded
 as `measuredBudgetExhaustion`. A stop for any other reason, such as the log bound,
-is a controller stop, not exhaustion. A command that finishes is a source build
+is a controller stop, not exhaustion. A command first seen finished after the
+deadline is a late observation: neither a completion nor exhaustion, because it
+may have exited on either side of the cutoff. A command that finishes is a source build
 only when its required outputs are also present. Publisher byte equality is
 recorded for every output and never required.
 
