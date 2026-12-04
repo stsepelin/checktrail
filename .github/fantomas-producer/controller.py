@@ -281,24 +281,26 @@ def run_phases(profile, source, work, window_seconds, job_factory, env, dotnet, 
         argv = phase_argv(phase, dotnet, substitutions)
         record = run_phase(phase['name'], argv, source, env, logs / (phase['name'] + '.log'), seconds, job_factory, limits, clock,
                            poll)
-        # A stop at the window end is a measurement only once the command's exit and its job's
-        # emptiness are confirmed; an unconfirmed stop keeps its timeout and errors, credits nothing.
+        # A stop at the window end is a measurement only once the phase is fully observed: its exit
+        # seen, its job emptied and its outputs snapshotted. Until then it is unconfirmed, and an
+        # unconfirmed stop keeps its timeout and errors and credits nothing.
         reached = bool(record['timedOut'] and seconds >= remaining)
-        record['stoppedAtWindowEnd'] = reached and record['observed']
-        record['windowEndStopUnconfirmed'] = reached and not record['observed']
-        if phase['kind'] == 'original' and record['stoppedAtWindowEnd']:
-            state['originalCommandExhausted'] = True
+        record.update(stoppedAtWindowEnd=False, windowEndStopUnconfirmed=reached)
         phases.append({**row, 'ran': True, 'argv': [Path(argv[0]).name] + phase['argv'][1:], **record})
         persist()
+        current = phases[-1]
         if phase['kind'] != 'observation':
             try:
                 target = snapshots / (phase['name'] + '.json')
                 write_json(target, output_snapshot(source, limits))
-                phases[-1]['outputsAfter'] = {'file': 'snapshots/' + target.name, **file_identity(target)}
+                current['outputsAfter'] = {'file': 'snapshots/' + target.name, **file_identity(target)}
             except (OSError, ValueError, Refused) as error:
-                phases[-1]['errors'].append({'type': type(error).__name__, 'message': 'snapshot: ' + str(error)[:300]})
-                phases[-1]['observed'] = False
-            persist()
+                current['errors'].append({'type': type(error).__name__, 'message': 'snapshot: ' + str(error)[:300]})
+                current['observed'] = False
+        current.update(stoppedAtWindowEnd=reached and current['observed'], windowEndStopUnconfirmed=reached and not current['observed'])
+        if phase['kind'] == 'original' and current['stoppedAtWindowEnd']:
+            state['originalCommandExhausted'] = True
+        persist()
     state['complete'] = True
     persist()
     return state

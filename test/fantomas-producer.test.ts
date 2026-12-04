@@ -197,7 +197,7 @@ test(
       { cwd: root, timeout: 120000, maxBuffer: 1 << 20 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 56 tests/u);
+    assert.match(result.stderr, /Ran 57 tests/u);
     // The four Windows job controls run on the carrier runner; here they are skipped, never passed.
     assert.match(result.stderr, /\nOK \(skipped=4\)\s*$/u);
     assert.equal(

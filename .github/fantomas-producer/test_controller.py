@@ -406,6 +406,29 @@ class Phases(unittest.TestCase):
             self.assertIn(phases['separate-pack']['reason'], controller.MISSING_SKIPS, factory.__name__)
             self.assertIn('default-pipeline', result['requiredEvidenceMissing'], factory.__name__)
 
+    def test_a_window_stop_whose_snapshot_fails_credits_no_exhaustion(self):
+        codes = {'init': 'print(0)', 'default-pipeline': 'import time; time.sleep(60)', 'separate-pack': 'print(2)',
+                 'package-signatures': 'print(3)'}
+        original = controller.output_snapshot
+        def snapshot(source, limits):
+            if (self.work / 'snapshots' / 'init.json').exists():
+                raise controller.Refused('catalog exceeds catalogFiles')
+            return original(source, limits)
+        controller.output_snapshot = snapshot
+        try:
+            result = self.run_all(self.profile(codes), 2)
+        finally:
+            controller.output_snapshot = original
+        phases = {row['name']: row for row in result['phases']}
+        pipeline = phases['default-pipeline']
+        self.assertEqual((pipeline['timedOut'], pipeline['observed'], pipeline['stoppedAtWindowEnd'], pipeline['windowEndStopUnconfirmed']),
+                         (True, False, False, True))
+        self.assertFalse(result['originalCommandExhausted'])
+        self.assertNotEqual(phases['separate-pack']['reason'], 'window-exhausted')
+        self.assertIn('default-pipeline', result['requiredEvidenceMissing'])
+        saved = json.loads((self.work / 'run.json').read_text())
+        self.assertFalse(saved['originalCommandExhausted'])
+
     def test_a_confirmed_window_stop_is_not_marked_unconfirmed(self):
         codes = {'init': 'print(0)', 'default-pipeline': 'import time; time.sleep(60)', 'separate-pack': 'print(2)',
                  'package-signatures': 'print(3)'}

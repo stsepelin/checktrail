@@ -201,7 +201,8 @@ and minus 4 minutes for the run step's own job teardown. A command still running
 at the window end is stopped and marked `stoppedAtWindowEnd`; that stop is the
 measured exhaustion, but only for the original `init` and `default-pipeline`
 commands (`originalCommandExhausted`). The stop counts only once it is
-confirmed: the command's exit was observed and its job emptied. A stop that
+confirmed: the command's exit was observed, its job emptied and its output
+snapshot taken. A stop that
 cannot be confirmed keeps its timeout and errors, is marked
 `windowEndStopUnconfirmed`, and credits no exhaustion; the phases after it are
 missing evidence. The fallback Pack or an observation phase
