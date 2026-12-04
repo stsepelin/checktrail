@@ -26,6 +26,13 @@
     "/inputs/gcc-12/gcc-12_12.2.0-14+deb12u1.dsc"
   ],
   "originalSdkStdoutBytes": 536870912,
+  "pendingRuntimeFileChanges": {
+    "approved": false,
+    "changedRuntimeFiles": ["scripts/acquire-binutils-inputs.mjs"],
+    "scope": [
+      "Pinned input download retry: acquire-binutils-inputs.mjs requests a file again from the same pinned Snapshot URL after a reset, cut or socket-timed-out connection or an HTTP 429/5xx answer, at most four attempts, with the exact byte count and SHA-256 still required of every attempt. Recorded here, not under revisionApproval: the 2026-11-24 operator approval does not cover these bytes, and native05 stays unauthorized until a fresh approval review covers them."
+    ]
+  },
   "previousPolicySha256": "53e78d4937950c42fdddbcccacbb37b49b84d881ebd16e0f6397b69bad5232e9",
   "purpose": "on-host-original-sdk-validation-with-minimized-public-receipt",
   "receiptBytes": 16384,
@@ -160,10 +167,10 @@
       "sha256": "89e10a71f2476da82936a2918b52dded52550aa503f4917eccd4f03c72a207ca"
     },
     {
-      "bytes": 19001,
+      "bytes": 28209,
       "mode": 420,
       "path": "scripts/acquire-binutils-inputs.mjs",
-      "sha256": "522add3ed2a8ee5fcff0cf9415a0b15c31052ddbc22490e303a5e2b406a8831f"
+      "sha256": "b892f7e5295f7bfa162cd39d149d5c643eb11e2a25fa2f9c19ef463f49cd28e2"
     },
     {
       "bytes": 10524,

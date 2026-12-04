@@ -123,6 +123,12 @@ class LocalSdk(unittest.TestCase):
                      'binutils-prepare-inputs.py','binutils-expectations.v1.json','gcc-local-12h-policy.v1.json','gcc-local-wall-policy.v1.json']]])
   paths=[row['path'] for row in policy['runtimeFiles']]
   self.assertEqual(len(paths),len(set(paths)));self.assertLessEqual({*approval['changedRuntimeFiles'],*approval['addedRuntimeFiles']},set(paths))
+  # Bytes changed after that approval stay listed as unapproved until a fresh review.
+  pending=policy['pendingRuntimeFileChanges']
+  self.assertIs(pending['approved'],False);self.assertFalse(policy['native05Authorized'])
+  self.assertEqual(pending['changedRuntimeFiles'],['scripts/acquire-binutils-inputs.mjs'])
+  self.assertLessEqual(set(pending['changedRuntimeFiles']),set(paths))
+  self.assertEqual(set(pending['changedRuntimeFiles'])&{*approval['changedRuntimeFiles'],*approval['addedRuntimeFiles']},set())
   self.assertTrue(any('LIVE_VANISHED_CEILING' in line for line in approval['scope']))
   self.assertTrue(any('container ID' in line for line in approval['scope']))
   self.assertTrue(any('standard library before loading any sibling' in line for line in approval['scope']))
