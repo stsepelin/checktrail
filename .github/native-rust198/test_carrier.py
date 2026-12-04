@@ -193,6 +193,21 @@ class Runner(unittest.TestCase):
   run=C.make_runner({'PATH':'/usr/bin:/bin'},self.account,C.Logs(self.root),self.root,time.time()+1.5,self.state(),stop);self.p['dist']=['/bin/sh','-c','exec sleep 60']
   with mock.patch.object(C.subprocess,'Popen',side_effect=spawn),self.assertRaises(C.BudgetWindowExhausted):run(self.p['dist'],self.root,600)
   self.assertEqual(seen,[-signal.SIGTERM])
+ def test_an_original_command_due_after_the_window_end_is_never_launched(self):
+  for phase,name in (('dist','original-dist'),('prepare','prepare-attempt-1'),('configure','configure')):
+   state=self.state();run,_,_=self.runner(time.time()-0.25,state)
+   with self.subTest(phase=phase),mock.patch.object(C.subprocess,'Popen',side_effect=AssertionError('launched')):
+    with self.assertRaisesRegex(C.WindowClosedBeforeStart,'before '+name+' started'):run(self.p[phase],self.root,600)
+    row=state['phases'][0];self.assertTrue(row['notStarted']);self.assertNotIn('stoppedBy',row);self.assertNotIn('exitCode',row)
+  self.assertEqual(self.stops,[])
+ def test_the_cache_shutdown_after_the_window_end_still_runs_on_its_own_limit(self):
+  state=self.state();run,_,spawn=self.runner(time.time()-0.25,state);cache=self.root/'sccache';cache.write_text('#!/bin/sh\nexit 0\n');cache.chmod(0o755)
+  with mock.patch.object(C.subprocess,'Popen',side_effect=spawn):self.assertEqual(run([str(cache),'--stop-server'],self.root,20),0)
+  self.assertNotIn('notStarted',state['phases'][0])
+ def test_dist_started_just_inside_the_window_is_launched_and_stopped_there(self):
+  end=time.time()+1.5;state=self.state();run,_,spawn=self.runner(end,state);self.p['dist']=['/bin/sh','-c','exec sleep 60']
+  with mock.patch.object(C.subprocess,'Popen',side_effect=spawn),self.assertRaises(C.BudgetWindowExhausted):run(self.p['dist'],self.root,600)
+  row=state['phases'][0];self.assertLess(row['startEpoch'],end);self.assertNotIn('notStarted',row);self.assertEqual(row['stoppedBy'],'window')
  def test_an_unknown_command_is_refused(self):
   run,_,_=self.runner(time.time()+600,self.state())
   with self.assertRaisesRegex(ValueError,'Unknown original command'):run(['/bin/true'],self.root,5)
@@ -204,8 +219,8 @@ class Orchestration(unittest.TestCase):
   (self.root/'tools').mkdir();cache=self.root/'tools/sccache';cache.write_text('#!/bin/sh\nexit 0\n');cache.chmod(0o755);(self.root/'receipts').mkdir()
   self.c={'GITHUB_RUN_ID':'4413','GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':'a'*40}
  def tearDown(self):self.tmp.cleanup()
- def run_build(self,dist,window_seconds):
-  p=profile();p['configure']=['/bin/sh','-c','echo "configure: synthetic" ; echo "[build]" > bootstrap.toml'];p['prepare']=['/bin/sh','-c','exit 0'];p['dist']=dist
+ def run_build(self,dist,window_seconds,prepare=('/bin/sh','-c','exit 0')):
+  p=profile();p['configure']=['/bin/sh','-c','echo "configure: synthetic" ; echo "[build]" > bootstrap.toml'];p['prepare']=list(prepare);p['dist']=dist
   p['budget']={**p['budget'],'preparationLimitSeconds':10**6};b=p['budget'];now=time.time()
   job=now-(b['jobSeconds']-b['setupAllowanceSeconds']-b['finalizationReserveSeconds']-b['stopMarginSeconds'])+window_seconds
   C.write_json(self.root/'receipts/PREPARE.json',{'complete':True,'context':self.c,'jobStartEpoch':job,'materialization':{'source':str(self.source)},'volume':{'mount':str(self.root/'case-work')},'host':{'developerDir':'/synthetic/dev','sdkPath':'/synthetic/sdk'},'buildAccount':{'name':'synthetic'}})
@@ -232,6 +247,13 @@ class Orchestration(unittest.TestCase):
   dist=r['phases'][2];self.assertEqual(dist['stoppedBy'],'window');self.assertGreaterEqual(dist['stopEpoch'],r['window']['windowEndEpoch']);self.assertLess(dist['stopEpoch'],r['window']['windowEndEpoch']+5)
   self.assertEqual(r['sequence']['failure']['type'],'BudgetWindowExhausted');self.assertIn('Building LLVM for aarch64-apple-darwin',[x['line'] for x in r['stepLines']])
   self.assertEqual(r['generatedConfiguration']['bytes'],8);self.assertFalse(r['distComplete']);self.assertTrue(stopped)
+ def test_a_dist_the_window_closed_on_before_it_started_is_not_a_measurement(self):
+  # prepare exits inside the window, but a daemon holding its pipe keeps the drain going past the window end.
+  code,r,_=self.run_build(['/bin/sh','-c','exec sleep 45'],2.5,prepare=('/bin/sh','-c','(sleep 40 &) ; sleep 1; exit 0'))
+  self.assertEqual((code,r['classification']),(1,'controller-or-infrastructure-defect'))
+  self.assertEqual(r['sequence']['failure']['type'],'WindowClosedBeforeStart')
+  prepare,dist=r['phases'][1],r['phases'][2];self.assertEqual((prepare['phase'],prepare['exitCode']),('prepare-attempt-1',0));self.assertLess(prepare['exitEpoch'],r['window']['windowEndEpoch'])
+  self.assertEqual(dist['phase'],'original-dist');self.assertTrue(dist['notStarted']);self.assertGreaterEqual(dist['startEpoch'],r['window']['windowEndEpoch'])
  def test_a_complete_dist_inside_the_window_is_source_built_with_its_catalog(self):
   names=profile()['minimumSDKArtifactNames'];make='mkdir -p build/dist && '+' && '.join('printf %s '+n+' > build/dist/'+n for n in names)
   code,r,_=self.run_build(['/bin/sh','-c',make],600)

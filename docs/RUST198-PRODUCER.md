@@ -72,14 +72,18 @@ run.
   copied, verified against its catalog and only then exposed for upload.
 - `budget-exhausted`: the dist command itself was still running when the window
   closed. The carrier stopped it and observed no remaining build-account process;
-  that stop is the measured exhaustion. The step exits 2.
+  that stop is the measured exhaustion. The step exits 2. An original command
+  due to start at or after the window end is never launched, so it cannot be
+  stopped there: a prepare that exits just before the window end, with its
+  output still draining, leaves dist unstarted (`notStarted`), and that is not
+  a measurement. Only the cache shutdown still runs then, on its own limit.
 - `original-command-failed`: the sequence ended on an original command's nonzero
   exit. A prepare attempt that a later retry recovered does not count. This is a
   defect to repair under plan section 5.5.
 - `controller-or-infrastructure-defect`: anything else, such as a stop before
-  prepare passed, a late finish, a surviving build process or an unavailable
-  process listing, or free space falling below the 3 GiB receipt reserve on
-  either disk the run writes. This is neither a build nor a measurement.
+  prepare passed, a dist the window closed on before it started, a late finish,
+  a surviving build process or an unavailable process listing, or free space
+  falling below the 3 GiB receipt reserve on either disk the run writes. This is neither a build nor a measurement.
 
 Cleanup signals only build-account processes that were not present when the
 build began; that baseline is written before the first command starts. When no

@@ -50,6 +50,8 @@ class DiskReserveReached(Exception):
  """Free space fell below the receipt reserve; an infrastructure stop, not exhaustion."""
 class PhaseTimeout(Exception):
  """A configure or prepare attempt reached the original per-command limit."""
+class WindowClosedBeforeStart(Exception):
+ """An original command was due to start after the budget window had closed; it was never launched."""
 
 def need(value,message):
  if not value:raise ValueError(message)
@@ -379,6 +381,11 @@ def make_runner(env,account,logs,folder,window_end,state,stopper):
  def run(argv,cwd,seconds):
   name=phase_name(argv,state['profile'],counter);started=time.time();limit,closes=phase_limit(name,started,seconds,window_end);row={'phase':name,'argv':argv,'startEpoch':started,'deadlineEpoch':limit,'deadlineIsWindowEnd':closes}
   state['phase']=name;state['phases'].append(row)
+  # Only a command already running when the window closes is a measured stop; one that
+  # would start after it (say, once a finished prepare's pipe has drained) never starts.
+  if name!='sccache-stop' and started>=window_end:
+   row.update(notStarted=True,endEpoch=started,seconds=0.0)
+   raise WindowClosedBeforeStart('Budget window closed before '+name+' started')
   process=subprocess.Popen(argv,cwd=str(cwd),env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True,**identity)
   selector=selectors.DefaultSelector();selector.register(process.stdout,selectors.EVENT_READ);stop=None;exited=None
   with open(folder/(name+'.log'),'xb') as stream:
