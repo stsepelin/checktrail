@@ -1,5 +1,5 @@
 """Synthetic controls for the A09 JVM producer controller; no upstream code runs."""
-import copy, importlib.util, io, json, os, pathlib, sys, tarfile, tempfile, time, unittest
+import copy, importlib.util, io, json, os, pathlib, signal, subprocess, sys, tarfile, tempfile, time, unittest, uuid
 
 HERE = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('a09_controller', HERE / 'controller.py')
@@ -402,9 +402,16 @@ class Environment(unittest.TestCase):
 
 
 class Stages(unittest.TestCase):
-    """Run synthetic commands as the current user; the build-user sweep is stubbed."""
+    """Run synthetic commands as the current user; the build-user sweep is stubbed.
+
+    Every fixture command ends on its own within seconds and writes a bounded amount,
+    so one orphaned by a test process that dies abruptly cannot run on or fill a disk.
+    Each also carries a per-test token, and cleanup kills the process group of any
+    process still carrying it, including after a test error."""
 
     def setUp(self):
+        self.token = 'a09-fixture-' + uuid.uuid4().hex
+        self.addCleanup(self.kill_fixtures)
         self.tmp = tempfile.TemporaryDirectory(); self.work = pathlib.Path(self.tmp.name)
         (self.work / 'logs').mkdir()
         self.common = C.load_common()
@@ -415,51 +422,79 @@ class Stages(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def sh(self, body):
+        return ['/bin/sh', '-c', ': ' + self.token + '; ' + body]
+
+    def fixture_groups(self):
+        rows = subprocess.run(['/bin/ps', '-axo', 'pid=,pgid=,command='], capture_output=True, text=True, timeout=10).stdout
+        return {int(line.split()[1]) for line in rows.splitlines() if self.token in line and len(line.split()) > 2}
+
+    def kill_fixtures(self):
+        for group in self.fixture_groups():
+            try:
+                os.killpg(group, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+
     def run_stage(self, name, argv, seconds):
         return C.run_stage(self.common, self.marker, name, argv, self.work, {'PATH': '/usr/bin:/bin'},
                            time.monotonic() + seconds, self.work / 'logs', self.budget, identity={},
                            reap=lambda uid: self.swept.append(uid) or {'killed': [], 'remaining': 0})
 
     def test_completed_command_keeps_its_exit_code(self):
-        row = self.run_stage('exit', ['/bin/sh', '-c', 'echo synthetic; exit 7'], 30)
+        row = self.run_stage('exit', self.sh('echo synthetic; exit 7'), 30)
         self.assertEqual((row['exitCode'], row['stopReason']), (7, None))
         self.assertEqual(row['stdout']['bytes'], len(b'synthetic\n')); self.assertEqual(self.swept, [os.getuid()])
         self.assertTrue(row['ownedProcessCleanup']['groupAbsent'])
 
     def test_command_running_past_the_window_is_cut_off(self):
-        row = self.run_stage('slow', ['/bin/sh', '-c', 'sleep 30'], 1.5)
+        row = self.run_stage('slow', self.sh('sleep 10; exit 0'), 1.5)
         self.assertEqual(row['stopReason'], 'window-exhausted'); self.assertIsNotNone(row['cutoffAt'])
-        self.assertLess(row['elapsedSeconds'], 20); self.assertNotEqual(row['exitCode'], 0)
+        self.assertLess(row['elapsedSeconds'], 8); self.assertLess(row['exitCode'], 0)
         self.assertTrue(row['ownedProcessCleanup']['groupAbsent'])
 
     def test_command_after_the_window_never_starts(self):
-        row = self.run_stage('late', ['/bin/sh', '-c', 'exit 0'], -1)
+        row = self.run_stage('late', self.sh('exit 0'), -1)
         self.assertEqual((row['started'], row['stopReason']), (False, 'window-exhausted'))
 
     def test_exit_after_the_deadline_is_a_cutoff(self):
-        row = self.run_stage('late-exit', ['/bin/sh', '-c', 'sleep 0.4; exit 0'], 0.15)
+        row = self.run_stage('late-exit', self.sh('sleep 0.4; exit 0'), 0.15)
         self.assertEqual(row['stopReason'], 'window-exhausted')
 
     def test_exit_inside_the_window_is_completion(self):
-        row = self.run_stage('quick-exit', ['/bin/sh', '-c', 'exit 0'], 20)
+        row = self.run_stage('quick-exit', self.sh('exit 0'), 20)
         self.assertEqual((row['exitCode'], row['stopReason'], row['exitObservedInWindow']), (0, None, True))
         self.assertEqual(row['groupAfterTeardown'], [])
 
     def test_log_bound_applies_after_a_fast_exit(self):
         self.budget['logBytesPerStream'] = 2
-        row = self.run_stage('fast', ['/bin/sh', '-c', 'printf 01234567; exit 0'], 30)
+        row = self.run_stage('fast', self.sh('printf 01234567; exit 0'), 30)
         self.assertEqual((row['exitCode'], row['stopReason']), (0, 'log-bound'))
 
     def test_incomplete_teardown_stops_the_profile(self):
-        row = C.run_stage(self.common, self.marker, 'leftover', ['/bin/sh', '-c', 'exit 0'], self.work, {'PATH': '/usr/bin:/bin'},
+        row = C.run_stage(self.common, self.marker, 'leftover', self.sh('exit 0'), self.work, {'PATH': '/usr/bin:/bin'},
                           time.monotonic() + 30, self.work / 'logs', self.budget, identity={},
                           reap=lambda uid: {'killed': [], 'remaining': 1})
         self.assertEqual(row['stopReason'], 'teardown-incomplete'); self.assertTrue(row['teardownIncomplete'])
 
     def test_log_bound_stops_the_command(self):
+        # 64 KiB, sixteen times the bound, then a 20 s hold before a clean exit: only a
+        # controller stop yields a signalled exit well inside the hold.
         self.budget['logBytesPerStream'] = 4096
-        row = self.run_stage('noisy', ['/bin/sh', '-c', 'while :; do echo 0123456789abcdef; done'], 30)
+        row = self.run_stage('noisy', self.sh('head -c 65536 /dev/zero; sleep 20; exit 0'), 30)
         self.assertEqual(row['stopReason'], 'log-bound')
+        self.assertLess(row['exitCode'], 0); self.assertLess(row['elapsedSeconds'], 15)
+        self.assertEqual(row['stdout']['bytes'], 65536)
+
+    def test_fixture_cleanup_kills_a_surviving_group(self):
+        holder = subprocess.Popen(self.sh('sleep 15; exit 0'), start_new_session=True)
+        try:
+            self.assertIn(holder.pid, self.fixture_groups())
+            self.kill_fixtures()
+            self.assertEqual(holder.wait(timeout=5), -signal.SIGKILL)
+        finally:
+            if holder.poll() is None:
+                holder.kill(); holder.wait()
 
 
 if __name__ == '__main__':
