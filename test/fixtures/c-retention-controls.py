@@ -30,7 +30,11 @@ class Fixture:
  def objects(self):
   target=self.root/'outside-secret';target.write_bytes(b'authored outside data never read')
   self.literal=str(target);os.symlink(self.literal,self.native/'alias');os.mkfifo(self.native/'pipe',0o600)
-  s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);s.bind(str(self.native/'sock'));self.sockets.append(s)
+  # A relative name keeps the bound path inside AF_UNIX's limit (104 bytes on
+  # macOS) however long the TMPDIR holding this fixture is.
+  s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);self.sockets.append(s);cwd=os.getcwd();os.chdir(self.native)
+  try:s.bind('sock')
+  finally:os.chdir(cwd)
  def __exit__(self,*args):
   for s in self.sockets:s.close()
   shutil.rmtree(self.root)

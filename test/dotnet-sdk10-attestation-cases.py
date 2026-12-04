@@ -1154,10 +1154,8 @@ class OpenPgpControls(unittest.TestCase):
 
 class ArchiveControls(unittest.TestCase):
     def setUp(self):
-        self.directory = tempfile.mkdtemp()
-
-    def tearDown(self):
-        shutil.rmtree(self.directory)
+        self.directory = tempfile.mkdtemp(prefix='checktrail-attestation-')
+        self.addCleanup(shutil.rmtree, self.directory)
 
     def entries(self, name, data, prefix=None, keep=None):
         return m.tar_entries(write(self.directory, name, data), prefix=prefix, keep=keep)
@@ -1273,10 +1271,8 @@ class NoticeControls(unittest.TestCase):
 
 class LayerControls(unittest.TestCase):
     def setUp(self):
-        self.directory = tempfile.mkdtemp()
-
-    def tearDown(self):
-        shutil.rmtree(self.directory)
+        self.directory = tempfile.mkdtemp(prefix='checktrail-attestation-')
+        self.addCleanup(shutil.rmtree, self.directory)
 
     def layer(self, name, entries):
         raw = tar_gz(entries)
@@ -1440,7 +1436,7 @@ class CmsControls(unittest.TestCase):
             m.cms_structure(cms()[:-5])
 
     def test_certificates_carried_by_the_signature_are_read_as_data(self):
-        directory = tempfile.mkdtemp()
+        directory = tempfile.mkdtemp(prefix='checktrail-attestation-')
         try:
             path = write(directory, 'x.p7s', cms())
             found = m.pem_certificates_from_cms(path)
@@ -1475,7 +1471,8 @@ class RepositoryControls(unittest.TestCase):
     """cross_check against a synthetic repository holding the reused pins."""
 
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp())
+        self.root = Path(tempfile.mkdtemp(prefix='checktrail-attestation-'))
+        self.addCleanup(shutil.rmtree, self.root)
         self.record = valid_record()
         self.files = {}
         verifier = (DIRECTORY / 'dotnet-sdk10-attestation.py').read_bytes()
@@ -1511,9 +1508,6 @@ class RepositoryControls(unittest.TestCase):
         pins = m.repository_pin_sets(self.root)
         for row in self.record['components']['pinSets']:
             row['pinsSha256'] = m.canonical_digest(pins[row['name']])
-
-    def tearDown(self):
-        shutil.rmtree(self.root)
 
     def put(self, path, data):
         target = self.root / path

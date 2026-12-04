@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import {
-  mkdtemp,
   chmod,
   readFile,
   writeFile,
@@ -15,7 +14,6 @@ import {
   truncate,
 } from "node:fs/promises";
 import path from "node:path";
-import { tmpdir } from "node:os";
 import { test, type TestContext } from "node:test";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
@@ -53,6 +51,7 @@ import {
   judgmentArchive,
   type Prepared,
 } from "./review-benchmark-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 test("benchmark freezes complete paired synthetic protocols before writes and rejects invalid inventories without artifacts", async (t) => {
   const f = await prepare(t, 3, 2);
   assert.equal(f.summary.planned, 12);
@@ -605,10 +604,10 @@ test("benchmark runtime byte identity rejects a structurally valid journal from 
   );
 });
 test("benchmark runtime observer hashes actual JS and package bytes and rejects linked oversized and empty runtime inventories", async (t) => {
-  const root = await mkdtemp(
-    path.join(tmpdir(), "checktrail-original-engine-identity-"),
+  const root = await temporaryDirectory(
+    t,
+    "checktrail-original-engine-identity-",
   );
-  t.after(() => rm(root, { recursive: true, force: true }));
   const runtime = path.join(root, "dist/src");
   await mkdir(runtime, { recursive: true });
   const observer = path.join(runtime, "review-engine-identity.js"),

@@ -23,6 +23,14 @@ were exercised. Run the corresponding [required native profile](docs/NATIVE-CI.m
 when its tools are prepared. Review the profile manifest when renaming or replacing
 a required regression; skipped or missing native tests cannot satisfy CI.
 
+Create test temporary directories with `temporaryDirectory(t, prefix)` from
+`test/helpers.ts`. It removes the exact directory after every test outcome,
+including a timeout, and at process exit. Scripts remove theirs in `finally`.
+`npm test` runs the suite with its own private `TMPDIR`, fails when a
+`checktrail-*` or `ct-*` entry is left there, and removes that directory even
+when interrupted by SIGINT, SIGTERM or SIGHUP. `CHECKTRAIL_KEEP_TEST_TMPDIR=1`
+keeps it and prints its path.
+
 ## Rules and adapters
 
 Propose the failure mechanism, applicability and expected evidence before adding

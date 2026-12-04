@@ -6,15 +6,12 @@ import {
   copyFile,
   lstat,
   mkdir,
-  mkdtemp,
   realpath,
-  rm,
   readFile,
   readdir,
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { tmpdir } from "node:os";
 import { createServer, type Socket } from "node:net";
 import { randomUUID } from "node:crypto";
 
@@ -35,7 +32,12 @@ import {
 import { runProcess } from "../src/runner.js";
 import { validate } from "../src/engine.js";
 import { reportSummarySchema } from "../src/schemas.js";
-import { fixture, nodeManifest, passingTest } from "./helpers.js";
+import {
+  fixture,
+  nodeManifest,
+  passingTest,
+  temporaryDirectory,
+} from "./helpers.js";
 const native = { skip: process.platform !== "win32" };
 const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 const command = (source: string, args: string[] = []) => ({
@@ -666,9 +668,8 @@ test(
     const root = await fixture(t, {}),
       ids = path.join(root, "tree.json");
     const owned = await realpath(
-      await mkdtemp(path.join(tmpdir(), "checktrail-windows-")),
+      await temporaryDirectory(t, "checktrail-windows-"),
     );
-    t.after(() => rm(owned, { recursive: true, force: true }));
     ensureWindowsTaskAccess(owned, "directory", true);
     const temporary = path.join(owned, "original-command");
     await mkdir(temporary);

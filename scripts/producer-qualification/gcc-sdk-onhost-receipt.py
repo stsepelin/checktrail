@@ -5,6 +5,7 @@ including its <=16KiB public SDK-derived counts/hashes/status output. It does no
 partially execute the rejected artifact operator. There is no exporter, artifact
 client, summary/output-file writer, cache writer or caller-selected command.
 """
+import atexit
 import contextlib
 import hashlib
 import importlib.util
@@ -510,12 +511,20 @@ def stage_verified(files):
 
 
 def remove_staged():
-    """Remove the staged files but keep the empty private root: the bytecode
-    cache prefix still names a path inside it, which nobody else can create."""
+    """Remove the staged files but keep the empty private root while this
+    process runs: the bytecode cache prefix still names a path inside it, which
+    nobody else can create. The prefix dies with the process, so the empty
+    root is removed at exit."""
     root=VERIFIED.pop('root',None)
     if root is None:return
     for folder,_,_ in os.walk(root):os.chmod(folder,0o700)
     for child in list(root.iterdir()):shutil.rmtree(child) if child.is_dir() and not child.is_symlink() else child.unlink()
+    atexit.register(remove_empty_root,root)
+
+
+def remove_empty_root(root):
+    """rmdir refuses a root that is not empty, so this never deletes contents."""
+    with contextlib.suppress(OSError):os.rmdir(root)
 
 
 def fixed_work(private):

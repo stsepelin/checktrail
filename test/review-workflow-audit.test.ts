@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import {
-  mkdtemp,
   rm,
   readFile,
   writeFile,
@@ -12,7 +11,6 @@ import {
   mkdir,
 } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { spawnSync, spawn } from "node:child_process";
@@ -29,16 +27,14 @@ import {
   reviewWorkflowSummarySchema,
 } from "../src/review-workflow-schema.js";
 import { setup, pin, recipe, response } from "./review-workflow-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 const assigned = (value: unknown) =>
   reviewWorkflowAssignmentSchema.parse(value);
 const summary = (value: unknown) => reviewWorkflowSummarySchema.parse(value);
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 async function auditFile(t: Parameters<typeof setup>[0]) {
-  const directory = await mkdtemp(
-    path.join(tmpdir(), "checktrail-original-audit-"),
-  );
+  const directory = await temporaryDirectory(t, "checktrail-original-audit-");
   await chmod(directory, 0o700);
-  t.after(() => rm(directory, { recursive: true, force: true }));
   return { directory, file: path.join(directory, "epoch.jsonl") };
 }
 async function open(session: Pick<ReviewWorkflowSession, "command">) {

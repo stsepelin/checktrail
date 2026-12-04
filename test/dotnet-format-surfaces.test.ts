@@ -1,14 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  access,
-  readFile,
-  readdir,
-  mkdtemp,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -20,6 +12,7 @@ import {
   dotnetFormatFixture,
   replaceDotnetFormatSource,
 } from "./dotnet-format-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 const available =
   !!process.env.CHECKTRAIL_DOTNET_BUILD_CACHE &&
   spawnSync("dotnet", ["--list-sdks"], { encoding: "utf8" }).stdout?.includes(
@@ -191,11 +184,11 @@ test(
         ],
       }),
     );
-    const commandTemporary = await mkdtemp(
-        path.join(tmpdir(), "checktrail-dotnet-format-cancel-"),
+    const commandTemporary = await temporaryDirectory(
+        t,
+        "checktrail-dotnet-format-cancel-",
       ),
       previous = process.env.TMPDIR;
-    t.after(() => rm(commandTemporary, { recursive: true, force: true }));
     process.env.TMPDIR = commandTemporary;
     t.after(() => {
       if (previous === undefined) delete process.env.TMPDIR;

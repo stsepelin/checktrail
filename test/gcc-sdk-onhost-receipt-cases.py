@@ -680,7 +680,7 @@ def verify(repository,policy):
 m.verify_runtime_files=verify
 real_stage=m.stage_verified
 def stage(files):
- root=real_stage(files)
+ root=real_stage(files);report['staged']=str(root)
  if config.get('plantCache'):
   # Plant matching bytecode where a cache prefix under the runner-owned
   # private directory would look for the staged carrier.
@@ -750,7 +750,9 @@ class VerifiedExecution(unittest.TestCase):
   # successes and stopped there.
   successes=extra.get('nodeSuccesses',0);stage=['common-input-acquisition','gcc-input-acquisition'][successes]
   self.assertEqual((value['errorId'],value['diagnostics']['stage']),('input-refused',stage))
-  self.assertEqual(len(observed['node']),successes+1);self.assertEqual([list(root.iterdir()) for root in staging.iterdir()],[[]],'The private verified copy was not removed')
+  self.assertEqual(len(observed['node']),successes+1);self.assertEqual(Path(observed['staged']).parent,staging)
+  # The empty root outlives the copy only as long as its process.
+  self.assertEqual(list(staging.iterdir()),[],'The private verified copy was not removed')
   return value,observed
  def swaps(self,base,markers):
   helper=(ROOT/self.PYTHON).read_text()+MARKER_CODE.format(marker=str(markers['python']))
@@ -810,6 +812,27 @@ class StagedCleanup(unittest.TestCase):
     m.remove_staged();prefix=Path(sys.pycache_prefix)
     self.assertEqual(prefix.parent,root);self.assertTrue(root.is_dir());self.assertEqual(list(root.iterdir()),[])
     self.assertEqual(stat.S_IMODE(root.stat().st_mode),0o700);self.assertEqual(root.stat().st_uid,os.geteuid())
+
+ def test_empty_private_root_is_removed_when_its_process_exits(self):
+  with tempfile.TemporaryDirectory(prefix='gcc-receipt-exit-cleanup-') as name:
+   parent=Path(name).resolve();marker=parent.parent/(parent.name+'.root')
+   source=('import importlib.util,sys;from pathlib import Path\n'
+           'spec=importlib.util.spec_from_file_location("receipt",sys.argv[1]);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)\n'
+           'm.STAGING_PARENT=sys.argv[2];root=m.stage_verified({"scripts/producer-qualification/synthetic-137.py":(b"value=137\\n",0o644)})\n'
+           'm.remove_staged();assert root.is_dir() and not any(root.iterdir());Path(sys.argv[3]).write_text(str(root))\n')
+   try:
+    done=subprocess.run([sys.executable,'-I','-B','-c',source,str(ROOT/'scripts/producer-qualification/gcc-sdk-onhost-receipt.py'),str(parent),str(marker)],
+                        capture_output=True,text=True,timeout=60)
+    self.assertEqual(done.returncode,0,done.stderr)
+    self.assertEqual(Path(marker.read_text()).parent,parent);self.assertEqual(list(parent.iterdir()),[])
+   finally:marker.unlink(missing_ok=True)
+
+ def test_exit_cleanup_never_removes_a_root_that_is_not_empty(self):
+  with tempfile.TemporaryDirectory(prefix='gcc-receipt-exit-kept-') as name:
+   root=Path(name)/'checktrail-gcc-sdk-verified-6173';root.mkdir(mode=0o700);(root/'kept').write_text('137.75')
+   m.remove_empty_root(root)
+   self.assertEqual((root/'kept').read_text(),'137.75')
+   (root/'kept').unlink();m.remove_empty_root(root);self.assertFalse(root.exists())
 
 
 class CheckoutGitConfig(unittest.TestCase):

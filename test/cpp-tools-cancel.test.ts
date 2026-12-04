@@ -4,15 +4,14 @@ import {
   writeFile,
   mkdir,
   readdir,
-  mkdtemp,
   rm,
   access,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { validate } from "../src/engine.js";
 import { cppToolsFixture, cppToolsNative } from "./cpp-tools-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 test(
   "native C/C++ cancellation reaches a CTest executable and reaps compiled helpers descendants and owned outputs",
   cppToolsNative,
@@ -59,11 +58,8 @@ int main(void) {
         ],
       }),
     );
-    const temporary = await mkdtemp(
-        path.join(tmpdir(), "checktrail-cpp-cancel-"),
-      ),
+    const temporary = await temporaryDirectory(t, "checktrail-cpp-cancel-"),
       previous = process.env.TMPDIR;
-    t.after(() => rm(temporary, { recursive: true, force: true }));
     process.env.TMPDIR = temporary;
     const controller = new AbortController();
     let record:
