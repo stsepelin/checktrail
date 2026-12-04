@@ -68,6 +68,16 @@
       "keysSha256": "827f735c87c32d99a86ee2527ee1d550763be9902da6d542cf751cdcd9997836"
     },
     {
+      "match": "^url:https://github\\.com/(lemire/fastmod|nigeltao/parse-number-fxx-test-data)$",
+      "source": "dotnet-sdk10-publisher-attestation",
+      "exclusion": {
+        "ruling": "R-SH14",
+        "reason": "A reference, documentation or licence-text URL inside a record; it names no acquired producer or input."
+      },
+      "count": 2,
+      "keysSha256": "5a6c476a83b38de34c4feac363a5c0091d41cf3165341a6c7fef5718e5c2e454"
+    },
+    {
       "match": "^url:https://(releases\\.hashicorp\\.com|www\\.hashicorp\\.com)/",
       "row": ["GR1"],
       "count": 5,
@@ -647,15 +657,37 @@
     {
       "match": "^url:https://(builds\\.dotnet\\.microsoft\\.com/dotnet/Sdk/10\\.0\\.40[01]/|release-assets\\.githubusercontent\\.com/|cacerts\\.digicert\\.com/|dot\\.net/release-key)",
       "row": ["N8"],
-      "count": 16,
-      "keysSha256": "2113b41c3732474f2c67f279941b3679f0c4753f9a0a321b843eb45c6022d6d0"
+      "count": 17,
+      "keysSha256": "19d66644500f09552be23d6158ddece8e8104366ce1ab5a8a513f4d710259efa"
     },
     {
       "match": "^url:https://(api\\.github\\.com/repos|github\\.com|codeload\\.github\\.com)/dotnet/dotnet/",
       "source": "(producer-sdk10/profile\\.json|dotnet-sdk10-publisher-attestation)",
       "row": ["N8"],
-      "count": 17,
-      "keysSha256": "acec6ec701e432993cdaf1d7825a8029e6f058a9d465029bb14aa2c1c1d00617"
+      "count": 24,
+      "keysSha256": "a1ef92e1bb39486a8e60a4466f81667def443f4753d834728ec444de8cb91fe9"
+    },
+    {
+      "match": "^url:https://dev\\.azure\\.com/dnceng/internal/_git/dotnet-dotnet$",
+      "source": "dotnet-sdk10-publisher-attestation",
+      "row": ["N8"],
+      "note": "The internal mirror Version.Details.xml names for the 10.0.12 shared components; the commit is the binding",
+      "count": 1,
+      "keysSha256": "dce7bb3fa45a33b10a0efa174bc92c148eb8d2a69e36fd54dfdc1a725cf0e6e5"
+    },
+    {
+      "match": "^component:dependencies:Microsoft\\.NETCore\\.App\\.Ref@10\\.0\\.12$",
+      "source": "dotnet-sdk10-publisher-attestation",
+      "row": ["N6", "N8"],
+      "count": 1,
+      "keysSha256": "f46948eaa3d50bc205870f713429ce8702914a921edab1d75a4bec81d52429be"
+    },
+    {
+      "match": "^component:dependencies:Microsoft\\.(AspNetCore\\.App\\.Ref@10\\.0\\.12|WindowsDesktop\\.App\\.Ref@10\\.0\\.12|NET\\.Sdk\\.WindowsDesktop@10\\.0\\.12-servicing\\.26422\\.108)$",
+      "source": "dotnet-sdk10-publisher-attestation",
+      "row": ["N8"],
+      "count": 3,
+      "keysSha256": "e7eeaf3663f4e156e51a7d38d8cc43645646c195e0db64d0933225c5640c2d51"
     },
     {
       "match": "^image:mcr\\.microsoft\\.com/dotnet-buildtools/prereqs@",
@@ -1456,6 +1488,12 @@
       "row": ["N8"],
       "count": 1,
       "keysSha256": "902d5dfdf15ff4702d6ec5a6d176cb1a26114a2cc9323298e47f9c53d72762f0"
+    },
+    {
+      "match": "^commit:commit@95017c71",
+      "row": ["N8"],
+      "count": 1,
+      "keysSha256": "262ebd323c1cef4ba2878134a85a506053cf9eaee16a56b38ca5866055e14f96"
     },
     {
       "match": "^commit:sourceLinkCommit@13099e46",
