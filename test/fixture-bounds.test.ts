@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { access, readdir, readFile } from "node:fs/promises";
+import { access, chmod, mkdir, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -11,6 +11,8 @@ import {
   killFixtureProcesses,
   nodeBoundedWriter,
   nodeHolder,
+  procLookup,
+  psLookup,
 } from "./fixture-bounds.js";
 import { fixture } from "./helpers.js";
 
@@ -361,3 +363,38 @@ test(
     );
   },
 );
+
+test("the /proc lookup reads parent, group and start time, reports a missing PID as absent and refuses what it cannot read", async (t) => {
+  const root = await fixture(t, {
+    // Field 22 (start time) is 9137; the command name holds spaces and ") ".
+    "4242/stat":
+      "4242 (synthetic ) name) S 4100 4101 4101 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 1 0 9137 1 1 18446744073709551615 0 0 0 0 0 0 0 0 0 0 0 0 17 0 0 0 0 0 0\n",
+    "4343/stat": "not a stat line\n",
+  });
+  // A stat entry that exists but cannot be read as a file.
+  await mkdir(path.join(root, "4444/stat"), { recursive: true });
+  const find = procLookup(root);
+  assert.deepEqual(find(4242), {
+    pid: 4242,
+    parent: 4100,
+    group: 4101,
+    started: "9137",
+  });
+  assert.equal(find(5555), undefined);
+  assert.throws(() => find(4343), /Process identity invalid/);
+  assert.throws(() => find(4444), { code: "EISDIR" });
+});
+
+test("a ps without lstart, as BusyBox has, is a failed lookup and never an empty table", async (t) => {
+  const root = await fixture(t, {
+    ps: "#!/bin/sh\necho \"ps: bad -o argument 'lstart', supported arguments: user,group,comm,args,pid,ppid,pgid,etime,nice,rgroup,ruser,time,tty,vsz,sid,stat,rss\" >&2\nexit 1\n",
+  });
+  await chmod(path.join(root, "ps"), 0o755);
+  assert.throws(
+    () => psLookup(path.join(root, "ps")),
+    /Fixture process lookup failed: ps: bad -o argument 'lstart'/,
+  );
+  assert.throws(() => psLookup(path.join(root, "missing-ps")), {
+    code: "ENOENT",
+  });
+});

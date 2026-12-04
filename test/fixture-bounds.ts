@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { linuxProcessIdentity } from "../src/process-tree.js";
 
 /**
  * Bounds for fixture processes that tests spawn to hold a slot open or to
@@ -67,12 +69,38 @@ interface Row extends FixtureProcess {
   parent: number;
 }
 /**
- * Every process with its parent, group and start time. Synchronous, so the
- * exit hook can use it; POSIX `ps` on macOS and Linux. A lookup that fails is
- * an error, never an empty table that would read as "already exited".
+ * Looks processes up by PID with their parent, group and start time.
+ * Synchronous, so the exit hook can use it. `undefined` means the PID names no
+ * process; a lookup that cannot answer throws, so it never reads as "exited".
  */
-function snapshot(): Map<number, Row> {
-  const result = spawnSync("ps", ["-A", "-o", "pid=,ppid=,pgid=,lstart="], {
+type Lookup = (pid: number) => Row | undefined;
+
+/**
+ * Linux: `/proc/<pid>/stat`, whose start time (field 22, clock ticks since
+ * boot) identifies a process for as long as the test process can live. It
+ * works in containers whose `ps` is BusyBox, or absent.
+ */
+export function procLookup(root = "/proc"): Lookup {
+  return (pid) => {
+    let text: string;
+    try {
+      text = readFileSync(`${root}/${pid}/stat`, "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
+    }
+    const row = linuxProcessIdentity(pid, text);
+    return {
+      pid,
+      parent: row.parent,
+      group: row.group,
+      started: row.identity,
+    };
+  };
+}
+/** POSIX `ps` with `lstart`, as on macOS; one table per lookup function. */
+export function psLookup(command = "ps"): Lookup {
+  const result = spawnSync(command, ["-A", "-o", "pid=,ppid=,pgid=,lstart="], {
     encoding: "utf8",
     timeout: 10000,
     maxBuffer: 16 * 1024 * 1024,
@@ -92,13 +120,28 @@ function snapshot(): Map<number, Row> {
       started: match[4]!,
     });
   }
-  return rows;
+  return (pid) => rows.get(pid);
 }
-function descendsFromThisProcess(rows: Map<number, Row>, pid: number) {
-  let current = rows.get(pid);
+let procAvailable: boolean | undefined;
+/** `/proc` when this process can read its own entry there, `ps` otherwise. */
+function lookup(): Lookup {
+  if (procAvailable === undefined) {
+    try {
+      const own = procLookup()(process.pid);
+      procAvailable = own?.pid === process.pid;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      procAvailable = false;
+    }
+  }
+  return procAvailable ? procLookup() : psLookup();
+}
+function descendsFromThisProcess(find: Lookup, pid: number) {
+  let current = find(pid);
   for (let hops = 0; current && hops < 64; hops++) {
     if (current.parent === process.pid) return true;
-    current = rows.get(current.parent);
+    if (current.parent <= 1) return false;
+    current = find(current.parent);
   }
   return false;
 }
@@ -125,12 +168,12 @@ export function captureFixtureProcesses(
   pids: Iterable<number | undefined>,
 ): FixtureProcess[] {
   if (process.platform === "win32") return [];
-  const rows = snapshot(),
+  const find = lookup(),
     captured: FixtureProcess[] = [];
   for (const pid of pids) {
     if (pid === undefined || !Number.isSafeInteger(pid) || pid <= 1) continue;
-    const row = rows.get(pid);
-    if (!row || pid === process.pid || !descendsFromThisProcess(rows, pid))
+    const row = find(pid);
+    if (!row || pid === process.pid || !descendsFromThisProcess(find, pid))
       continue;
     const fixture = { pid, group: row.group, started: row.started };
     captured.push(fixture);
@@ -157,10 +200,10 @@ export function captureFixtureProcesses(
 export function killFixtureProcesses(fixtures: Iterable<FixtureProcess>): void {
   const list = [...fixtures];
   if (!list.length) return;
-  const rows = snapshot();
+  const find = lookup();
   for (const fixture of list) {
     registered.delete(fixture.pid);
-    const current = rows.get(fixture.pid);
+    const current = find(fixture.pid);
     if (
       !current ||
       current.started !== fixture.started ||
