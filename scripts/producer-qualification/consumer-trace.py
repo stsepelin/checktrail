@@ -21,6 +21,10 @@ Subcommands:
   the kernel recorded reached the trace.
 * ``summarize`` is data-only. It reduces a finished trace to one set of
   executed programs and opened files per container.
+* ``bind`` is data-only. It turns a downloaded trace artifact and the run's
+  metadata into a public observation record: the summary and control check
+  are derived again from the raw trace, which is bound by hash and retained
+  outside Git.
 
 ``start``, ``control`` and ``stop`` need ``--operator-trust-execution``.
 Executed project code is not sandboxed by this observer; it only watches.
@@ -633,12 +637,7 @@ def control(arguments):
     require((output / 'ready.json').exists() and not (output / 'footer.json').exists(), 'the trace observer is not running')
     record = json.loads(Path(arguments.record).read_text())
     require(arguments.image == record['image']['reference'], 'the control image is not the record\'s pinned image')
-    pins = {}
-    for consumer in record['consumers']:
-        for entry in consumer.get('executedEntryPoints', []):
-            for library in entry['loadedLibraries']:
-                pins.setdefault(library['path'], library['sha256'])
-    loader_sha256, libc_sha256 = pins[CONTROL['interpreter']], pins[CONTROL['library']]
+    loader_sha256, libc_sha256 = control_pins(record)
     cidfile = output / 'control.cid'
     process = subprocess.Popen([DOCKER, 'run', '-i', '--rm', '--pull=never', '--network', 'none', '--cidfile', str(cidfile),
                                 '--label', 'io.checktrail.consumer-trace=control', '--entrypoint', CONTROL['argv'][0],
@@ -761,6 +760,66 @@ def summarize(rows):
             'incompleteReasons': sorted(set(reasons)), 'containers': result}
 
 
+OBSERVATION_PROFILE = 'consumer-trace-observation-v1'
+ARTIFACT_FILES = ('consumer-trace/trace.jsonl', 'consumer-trace/footer.json', 'consumer-trace/control.json',
+                  'consumer-trace-summary.json')
+
+
+def control_pins(record):
+    pins = {}
+    for consumer in record['consumers']:
+        for entry in consumer.get('executedEntryPoints', []):
+            for library in entry['loadedLibraries']:
+                pins.setdefault(library['path'], library['sha256'])
+    return pins[CONTROL['interpreter']], pins[CONTROL['library']]
+
+
+def run_metadata(run, job_name):
+    """The fields of `gh run view --json ...` that identify one single-job run."""
+    jobs = [job for job in run['jobs'] if job['name'] == job_name]
+    require(len(jobs) == 1, 'run has no single job named ' + job_name)
+    job = jobs[0]
+    return {'runId': run['databaseId'], 'runUrl': run['url'], 'runAttempt': run['attempt'], 'event': run['event'],
+            'headSha': run['headSha'], 'headBranch': run['headBranch'], 'workflowName': run['workflowName'],
+            'status': run['status'], 'conclusion': run['conclusion'], 'jobName': job_name, 'jobId': job['databaseId'],
+            'jobConclusion': job['conclusion'], 'jobStartedAt': job['startedAt'], 'jobCompletedAt': job['completedAt'],
+            'steps': [{key: step[key] for key in ('name', 'conclusion', 'startedAt', 'completedAt')} for step in job['steps']]}
+
+
+def bind(arguments):
+    """Public observation of one traced consumer run, derived from the raw artifact."""
+    artifact = Path(arguments.artifact)
+    for name in ARTIFACT_FILES:
+        require((artifact / name).is_file(), 'artifact lacks ' + name)
+    rows = read_trace(artifact / 'consumer-trace/trace.jsonl')
+    summary = summarize(rows)
+    uploaded = json.loads((artifact / 'consumer-trace-summary.json').read_text())
+    require(uploaded == summary, 'the uploaded summary differs from the summary of the uploaded trace')
+    footer = json.loads((artifact / 'consumer-trace/footer.json').read_text())
+    require(footer == rows[-1], 'footer.json differs from the trace footer')
+    record = json.loads(Path(arguments.record).read_text())
+    recorded_control = json.loads((artifact / 'consumer-trace/control.json').read_text())
+    control_result = check_control(rows, recorded_control['container'], *control_pins(record))
+    require(control_result == recorded_control, 'control.json differs from the control derived from the trace')
+    run = run_metadata(json.loads(Path(arguments.run).read_text()), arguments.job)
+    workflow = Path(arguments.workflow_at_head)
+    archive = Path(arguments.artifact_zip)
+    observation = {
+        'schemaVersion': SCHEMA_VERSION, 'profile': OBSERVATION_PROFILE, 'consumer': arguments.consumer,
+        'run': dict(run, workflowFile=arguments.workflow_path, workflowFileSha256AtRun=file_identity(workflow)['sha256']),
+        'artifact': dict(file_identity(archive), name=arguments.artifact_name, retainedInRepository=False, retainedOutsideGit=True),
+        'trace': dict(file_identity(artifact / 'consumer-trace/trace.jsonl'), file='consumer-trace/trace.jsonl',
+                      rows=len(rows), retainedInRepository=False, retainedOutsideGit=True),
+        'header': rows[0], 'footer': footer, 'control': control_result,
+        'summary': summary,
+        'complete': summary['complete'] and run['conclusion'] == 'success',
+    }
+    with open(arguments.output, 'x') as handle:
+        json.dump(observation, handle, indent=1, sort_keys=True)
+        handle.write('\n')
+    return observation
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
     commands = parser.add_subparsers(dest='command', required=True)
@@ -772,8 +831,16 @@ def main(argv):
     commands.choices['control'].add_argument('--record', required=True)
     reduce = commands.add_parser('summarize')
     reduce.add_argument('trace')
+    binding = commands.add_parser('bind')
+    for name in ('consumer', 'artifact', 'artifact-zip', 'artifact-name', 'run', 'job', 'record', 'workflow-path',
+                 'workflow-at-head', 'output'):
+        binding.add_argument('--' + name, required=True)
     arguments = parser.parse_args(argv)
     try:
+        if arguments.command == 'bind':
+            observation = bind(arguments)
+            print(json.dumps({'complete': observation['complete'], 'containers': len(observation['summary']['containers'])}))
+            return 0 if observation['complete'] else 1
         if arguments.command == 'summarize':
             summary = summarize(read_trace(arguments.trace))
             print(json.dumps(summary, sort_keys=True))

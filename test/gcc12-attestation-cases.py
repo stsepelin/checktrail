@@ -12,6 +12,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 from pathlib import Path
 import struct
 import sys
@@ -180,7 +181,8 @@ def package_row(name, role, installed=True):
     row = {'package': name, 'version': VERSION, 'architecture': 'amd64', 'source': 'gcc-12', 'role': role, 'filename': filename,
            'url': m.ARCHIVE_ROOT + filename, 'acquiredFrom': m.ARCHIVE_ROOT + filename, 'bytes': len(raw), 'sha256': sha(raw), 'signedIndex': m.INDEXES[0],
            'stanza': stanza, 'stanzaSha256': m.stanza_sha256(stanza), 'controlMatchesStanza': True, 'consumedFiles': [], 'consumerEdges': [],
-           'installedInImage': installed,
+           'installedInImage': installed, 'tracedNotOpenedBy': [],
+           'memberFiles': [{'path': '/usr/share/doc/gcc-12-base/copyright', 'bytes': 20, 'sha256': sha(b'Synthetic copyright\n')}],
            'notice': {'archivePackage': 'gcc-12-base', 'linkChain': ([] if name == 'gcc-12-base' else [{'archive': name, 'member': '/usr/share/doc/' + name, 'type': 'symlink', 'linkname': 'gcc-12-base'}]) +
                       [{'archive': 'gcc-12-base', 'member': '/usr/share/doc/gcc-12-base/copyright', 'type': 'file', 'bytes': 20, 'sha256': sha(b'Synthetic copyright\n')}]}}
     if installed:
@@ -188,9 +190,14 @@ def package_row(name, role, installed=True):
     return row
 
 
+def all_verified():
+    return dict({name: {'state': 'verified'} for name in m.REQUIREMENTS},
+                a02DependencyClosed={'state': 'verified', 'evidence': dict(m.A02_CLOSED_EVIDENCE)})
+
+
 def close(record):
     record['unresolvedInputs'] = []
-    record['requirements'] = {name: {'state': 'verified'} for name in m.REQUIREMENTS}
+    record['requirements'] = all_verified()
     record['packages'] = [row for row in record['packages'] if not row['role'].endswith('consumption-unresolved')]
     record['a04Closed'] = record['classificationAttained'] = True
     return record
@@ -208,6 +215,8 @@ def valid_record():
                                     {'path': '/usr/bin/gcc-12', 'physicalPath': '/usr/bin/gcc-12', 'type': 'symlink', 'linkname': 'x86_64-linux-gnu-gcc-12', 'targetMatches': True,
                                      'consumers': ['synthetic-consumer'], 'use': ['symlink-on-executed-path']}]
             row['consumerEdges'] = ['synthetic-consumer']
+            row['memberFiles'] = sorted(row['memberFiles'] + [{'path': '/usr/bin/x86_64-linux-gnu-gcc-12', 'bytes': len(body), 'sha256': sha(body)}],
+                                        key=lambda member: member['path'])
         packages.append(row)
     # Near misses kept in the valid record: a fetch served by the pinned
     # snapshot, and an absence that the recorded path-exclude rules explain.
@@ -239,6 +248,7 @@ def valid_record():
                                                {'rule': 'path-exclude', 'pattern': '/usr/share/lintian/overrides/*'}]}},
         'consumers': [{'id': 'synthetic-consumer', 'executedEntryPoints': [entry_point()],
                        'candidateEntryPoints': [candidate_entry_point()]}],
+        'consumerTraces': [],
         'archiveKeyring': dict(m.ARCHIVE_KEYRING, signingKeys=[{'primaryFingerprint': v, 'userIds': [], 'subkeyFingerprints': [k] if k != v else []} for k, v in m.EXPECTED_SIGNATURES.items()]),
         'signedRelease': dict(m.IN_RELEASE, codename='bookworm', suite='oldstable', signatures=signatures, fingerprintsAsserted=True, gpgvExitCode=0,
                               mutationControl={'mutation': 'Origin: Debian -> Origin: Xebian', 'changedExitCode': 1, 'changedBadSignatureReported': True, 'restoredExitCode': 0}),
@@ -266,7 +276,7 @@ def valid_record():
         'unresolvedInputs': [{'consumer': 'synthetic-consumer', 'input': 'headers-read', 'reason': 'No retained header list.'},
                              {'consumer': 'image', 'input': 'package:libgcc-s1', 'reason': 'No retained record of its use.'}, dict(m.SOURCE_NOTICE_GAP)],
         'publisherAttestations': [],
-        'requirements': dict({name: {'state': 'verified'} for name in m.REQUIREMENTS}, consumerInventoryResolved={'state': 'not-verified', 'reason': 'unresolved inputs'},
+        'requirements': dict(all_verified(), consumerInventoryResolved={'state': 'not-verified', 'reason': 'unresolved inputs'},
                              completeNoticesOfSelectedPackagesAndSource={'state': 'not-verified', 'reason': 'source notices not reconciled'}),
         'a04Closed': False,
         'gateAComplete': False,
@@ -293,7 +303,7 @@ class Record(unittest.TestCase):
 
     def test_unresolved_input_forces_a04_open(self):
         record = valid_record()
-        record['requirements'] = dict({name: {'state': 'verified'} for name in m.REQUIREMENTS},
+        record['requirements'] = dict(all_verified(),
                                       completeNoticesOfSelectedPackagesAndSource={'state': 'not-verified', 'reason': 'x'})
         record['a04Closed'] = record['classificationAttained'] = True
         self.refused(record, 'Unresolved inputs reported as a resolved inventory')
@@ -302,7 +312,7 @@ class Record(unittest.TestCase):
 
     def test_unverified_requirement_forces_a04_open_without_unresolved_inputs(self):
         record = close(valid_record())
-        record['requirements']['a02DependencyClosed'] = {'state': 'not-verified', 'reason': 'A02 open'}
+        record['requirements']['a02DependencyClosed'] = dict(m.A02_OPEN)
         with self.assertRaisesRegex(m.Refused, 'a04Closed must be true only'):
             check(record, [dict(CONSUMERS[0], unresolved=[])], ('gcc-12', 'gcc-12-base'))
 
@@ -329,6 +339,9 @@ class Record(unittest.TestCase):
         record = valid_record()
         extra = dict(record['packages'][0]['consumedFiles'][0], path='/usr/lib/gcc/x86_64-linux-gnu/12/collect2', physicalPath='/usr/lib/gcc/x86_64-linux-gnu/12/collect2')
         record['packages'][0]['consumedFiles'].append(extra)
+        self.refused(record, 'Consumed file differs from its recorded archive member: /usr/lib/gcc/x86_64-linux-gnu/12/collect2')
+        record['packages'][0]['memberFiles'] = sorted(record['packages'][0]['memberFiles'] + [
+            {'path': extra['physicalPath'], 'bytes': extra['bytes'], 'sha256': extra['debMemberSha256']}], key=lambda member: member['path'])
         self.refused(record, 'Consumed gcc-12 files differ')
         record = valid_record()
         record['childEdges'] = record['childEdges'][1:]
@@ -1216,8 +1229,142 @@ class References(unittest.TestCase):
             m.check_producer_names({'observedAt': '2026-11-16'}, owner, 'x')
 
 
+LEDGER = """# Plan
+
+## 3. Ordered work ledger
+
+| ID  | Work and initial state | Dependencies |
+| --- | ---------------------- | ------------ |
+| A01 | Publish the plan. **Closed** (#210). | None |
+| A02 | Reconcile producer facets. %s | A01 |
+| A04 | Close GCC 12. **Open.** | A02 |
+
+## 4. Producer coverage checklist
+
+| Task | Scope | State |
+| ---- | ----- | ----- |
+| A02  | Plan revisions | Granted 2026-12-03 **Closed** |
+"""
+
+
+class A02Ledger(unittest.TestCase):
+    """A04's A02 dependency is read from the A02 row of the plan's ordered work ledger only."""
+
+    def test_closed_ledger_row_is_verified_with_its_evidence(self):
+        self.assertEqual(m.a02_requirement(LEDGER % '**Closed** (2026-12-03): record checked.'),
+                         {'state': 'verified', 'evidence': {'document': 'docs/GATE-A-CLOSURE-PLAN.md', 'ledgerRow': 'A02', 'state': 'Closed'}})
+
+    def test_open_row_that_says_when_it_closes_stays_open(self):
+        self.assertEqual(m.a02_requirement(LEDGER % '**Evidence retained**. Closes after a completeness pass finds no omissions.'), m.A02_OPEN)
+
+    def test_closed_marks_outside_the_a02_ledger_row_do_not_close_it(self):
+        # The A01 row and the A02 row of another table both carry **Closed**.
+        self.assertEqual(m.a02_requirement(LEDGER % '**Open.**'), m.A02_OPEN)
+
+    def test_ledger_without_a_single_a02_row_is_refused(self):
+        with self.assertRaisesRegex(m.Refused, 'no single A02 row'):
+            m.a02_requirement((LEDGER % '**Closed**').replace('| A02 | Reconcile', '| A2 | Reconcile'))
+        with self.assertRaisesRegex(m.Refused, 'no ordered work ledger'):
+            m.a02_requirement((LEDGER % '**Closed**').replace('## 3. Ordered work ledger', '## 3. Work'))
+
+    def test_record_a02_state_must_be_one_of_the_two_ledger_states(self):
+        record = valid_record()
+        record['requirements']['a02DependencyClosed'] = {'state': 'verified'}
+        with self.assertRaisesRegex(m.Refused, 'A02 dependency differs from both closure plan ledger states'):
+            check(record)
+        record['requirements']['a02DependencyClosed'] = {'state': 'verified', 'evidence': dict(m.A02_CLOSED_EVIDENCE, ledgerRow='A03')}
+        with self.assertRaisesRegex(m.Refused, 'A02 dependency differs from both closure plan ledger states'):
+            check(record)
+
+
 RECORD_PATH = DIRECTORY / 'gcc12-publisher-attestation.v1.json'
 REPOSITORY = DIRECTORY.parents[1]
+
+
+class TraceConsumption(unittest.TestCase):
+    """Mapping a traced run's opens to authenticated gcc-12 members, on synthetic data."""
+
+    CC1 = '/usr/lib/gcc/x86_64-linux-gnu/12/cc1'
+    STDDEF = '/usr/lib/gcc/x86_64-linux-gnu/12/include/stddef.h'
+    LIB32 = '/usr/lib32/libgcc_s.so.1'
+
+    def index(self):
+        return {self.CC1: ('cpp-12', self.CC1, {'bytes': 1370, 'sha256': 'c1' * 32}),
+                self.STDDEF: ('libgcc-12-dev', self.STDDEF, {'bytes': 137, 'sha256': '5d' * 32}),
+                self.LIB32: ('lib32gcc-s1', '/lib32/libgcc_s.so.1', {'bytes': 2741, 'sha256': '32' * 32})}
+
+    def opened(self, path, sha, size, exec_=False, openers=('/usr/bin/x86_64-linux-gnu-gcc-12',), **extra):
+        row = {'path': path, 'file': {'dev': 59, 'ino': 137}, 'access': ['read'], 'exec': exec_, 'openers': list(openers),
+               'content': {'bytes': size, 'sha256': sha} if sha else {'unavailable': 'no live process in the container'},
+               'pathTruncated': False, 'openedForWriting': False}
+        row.update(extra)
+        return row
+
+    def observation(self, build_opened, control_opened=()):
+        return {'control': {'container': 'c' * 64}, 'summary': {'complete': True, 'containers': [
+            {'container': 'c' * 64, 'opened': list(control_opened), 'executed': []},
+            {'container': 'b' * 64, 'opened': list(build_opened),
+             'executed': [{'path': self.CC1, 'invoked': ['/usr/lib/gcc/x86_64-linux-gnu/12/cc1'], 'nameTruncated': False},
+                          {'path': '/usr/bin/make', 'invoked': ['make'], 'nameTruncated': False}]}]}}
+
+    def test_matching_opens_become_traced_files(self):
+        files, executions, problems = m.trace_consumption(self.observation([
+            self.opened(self.CC1, 'c1' * 32, 1370, exec_=True),
+            self.opened(self.STDDEF, '5d' * 32, 137, openers=(self.CC1,)),
+            self.opened('/usr/include/stdio.h', 'aa' * 32, 99)]), self.index())
+        self.assertEqual(problems, [])
+        self.assertEqual([(row['physicalPath'], row['package'], row['exec'], row['observedSha256']) for row in files],
+                         [(self.CC1, 'cpp-12', True, 'c1' * 32), (self.STDDEF, 'libgcc-12-dev', False, '5d' * 32)])
+        self.assertEqual(executions, [{'path': self.CC1, 'package': 'cpp-12', 'invoked': ['/usr/lib/gcc/x86_64-linux-gnu/12/cc1']}])
+
+    def test_control_container_is_not_consumption(self):
+        files, _, _ = m.trace_consumption(self.observation([], control_opened=[self.opened(self.STDDEF, '5d' * 32, 137)]), self.index())
+        self.assertEqual(files, [])
+
+    def test_listed_path_is_kept_for_merged_usr_members(self):
+        files, _, problems = m.trace_consumption(self.observation([self.opened(self.LIB32, '32' * 32, 2741)]), self.index())
+        self.assertEqual((files[0]['listedPath'], problems), ('/lib32/libgcc_s.so.1', []))
+
+    def test_unverifiable_opens_are_problems(self):
+        cases = {
+            'traced bytes differ': self.opened(self.STDDEF, '00' * 32, 137),
+            'size differs': self.opened(self.STDDEF, '5d' * 32, 138),
+            'not hashed': self.opened(self.STDDEF, None, None),
+            'also opened for writing': self.opened(self.STDDEF, '5d' * 32, 137, openedForWriting=True),
+            'may be truncated': self.opened(self.STDDEF, '5d' * 32, 137, pathTruncated=True),
+        }
+        for name, row in cases.items():
+            files, _, problems = m.trace_consumption(self.observation([row]), self.index())
+            self.assertEqual(len(problems), 1, name)
+            self.assertEqual(problems[0]['path'], self.STDDEF, name)
+            self.assertEqual(len(files), 1, name)
+
+    def test_two_observed_versions_have_no_single_digest(self):
+        files, _, problems = m.trace_consumption(self.observation([
+            self.opened(self.STDDEF, '5d' * 32, 137), dict(self.opened(self.STDDEF, '00' * 32, 137), file={'dev': 59, 'ino': 512})]), self.index())
+        self.assertIsNone(files[0]['observedSha256'])
+        self.assertEqual(len(problems), 1)
+
+    def test_consumer_index_is_the_consumer_filesystem(self):
+        packages = [{'package': 'cpp-12', 'installedInImage': True, 'memberFiles': [{'path': self.CC1, 'bytes': 1, 'sha256': 'c1' * 32}]},
+                    {'package': 'lib32gcc-s1', 'installedInImage': False,
+                     'memberFiles': [{'path': self.LIB32, 'listedPath': '/lib32/libgcc_s.so.1', 'bytes': 2, 'sha256': '32' * 32}]}]
+        self.assertEqual(sorted(m.consumer_index(packages, [])), [self.CC1])
+        self.assertEqual(sorted(m.consumer_index(packages, ['lib32gcc-s1'])), [self.CC1, self.LIB32])
+        packages[1]['memberFiles'][0]['path'] = self.CC1
+        with self.assertRaisesRegex(m.Refused, 'Two packages own'):
+            m.consumer_index(packages, ['lib32gcc-s1'])
+
+    def test_traced_exclusion_needs_a_complete_trace_of_a_consumer_holding_the_package(self):
+        consumers = [{'id': 'a', 'transactionPackages': []}, {'id': 'b', 'transactionPackages': ['lib32gcc-s1']}]
+        image = {'package': 'cpp-12', 'installedInImage': True}
+        multilib = {'package': 'lib32gcc-s1', 'installedInImage': False}
+        traces = [{'consumer': 'a', 'complete': True, 'tracedFiles': []},
+                  {'consumer': 'b', 'complete': True, 'tracedFiles': [{'package': 'cpp-12'}]}]
+        self.assertEqual(m.traced_not_opened(image, traces, consumers), ['a'])
+        self.assertEqual(m.traced_not_opened(multilib, traces, consumers), ['b'])
+        traces[1]['complete'] = False
+        self.assertEqual(m.traced_not_opened(multilib, traces, consumers), [])
 
 
 class CommittedRecord(unittest.TestCase):
@@ -1236,6 +1383,69 @@ class CommittedRecord(unittest.TestCase):
 
     def consumer(self, record, name):
         return next(row for row in record['consumers'] if row['id'] == name)
+
+    def traced(self):
+        traces = [trace for trace in self.record['consumerTraces'] if trace['tracedFiles']]
+        self.assertTrue(traces, 'the committed record binds no traced consumption')
+        return traces[0]
+
+    def package(self, name):
+        return next(row for row in self.record['packages'] if row['package'] == name)
+
+    def test_traced_file_must_stay_a_consumed_file(self):
+        # A package with another consumed file keeps its role, so only the reconciliation can refuse.
+        trace = self.traced()
+        item = next(item for item in trace['tracedFiles']
+                    if sum(1 for other in trace['tracedFiles'] if other['package'] == item['package']) > 1)
+        row = self.package(item['package'])
+        row['consumedFiles'] = [entry for entry in row['consumedFiles'] if entry['physicalPath'] != item['physicalPath']]
+        self.refused(self.record, 'Consumed gcc-12 files differ from the consumer entry points that reach them')
+
+    def test_traced_file_must_match_its_member(self):
+        self.traced()['tracedFiles'][0]['sha256'] = '0' * 64
+        self.refused(self.record, 'Traced file differs from its recorded archive member')
+
+    def test_traced_bytes_mismatch_needs_a_problem(self):
+        self.traced()['tracedFiles'][0]['observedSha256'] = '0' * 64
+        self.refused(self.record, 'Traced bytes differ from the member without a recorded problem')
+
+    def test_trace_with_problems_resolves_nothing(self):
+        trace = self.traced()
+        trace['problems'] = [{'path': trace['tracedFiles'][0]['physicalPath'], 'reason': 'traced file was not hashed: gone'}]
+        self.refused(self.record, 'resolves inputs its completeness and problems do not support')
+
+    def test_incomplete_trace_resolves_nothing(self):
+        self.traced()['complete'] = False
+        self.refused(self.record, 'resolves inputs its completeness and problems do not support')
+
+    def test_resolved_input_cannot_also_be_open(self):
+        trace = self.traced()
+        self.record['unresolvedInputs'].insert(0, {'consumer': trace['consumer'], 'input': trace['resolves'][0], 'reason': 'still open'})
+        self.refused(self.record, 'is both unresolved and resolved by a trace')
+
+    def test_traced_exclusion_must_follow_the_traces(self):
+        row = next(row for row in self.record['packages'] if row['tracedNotOpenedBy'])
+        row['tracedNotOpenedBy'] = []
+        self.refused(self.record, 'Traced exclusion evidence differs from the traces for ' + re.escape(row['package']))
+
+    def test_traced_consumption_must_follow_its_observation(self):
+        trace = self.traced()
+        dropped = trace['tracedFiles'].pop()
+        row = self.package(dropped['package'])
+        for entry in row['consumedFiles']:
+            if entry['physicalPath'] == dropped['physicalPath']:
+                entry['consumers'].remove(trace['consumer'])
+        row['consumedFiles'] = [entry for entry in row['consumedFiles'] if entry['consumers']]
+        with self.assertRaises(m.Refused):
+            self.outcome(self.record)
+
+    def test_changed_observation_is_refused(self):
+        trace = self.traced()
+
+        def drop_one_open(document):
+            container = next(row for row in document['summary']['containers'] if row['opened'])
+            container['opened'].pop()
+        self.changed_repository(trace['observation']['path'], drop_one_open, 'Trace observation differs from its record pin')
 
     def test_committed_record_and_reordered_pins_are_accepted(self):
         self.assertTrue(self.outcome(self.record))
@@ -1261,10 +1471,11 @@ class CommittedRecord(unittest.TestCase):
         """A copy of every repository record the check reads, with one of them changed."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            references = {m.VERIFIER_PATH, 'scripts/producer-qualification/c-producer-profiles.v1.json', 'scripts/producer-qualification/node-original.v1.json',
+            references = {m.VERIFIER_PATH, m.PLAN_PATH, 'scripts/producer-qualification/c-producer-profiles.v1.json', 'scripts/producer-qualification/node-original.v1.json',
                           'scripts/producer-qualification/binutils.v1.json', 'scripts/producer-qualification/binutils-image-identity.v1.json'}
             references |= {name.split('#', 1)[0] for row in self.record['consumers'] for name in row['records']}
             references |= {item['producerRecord'].split('#', 1)[0] for row in self.record['consumers'] for item in row['sourceBuiltInputs']}
+            references |= {trace['observation']['path'] for trace in self.record['consumerTraces']}
             for reference in references:
                 (root / reference).parent.mkdir(parents=True, exist_ok=True)
                 (root / reference).write_bytes((REPOSITORY / reference).read_bytes())
@@ -1273,6 +1484,26 @@ class CommittedRecord(unittest.TestCase):
             change(document)
             (root / name).write_text(json.dumps(document))
             self.refused(self.record, message, root)
+
+    def test_record_a02_state_must_match_the_repository_ledger(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            references = {m.VERIFIER_PATH, m.PLAN_PATH, 'scripts/producer-qualification/c-producer-profiles.v1.json', 'scripts/producer-qualification/node-original.v1.json',
+                          'scripts/producer-qualification/binutils.v1.json', 'scripts/producer-qualification/binutils-image-identity.v1.json'}
+            references |= {name.split('#', 1)[0] for row in self.record['consumers'] for name in row['records']}
+            references |= {item['producerRecord'].split('#', 1)[0] for row in self.record['consumers'] for item in row['sourceBuiltInputs']}
+            references |= {trace['observation']['path'] for trace in self.record['consumerTraces']}
+            for reference in references:
+                (root / reference).parent.mkdir(parents=True, exist_ok=True)
+                (root / reference).write_bytes((REPOSITORY / reference).read_bytes())
+            self.assertTrue(self.outcome(self.record, root))
+            plan = (root / m.PLAN_PATH).read_text()
+            row = next(line for line in plan.split('\n') if line.startswith('| A02 ') and 'Reconcile' in line)
+            state = m.a02_requirement(plan)['state']
+            changed = row.replace('**Closed**', '**Evidence retained**') if state == 'verified' else row.replace('**Evidence retained**', '**Closed**')
+            self.assertNotEqual(changed, row)
+            (root / m.PLAN_PATH).write_text(plan.replace(row, changed))
+            self.refused(self.record, 'A02 dependency differs from the closure plan ledger', root)
 
     def test_changed_identity_of_a_referenced_record_is_refused(self):
         self.changed_repository('docs/measurements/glibc-u13-original-producer-2026-11-17.json', lambda document: document.update(sourceVersion='2.36-9+deb12u99'),

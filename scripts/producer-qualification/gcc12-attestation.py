@@ -217,6 +217,9 @@ DPKG_PATH_FILTER_FILES = (
 # Node profile tool pins compared with the image files this record resolved.
 NODE_PIN_ROLES = ('tool-gcc', 'tool-gxx', 'tool-cc1', 'tool-cc1plus', 'tool-collect2', 'tool-as', 'tool-ld', 'tool-loader')
 VERIFIER_PATH = 'scripts/producer-qualification/gcc12-attestation.py'
+PLAN_PATH = 'docs/GATE-A-CLOSURE-PLAN.md'
+A02_CLOSED_EVIDENCE = {'document': PLAN_PATH, 'ledgerRow': 'A02', 'state': 'Closed'}
+A02_OPEN = {'state': 'not-verified', 'reason': 'The closure plan makes A04 closure depend on A02, which its ordered work ledger lists as open.'}
 CHILD_ARCHIVE_COMPARISON = {'performed': False, 'obligationOf': 'child producer',
                             'reason': 'A file from another source package is not attested under A04; its archive comparison belongs to its own producer.'}
 
@@ -811,6 +814,16 @@ def compare_installed_file(view, listed_path, deb_members, excluded=None):
             'debMemberSha256': member['sha256'], 'byteIdentical': True}
 
 
+def traced_transaction_file(view, listed_path, deb_members, observed):
+    """A consumer-transaction member a trace observed in the consumer's container."""
+    member = deb_members.get(listed_path)
+    require(member is not None and member['type'] == 'file', 'Traced path %s is not a file member of its authenticated archive' % listed_path)
+    digest = sorted(observed)[0] if len(observed) == 1 else None
+    return {'path': listed_path, 'physicalPath': view.resolve_parent(listed_path), 'type': 'file', 'bytes': member['bytes'],
+            'observedSha256': digest, 'debMemberSha256': member['sha256'], 'byteIdentical': digest == member['sha256'],
+            'observedBy': 'consumer trace'}
+
+
 # ---------------------------------------------------------------- ELF data
 
 def elf_dynamic(raw):
@@ -969,6 +982,103 @@ CONSUMERS = [
 
 # ----------------------------------------------------------- record checks
 
+# Consumer inputs a complete trace of the consumer's own original run resolves.
+TRACE_RESOLVES = ('headers-read', 'linked-objects', 'driver-subprograms', 'executed-compiler', 'transaction-file-set',
+                  'compile-and-link-tools', 'linker-selection')
+TRACE_OBSERVATION_PROFILE = 'consumer-trace-observation-v1'
+PACKAGE_GAP_REASON = ('Installed in a consumer filesystem and authenticated here, but not every consumer whose filesystem holds it '
+                      'has a trace showing whether it opened the package\'s files.')
+
+
+def trace_consumption(observation, index):
+    """gcc-12 member files a traced consumer run opened or executed.
+
+    ``index`` maps a physical path in the consumer's filesystem to its package,
+    listed path and authenticated member identity. Every container of the run
+    counts except the observer's control container. A trace row is a permitted
+    open, so this can only over-include."""
+    control = observation['control']['container']
+    files, executions, problems = {}, {}, []
+    for container in observation['summary']['containers']:
+        if container['container'] == control:
+            continue
+        for entry in container['opened']:
+            hit = index.get(entry['path'])
+            if hit is None:
+                continue
+            package, listed, member = hit
+            row = files.setdefault(entry['path'], {'physicalPath': entry['path'], 'package': package, 'listedPath': listed,
+                                                   'bytes': member['bytes'], 'sha256': member['sha256'], 'exec': False,
+                                                   'openers': set(), 'observed': set()})
+            row['exec'] = row['exec'] or entry['exec']
+            row['openers'].update(entry['openers'])
+            content = entry.get('content') or {}
+            if 'sha256' in content:
+                row['observed'].add((content['bytes'], content['sha256']))
+            if (content.get('bytes'), content.get('sha256')) != (member['bytes'], member['sha256']):
+                problems.append({'path': entry['path'], 'reason': ('traced bytes differ from the authenticated member' if 'sha256' in content
+                                                                   else 'traced file was not hashed: %s' % content.get('unavailable'))})
+            if entry.get('openedForWriting'):
+                problems.append({'path': entry['path'], 'reason': 'the consumer also opened this file for writing'})
+            if entry.get('pathTruncated'):
+                problems.append({'path': entry['path'], 'reason': 'traced path may be truncated'})
+        for entry in container['executed']:
+            hit = index.get(entry['path'])
+            if hit is not None:
+                row = executions.setdefault(entry['path'], {'path': entry['path'], 'package': hit[0], 'invoked': set()})
+                row['invoked'].update(entry['invoked'])
+    traced = []
+    for path, row in sorted(files.items()):
+        observed = sorted(row.pop('observed'))
+        row['observedSha256'] = observed[0][1] if len(observed) == 1 else None
+        row['openers'] = sorted(row['openers'])
+        traced.append(row)
+    unique = []
+    for problem in sorted(problems, key=lambda item: (item['path'], item['reason'])):
+        if problem not in unique:
+            unique.append(problem)
+    return traced, [dict(row, invoked=sorted(row['invoked'])) for _, row in sorted(executions.items())], unique
+
+
+def consumer_index(packages, transaction):
+    """Physical path -> (package, listed path, member) for one consumer's filesystem."""
+    index = {}
+    for row in packages:
+        if row['installedInImage'] or row['package'] in transaction:
+            for member in row['memberFiles']:
+                require(member['path'] not in index, 'Two packages own the physical path ' + member['path'])
+                index[member['path']] = (row['package'], member.get('listedPath', member['path']),
+                                         {'bytes': member['bytes'], 'sha256': member['sha256']})
+    return index
+
+
+def traced_consumer_row(consumer, relative, raw, packages):
+    observation = json.loads(raw)
+    require(observation.get('profile') == TRACE_OBSERVATION_PROFILE and observation.get('consumer') == consumer['id'],
+            'Trace observation is not a %s observation of %s' % (TRACE_OBSERVATION_PROFILE, consumer['id']))
+    files, executions, problems = trace_consumption(observation, consumer_index(packages, consumer.get('transactionPackages', [])))
+    complete = observation['complete'] is True and observation['summary']['complete'] is True
+    keys = [key for key, _ in consumer['unresolved'] if key in TRACE_RESOLVES]
+    run = observation['run']
+    return {'consumer': consumer['id'], 'observation': dict(identity(raw), path=relative),
+            'run': {key: run[key] for key in ('runId', 'runUrl', 'runAttempt', 'headSha', 'workflowFile', 'conclusion')},
+            'complete': complete, 'controlContainer': observation['control']['container'],
+            'tracedFiles': files, 'tracedExecutions': executions, 'problems': problems,
+            'resolves': keys if complete and not problems else []}
+
+
+def traced_not_opened(package, traces, consumers):
+    """Complete traces of consumers whose filesystem holds PACKAGE that opened none of its files."""
+    by_id = {row['id']: row for row in consumers}
+    result = []
+    for trace in traces:
+        consumer = by_id[trace['consumer']]
+        holds = package['installedInImage'] or package['package'] in consumer.get('transactionPackages', [])
+        if trace['complete'] and holds and not any(row['package'] == package['package'] for row in trace['tracedFiles']):
+            result.append(trace['consumer'])
+    return sorted(result)
+
+
 SOURCE_NOTICE_GAP = {'consumer': 'source', 'input': 'source-notice-reconciliation',
                      'reason': 'Notice files in the source are enumerated by name; license text embedded in source file headers is not reconciled against them or against debian/copyright.'}
 
@@ -982,6 +1092,25 @@ REQUIREMENTS = (
     'consumerInventoryResolved',
     'a02DependencyClosed',
 )
+
+
+def a02_requirement(plan_text):
+    """A04's A02 dependency as the closure plan's ordered work ledger states it.
+
+    Only the A02 row of section 3 counts, and only its bold Closed state: the
+    same ID appears in other tables of the plan, and an open row can say when
+    it closes.
+    """
+    start = plan_text.find('\n## 3. Ordered work ledger')
+    require(start >= 0, 'The closure plan has no ordered work ledger')
+    end = plan_text.find('\n## ', start + 1)
+    ledger = plan_text[start:end if end >= 0 else len(plan_text)]
+    rows = [line for line in ledger.split('\n') if re.match(r'\|\s*A02\s*\|', line)]
+    require(len(rows) == 1, 'The ordered work ledger has no single A02 row')
+    work = rows[0].split('|')[2]
+    if '**Closed**' in work:
+        return {'state': 'verified', 'evidence': dict(A02_CLOSED_EVIDENCE)}
+    return dict(A02_OPEN)
 
 
 def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, transaction_packages=GLIBC_TRANSACTION_GCC12,
@@ -1135,6 +1264,8 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
     require(sorted(requirements) == sorted(REQUIREMENTS), 'Requirement set differs')
     for name, value in requirements.items():
         require(value['state'] in ('verified', 'not-verified') and (value['state'] == 'verified' or value.get('reason')), 'Requirement %s lacks a state or reason' % name)
+    a02 = requirements['a02DependencyClosed']
+    require(a02 in ({'state': 'verified', 'evidence': A02_CLOSED_EVIDENCE}, A02_OPEN), 'A02 dependency differs from both closure plan ledger states')
     if not consumed_ok:
         require(requirements['consumedFilesByteIdenticalAndSymlinksResolved']['state'] == 'not-verified', 'Byte mismatch reported as verified')
     if unresolved:
@@ -1289,15 +1420,58 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
     links = recorded_links(record)
     present = recorded_files(record)
     observations = {}
+    members = {}
     for package in record['packages']:
+        listed = package.get('memberFiles')
+        require(isinstance(listed, list) and listed == sorted(listed, key=lambda member: member['path']),
+                'Package member files are not recorded: ' + package['package'])
+        for member in listed:
+            require(set(member) <= {'path', 'listedPath', 'bytes', 'sha256'} and member.get('listedPath') != member['path'], 'Malformed member file row')
+            members[(package['package'], member.get('listedPath', member['path']))] = member
         for item in package['consumedFiles']:
             shape = ({'type': 'symlink', 'linkname': item['linkname']} if item['type'] == 'symlink'
-                     else {'type': 'file', 'bytes': item['bytes'], 'sha256': item['imageSha256']})
+                     else {'type': 'file', 'bytes': item['bytes'], 'sha256': item.get('imageSha256', item.get('observedSha256'))})
             files[item['physicalPath']] = {'shape': shape, 'owner': {key: package[key] for key in ('package', 'source', 'version')}}
+            if item['type'] == 'file':
+                member = members.get((package['package'], item['path']))
+                require(member is not None and member['path'] == item['physicalPath'] and
+                        (member['bytes'], member['sha256']) == (item['bytes'], item['debMemberSha256']),
+                        'Consumed file differs from its recorded archive member: ' + item['path'])
+            if not package['installedInImage']:
+                require(item['type'] == 'file' and 'observedSha256' in item, 'A transaction package file is consumed without a trace observation')
     for edge in record['childEdges']:
         shape = ({'type': 'symlink', 'linkname': edge.get('linkname')} if edge['type'] == 'symlink'
                  else {'type': edge['type'], 'bytes': edge.get('bytes'), 'sha256': edge.get('sha256')})
         edges_by_path[edge['path']] = {'shape': shape, 'owner': edge['owner'] and {key: edge['owner'].get(key) for key in ('package', 'source', 'version')}}
+    traces = record.get('consumerTraces')
+    require(isinstance(traces, list), 'Consumer traces are not recorded')
+    by_id = {row['id']: row for row in consumers}
+    resolved, traced_pairs = set(), set()
+    for trace in traces:
+        require(trace['consumer'] in by_id and [t['consumer'] for t in traces].count(trace['consumer']) == 1,
+                'Consumer trace names an unknown or repeated consumer: ' + str(trace.get('consumer')))
+        expected_keys = [key for key, _ in by_id[trace['consumer']]['unresolved'] if key in TRACE_RESOLVES]
+        require(trace['resolves'] == (expected_keys if trace['complete'] is True and not trace['problems'] else []),
+                'Trace of %s resolves inputs its completeness and problems do not support' % trace['consumer'])
+        resolved.update((trace['consumer'], key) for key in trace['resolves'])
+        for problem in trace['problems']:
+            require(('traced-content:' + problem['path']) in {row['input'] for row in unresolved if row['consumer'] == trace['consumer']},
+                    'Traced content problem is not an unresolved input: ' + problem['path'])
+        for item in trace['tracedFiles']:
+            member = members.get((item['package'], item['listedPath']))
+            require(member is not None and member['path'] == item['physicalPath'] and (member['bytes'], member['sha256']) == (item['bytes'], item['sha256']),
+                    'Traced file differs from its recorded archive member: ' + item['physicalPath'])
+            if item['observedSha256'] != item['sha256']:
+                require(any(problem['path'] == item['physicalPath'] for problem in trace['problems']),
+                        'Traced bytes differ from the member without a recorded problem: ' + item['physicalPath'])
+            traced_pairs.add((item['physicalPath'], trace['consumer']))
+        for item in trace['tracedExecutions']:
+            require(any(row['physicalPath'] == item['path'] and row['exec'] for row in trace['tracedFiles']),
+                    'Traced execution without its executed file: ' + item['path'])
+    attested.update(traced_pairs)
+    for package in record['packages']:
+        require(package.get('tracedNotOpenedBy') == traced_not_opened(package, traces, consumers),
+                'Traced exclusion evidence differs from the traces for ' + package['package'])
     transactions = {}
     for row, expected in zip(rows, consumers):
         require([entry['invocation'] for entry in row['executedEntryPoints']] == list(expected['entryPoints']), 'Executed entry points differ for ' + row['id'])
@@ -1308,7 +1482,10 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
         for name in row.get('transactionPackages', []):
             transactions.setdefault(name, []).append(row['id'])
         for key, _ in expected['unresolved']:
-            require((row['id'], key) in reasons, 'Missing unresolved input %s for %s' % (key, row['id']))
+            if (row['id'], key) in resolved:
+                require((row['id'], key) not in reasons, 'Input %s for %s is both unresolved and resolved by a trace' % (key, row['id']))
+            else:
+                require((row['id'], key) in reasons, 'Missing unresolved input %s for %s' % (key, row['id']))
         for key in ('records', 'sourceBuiltInputs'):
             if key in expected:
                 require(row.get(key) == expected[key], 'Consumer %s differs from the fixed consumer list for %s' % (key, row['id']))
@@ -1428,7 +1605,10 @@ def check_source_notices(rows, manifest):
 def check_consumed_file(item):
     if item['type'] == 'symlink':
         return item['targetMatches'] is True
-    identical = item['imageSha256'] == item['debMemberSha256']
+    require(('imageSha256' in item) != ('observedSha256' in item), 'Consumed file needs exactly one of an image or a traced identity')
+    if 'observedSha256' in item:
+        require(item.get('observedBy') == 'consumer trace', 'Observed consumed file is not attributed to a consumer trace')
+    identical = item.get('imageSha256', item.get('observedSha256')) == item['debMemberSha256']
     require(item['byteIdentical'] is identical, 'Consumed file byte-match outcome contradicts its hashes')
     return identical
 
@@ -1728,13 +1908,50 @@ def verify(arguments):
                     'Image file differs from the Node profile pin ' + pin['role'])
             node_matches.append({'role': pin['role'], 'canonicalPath': physical, 'bytes': pin['bytes'], 'sha256': pin['sha256'], 'imageMatchesPin': True})
 
-    # Packages: selected (own a consumed file), notice link targets,
-    # installed but unconsumed-so-far, and consumer transaction members.
-    selected_names = {key[0] for key in consumed}
     image_gcc = {row['package'] for row in installed.values() if row['source'] == SOURCE_PACKAGE}
     for row in installed.values():
         if row['source'] == SOURCE_PACKAGE:
             require(row['version'] == SOURCE_VERSION and row['architecture'] == ARCHITECTURE, 'Image gcc-12 package has another version: ' + row['package'])
+
+    # Every archive is authenticated before selection, so the files a traced
+    # consumer opened can be mapped to authenticated members.
+    archives, authenticated = {}, {}
+    for name in sorted(image_gcc | set(GLIBC_TRANSACTION_GCC12) | {'gcc-12-base'}):
+        stanza = select_stanza(texts[INDEXES[0]], name, SOURCE_VERSION, ARCHITECTURE)
+        filename = fields(stanza)['Filename']
+        raw = (downloads / 'archives' / filename.rsplit('/', 1)[1]).read_bytes()
+        data, members = verify_binary_against_stanza(stanza, raw, name, SOURCE_VERSION, ARCHITECTURE)
+        archives[name] = {'raw': raw, 'members': members}
+        require(acquisition['archives'][name] in archive_urls(filename), name + ' was acquired from another URL')
+        member_files = []
+        for listed, member in sorted(members.items()):
+            if member['type'] == 'file':
+                physical = view.resolve_parent(listed)
+                row = {'path': physical, 'bytes': member['bytes'], 'sha256': member['sha256']}
+                if physical != listed:
+                    row['listedPath'] = listed
+                member_files.append(row)
+        authenticated[name] = {'stanza': stanza, 'filename': filename, 'raw': raw, 'members': members,
+                               'memberFiles': sorted(member_files, key=lambda row: row['path'])}
+    shells = [{'package': name, 'installedInImage': name in image_gcc, 'memberFiles': value['memberFiles']}
+              for name, value in sorted(authenticated.items())]
+    traces = []
+    for spec in arguments.consumer_trace:
+        consumer_id, _, relative = spec.partition('=')
+        matches = [row for row in CONSUMERS if row['id'] == consumer_id]
+        require(len(matches) == 1 and relative and consumer_id not in [row['consumer'] for row in traces],
+                'A consumer trace names an unknown or repeated consumer: ' + consumer_id)
+        traces.append(traced_consumer_row(matches[0], relative, (Path(arguments.repository) / relative).read_bytes(), shells))
+    for trace in traces:
+        for item in trace['tracedFiles']:
+            use = consumed.setdefault((item['package'], ARCHITECTURE, item['listedPath']), {'consumers': set(), 'kinds': set()})
+            use['consumers'].add(trace['consumer'])
+            use['kinds'].add('traced-executed' if item['exec'] else 'traced-opened')
+            use.setdefault('observedSha256', set()).add(item['observedSha256'])
+
+    # Packages: selected (own a consumed file), notice link targets,
+    # installed but unconsumed-so-far, and consumer transaction members.
+    selected_names = {key[0] for key in consumed}
     roles = {}
     for name in sorted(image_gcc | set(GLIBC_TRANSACTION_GCC12) | {'gcc-12-base'}):
         if name in selected_names:
@@ -1745,14 +1962,9 @@ def verify(arguments):
             roles[name] = 'installed-consumption-unresolved'
         else:
             roles[name] = 'consumer-transaction-consumption-unresolved'
-    archives, package_rows = {}, []
+    package_rows = []
     for name, role in roles.items():
-        stanza = select_stanza(texts[INDEXES[0]], name, SOURCE_VERSION, ARCHITECTURE)
-        filename = fields(stanza)['Filename']
-        raw = (downloads / 'archives' / filename.rsplit('/', 1)[1]).read_bytes()
-        data, members = verify_binary_against_stanza(stanza, raw, name, SOURCE_VERSION, ARCHITECTURE)
-        archives[name] = {'raw': raw, 'members': members}
-        require(acquisition['archives'][name] in archive_urls(filename), name + ' was acquired from another URL')
+        stanza, filename, raw, members = (authenticated[name][key] for key in ('stanza', 'filename', 'raw', 'members'))
         row = {'package': name, 'version': SOURCE_VERSION, 'architecture': ARCHITECTURE, 'source': SOURCE_PACKAGE, 'role': role,
                'filename': filename, 'url': ARCHIVE_ROOT + filename, 'acquiredFrom': acquisition['archives'][name], 'bytes': len(raw), 'sha256': sha256(raw),
                'signedIndex': INDEXES[0], 'stanza': stanza, 'stanzaSha256': stanza_sha256(stanza), 'controlMatchesStanza': True,
@@ -1765,16 +1977,21 @@ def verify(arguments):
                                       'symlinks': sum(1 for c in present if c['type'] == 'symlink'),
                                       'absentByDpkgPathExclude': sorted(c['path'] for c in compared if c.get('absentByDpkgPathExclude')),
                                       'allPresentByteIdenticalAndTargetsMatch': True}
+        row['memberFiles'] = authenticated[name]['memberFiles']
         row['consumedFiles'] = []
         for (package, architecture, listed), use in sorted(consumed.items()):
             if package == name:
-                item = compare_installed_file(view, listed, members)
+                if name in image_gcc:
+                    item = compare_installed_file(view, listed, members)
+                else:
+                    item = traced_transaction_file(view, listed, members, use.get('observedSha256', set()))
                 item['consumers'] = sorted(use['consumers'])
                 item['use'] = sorted(use['kinds'])
                 row['consumedFiles'].append(item)
         row['consumerEdges'] = sorted({c for item in row['consumedFiles'] for c in item['consumers']})
         if role == 'consumer-transaction-consumption-unresolved':
             row['consumerEdges'] = sorted(c['id'] for c in CONSUMERS if name in c.get('transactionPackages', []))
+        row['tracedNotOpenedBy'] = traced_not_opened(row, traces, CONSUMERS)
         package_rows.append(row)
 
     # Notices of each archive, following doc directory links into the
@@ -1798,12 +2015,17 @@ def verify(arguments):
         archive['acquiredFrom'], archive['url'] = archive['url'], ARCHIVE_ROOT + relative
     require(acquisition['source'][dsc_name] in archive_urls(data['Directory'] + '/' + dsc_name), dsc_name + ' was acquired from another URL')
 
-    unresolved = [{'consumer': row['id'], 'input': key, 'reason': reason} for row in CONSUMERS for key, reason in row['unresolved']]
+    resolved = {(trace['consumer'], key) for trace in traces for key in trace['resolves']}
+    unresolved = [{'consumer': row['id'], 'input': key, 'reason': reason} for row in CONSUMERS for key, reason in row['unresolved']
+                  if (row['id'], key) not in resolved]
+    for trace in traces:
+        unresolved += [{'consumer': trace['consumer'], 'input': 'traced-content:' + problem['path'], 'reason': problem['reason']}
+                       for problem in trace['problems']]
     unresolved.append(dict(SOURCE_NOTICE_GAP))
     for row in package_rows:
         if row['role'].endswith('consumption-unresolved'):
             unresolved.append({'consumer': ', '.join(row['consumerEdges']) or 'image', 'input': 'package:' + row['package'],
-                               'reason': 'Installed in a consumer filesystem and authenticated here, but no retained record establishes whether a consumer read or linked its files.'})
+                               'reason': PACKAGE_GAP_REASON})
     requirements = {
         'indexesBoundInSameSignedInRelease': {'state': 'verified'},
         'inReleaseVerifiedWithArchiveKeyringAndAssertedFingerprints': {'state': 'verified'},
@@ -1811,8 +2033,8 @@ def verify(arguments):
         'consumedFilesByteIdenticalAndSymlinksResolved': {'state': 'verified', 'scope': 'gcc-12-owned files reached by recipe-invoked entry points; child-edge files are compared by their own producers, not here.'},
         'sourceArchivesMatchDescriptorBeforeRead': {'state': 'verified'},
         'completeNoticesOfSelectedPackagesAndSource': {'state': 'not-verified', 'reason': 'Package notices are extracted for every archive authenticated here, but the selected package set is incomplete, and source notices are enumerated by file name only, not reconciled with license headers inside source files.'},
-        'consumerInventoryResolved': {'state': 'not-verified', 'reason': 'Retained records do not establish headers read, linked objects or, for four consumers, the executed compiler.'},
-        'a02DependencyClosed': {'state': 'not-verified', 'reason': 'The closure plan makes A04 closure depend on A02, which is open.'},
+        'consumerInventoryResolved': {'state': 'not-verified', 'reason': 'Consumers without a complete trace of their original run have no retained record of the headers read, the objects linked or, for some, the executed compiler.'},
+        'a02DependencyClosed': a02_requirement((Path(arguments.repository) / PLAN_PATH).read_text()),
     }
     record = {
         'schemaVersion': SCHEMA_VERSION,
@@ -1850,6 +2072,7 @@ def verify(arguments):
                    'archives': source_archives, 'recipe': recipe},
         'sourceNotices': source_notices,
         'consumers': consumers,
+        'consumerTraces': traces,
         'childEdges': [child_edge_row(edge) for _, edge in sorted(child_edges.items())],
         'unresolvedInputs': unresolved,
         'publisherAttestations': [],
@@ -1905,6 +2128,16 @@ def cross_check(record, root):
     root = Path(root)
     verifier = (root / VERIFIER_PATH).read_bytes()
     require(record['verifier'] == dict(identity(verifier), path=VERIFIER_PATH), 'Record was produced by a different verifier revision')
+    require(record['requirements']['a02DependencyClosed'] == a02_requirement((root / PLAN_PATH).read_text()),
+            'A02 dependency differs from the closure plan ledger')
+    by_id = {row['id']: row for row in CONSUMERS}
+    for trace in record['consumerTraces']:
+        relative = trace['observation']['path']
+        require(relative.startswith('docs/measurements/') and '..' not in relative.split('/'), 'Trace observation outside docs/measurements: ' + relative)
+        raw = (root / relative).read_bytes()
+        require(identity(raw) == {key: trace['observation'][key] for key in ('bytes', 'sha256')}, 'Trace observation differs from its record pin: ' + relative)
+        require(traced_consumer_row(by_id[trace['consumer']], relative, raw, record['packages']) == trace,
+                'Traced consumption of %s differs from its observation' % trace['consumer'])
     catalog = json.loads((root / 'scripts/producer-qualification/c-producer-profiles.v1.json').read_text())
     pins = {row['file']: row for row in catalog['commonInputs']}
     in_release = pins['apt-lists/deb.debian.org_debian_dists_bookworm_InRelease']
@@ -2152,6 +2385,8 @@ def main(argv):
     commands.choices['verify'].add_argument('--scratch', required=True)
     commands.choices['verify'].add_argument('--record', required=True)
     commands.choices['verify'].add_argument('--repository', required=True)
+    commands.choices['verify'].add_argument('--consumer-trace', action='append', default=[],
+                                            help='CONSUMER_ID=REPOSITORY_RELATIVE_OBSERVATION from consumer-trace.py bind')
     arguments = parser.parse_args(argv)
     try:
         if arguments.command == 'check-record':
