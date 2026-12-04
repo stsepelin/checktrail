@@ -691,8 +691,8 @@
     {
       "match": "^url:https://ci-mirrors\\.rust-lang\\.org/",
       "row": ["R3"],
-      "count": 1,
-      "keysSha256": "b65dabf8f05cbd08df5b68b0f271fc694c3ca5d68adac3d70c8cf1fa465ba41e"
+      "count": 2,
+      "keysSha256": "60c349e4e0585a521c570739ddf892ac926f1bd4c99155ade88ec1aee6a1cb08"
     },
     {
       "match": "^xcode:Xcode_26\\.2$",

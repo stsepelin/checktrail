@@ -13,10 +13,23 @@
     "materializationFileAndIndexBytes": 8589934592,
     "materializationSeconds": 900,
     "minimumFreeBytes": 8589934592,
-    "nativeSeconds": 18000,
+    "nativeSeconds": 15900,
     "prepareAttemptSeconds": 1200,
     "sampledRssBytes": 6442450944,
-    "wholeSeconds": 21000
+    "wholeSeconds": 16080
+  },
+  "budget": {
+    "finalizationReserveSeconds": 1800,
+    "finalizationStepMinutes": {
+      "Finalize the bounded receipts": 10,
+      "Upload the receipts": 5,
+      "Upload the original dist outputs": 10,
+      "Remove only this run's volume, processes and controller": 5
+    },
+    "jobSeconds": 18000,
+    "preparationLimitSeconds": 1800,
+    "setupAllowanceSeconds": 120,
+    "stopMarginSeconds": 180
   },
   "buildStage": 2,
   "cargoCommit": "797e8a9bca276c1c9f9f738d2a20f484fa4eea9d",
@@ -123,7 +136,7 @@
     "architectureDeclaredByOriginalArtifactFilename": "x86_64",
     "bytes": 15340648,
     "custodySourceNoticeRuntimeRosettaAndIPCEvidenceQualified": false,
-    "sha256": null,
+    "sha256": "0925fe78012c21e39790653b5e6b20b7498441718cb8bb3a043866896f378568",
     "url": "https://ci-mirrors.rust-lang.org/rustc/2025-02-24-sccache-v0.10.0-x86_64-apple-darwin",
     "version": "0.10.0"
   },

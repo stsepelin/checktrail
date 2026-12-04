@@ -5,6 +5,11 @@
     "sha256": "c316e08404b8eb633680958ff5019bc4ce5752377d5582daf5d928a6f4048cd0"
   },
   {
+    "bytes": 46632,
+    "file": "carrier.py",
+    "sha256": "26334d8a5630ad7ab5fed0b9804abc4cf84c452554003cde05aff8bb580b72ff"
+  },
+  {
     "bytes": 20295,
     "file": "host_probe.py",
     "sha256": "e38a323c34518e63feb5b776cb40859b3e97cac074e45a225a0a0f531fc005d9"
@@ -35,9 +40,9 @@
     "sha256": "0e51b4953f3377171576f384439743cdb572aa4d66a2de778cf8e9cd422d233d"
   },
   {
-    "bytes": 5257,
+    "bytes": 5731,
     "file": "profile.json",
-    "sha256": "37e662b3341adf7b34f4a7fcb795efc77ddbf3b605a58da060e3b8b39ddffbbd"
+    "sha256": "a7aae6e10f55c31bcdb6e620f4d693236c6b82152beeca9ff5f245b7d35038e3"
   },
   {
     "bytes": 1551,
@@ -70,9 +75,19 @@
     "sha256": "06bb9d23fc305375f8e7498caab3fb40cbe65e4e37f01d60ef6333c54c3fa49c"
   },
   {
+    "bytes": 5326,
+    "file": "rust-release-key.asc",
+    "sha256": "e54b09a439647e006b4831eec9785cbaaf3e07ab371c3a6ee6a68e1bdb9fbc6b"
+  },
+  {
     "bytes": 2905,
     "file": "sequence.py",
     "sha256": "c415de7356e9232818dae9cb6a3230a127c08fe21f2d82b7ddf4093111413159"
+  },
+  {
+    "bytes": 36184,
+    "file": "test_carrier.py",
+    "sha256": "8d286aca0a34f720c09ac487cc528597a6666880306a7efd2023c193eac20af5"
   },
   {
     "bytes": 91894,
