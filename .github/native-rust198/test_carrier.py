@@ -97,7 +97,7 @@ class Budget(unittest.TestCase):
 
 def sequence_result(phases,failure=None,complete=False,stops=None):
  stops=stops or {}
- rows=[{'phase':n,'exitCode':c,**({'stoppedBy':stops[n][0],'stop':{'quiescent':stops[n][1]}} if n in stops else {})} for n,c in phases]
+ rows=[{'phase':n,'exitCode':c,**({'stoppedBy':stops[n][0],'stop':{'ownedQuiescent':stops[n][1]}} if n in stops else {})} for n,c in phases]
  return {'sequence':{'phases':[{'phase':n,'exitCode':c} for n,c in phases],'failure':failure,'originalCommandsComplete':complete},'phases':rows,'distComplete':complete,'quiescence':{'quiescent':True},'finishedBeforeWindowEnd':True}
 WINDOW={'type':'BudgetWindowExhausted','reason':'x'}
 
@@ -121,6 +121,12 @@ class Classification(unittest.TestCase):
   self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
   r=sequence_result([('configure',0),('prepare-attempt-1',None)],WINDOW,stops={'prepare-attempt-1':('window',True)})
   self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
+ def test_exhaustion_needs_the_dist_stop_judged_on_the_runs_own_processes(self):
+  # The dist stop leaves processes outside the run's sessions alone, so only its owned verdict counts there.
+  r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',-15)],WINDOW);r['phases'][2].update(stoppedBy='window',stop={'quiescent':True})
+  self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
+  r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',-15)],WINDOW,stops={'original-dist':('window',True)});r['quiescence'].update(quiescent=False,ownedQuiescent=True,unattributed=[{'pid':41077}])
+  self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
  def test_the_terminal_command_failure_decides_command_failed(self):
   r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',1)],{'type':'ValueError','reason':'Original full default dist failed'})
   self.assertEqual(C.classify(r),'original-command-failed')
@@ -139,17 +145,21 @@ class Runner(unittest.TestCase):
    except (ProcessLookupError,PermissionError):pass
    process.wait()
   self.tmp.cleanup()
- def state(self):return {'profile':self.p,'phases':[],'phase':None,'timeline':[],'volume':str(self.root),'nextSample':time.time()+3600,'nextHeartbeat':time.time()+3600,'sampleErrors':0,'baseline':frozenset(),'reserveRoots':[str(self.root)]}
+ def state(self):return {'profile':self.p,'phases':[],'phase':None,'timeline':[],'volume':str(self.root),'nextSample':time.time()+3600,'nextHeartbeat':time.time()+3600,'sampleErrors':0,'ownership':{'baseline':frozenset(),'sessions':{}},'reserveRoots':[str(self.root)]}
  def stopper(self,process):
-  def stop(uid,baseline):
+  def stop(uid,ownership):
    self.stops.append(uid)
    try:os.killpg(process[-1].pid,signal.SIGKILL)
    except ProcessLookupError:pass
-   return {'quiescent':True,'survivors':[],'signalsSent':1,'seconds':0}
+   return {'quiescent':True,'ownedQuiescent':True,'survivors':[],'unattributed':[],'signalsSent':1,'seconds':0}
   return stop
  def runner(self,window_end,state):
   logs=C.Logs(self.root);held=self.held;real=subprocess.Popen
-  def spawn(*a,**k):held.append(real(*a,**k));return held[-1]
+  def spawn(*a,**k):
+   # Popen is patched module-wide: host queries (ps) pass through it too, but only original commands lead a session.
+   process=real(*a,**k)
+   if k.get('start_new_session'):held.append(process)
+   return process
   run=C.make_runner({'PATH':'/usr/bin:/bin'},self.account,logs,self.root,window_end,state,self.stopper(held));return run,logs,spawn
  def test_dist_still_running_at_the_window_end_is_stopped_as_exhaustion(self):
   # The sequence offers dist less than the window; the runner holds dist to the window end itself.
@@ -186,10 +196,14 @@ class Runner(unittest.TestCase):
   with mock.patch.object(C,'sample',return_value={}),mock.patch.object(C,'DISK_RESERVE_BYTES',1),mock.patch.object(C.subprocess,'Popen',side_effect=spawn):self.assertEqual(run(self.p['configure'],self.root,600),0)
  def test_the_stopped_dist_child_is_reaped_before_quiescence_is_judged(self):
   seen=[]
-  def stop(uid,baseline):
-   seen.append(held[-1].returncode);return {'quiescent':True,'survivors':[],'signalsSent':0,'seconds':0}
+  def stop(uid,ownership):
+   seen.append(held[-1].returncode);return {'quiescent':True,'ownedQuiescent':True,'survivors':[],'unattributed':[],'signalsSent':0,'seconds':0}
   held=self.held;real=subprocess.Popen
-  def spawn(*a,**k):held.append(real(*a,**k));return held[-1]
+  def spawn(*a,**k):
+   # Popen is patched module-wide: host queries (ps) pass through it too, but only original commands lead a session.
+   process=real(*a,**k)
+   if k.get('start_new_session'):held.append(process)
+   return process
   run=C.make_runner({'PATH':'/usr/bin:/bin'},self.account,C.Logs(self.root),self.root,time.time()+1.5,self.state(),stop);self.p['dist']=['/bin/sh','-c','exec sleep 60']
   with mock.patch.object(C.subprocess,'Popen',side_effect=spawn),self.assertRaises(C.BudgetWindowExhausted):run(self.p['dist'],self.root,600)
   self.assertEqual(seen,[-signal.SIGTERM])
@@ -230,16 +244,17 @@ class Orchestration(unittest.TestCase):
    process=real(*a,**k)
    if k.get('start_new_session'):held.append(process)
    return process
-  def stop(uid,baseline):
-   # Stands in for stopping the build account: only the groups this test started.
-   stopped.append(uid)
+  def stop(uid,ownership,settle=False):
+   # Stands in for stopping the build account: only the sessions this test started.
+   stopped.append((uid,sorted(ownership['sessions']),settle))
    for process in held:
     try:os.killpg(process.pid,signal.SIGKILL)
     except (ProcessLookupError,PermissionError):pass
-   return {'quiescent':True,'survivors':[],'signalsSent':len(held),'seconds':0}
+   return {'quiescent':True,'ownedQuiescent':True,'survivors':[],'unattributed':[],'signalsSent':len(held),'seconds':0}
   with mock.patch.object(C,'context',return_value=self.c),mock.patch.object(C,'root_for',return_value=self.root),mock.patch.object(C,'validate_profile',return_value=p),mock.patch.object(C,'read_job_clock',return_value=job),mock.patch.object(C,'build_account',return_value=account),mock.patch.object(C,'stop_build_account',side_effect=stop),mock.patch.object(C,'build_rows',return_value=[]),mock.patch.object(C.subprocess,'Popen',side_effect=spawn),mock.patch.object(C,'MINIMUM_WINDOW_SECONDS',1),mock.patch.object(C,'HEARTBEAT_SECONDS',3600),mock.patch('sys.stdout',new_callable=__import__('io').StringIO):
    code=C.build(types.SimpleNamespace(job_clock='/synthetic/clock'))
   for process in held:process.wait(timeout=10)
+  self.held=held
   return code,json.loads((self.root/'receipts/BUILD.json').read_bytes()),stopped
  def test_a_dist_still_running_at_the_window_end_is_recorded_as_measured_exhaustion(self):
   code,r,stopped=self.run_build(['/bin/sh','-c','echo "Building LLVM for aarch64-apple-darwin"; exec sleep 45'],4.5)
@@ -254,6 +269,14 @@ class Orchestration(unittest.TestCase):
   self.assertEqual(r['sequence']['failure']['type'],'WindowClosedBeforeStart')
   prepare,dist=r['phases'][1],r['phases'][2];self.assertEqual((prepare['phase'],prepare['exitCode']),('prepare-attempt-1',0));self.assertLess(prepare['exitEpoch'],r['window']['windowEndEpoch'])
   self.assertEqual(dist['phase'],'original-dist');self.assertTrue(dist['notStarted']);self.assertGreaterEqual(dist['startEpoch'],r['window']['windowEndEpoch'])
+ def test_every_original_command_session_is_recorded_before_cleanup_can_need_it(self):
+  code,r,stopped=self.run_build(['/bin/sh','-c','exec sleep 45'],4.5)
+  value=json.loads((self.root/'receipts/PROCESS-OWNERSHIP.json').read_bytes());leaders=[p.pid for p in self.held]
+  self.assertEqual([sid for sid,_ in value['sessions']],sorted(leaders));self.assertTrue(all(start for _,start in value['sessions']))
+  self.assertEqual(C.read_ownership(value)['sessions'],{sid:start for sid,start in value['sessions']})
+  self.assertEqual([row.get('sessionStart') for row in r['phases']],[dict(value['sessions'])[p] for p in leaders])
+  # The in-run stop judges the run's own sessions; the final check waits out everything new.
+  self.assertEqual([settle for *_,settle in stopped],[False,True])
  def test_a_complete_dist_inside_the_window_is_source_built_with_its_catalog(self):
   names=profile()['minimumSDKArtifactNames'];make='mkdir -p build/dist && '+' && '.join('printf %s '+n+' > build/dist/'+n for n in names)
   code,r,_=self.run_build(['/bin/sh','-c',make],600)
@@ -273,32 +296,82 @@ class Orchestration(unittest.TestCase):
   self.assertEqual((code,r['classification'],r['distComplete']),(1,'controller-or-infrastructure-defect',False))
 
 class Stop(unittest.TestCase):
- def test_every_new_build_account_process_is_signalled_and_survivors_reported(self):
-  rows=[[{'pid':41001,'pgid':41001,'rssKiB':1},{'pid':41002,'pgid':41001,'rssKiB':1}],[{'pid':41002,'pgid':41001,'rssKiB':1}],[{'pid':41002,'pgid':41001,'rssKiB':1}]]
-  sent=[]
-  def listing(uid,baseline):
-   self.assertEqual((uid,baseline),(4294967294,frozenset({7})));return rows[min(len(sent),2)] if sent else rows[0]
-  clock=[1000.0]
+ def stop(self,listings,settle=False,seconds=15.2):
+  sent=[];clock=[1000.0];ownership={'baseline':frozenset({(7,'Thu Dec 3 09:00:00 2026')}),'sessions':{41001:'Fri Dec 4 10:00:00 2026'}}
+  def listing(uid,value):
+   self.assertEqual((uid,value),(4294967294,ownership));return [dict(r) for r in listings[min(len(sent),len(listings)-1)]]
   def sleep(seconds):clock[0]+=seconds
   with mock.patch.object(C,'build_rows',side_effect=listing),mock.patch.object(C.os,'kill',side_effect=lambda pid,sig:sent.append((pid,int(sig)))),mock.patch.object(C.time,'sleep',side_effect=sleep),mock.patch.object(C.time,'monotonic',side_effect=lambda:clock[0]):
-   result=C.stop_build_account(4294967294,frozenset({7}),seconds=15.2)
+   return C.stop_build_account(4294967294,ownership,seconds=seconds,settle=settle),sent,clock[0]-1000.0
+ def test_every_owned_build_account_process_is_signalled_and_survivors_reported(self):
+  leader,child={'pid':41001,'pgid':41001,'sid':41001,'rssKiB':1,'owned':True},{'pid':41002,'pgid':41090,'sid':41001,'rssKiB':1,'owned':True}
+  result,sent,_=self.stop([[leader,child],[child],[child]])
+  # A child a build tool moved into its own process group is still in the session, so it is signalled too.
   self.assertEqual(sent[:2],[(41001,int(signal.SIGTERM)),(41002,int(signal.SIGTERM))]);self.assertIn((41002,int(signal.SIGKILL)),sent)
-  self.assertFalse(result['quiescent']);self.assertEqual([r['pid'] for r in result['survivors']],[41002])
+  self.assertFalse(result['quiescent']);self.assertFalse(result['ownedQuiescent']);self.assertEqual([r['pid'] for r in result['survivors']],[41002])
+ def test_a_new_process_outside_the_runs_sessions_is_never_signalled(self):
+  stranger={'pid':41077,'pgid':41077,'sid':41077,'rssKiB':1,'owned':False};leader={'pid':41001,'pgid':41001,'sid':41001,'rssKiB':1,'owned':True}
+  result,sent,_=self.stop([[leader,stranger],[stranger]])
+  self.assertEqual(sent,[(41001,int(signal.SIGTERM))]);self.assertTrue(result['ownedQuiescent']);self.assertFalse(result['quiescent'])
+  self.assertEqual([r['pid'] for r in result['unattributed']],[41077]);self.assertEqual(result['survivors'],[])
+ def test_settling_waits_for_unattributed_processes_without_signalling_them(self):
+  daemon={'pid':41080,'pgid':41080,'sid':41080,'rssKiB':1,'owned':False}
+  calls=[]
+  def listing(uid,value):calls.append(1);return [dict(daemon)] if len(calls)<4 else []
+  clock=[1000.0]
+  def sleep(seconds):clock[0]+=seconds
+  with mock.patch.object(C,'build_rows',side_effect=listing),mock.patch.object(C.os,'kill',side_effect=AssertionError('signalled')),mock.patch.object(C.time,'sleep',side_effect=sleep),mock.patch.object(C.time,'monotonic',side_effect=lambda:clock[0]):
+   result=C.stop_build_account(4294967294,{'baseline':frozenset(),'sessions':{}},settle=True)
+  self.assertTrue(result['quiescent']);self.assertEqual(result['signalsSent'],0)
+  result,sent,elapsed=self.stop([[daemon]],settle=True,seconds=60)
+  self.assertEqual(sent,[]);self.assertFalse(result['quiescent']);self.assertTrue(result['ownedQuiescent']);self.assertGreaterEqual(elapsed,60)
+  result,sent,elapsed=self.stop([[daemon]],settle=False,seconds=60)
+  self.assertEqual(sent,[]);self.assertLess(elapsed,1);self.assertFalse(result['quiescent'])
  def test_an_unavailable_process_inventory_never_reads_as_quiescent(self):
-  for rc,out in [(1,b''),(0,b''),(1,b'  41001 41001 -2 12 sleep\n'),(0,b'garbage line\n')]:
+  for rc,out in [(1,b''),(0,b''),(1,b'  41001 41001 -2 12 S Fri Dec  4 10:00:00 2026 sleep\n'),(0,b'garbage line\n'),(0,b'  41001 41001 -2 12 S sleep 9\n'),(0,b'  41001 41001 -2 12 S Fri Dec  4 10:00 2026 x y\n')]:
    with self.subTest(rc=rc,out=out),mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],rc,out,b'')),self.assertRaises(ValueError):C.build_rows(4294967294)
-  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,b'  41001 41001 -2 12 sleep 9\n  41002 41002 501 9 zsh\n',b'')):
-   self.assertEqual(C.build_rows(4294967294),[{'pid':41001,'pgid':41001,'rssKiB':12}])
+  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,b'  41001 41001 -2 12 S Fri Dec  4 10:00:00 2026 sleep 9\n  41002 41002 501 9 S Fri Dec 14 10:00:01 2026 zsh\n',b'')),mock.patch.object(C.os,'getsid',return_value=41001):
+   self.assertEqual(C.build_rows(4294967294),[{'pid':41001,'pgid':41001,'sid':41001,'start':'Fri Dec 4 10:00:00 2026','rssKiB':12}])
   with mock.patch.object(C,'build_rows',side_effect=ValueError('Process inventory unavailable')):
-   self.assertEqual(C.guarded_stop(C.stop_build_account,4294967294,frozenset())['quiescent'],False)
+   self.assertEqual((lambda r:(r['quiescent'],r['ownedQuiescent']))(C.guarded_stop(C.stop_build_account,4294967294,{'baseline':frozenset(),'sessions':{}})),(False,False))
  def test_a_zombie_is_not_a_running_build_process(self):
-  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,b'  41001 41001 -2 0 Z <defunct>\n  41003 41003 -2 12 S sleep 9\n',b'')):
+  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,b'  41001 41001 -2 0 Z Fri Dec  4 10:00:00 2026 <defunct>\n  41003 41003 -2 12 S Fri Dec  4 10:00:00 2026 sleep 9\n',b'')),mock.patch.object(C.os,'getsid',return_value=41003):
    self.assertEqual([r['pid'] for r in C.build_rows(4294967294)],[41003])
   child=subprocess.Popen(['/bin/sh','-c','exit 7']);deadline=time.time()+10
   try:
    while time.time()<deadline and not any(int(l.split()[0])==child.pid and l.split()[1].startswith('Z') for l in subprocess.run(['/bin/ps','-axo','pid=,stat='],capture_output=True,text=True).stdout.splitlines() if l.strip()):time.sleep(0.05)
    self.assertNotIn(child.pid,[r['pid'] for r in C.build_rows(os.getuid())])
   finally:child.wait()
+ def test_a_build_process_reusing_a_baseline_pid_is_new(self):
+  listing=b'  41001 41001 -2 12 S Thu Dec  3 09:00:00 2026 launchd-helper\n  41002 41002 -2 12 S Fri Dec  4 10:00:00 2026 rustc\n'
+  ownership={'baseline':frozenset({(41001,'Thu Dec 3 09:00:00 2026'),(41002,'Thu Dec 3 09:00:05 2026')}),'sessions':{41002:'Fri Dec 4 10:00:00 2026'}}
+  with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,listing,b'')),mock.patch.object(C.os,'getsid',side_effect=lambda pid:pid):
+   self.assertEqual([(r['pid'],r['owned']) for r in C.build_rows(4294967294,ownership)],[(41002,True)])
+ def test_a_session_whose_id_a_later_process_reused_is_not_owned(self):
+  ownership={'baseline':frozenset(),'sessions':{41001:'Fri Dec 4 10:00:00 2026'}};member={'pid':41005,'sid':41001}
+  self.assertTrue(C.owned_session(member,ownership,{41001:'Fri Dec 4 10:00:00 2026',41005:'Fri Dec 4 10:00:03 2026'}))
+  self.assertTrue(C.owned_session(member,ownership,{41005:'Fri Dec 4 10:00:03 2026'}))
+  self.assertFalse(C.owned_session(member,ownership,{41001:'Fri Dec 4 11:30:00 2026',41005:'Fri Dec 4 11:30:01 2026'}))
+  self.assertFalse(C.owned_session({'pid':41005,'sid':41006},ownership,{41006:'Fri Dec 4 10:00:00 2026'}))
+ def test_real_session_members_are_owned_and_a_process_that_left_the_session_is_not(self):
+  # The leader starts a child in its own process group (as ninja does) and one that calls setsid (as a daemon does).
+  code=('import os,subprocess,sys,time\nsleep=[sys.executable,"-I","-S","-c","import time;time.sleep(30)"]\n'
+        'moved=subprocess.Popen(sleep,preexec_fn=os.setpgrp);left=subprocess.Popen(sleep,start_new_session=True)\n'
+        'print(moved.pid,left.pid,flush=True);time.sleep(30)\n')
+  leader=subprocess.Popen([sys.executable,'-I','-S','-c',code],start_new_session=True,stdout=subprocess.PIPE);outsider=subprocess.Popen([sys.executable,'-I','-S','-c','import time;time.sleep(30)'])
+  moved=left=None
+  try:
+   moved,left=(int(v) for v in leader.stdout.readline().split())
+   ownership={'baseline':frozenset(),'sessions':{leader.pid:C.process_start(leader.pid)}}
+   rows={r['pid']:r for r in C.build_rows(os.getuid(),ownership) if r['pid'] in (leader.pid,moved,left,outsider.pid)}
+   self.assertEqual({pid:rows[pid]['owned'] for pid in rows},{leader.pid:True,moved:True,left:False,outsider.pid:False})
+   self.assertEqual((rows[moved]['pgid'],rows[moved]['sid']),(moved,leader.pid))
+  finally:
+   for pid in (leader.pid,moved,left,outsider.pid):
+    if pid is None:continue
+    try:os.kill(pid,signal.SIGKILL)
+    except ProcessLookupError:pass
+   leader.wait();outsider.wait();leader.stdout.close()
  def test_the_controller_account_is_never_signalled(self):
   with mock.patch.object(C,'build_rows',side_effect=AssertionError('listed')),mock.patch.object(C.os,'kill',side_effect=AssertionError('signalled')):
    with self.assertRaisesRegex(ValueError,'controller account'):C.stop_build_account(os.getuid(),frozenset())

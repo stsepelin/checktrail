@@ -334,38 +334,81 @@ class Logs:
  def last_line(self):
   recent=b''.join(list(self.chunks)[-64:])[-65536:];lines=[l for l in recent.decode('utf-8','replace').splitlines() if l.strip()];return lines[-1][:200] if lines else ''
 
-def build_rows(uid,baseline=()):
- r=quick(['/bin/ps','-axo','pid=,pgid=,uid=,rss=,stat=,command='],timeout=30);text=r.stdout.decode(errors='replace')
+LSTART=re.compile('[A-Z][a-z]{2} [A-Z][a-z]{2} [0-9]{1,2} [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}')
+def process_rows(uid):
+ """Live processes of uid with their session, and every listed pid's start time, which a reused pid does not share."""
+ r=quick(['/bin/ps','-axo','pid=,pgid=,uid=,rss=,stat=,lstart=,command='],timeout=30);text=r.stdout.decode(errors='replace')
  # An empty or failed listing is not evidence that no build process remains.
- need(r.returncode==0 and text.strip(),'Process inventory unavailable');rows=[]
+ need(r.returncode==0 and text.strip(),'Process inventory unavailable');rows=[];starts={}
  for line in text.splitlines():
-  parts=line.split(None,5);need(len(parts)>=5 and all(re.fullmatch('-?[0-9]+',v) for v in parts[:4]),'Malformed process inventory row')
+  parts=line.split(None,10);need(len(parts)>=10 and all(re.fullmatch('-?[0-9]+',v) for v in parts[:4]),'Malformed process inventory row')
+  start=' '.join(parts[5:10]);need(LSTART.fullmatch(start) is not None,'Malformed process start time');starts[int(parts[0])]=start
   # A zombie runs nothing and writes nothing; it only waits for its parent to reap it.
-  if (int(parts[2])&0xffffffff)==(uid&0xffffffff) and int(parts[0]) not in baseline and not parts[4].startswith('Z'):rows.append({'pid':int(parts[0]),'pgid':int(parts[1]),'rssKiB':int(parts[3])})
+  if (int(parts[2])&0xffffffff)==(uid&0xffffffff) and not parts[4].startswith('Z'):
+   try:sid=os.getsid(int(parts[0]))
+   except ProcessLookupError:continue
+   rows.append({'pid':int(parts[0]),'pgid':int(parts[1]),'sid':sid,'start':start,'rssKiB':int(parts[3])})
+ return rows,starts
+
+def process_start(pid):
+ """The start time of one process, or None when it cannot be read."""
+ try:r=quick(['/bin/ps','-o','lstart=','-p',str(pid)],timeout=30)
+ except (OSError,ValueError,subprocess.SubprocessError):return None
+ start=' '.join(r.stdout.decode(errors='replace').split())
+ return start if r.returncode==0 and LSTART.fullmatch(start) else None
+
+def owned_session(row,ownership,starts):
+ """A process the run owns: a member of a session one of its original commands started.
+ Build tools may move children into their own process groups, but not out of the session;
+ a live process holding the session's id with another start time is a later process that
+ reused the id, so that session is not the run's."""
+ if row['sid'] not in ownership['sessions']:return False
+ alive=starts.get(row['sid']);return alive is None or alive==ownership['sessions'][row['sid']]
+
+def build_rows(uid,ownership=None):
+ """The build account's processes; with an ownership record, only those absent from its
+ baseline (by pid and start time), each marked owned or not."""
+ rows,starts=process_rows(uid)
+ if ownership is None:return rows
+ rows=[r for r in rows if (r['pid'],r['start']) not in ownership['baseline']]
+ for row in rows:row['owned']=owned_session(row,ownership,starts)
  return rows
 
-def stop_build_account(uid,baseline,seconds=60):
- """Stop every build-account process this run started; a survivor is recorded, not hidden.
+def stop_build_account(uid,ownership,seconds=60,settle=False):
+ """Stop every process the run owns; a survivor is recorded, not hidden.
+ A new build-account process outside the run's sessions, such as a daemon that left its
+ session, or a service of the shared account, is never signalled. It is reported as
+ unattributed, and it keeps the account from being quiescent: it could still write the
+ build tree. With settle, the stop waits within its limit for such processes to end.
  It never signals the controller's own account, whose other processes it cannot tell apart."""
  need(uid&0xffffffff!=os.getuid()&0xffffffff,'Refusing to stop the controller account');started=time.monotonic();signals=[]
+ def pending():return [r for r in build_rows(uid,ownership) if settle or r['owned']]
  for sig,wait in ((signal.SIGTERM,15),(signal.SIGKILL,seconds-15)):
-  rows=build_rows(uid,baseline)
+  rows=pending()
   if not rows:break
   for row in rows:
+   if not row['owned']:continue
    try:os.kill(row['pid'],sig);signals.append({'pid':row['pid'],'signal':int(sig)})
    except ProcessLookupError:pass
   until=time.monotonic()+wait
-  while time.monotonic()<until and build_rows(uid,baseline):time.sleep(0.5)
- survivors=build_rows(uid,baseline)
- return {'signalsSent':len(signals),'survivors':survivors,'quiescent':not survivors,'seconds':time.monotonic()-started}
+  while time.monotonic()<until and pending():time.sleep(0.5)
+ rows=build_rows(uid,ownership);survivors=[r for r in rows if r['owned']];unattributed=[r for r in rows if not r['owned']]
+ return {'signalsSent':len(signals),'survivors':survivors,'unattributed':unattributed,'ownedQuiescent':not survivors,'quiescent':not survivors and not unattributed,'seconds':time.monotonic()-started}
 
-def guarded_stop(stopper,uid,baseline):
- try:return stopper(uid,baseline)
- except Exception as error:return {'quiescent':False,'error':{'type':type(error).__name__,'reason':str(error)[:512]}}
+def guarded_stop(stopper,uid,ownership,**options):
+ try:return stopper(uid,ownership,**options)
+ except Exception as error:return {'quiescent':False,'ownedQuiescent':False,'error':{'type':type(error).__name__,'reason':str(error)[:512]}}
 
-def sample(volume,uid,baseline):
+def ownership_record(uid,ownership):
+ return {'uid':uid,'baseline':sorted([pid,start] for pid,start in ownership['baseline']),'sessions':sorted(([sid,start] for sid,start in ownership['sessions'].items()),key=lambda row:row[0])}
+
+def read_ownership(value):
+ return {'baseline':frozenset((pid,start) for pid,start in value['baseline']),'sessions':{sid:start for sid,start in value['sessions']}}
+
+def sample(volume,uid,ownership):
  swap=quick(['/usr/sbin/sysctl','-n','vm.swapusage'],timeout=10).stdout.decode().strip();load=quick(['/usr/sbin/sysctl','-n','vm.loadavg'],timeout=10).stdout.decode().strip()
- rows=build_rows(uid,baseline);return {'t':round(time.time(),1),'volumeFreeBytes':shutil.disk_usage(volume).free,'buildRssBytes':sum(r['rssKiB'] for r in rows)*1024,'buildProcesses':len(rows),'swap':swap[:120],'load':load[:60]}
+ rows=build_rows(uid,ownership);owned=[r for r in rows if r['owned']]
+ return {'t':round(time.time(),1),'volumeFreeBytes':shutil.disk_usage(volume).free,'buildRssBytes':sum(r['rssKiB'] for r in owned)*1024,'buildProcesses':len(owned),'unattributedProcesses':len(rows)-len(owned),'swap':swap[:120],'load':load[:60]}
 
 def phase_limit(name,started,seconds,window_end):
  """The deadline that supervises a phase, and whether reaching it is the window closing.
@@ -375,7 +418,7 @@ def phase_limit(name,started,seconds,window_end):
  limit=min(started+seconds,window_end);return limit,limit==window_end
 
 def make_runner(env,account,logs,folder,window_end,state,stopper):
- counter={'prepare':0};baseline=state['baseline']
+ counter={'prepare':0};ownership=state['ownership']
  # Root switches to the build account; a caller already running as it keeps its identity.
  identity={'user':account.pw_uid,'group':account.pw_gid,'extra_groups':[]} if account.pw_uid!=os.getuid() else {}
  def run(argv,cwd,seconds):
@@ -387,6 +430,9 @@ def make_runner(env,account,logs,folder,window_end,state,stopper):
    row.update(notStarted=True,endEpoch=started,seconds=0.0)
    raise WindowClosedBeforeStart('Budget window closed before '+name+' started')
   process=subprocess.Popen(argv,cwd=str(cwd),env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True,**identity)
+  # The command leads a new session; every process in it is the run's to stop.
+  ownership['sessions'][process.pid]=row['sessionStart']=process_start(process.pid)
+  if state.get('persistOwnership'):state['persistOwnership']()
   selector=selectors.DefaultSelector();selector.register(process.stdout,selectors.EVENT_READ);stop=None;exited=None
   with open(folder/(name+'.log'),'xb') as stream:
    while True:
@@ -400,7 +446,7 @@ def make_runner(env,account,logs,folder,window_end,state,stopper):
     if now>=state['nextSample']:
      state['nextSample']=now+SAMPLE_SECONDS
      try:
-      if len(state['timeline'])<TIMELINE_ROWS:state['timeline'].append({**sample(state['volume'],account.pw_uid,baseline),'phase':name})
+      if len(state['timeline'])<TIMELINE_ROWS:state['timeline'].append({**sample(state['volume'],account.pw_uid,ownership),'phase':name})
      except Exception as error:state['sampleErrors']+=1;state['lastSampleError']=type(error).__name__
      # Keep room to write the receipts and stage the upload; a full disk would lose why the run ended.
      if exited is None and min(shutil.disk_usage(p).free for p in state['reserveRoots'])<DISK_RESERVE_BYTES:stop='disk-reserve';break
@@ -417,7 +463,7 @@ def make_runner(env,account,logs,folder,window_end,state,stopper):
    except (ProcessLookupError,PermissionError):pass
    try:process.wait(timeout=15)
    except subprocess.TimeoutExpired:pass
-   row['stop']=guarded_stop(stopper,account.pw_uid,baseline)
+   row['stop']=guarded_stop(stopper,account.pw_uid,ownership)
    try:process.wait(timeout=10)
    except subprocess.TimeoutExpired:pass
    row.update(exitCode=process.returncode,endEpoch=time.time(),seconds=time.time()-started)
@@ -469,7 +515,7 @@ def classify(result):
  dist=[r for r in result['phases'] if r['phase']=='original-dist']
  if sequence.get('originalCommandsComplete') is True and result.get('distComplete') is True and quiet and result['finishedBeforeWindowEnd']:return 'source-built'
  # Measurement credit needs the dist command itself stopped at the window end and nothing left running.
- if failure.get('type')=='BudgetWindowExhausted' and dist and dist[-1].get('stoppedBy')=='window' and dist[-1]['stop'].get('quiescent') is True and quiet:return 'budget-exhausted'
+ if failure.get('type')=='BudgetWindowExhausted' and dist and dist[-1].get('stoppedBy')=='window' and dist[-1]['stop'].get('ownedQuiescent') is True and quiet:return 'budget-exhausted'
  if failure.get('type')=='ValueError' and failure.get('reason') in COMMAND_FAILURES:return 'original-command-failed'
  return 'controller-or-infrastructure-defect'
 
@@ -478,10 +524,12 @@ def build(args):
  c=context();p=validate_profile(read_json(HERE/'profile.json'));root=root_for(c);prep=read_json(root/'receipts/PREPARE.json');need(prep['complete'] is True and prep['context']==c,'Complete same-run preparation')
  job_start=read_job_clock(args.job_clock);need(job_start==prep['jobStartEpoch'],'Same job first-step clock');w=window(p['budget'],job_start,time.time())
  account=build_account();source=Path(prep['materialization']['source']);sccache=root/'tools/sccache';env=build_environment(prep['volume']['mount'],prep['host'],sccache)
- folder=root/'receipts/logs';folder.mkdir(mode=0o755);logs=Logs(folder);baseline=frozenset(r['pid'] for r in build_rows(account.pw_uid))
- # Cleanup reads this to tell processes the run started from ones that were already there.
- write_json(root/'receipts/PROCESS-BASELINE.json',{'uid':account.pw_uid,'pids':sorted(baseline),'epoch':time.time()})
- state={'profile':p,'phases':[],'phase':None,'timeline':[],'volume':prep['volume']['mount'],'nextSample':0,'nextHeartbeat':time.time()+HEARTBEAT_SECONDS,'sampleErrors':0,'baseline':baseline,'reserveRoots':[prep['volume']['mount'],str(root)]}
+ folder=root/'receipts/logs';folder.mkdir(mode=0o755);logs=Logs(folder)
+ ownership={'baseline':frozenset((r['pid'],r['start']) for r in build_rows(account.pw_uid)),'sessions':{}}
+ # Cleanup reads this to stop only the sessions the run started; it is rewritten as each command starts.
+ def persist():write_json(root/'receipts/PROCESS-OWNERSHIP.json',{**ownership_record(account.pw_uid,ownership),'epoch':time.time()})
+ persist()
+ state={'profile':p,'phases':[],'phase':None,'timeline':[],'volume':prep['volume']['mount'],'nextSample':0,'nextHeartbeat':time.time()+HEARTBEAT_SECONDS,'sampleErrors':0,'ownership':ownership,'persistOwnership':persist,'reserveRoots':[prep['volume']['mount'],str(root)]}
  run=make_runner(env,account,logs,folder,w['windowEndEpoch'],state,stop_build_account)
  print(json.dumps({'window':w}),flush=True)
  # The runner supervises every deadline; the sequence's own deadline sits past the window.
@@ -489,7 +537,7 @@ def build(args):
  sequence=None;error=None
  try:sequence=S.run_sequence(profile,source,str(sccache),report,run,clock=time.time)
  except BaseException as e:error={'type':type(e).__name__,'reason':str(e)[:1024]}
- end=time.time();quiet=guarded_stop(stop_build_account,account.pw_uid,baseline)
+ end=time.time();quiet=guarded_stop(stop_build_account,account.pw_uid,ownership,settle=True)
  dist_rows=[r for r in state['phases'] if r['phase']=='original-dist' and r.get('exitCode')==0 and 'stoppedBy' not in r]
  result={'context':c,'window':w,'sequence':sequence or {'failure':error,'phases':[]},'controllerFailure':error,'phases':state['phases'],'buildEndEpoch':end,'finishedBeforeWindowEnd':bool(dist_rows) and dist_rows[-1]['exitEpoch']<w['windowEndEpoch'],'quiescence':quiet,'timeline':state['timeline'],'sampleErrors':state['sampleErrors'],'logBytes':logs.spent,'logBytesRetainedCap':LOG_BYTES,'stepLines':logs.steps,'stepLinesOmitted':logs.stepsOmitted,'progress':progress(source),'environment':env,'buildAccount':prep['buildAccount']}
  (folder/'TAIL.log').write_bytes(logs.tail)
@@ -567,15 +615,16 @@ def cleanup(args):
  c=context();root=root_for(c);result={'context':c,'startEpoch':time.time()}
  if not root.exists():print(json.dumps({**result,'namespaceAbsent':True}));return 0
  need(root==root.resolve(strict=True) and root.lstat().st_uid==0,'Root-owned run namespace')
- account=build_account();baseline_file=root/'receipts/PROCESS-BASELINE.json';ok=True
- if baseline_file.is_file():
-  baseline=read_json(baseline_file);need(baseline['uid']==account.pw_uid,'Process baseline for the build account')
-  result['buildAccountStop']=guarded_stop(stop_build_account,account.pw_uid,frozenset(baseline['pids']))
+ account=build_account();ownership_file=root/'receipts/PROCESS-OWNERSHIP.json';ok=True
+ if ownership_file.is_file():
+  value=read_json(ownership_file);need(value['uid']==account.pw_uid,'Process ownership for the build account')
+  result['buildAccountStop']=guarded_stop(stop_build_account,account.pw_uid,read_ownership(value))
  else:
   # No original command was launched, so no build-account process belongs to this run.
   try:result['buildAccountStop']={'signalsSent':0,'unattributedProcesses':build_rows(account.pw_uid),'quiescent':None}
   except ValueError as error:result['buildAccountStop']={'quiescent':False,'error':str(error)[:200]}
- if result['buildAccountStop'].get('quiescent') is False:ok=False
+ # A process outside the run's sessions is reported, not stopped, and does not hold the namespace.
+ if result['buildAccountStop'].get('ownedQuiescent') is False:ok=False
  v=root/'VOLUME.json'
  if v.is_file():
   volume=read_json(v);name='rust198-'+c['GITHUB_RUN_ID']+'-'+c['GITHUB_RUN_ATTEMPT'];need(volume['name']==name,'This run\'s own volume')

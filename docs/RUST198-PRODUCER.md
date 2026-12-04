@@ -64,32 +64,46 @@ run.
 `carrier.py build` classifies the attempt:
 
 - `source-built`: configure, prepare and dist exited 0, the cache server stopped,
-  every build-account process is gone, the selected rustc, cargo and rust-std
+  no new build-account process remains, the selected rustc, cargo and rust-std
   dist archives exist and are nonempty, and dist exited before the window end.
   The output tree must contain only real directories and single-link regular
   files, inside the profile's capture limits. It is checked before the controller
   takes ownership of it. The step exits 0. The whole `build/dist` directory is
   copied, verified against its catalog and only then exposed for upload.
 - `budget-exhausted`: the dist command itself was still running when the window
-  closed. The carrier stopped it and observed no remaining build-account process;
-  that stop is the measured exhaustion. The step exits 2. An original command
-  due to start at or after the window end is never launched, so it cannot be
-  stopped there: a prepare that exits just before the window end, with its
-  output still draining, leaves dist unstarted (`notStarted`), and that is not
-  a measurement. Only the cache shutdown still runs then, on its own limit.
+  closed. The carrier stopped it and observed none of the run's processes left,
+  and after the cache shutdown no new build-account process remained; that stop
+  is the measured exhaustion. The step exits 2. An original command due to
+  start at or after the window end is never launched, so it cannot be stopped
+  there: a prepare that exits just before the window end, with its output still
+  draining, leaves dist unstarted (`notStarted`), and that is not a
+  measurement. Only the cache shutdown still runs then, on its own limit.
 - `original-command-failed`: the sequence ended on an original command's nonzero
   exit. A prepare attempt that a later retry recovered does not count. This is a
   defect to repair under plan section 5.5.
 - `controller-or-infrastructure-defect`: anything else, such as a stop before
   prepare passed, a dist the window closed on before it started, a late finish,
   a surviving build process or an unavailable process listing, or free space
-  falling below the 3 GiB receipt reserve on either disk the run writes. This is neither a build nor a measurement.
+  falling below the 3 GiB receipt reserve on either disk the run writes. This
+  is neither a build nor a measurement.
 
-Cleanup signals only build-account processes that were not present when the
-build began; that baseline is written before the first command starts. When no
-build started, cleanup signals nothing. It finds this run's volume by its unique
-name, whatever stage the journal reached. If the volume's outcome is unknown, it
-keeps the namespace rather than recursively deleting a possible live mount.
+The build account is the shared `nobody`, so being one of its processes does not
+make a process the run's. Each original command leads a new session, and the
+run owns exactly the processes in those sessions. A build tool may move a child
+into its own process group (ninja does) without leaving the session. As each
+command starts, the carrier rewrites `PROCESS-OWNERSHIP.json`: the sessions'
+leaders with their start times, and the processes already present when the
+build began, by pid and start time, so a reused pid is still told apart. Only
+owned processes are ever signalled. A new build-account process outside those
+sessions, such as a daemon that left its session or a service of the shared
+account, is reported as unattributed. It is never signalled, but it could still
+write the build tree, so the final check waits within its limit for it to end
+and is not quiescent while it remains. Cleanup reads the same file and stops
+only owned processes; an unattributed one is reported and does not keep the
+namespace. When no build started, cleanup signals nothing. It finds this run's
+volume by its unique name, whatever stage the journal reached. If the volume's
+outcome is unknown, it keeps the namespace rather than recursively deleting a
+possible live mount.
 
 ## Input verification
 
