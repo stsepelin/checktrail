@@ -990,8 +990,10 @@ TRACE_RESOLVES = ('headers-read', 'linked-objects', 'driver-subprograms', 'execu
 # The carrier that runs each consumer's original recipe under the observer.
 TRACE_CARRIERS = {
     'go-c-root-bootstrap': {'workflowFile': '.github/workflows/consumer-trace-go-bootstrap.yml', 'job': 'go-bootstrap-consumer-trace',
+                            'workflowName': 'Go C-root consumer exec and open trace',
                             'nativeStep': 'Observe the closed original source chain within its startup window'},
     'glibc-2.36-9+deb12u13-debian-build': {'workflowFile': '.github/workflows/consumer-trace-glibc-u13.yml', 'job': 'glibc-u13-consumer-trace',
+                                           'workflowName': 'u13 GLIBC consumer exec and open trace',
                                            'nativeStep': 'Observe the original four-hour GLIBC profile and physical outputs'},
 }
 # sha256 of each package's member-file listing (member_listing_sha256), derived
@@ -1052,8 +1054,31 @@ PACKAGE_GAP_REASON = ('Installed in a consumer filesystem and authenticated here
                       'has a trace showing whether it opened the package\'s files.')
 
 
+def toolchain_programs(container, index):
+    """GCC 12 programs and every program they executed, transitively, in one container.
+
+    This follows the driver to as, and collect2 to ld, so the startup objects
+    and libraries ld opened count as linker inputs."""
+    programs = set(index)
+    changed = True
+    while changed:
+        changed = False
+        for entry in container['opened']:
+            if entry['exec'] and entry['path'] not in programs and programs.intersection(entry['openers']):
+                programs.add(entry['path'])
+                changed = True
+    return programs
+
+
+def observed_identity(entries):
+    """(bytes, sha256) when every observation of a path hashed the same bytes, else None."""
+    seen = {(entry['content']['bytes'], entry['content']['sha256']) if 'sha256' in (entry.get('content') or {}) else None for entry in entries}
+    return seen.pop() if len(seen) == 1 else None
+
+
 def trace_consumption(observation, index):
-    """gcc-12 member files a traced consumer run opened or executed.
+    """gcc-12 member files a traced consumer run opened or executed, and the
+    files of other packages the toolchain opened or executed.
 
     ``index`` maps a physical path in the consumer's filesystem to its package,
     listed path and authenticated member identity. Every container of the run
@@ -1063,35 +1088,36 @@ def trace_consumption(observation, index):
     written = {}
     for row in observation['writes']:
         written.setdefault((row['container'], row['file']['dev'], row['file']['ino']), []).append(row)
-    gcc12_programs = set(index)
     files, executions, problems, children = {}, {}, [], {}
     for container in observation['summary']['containers']:
         if container['container'] == control:
             continue
+        toolchain = toolchain_programs(container, index)
         for entry in container['opened']:
+            content = entry.get('content') or {}
+            writes = written.get((container['container'], entry['file']['dev'], entry['file']['ino']), [])
+            if entry.get('openedForWriting') and not writes:
+                problems.append({'path': entry['path'], 'reason': 'the summary marks this inode written but the observation lists no write'})
             hit = index.get(entry['path'])
             if hit is None:
-                # Files of other packages count only when a GCC 12 program opened or executed them.
-                content = entry.get('content') or {}
-                by_gcc12 = sorted(opener for opener in entry['openers'] if opener in gcc12_programs)
-                if by_gcc12 and content.get('unavailable') != 'traced path is not a regular file':
-                    child = children.setdefault(entry['path'], {'path': entry['path'], 'exec': False, 'openers': set()})
+                openers = sorted(opener for opener in entry['openers'] if opener in toolchain)
+                if openers and content.get('unavailable') != 'traced path is not a regular file':
+                    child = children.setdefault(entry['path'], {'path': entry['path'], 'exec': False, 'openers': set(), 'entries': []})
                     child['exec'] = child['exec'] or entry['exec']
-                    child['openers'].update(by_gcc12)
+                    child['openers'].update(openers)
+                    child['entries'].append(entry)
                 continue
             package, listed, member = hit
             row = files.setdefault(entry['path'], {'physicalPath': entry['path'], 'package': package, 'listedPath': listed,
                                                    'bytes': member['bytes'], 'sha256': member['sha256'], 'exec': False,
-                                                   'openers': set(), 'observed': set()})
+                                                   'openers': set(), 'entries': []})
             row['exec'] = row['exec'] or entry['exec']
             row['openers'].update(entry['openers'])
-            content = entry.get('content') or {}
-            if 'sha256' in content:
-                row['observed'].add((content['bytes'], content['sha256']))
+            row['entries'].append(entry)
             if (content.get('bytes'), content.get('sha256')) != (member['bytes'], member['sha256']):
                 problems.append({'path': entry['path'], 'reason': ('traced bytes differ from the authenticated member' if 'sha256' in content
                                                                    else 'traced file was not hashed: %s' % content.get('unavailable'))})
-            for write in written.get((container['container'], entry['file']['dev'], entry['file']['ino']), []):
+            for write in writes:
                 if not (write['opener'] == DPKG and write['access'] == 'write' and write['path'] == entry['path'] + '.dpkg-new'):
                     problems.append({'path': entry['path'], 'reason': 'the consumer opened this inode for writing other than by dpkg installing it'})
             if entry.get('pathTruncated'):
@@ -1103,15 +1129,19 @@ def trace_consumption(observation, index):
                 row['invoked'].update(entry['invoked'])
     traced = []
     for path, row in sorted(files.items()):
-        observed = sorted(row.pop('observed'))
-        row['observedSha256'] = observed[0][1] if len(observed) == 1 else None
+        identity_ = observed_identity(row.pop('entries'))
+        row['observedSha256'] = identity_[1] if identity_ else None
         row['openers'] = sorted(row['openers'])
         traced.append(row)
     unique = []
     for problem in sorted(problems, key=lambda item: (item['path'], item['reason'])):
         if problem not in unique:
             unique.append(problem)
-    child_files = [dict(row, openers=sorted(row['openers'])) for _, row in sorted(children.items())]
+    child_files = []
+    for path, row in sorted(children.items()):
+        identity_ = observed_identity(row.pop('entries'))
+        child_files.append(dict(row, openers=sorted(row['openers']), observedBytes=identity_ and identity_[0],
+                                observedSha256=identity_ and identity_[1]))
     return traced, [dict(row, invoked=sorted(row['invoked'])) for _, row in sorted(executions.items())], unique, child_files
 
 
@@ -1134,18 +1164,26 @@ def traced_consumer_row(consumer, relative, raw, packages):
     files, executions, problems, child_files = trace_consumption(observation, consumer_index(packages, consumer.get('transactionPackages', [])))
     run = observation['run']
     carrier = TRACE_CARRIERS.get(consumer['id'])
-    require(carrier is not None and run['workflowFile'] == carrier['workflowFile'] and run['jobName'] == carrier['job'],
+    require(carrier is not None and run['workflowFile'] == carrier['workflowFile'] and run['jobName'] == carrier['job']
+            and run['workflowName'] == carrier['workflowName'],
             'Trace of %s was not taken by its own carrier' % consumer['id'])
     native = [step for step in run['steps'] if step['name'] == carrier['nativeStep']]
     native_ok = len(native) == 1 and native[0]['conclusion'] == 'success'
     # Evidence that the recipe ran: a GCC 12 program executed outside the control container.
-    complete = observation['complete'] is True and observation['summary']['complete'] is True and native_ok and bool(executions)
+    footer = observation['footer']
+    complete = (observation['complete'] is True and observation['summary']['complete'] is True and not observation['summary'].get('incompleteReasons')
+                and footer.get('complete') is True and not footer.get('incompleteReasons') and run['conclusion'] == 'success'
+                and native_ok and bool(executions))
+    # An invoked name other than the executed path went through symlinks the
+    # trace does not show; unless an entry point records that chain, it stays open.
+    invocations = sorted({name for row in executions for name in row['invoked']
+                          if name != row['path'] and name not in consumer['entryPoints']})
     keys = [key for key, _ in consumer['unresolved'] if key in TRACE_RESOLVES]
     return {'consumer': consumer['id'], 'observation': dict(identity(raw), path=relative),
             'run': {key: run[key] for key in ('runId', 'runUrl', 'runAttempt', 'headSha', 'workflowFile', 'jobName', 'conclusion')},
             'nativeStepSucceeded': native_ok, 'complete': complete, 'controlContainer': observation['control']['container'],
             'tracedFiles': files, 'tracedExecutions': executions, 'childFiles': child_files, 'problems': problems,
-            'resolves': keys if complete and not problems else []}
+            'unrecordedInvocations': invocations, 'resolves': keys if complete and not problems else []}
 
 
 def traced_not_opened(package, traces, consumers):
@@ -1350,7 +1388,7 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
         require(value['state'] in ('verified', 'not-verified') and (value['state'] == 'verified' or value.get('reason')), 'Requirement %s lacks a state or reason' % name)
     a02 = requirements['a02DependencyClosed']
     require(a02 in ({'state': 'verified', 'evidence': A02_CLOSED_EVIDENCE}, A02_OPEN), 'A02 dependency differs from both closure plan ledger states')
-    if not consumed_ok:
+    if not consumed_ok or any(trace['problems'] for trace in record.get('consumerTraces', [])):
         require(requirements['consumedFilesByteIdenticalAndSymlinksResolved']['state'] == 'not-verified', 'Byte mismatch reported as verified')
     if unresolved:
         require(requirements['consumerInventoryResolved']['state'] == 'not-verified', 'Unresolved inputs reported as a resolved inventory')
@@ -1548,7 +1586,11 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
             if item['observedSha256'] != item['sha256']:
                 require(any(problem['path'] == item['physicalPath'] for problem in trace['problems']),
                         'Traced bytes differ from the member without a recorded problem: ' + item['physicalPath'])
-            traced_pairs.add((item['physicalPath'], trace['consumer']))
+            if trace['complete'] is True:
+                traced_pairs.add((item['physicalPath'], trace['consumer']))
+        open_inputs = {row['input'] for row in unresolved if row['consumer'] == trace['consumer']}
+        for name in trace['unrecordedInvocations']:
+            require('traced-invocation:' + name in open_inputs, 'Unrecorded invocation is not an unresolved input: ' + name)
         for item in trace['tracedExecutions']:
             require(any(row['physicalPath'] == item['path'] and row['exec'] for row in trace['tracedFiles']),
                     'Traced execution without its executed file: ' + item['path'])
@@ -1557,6 +1599,8 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
     attested.update(traced_pairs)
     traced_use = {}
     for trace in traces:
+        if trace['complete'] is not True:
+            continue
         for item in trace['tracedFiles']:
             traced_use.setdefault(item['physicalPath'], set()).add('traced-executed' if item['exec'] else 'traced-opened')
     for package in record['packages']:
@@ -1600,13 +1644,20 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
                 require(found is not None and found['shape'] == shape and found['owner'] == (owner and {key: owner.get(key) for key in ('package', 'source', 'version')}),
                         'Entry point identity differs from its %s at %s' % ('consumed file' if attested_file else 'child edge', path))
     # Files of other packages a GCC 12 program opened in a traced run, after the entry-point checks.
+    via_by_path = {edge['path']: set(edge.get('via', [])) for edge in record['childEdges']}
     for trace in traces:
+        if trace['complete'] is not True:
+            continue
         open_inputs = {row['input'] for row in unresolved if row['consumer'] == trace['consumer']}
         for child in trace['childFiles']:
             edge = edges_by_path.get(child['path'])
             require(edge is not None, 'File a GCC 12 program opened has no child edge: ' + child['path'])
+            require(set(child['openers']) <= via_by_path[child['path']], 'Child edge omits a traced opener of ' + child['path'])
             if edge['owner'] is None:
                 require('traced-owner:' + child['path'] in open_inputs, 'Unowned file a GCC 12 program opened is not an unresolved input: ' + child['path'])
+            elif (child['observedBytes'], child['observedSha256']) != (edge['shape'].get('bytes'), edge['shape'].get('sha256')):
+                require('traced-child-content:' + child['path'] in open_inputs,
+                        'Traced bytes of %s differ from its child edge without an unresolved input' % child['path'])
             children.add((child['path'], trace['consumer']))
     consumed = {(item['physicalPath'], consumer) for package in record['packages'] for item in package['consumedFiles'] for consumer in item['consumers']}
     require(consumed == attested, 'Consumed gcc-12 files differ from the consumer entry points that reach them')
@@ -2051,8 +2102,12 @@ def verify(arguments):
                 'A consumer trace names an unknown or repeated consumer: ' + consumer_id)
         traces.append(traced_consumer_row(matches[0], relative, (Path(arguments.repository) / relative).read_bytes(), shells))
     for trace in traces:
+        if not trace['complete']:
+            # A trace that does not count stays in the record as a diagnostic only.
+            continue
         for child in trace['childFiles']:
-            note_path(child['path'], trace['consumer'], child['openers'][0], 'traced-executed' if child['exec'] else 'traced-opened')
+            for opener in child['openers']:
+                note_path(child['path'], trace['consumer'], opener, 'traced-executed' if child['exec'] else 'traced-opened')
         for item in trace['tracedFiles']:
             use = consumed.setdefault((item['package'], ARCHITECTURE, item['listedPath']), {'consumers': set(), 'kinds': set()})
             use['consumers'].add(trace['consumer'])
@@ -2131,9 +2186,19 @@ def verify(arguments):
     for trace in traces:
         unresolved += [{'consumer': trace['consumer'], 'input': 'traced-content:' + problem['path'], 'reason': problem['reason']}
                        for problem in trace['problems']]
-        unresolved += [{'consumer': trace['consumer'], 'input': 'traced-owner:' + child['path'],
-                        'reason': 'A GCC 12 program opened this file, which the image package database does not own; the consumer transaction installed it.'}
-                       for child in trace['childFiles'] if child_edges[child['path']]['owner'] is None]
+        if not trace['complete']:
+            continue
+        for child in trace['childFiles']:
+            edge = child_edges[child['path']]
+            if edge['owner'] is None:
+                unresolved.append({'consumer': trace['consumer'], 'input': 'traced-owner:' + child['path'],
+                                   'reason': 'The toolchain opened this file, which the image package database does not own; the consumer transaction installed it.'})
+            elif (child['observedBytes'], child['observedSha256']) != (edge.get('bytes'), edge.get('sha256')):
+                unresolved.append({'consumer': trace['consumer'], 'input': 'traced-child-content:' + child['path'],
+                                   'reason': 'The bytes the toolchain opened were not hashed to the image file of its owner.'})
+        unresolved += [{'consumer': trace['consumer'], 'input': 'traced-invocation:' + name,
+                        'reason': 'A GCC 12 program was invoked by this name; the symlink chain from it to the executed file is not recorded.'}
+                       for name in trace['unrecordedInvocations']]
     unresolved.append(dict(SOURCE_NOTICE_GAP))
     for row in package_rows:
         if row['role'].endswith('consumption-unresolved'):
@@ -2146,6 +2211,7 @@ def verify(arguments):
         'consumedFilesByteIdenticalAndSymlinksResolved': (
             {'state': 'verified', 'scope': 'gcc-12-owned files reached by recipe-invoked entry points or opened in a traced consumer run; child-edge files are compared by their own producers, not here.'}
             if all(item['targetMatches'] if item['type'] == 'symlink' else item['byteIdentical'] for row in package_rows for item in row['consumedFiles'])
+            and not any(trace['problems'] for trace in traces)
             else {'state': 'not-verified', 'reason': 'A consumed file does not match its authenticated archive member.'}),
         'sourceArchivesMatchDescriptorBeforeRead': {'state': 'verified'},
         'completeNoticesOfSelectedPackagesAndSource': {'state': 'not-verified', 'reason': 'Package notices are extracted for every archive authenticated here, but the selected package set is incomplete, and source notices are enumerated by file name only, not reconciled with license headers inside source files.'},

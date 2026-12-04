@@ -829,10 +829,18 @@ def bind(arguments):
     run = run_metadata(json.loads(Path(arguments.run).read_text()), arguments.job)
     workflow = Path(arguments.workflow_at_head)
     archive = Path(arguments.artifact_zip)
+    # GitHub's own record of the artifact ties the zip to this run and head.
+    listed = [row for row in json.loads(Path(arguments.artifacts_json).read_text())['artifacts'] if row['name'] == arguments.artifact_name]
+    require(len(listed) == 1, 'the run lists no single artifact named ' + arguments.artifact_name)
+    github = listed[0]
+    require(github['digest'] == 'sha256:' + file_identity(archive)['sha256'], 'the artifact zip is not the one GitHub recorded for the run')
+    require((github['workflow_run']['id'], github['workflow_run']['head_sha']) == (run['runId'], run['headSha']),
+            'the artifact belongs to another run or head')
     observation = {
         'schemaVersion': SCHEMA_VERSION, 'profile': OBSERVATION_PROFILE, 'consumer': arguments.consumer,
         'run': dict(run, workflowFile=arguments.workflow_path, workflowFileSha256AtRun=file_identity(workflow)['sha256']),
-        'artifact': dict(file_identity(archive), name=arguments.artifact_name, retainedInRepository=False, retainedOutsideGit=True),
+        'artifact': dict(file_identity(archive), name=arguments.artifact_name, id=github['id'], githubDigest=github['digest'],
+                         retainedInRepository=False, retainedOutsideGit=True),
         'trace': dict(file_identity(artifact / 'consumer-trace/trace.jsonl'), file='consumer-trace/trace.jsonl',
                       rows=len(rows), retainedInRepository=False, retainedOutsideGit=True),
         'header': rows[0], 'footer': footer, 'control': control_result,
@@ -859,7 +867,7 @@ def main(argv):
     reduce = commands.add_parser('summarize')
     reduce.add_argument('trace')
     binding = commands.add_parser('bind')
-    for name in ('consumer', 'artifact', 'artifact-zip', 'artifact-name', 'run', 'job', 'record', 'workflow-path',
+    for name in ('consumer', 'artifact', 'artifact-zip', 'artifact-name', 'artifacts-json', 'run', 'job', 'record', 'workflow-path',
                  'workflow-at-head', 'output'):
         binding.add_argument('--' + name, required=True)
     arguments = parser.parse_args(argv)

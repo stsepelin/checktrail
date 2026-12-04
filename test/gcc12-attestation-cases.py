@@ -1326,7 +1326,29 @@ class TraceConsumption(unittest.TestCase):
             self.opened('/usr/include/x86_64-linux-gnu', None, None, openers=(self.CC1,), content={'unavailable': 'traced path is not a regular file'}),
             self.opened('/usr/lib/x86_64-linux-gnu/crt1.o', 'cc' * 32, 97, openers=('/usr/bin/x86_64-linux-gnu-ld.bfd',))]), self.index())
         # The driver is not in this synthetic index, so only cc1 counts as a GCC 12 program here.
-        self.assertEqual(children, [{'path': '/usr/include/stdio.h', 'exec': False, 'openers': [self.CC1]}])
+        self.assertEqual(children, [{'path': '/usr/include/stdio.h', 'exec': False, 'openers': [self.CC1], 'observedBytes': 99, 'observedSha256': 'aa' * 32}])
+
+    def test_programs_the_toolchain_executed_are_followed(self):
+        collect2 = '/usr/lib/gcc/x86_64-linux-gnu/12/collect2'
+        index = dict(self.index(), **{collect2: ('gcc-12', collect2, {'bytes': 1, 'sha256': '0c' * 32})})
+        ld = '/usr/bin/x86_64-linux-gnu-ld.bfd'
+        _, _, _, children = m.trace_consumption(self.observation([
+            self.opened(collect2, '0c' * 32, 1, exec_=True, openers=('/usr/bin/x86_64-linux-gnu-gcc-12',)),
+            self.opened(ld, 'dd' * 32, 7, exec_=True, openers=(collect2,)),
+            self.opened('/usr/lib/x86_64-linux-gnu/Scrt1.o', 'ee' * 32, 8, openers=(ld,)),
+            self.opened('/usr/lib/x86_64-linux-gnu/crt1.o', 'ef' * 32, 9, openers=('/usr/bin/make',))]), index)
+        self.assertEqual([(row['path'], row['openers']) for row in children],
+                         [(ld, [collect2]), ('/usr/lib/x86_64-linux-gnu/Scrt1.o', [ld])])
+
+    def test_unhashed_or_differing_observations_have_no_identity(self):
+        _, _, _, children = m.trace_consumption(self.observation([
+            self.opened('/usr/include/stdio.h', 'aa' * 32, 99, openers=(self.CC1,)),
+            dict(self.opened('/usr/include/stdio.h', None, None, openers=(self.CC1,)), file={'dev': 59, 'ino': 999})]), self.index())
+        self.assertEqual((children[0]['observedBytes'], children[0]['observedSha256']), (None, None))
+
+    def test_written_flag_without_write_evidence_is_a_problem(self):
+        _, _, problems, _ = m.trace_consumption(self.observation([self.opened(self.STDDEF, '5d' * 32, 137, openedForWriting=True)]), self.index())
+        self.assertEqual(problems, [{'path': self.STDDEF, 'reason': 'the summary marks this inode written but the observation lists no write'}])
 
     def test_control_container_is_not_consumption(self):
         files, _, _, _ = m.trace_consumption(self.observation([], control_opened=[self.opened(self.STDDEF, '5d' * 32, 137)]), self.index())
@@ -1378,9 +1400,10 @@ class TraceConsumption(unittest.TestCase):
         observation = self.observation([self.opened(self.CC1, 'c1' * 32, 1370, exec_=True)])
         if not executed:
             observation['summary']['containers'][1]['executed'] = []
-        observation.update(profile=m.TRACE_OBSERVATION_PROFILE, consumer='go-c-root-bootstrap', complete=True, run={
+        observation.update(profile=m.TRACE_OBSERVATION_PROFILE, consumer='go-c-root-bootstrap', complete=True,
+                           footer={'complete': True, 'incompleteReasons': []}, run={
             'runId': 137, 'runUrl': 'u', 'runAttempt': 1, 'headSha': 'f' * 40, 'conclusion': 'success',
-            'workflowFile': workflow or carrier['workflowFile'], 'jobName': job or carrier['job'],
+            'workflowFile': workflow or carrier['workflowFile'], 'jobName': job or carrier['job'], 'workflowName': carrier['workflowName'],
             'steps': [{'name': carrier['nativeStep'], 'conclusion': 'success' if steps_ok else 'failure'}]})
         return json.dumps(observation).encode()
 
@@ -1395,6 +1418,23 @@ class TraceConsumption(unittest.TestCase):
         for changes in ({'steps_ok': False}, {'executed': False}):
             row = m.traced_consumer_row(consumer, 'x', self.carrier_observation(**changes), packages)
             self.assertEqual((row['complete'], row['resolves']), (False, []), changes)
+        for change in ({'footer': {'complete': False, 'incompleteReasons': ['lostEvents: 1']}}, {'footer': {'complete': True, 'incompleteReasons': ['x']}},
+                       {'run': 'failure'}):
+            observation = json.loads(self.carrier_observation())
+            if 'run' in change:
+                observation['run']['conclusion'] = change['run']
+            else:
+                observation.update(change)
+            row = m.traced_consumer_row(consumer, 'x', json.dumps(observation).encode(), packages)
+            self.assertEqual((row['complete'], row['resolves']), (False, []), change)
+
+    def test_invocation_through_an_unrecorded_name_stays_open(self):
+        consumer = next(row for row in m.CONSUMERS if row['id'] == 'go-c-root-bootstrap')
+        packages = [{'package': 'cpp-12', 'installedInImage': True, 'memberFiles': [{'path': self.CC1, 'bytes': 1370, 'sha256': 'c1' * 32}]}]
+        observation = json.loads(self.carrier_observation())
+        observation['summary']['containers'][1]['executed'][0]['invoked'] = [self.CC1, '/usr/bin/cc', '/usr/bin/gcc']
+        row = m.traced_consumer_row(consumer, 'x', json.dumps(observation).encode(), packages)
+        self.assertEqual(row['unrecordedInvocations'], ['/usr/bin/cc'])
 
     def test_consumer_index_is_the_consumer_filesystem(self):
         packages = [{'package': 'cpp-12', 'installedInImage': True, 'memberFiles': [{'path': self.CC1, 'bytes': 1, 'sha256': 'c1' * 32}]},
@@ -1529,6 +1569,48 @@ class CommittedRecord(unittest.TestCase):
         path = next(child['path'] for child in trace['childFiles'] if child['exec'])
         self.record['childEdges'] = [edge for edge in self.record['childEdges'] if edge['path'] != path]
         self.refused(self.record, 'File a GCC 12 program opened has no child edge: ' + re.escape(path))
+
+    def child_with_edge(self):
+        trace = self.traced()
+        child = next(child for child in trace['childFiles'] if child['observedSha256'])
+        edge = next(edge for edge in self.record['childEdges'] if edge['path'] == child['path'])
+        return trace, child, edge
+
+    def test_child_edge_bytes_must_match_what_the_toolchain_opened(self):
+        _, child, edge = self.child_with_edge()
+        edge['sha256'] = '0' * 64
+        self.refused(self.record, 'Traced bytes of %s differ from its child edge without an unresolved input' % re.escape(child['path']))
+
+    def test_child_edge_keeps_every_traced_opener(self):
+        _, child, edge = self.child_with_edge()
+        edge['via'] = [via for via in edge['via'] if via not in child['openers']]
+        self.refused(self.record, 'Child edge omits a traced opener of ' + re.escape(child['path']))
+
+    def test_unrecorded_invocation_stays_an_unresolved_input(self):
+        trace = self.traced()
+        self.assertTrue(trace['unrecordedInvocations'])
+        self.record['unresolvedInputs'] = [row for row in self.record['unresolvedInputs'] if not row['input'].startswith('traced-invocation:')]
+        self.refused(self.record, 'Unrecorded invocation is not an unresolved input')
+
+    def test_trace_problem_blocks_byte_verification(self):
+        trace = self.traced()
+        path = trace['tracedFiles'][0]['physicalPath']
+        trace['problems'] = [{'path': path, 'reason': 'traced bytes differ from the authenticated member'}]
+        self.record['unresolvedInputs'] += [{'consumer': trace['consumer'], 'input': key, 'reason': 'reopened'} for key in trace['resolves']]
+        self.record['unresolvedInputs'].append({'consumer': trace['consumer'], 'input': 'traced-content:' + path, 'reason': 'x'})
+        trace['resolves'] = []
+        self.assertEqual(self.record['requirements']['consumedFilesByteIdenticalAndSymlinksResolved']['state'], 'verified')
+        self.refused(self.record, 'Byte mismatch reported as verified')
+
+    def test_trace_that_does_not_count_selects_nothing(self):
+        trace = self.traced()
+        trace['complete'] = False
+        self.record['unresolvedInputs'] += [{'consumer': trace['consumer'], 'input': key, 'reason': 'reopened'} for key in trace['resolves']]
+        trace['resolves'] = []
+        for row in self.record['packages']:
+            row['tracedNotOpenedBy'] = [consumer for consumer in row['tracedNotOpenedBy'] if consumer != trace['consumer']]
+        # Its files are still recorded as traced uses of consumed files, which it no longer supports.
+        self.refused(self.record, 'Traced use of .* differs from the traces')
 
     def test_changed_observation_is_refused(self):
         trace = self.traced()

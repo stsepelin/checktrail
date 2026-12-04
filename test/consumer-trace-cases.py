@@ -585,11 +585,17 @@ class Bind(unittest.TestCase):
                'jobs': [{'name': 'trace-job', 'databaseId': 2741, 'conclusion': 'success', 'startedAt': 'a', 'completedAt': 'b', 'steps': [step]}]}
         Path(directory, 'run.json').write_text(json.dumps(run))
         Path(directory, 'workflow.yml').write_text('name: trace\n')
+        Path(directory, 'artifacts.json').write_text('{}')
         with zipfile.ZipFile(Path(directory, 'artifact.zip'), 'w') as archive:
             for name in m.ARTIFACT_FILES:
                 archive.write(root / name, name)
+        digest = 'sha256:' + m.file_identity(Path(directory, 'artifact.zip'))['sha256']
+        Path(directory, 'artifacts.json').write_text(json.dumps({'artifacts': [
+            {'id': 2741, 'name': 'consumer-trace-x', 'digest': digest, 'workflow_run': {'id': 137, 'head_sha': 'f' * 40}},
+            {'id': 2742, 'name': 'original-x', 'digest': 'sha256:' + '0' * 64, 'workflow_run': {'id': 137, 'head_sha': 'f' * 40}}]}))
         return type('A', (), {'consumer': 'go-c-root-bootstrap', 'artifact': str(root), 'artifact_zip': str(Path(directory, 'artifact.zip')),
-                              'artifact_name': 'consumer-trace-x', 'run': str(Path(directory, 'run.json')), 'job': 'trace-job',
+                              'artifact_name': 'consumer-trace-x', 'artifacts_json': str(Path(directory, 'artifacts.json')),
+                              'run': str(Path(directory, 'run.json')), 'job': 'trace-job',
                               'record': str(Path(directory, 'record.json')), 'workflow_path': '.github/workflows/x.yml',
                               'workflow_at_head': str(Path(directory, 'workflow.yml')), 'output': str(Path(directory, 'observation.json'))})()
 
@@ -626,6 +632,19 @@ class Bind(unittest.TestCase):
                     archive.writestr(name, body + b' ' if name.endswith('trace.jsonl') else body)
             with self.assertRaisesRegex(m.Refused, 'does not hold the bytes of consumer-trace/trace.jsonl'):
                 m.bind(arguments)
+
+    def test_artifact_must_be_the_one_github_recorded_for_the_run(self):
+        for change, message in (({'digest': 'sha256:' + '1' * 64}, 'not the one GitHub recorded'),
+                                ({'workflow_run': {'id': 138, 'head_sha': 'f' * 40}}, 'belongs to another run or head'),
+                                ({'workflow_run': {'id': 137, 'head_sha': 'e' * 40}}, 'belongs to another run or head'),
+                                ({'name': 'consumer-trace-y'}, 'no single artifact named consumer-trace-x')):
+            with tempfile.TemporaryDirectory() as directory:
+                arguments = self.write(directory, self.rows())
+                listing = json.loads(Path(arguments.artifacts_json).read_text())
+                listing['artifacts'][0].update(change)
+                Path(arguments.artifacts_json).write_text(json.dumps(listing))
+                with self.assertRaisesRegex(m.Refused, message, msg=str(change)):
+                    m.bind(arguments)
 
     def test_missing_artifact_file_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
