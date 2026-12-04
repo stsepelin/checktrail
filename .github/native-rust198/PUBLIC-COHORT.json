@@ -5,9 +5,9 @@
     "sha256": "c316e08404b8eb633680958ff5019bc4ce5752377d5582daf5d928a6f4048cd0"
   },
   {
-    "bytes": 50438,
+    "bytes": 51804,
     "file": "carrier.py",
-    "sha256": "50456553affb36e2525c43469f5c0a8640e65cf499b2edf8fb8ba7588d88315a"
+    "sha256": "79c9e5cddcbe399341cb6fd428db1babcee06d4ecff37bf07a038bbf729d6bc2"
   },
   {
     "bytes": 20295,
@@ -85,9 +85,9 @@
     "sha256": "c415de7356e9232818dae9cb6a3230a127c08fe21f2d82b7ddf4093111413159"
   },
   {
-    "bytes": 45779,
+    "bytes": 48690,
     "file": "test_carrier.py",
-    "sha256": "fe2b58f9c9e49b1029d3688d13785a5c50c2e75f34eee5e1d981bbbe98942a8d"
+    "sha256": "4ff0595984dd033a0adfe09807ea86132c3ec24063886c71dc1913b2933039cf"
   },
   {
     "bytes": 91894,

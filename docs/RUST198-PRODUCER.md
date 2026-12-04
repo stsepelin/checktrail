@@ -90,10 +90,17 @@ run.
 The build account is the shared `nobody`, so being one of its processes does not
 make a process the run's. Each original command leads a new session, and the
 run owns exactly the processes in those sessions. A build tool may move a child
-into its own process group (ninja does) without leaving the session. As each
-command starts, the carrier rewrites `PROCESS-OWNERSHIP.json`: the sessions'
-leaders with their start times, and the processes already present when the
-build began, by pid and start time, so a reused pid is still told apart. Only
+into its own process group (ninja does) without leaving the session. A session
+id can be reused only once the session is empty, so a session stays the run's
+while its leader lives with its recorded start time, or while a member
+confirmed at the previous listing is still alive; each listing confirms the
+current members. The carrier lists them before every stop and at each sample.
+A leaderless session with no confirmed member left is ambiguous, since its id
+may have been reused, and its members are not the run's. The carrier rewrites
+`PROCESS-OWNERSHIP.json` as each command starts, after each sample and stop,
+and when the build ends: the sessions' leaders and confirmed members with their
+start times, and the processes already present when the build began, by pid
+and start time, so a reused pid is still told apart. Only
 owned processes are ever signalled. A new build-account process outside those
 sessions, such as a daemon that left its session or a service of the shared
 account, is reported as unattributed. It is never signalled, but it could still

@@ -357,13 +357,22 @@ def process_start(pid):
  start=' '.join(r.stdout.decode(errors='replace').split())
  return start if r.returncode==0 and LSTART.fullmatch(start) else None
 
-def owned_session(row,ownership,starts):
- """A process the run owns: a member of a session one of its original commands started.
- Build tools may move children into their own process groups, but not out of the session;
- a live process holding the session's id with another start time is a later process that
- reused the id, so that session is not the run's."""
- if row['sid'] not in ownership['sessions']:return False
- alive=starts.get(row['sid']);return alive is None or alive==ownership['sessions'][row['sid']]
+def attribute(rows,starts,ownership):
+ """Mark each row owned when it is a member of a session the run still holds.
+ Each original command leads a new session. Build tools may move children into their own
+ process groups, but not out of the session. A session id is free for reuse only once the
+ session is empty, so the session is still the run's while its leader lives with its
+ recorded start time, or while a member confirmed at the previous listing (same pid and
+ start time) is still alive. Its current members are then confirmed for the next listing.
+ Otherwise the members are ambiguous, such as those of a reused session whose leader has
+ exited, and stay unattributed."""
+ for sid,leader in ownership['sessions'].items():
+  current={(r['pid'],r['start']) for r in rows if r['sid']==sid}
+  alive=starts.get(sid)
+  confirmed=ownership['members'].get(sid,frozenset())
+  held=(leader is not None and alive==leader) or (alive is None and bool(confirmed&current))
+  ownership['members'][sid]=frozenset(current) if held else frozenset()
+ for row in rows:row['owned']=(row['pid'],row['start']) in ownership['members'].get(row['sid'],frozenset())
 
 def build_rows(uid,ownership=None):
  """The build account's processes; with an ownership record, only those absent from its
@@ -371,7 +380,7 @@ def build_rows(uid,ownership=None):
  rows,starts=process_rows(uid)
  if ownership is None:return rows
  rows=[r for r in rows if (r['pid'],r['start']) not in ownership['baseline']]
- for row in rows:row['owned']=owned_session(row,ownership,starts)
+ attribute(rows,starts,ownership)
  return rows
 
 def stop_build_account(uid,ownership,seconds=60,settle=False):
@@ -400,10 +409,15 @@ def guarded_stop(stopper,uid,ownership,**options):
  except Exception as error:return {'quiescent':False,'ownedQuiescent':False,'error':{'type':type(error).__name__,'reason':str(error)[:512]}}
 
 def ownership_record(uid,ownership):
- return {'uid':uid,'baseline':sorted([pid,start] for pid,start in ownership['baseline']),'sessions':sorted(([sid,start] for sid,start in ownership['sessions'].items()),key=lambda row:row[0])}
+ return {'uid':uid,'baseline':sorted([pid,start] for pid,start in ownership['baseline']),'sessions':sorted(([sid,start] for sid,start in ownership['sessions'].items()),key=lambda row:row[0]),
+         'members':sorted([sid,pid,start] for sid,rows in ownership['members'].items() for pid,start in rows)}
+
+def new_ownership(baseline):return {'baseline':frozenset(baseline),'sessions':{},'members':{}}
 
 def read_ownership(value):
- return {'baseline':frozenset((pid,start) for pid,start in value['baseline']),'sessions':{sid:start for sid,start in value['sessions']}}
+ ownership=new_ownership((pid,start) for pid,start in value['baseline']);ownership['sessions']={sid:start for sid,start in value['sessions']}
+ for sid,pid,start in value['members']:ownership['members'][sid]=ownership['members'].get(sid,frozenset())|{(pid,start)}
+ return ownership
 
 def sample(volume,uid,ownership):
  swap=quick(['/usr/sbin/sysctl','-n','vm.swapusage'],timeout=10).stdout.decode().strip();load=quick(['/usr/sbin/sysctl','-n','vm.loadavg'],timeout=10).stdout.decode().strip()
@@ -447,6 +461,7 @@ def make_runner(env,account,logs,folder,window_end,state,stopper):
      state['nextSample']=now+SAMPLE_SECONDS
      try:
       if len(state['timeline'])<TIMELINE_ROWS:state['timeline'].append({**sample(state['volume'],account.pw_uid,ownership),'phase':name})
+      if state.get('persistOwnership'):state['persistOwnership']()
      except Exception as error:state['sampleErrors']+=1;state['lastSampleError']=type(error).__name__
      # Keep room to write the receipts and stage the upload; a full disk would lose why the run ended.
      if exited is None and min(shutil.disk_usage(p).free for p in state['reserveRoots'])<DISK_RESERVE_BYTES:stop='disk-reserve';break
@@ -459,11 +474,15 @@ def make_runner(env,account,logs,folder,window_end,state,stopper):
   selector.close();process.stdout.close()
   if stop:
    row['stopEpoch']=time.time();row['stoppedBy']=stop
+   # Confirm the session's members while its leader still lives, so the stop can still claim them once it has exited.
+   try:build_rows(account.pw_uid,ownership)
+   except Exception as error:row['memberListingError']=type(error).__name__
    try:os.killpg(process.pid,signal.SIGTERM)
    except (ProcessLookupError,PermissionError):pass
    try:process.wait(timeout=15)
    except subprocess.TimeoutExpired:pass
    row['stop']=guarded_stop(stopper,account.pw_uid,ownership)
+   if state.get('persistOwnership'):state['persistOwnership']()
    try:process.wait(timeout=10)
    except subprocess.TimeoutExpired:pass
    row.update(exitCode=process.returncode,endEpoch=time.time(),seconds=time.time()-started)
@@ -525,8 +544,9 @@ def build(args):
  job_start=read_job_clock(args.job_clock);need(job_start==prep['jobStartEpoch'],'Same job first-step clock');w=window(p['budget'],job_start,time.time())
  account=build_account();source=Path(prep['materialization']['source']);sccache=root/'tools/sccache';env=build_environment(prep['volume']['mount'],prep['host'],sccache)
  folder=root/'receipts/logs';folder.mkdir(mode=0o755);logs=Logs(folder)
- ownership={'baseline':frozenset((r['pid'],r['start']) for r in build_rows(account.pw_uid)),'sessions':{}}
- # Cleanup reads this to stop only the sessions the run started; it is rewritten as each command starts.
+ ownership=new_ownership((r['pid'],r['start']) for r in build_rows(account.pw_uid))
+ # Cleanup reads this to stop only the sessions the run started; it is rewritten as each command
+ # starts, after each sample and stop, and when the build ends.
  def persist():write_json(root/'receipts/PROCESS-OWNERSHIP.json',{**ownership_record(account.pw_uid,ownership),'epoch':time.time()})
  persist()
  state={'profile':p,'phases':[],'phase':None,'timeline':[],'volume':prep['volume']['mount'],'nextSample':0,'nextHeartbeat':time.time()+HEARTBEAT_SECONDS,'sampleErrors':0,'ownership':ownership,'persistOwnership':persist,'reserveRoots':[prep['volume']['mount'],str(root)]}
@@ -537,7 +557,7 @@ def build(args):
  sequence=None;error=None
  try:sequence=S.run_sequence(profile,source,str(sccache),report,run,clock=time.time)
  except BaseException as e:error={'type':type(e).__name__,'reason':str(e)[:1024]}
- end=time.time();quiet=guarded_stop(stop_build_account,account.pw_uid,ownership,settle=True)
+ end=time.time();quiet=guarded_stop(stop_build_account,account.pw_uid,ownership,settle=True);persist()
  dist_rows=[r for r in state['phases'] if r['phase']=='original-dist' and r.get('exitCode')==0 and 'stoppedBy' not in r]
  result={'context':c,'window':w,'sequence':sequence or {'failure':error,'phases':[]},'controllerFailure':error,'phases':state['phases'],'buildEndEpoch':end,'finishedBeforeWindowEnd':bool(dist_rows) and dist_rows[-1]['exitEpoch']<w['windowEndEpoch'],'quiescence':quiet,'timeline':state['timeline'],'sampleErrors':state['sampleErrors'],'logBytes':logs.spent,'logBytesRetainedCap':LOG_BYTES,'stepLines':logs.steps,'stepLinesOmitted':logs.stepsOmitted,'progress':progress(source),'environment':env,'buildAccount':prep['buildAccount']}
  (folder/'TAIL.log').write_bytes(logs.tail)

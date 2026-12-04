@@ -145,7 +145,7 @@ class Runner(unittest.TestCase):
    except (ProcessLookupError,PermissionError):pass
    process.wait()
   self.tmp.cleanup()
- def state(self):return {'profile':self.p,'phases':[],'phase':None,'timeline':[],'volume':str(self.root),'nextSample':time.time()+3600,'nextHeartbeat':time.time()+3600,'sampleErrors':0,'ownership':{'baseline':frozenset(),'sessions':{}},'reserveRoots':[str(self.root)]}
+ def state(self):return {'profile':self.p,'phases':[],'phase':None,'timeline':[],'volume':str(self.root),'nextSample':time.time()+3600,'nextHeartbeat':time.time()+3600,'sampleErrors':0,'ownership':C.new_ownership(()),'reserveRoots':[str(self.root)]}
  def stopper(self,process):
   def stop(uid,ownership):
    self.stops.append(uid)
@@ -297,7 +297,7 @@ class Orchestration(unittest.TestCase):
 
 class Stop(unittest.TestCase):
  def stop(self,listings,settle=False,seconds=15.2):
-  sent=[];clock=[1000.0];ownership={'baseline':frozenset({(7,'Thu Dec 3 09:00:00 2026')}),'sessions':{41001:'Fri Dec 4 10:00:00 2026'}}
+  sent=[];clock=[1000.0];ownership={'baseline':frozenset({(7,'Thu Dec 3 09:00:00 2026')}),'sessions':{41001:'Fri Dec 4 10:00:00 2026'},'members':{}}
   def listing(uid,value):
    self.assertEqual((uid,value),(4294967294,ownership));return [dict(r) for r in listings[min(len(sent),len(listings)-1)]]
   def sleep(seconds):clock[0]+=seconds
@@ -321,7 +321,7 @@ class Stop(unittest.TestCase):
   clock=[1000.0]
   def sleep(seconds):clock[0]+=seconds
   with mock.patch.object(C,'build_rows',side_effect=listing),mock.patch.object(C.os,'kill',side_effect=AssertionError('signalled')),mock.patch.object(C.time,'sleep',side_effect=sleep),mock.patch.object(C.time,'monotonic',side_effect=lambda:clock[0]):
-   result=C.stop_build_account(4294967294,{'baseline':frozenset(),'sessions':{}},settle=True)
+   result=C.stop_build_account(4294967294,C.new_ownership(()),settle=True)
   self.assertTrue(result['quiescent']);self.assertEqual(result['signalsSent'],0)
   result,sent,elapsed=self.stop([[daemon]],settle=True,seconds=60)
   self.assertEqual(sent,[]);self.assertFalse(result['quiescent']);self.assertTrue(result['ownedQuiescent']);self.assertGreaterEqual(elapsed,60)
@@ -333,7 +333,7 @@ class Stop(unittest.TestCase):
   with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,b'  41001 41001 -2 12 S Fri Dec  4 10:00:00 2026 sleep 9\n  41002 41002 501 9 S Fri Dec 14 10:00:01 2026 zsh\n',b'')),mock.patch.object(C.os,'getsid',return_value=41001):
    self.assertEqual(C.build_rows(4294967294),[{'pid':41001,'pgid':41001,'sid':41001,'start':'Fri Dec 4 10:00:00 2026','rssKiB':12}])
   with mock.patch.object(C,'build_rows',side_effect=ValueError('Process inventory unavailable')):
-   self.assertEqual((lambda r:(r['quiescent'],r['ownedQuiescent']))(C.guarded_stop(C.stop_build_account,4294967294,{'baseline':frozenset(),'sessions':{}})),(False,False))
+   self.assertEqual((lambda r:(r['quiescent'],r['ownedQuiescent']))(C.guarded_stop(C.stop_build_account,4294967294,C.new_ownership(()))),(False,False))
  def test_a_zombie_is_not_a_running_build_process(self):
   with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,b'  41001 41001 -2 0 Z Fri Dec  4 10:00:00 2026 <defunct>\n  41003 41003 -2 12 S Fri Dec  4 10:00:00 2026 sleep 9\n',b'')),mock.patch.object(C.os,'getsid',return_value=41003):
    self.assertEqual([r['pid'] for r in C.build_rows(4294967294)],[41003])
@@ -344,15 +344,42 @@ class Stop(unittest.TestCase):
   finally:child.wait()
  def test_a_build_process_reusing_a_baseline_pid_is_new(self):
   listing=b'  41001 41001 -2 12 S Thu Dec  3 09:00:00 2026 launchd-helper\n  41002 41002 -2 12 S Fri Dec  4 10:00:00 2026 rustc\n'
-  ownership={'baseline':frozenset({(41001,'Thu Dec 3 09:00:00 2026'),(41002,'Thu Dec 3 09:00:05 2026')}),'sessions':{41002:'Fri Dec 4 10:00:00 2026'}}
+  ownership={'baseline':frozenset({(41001,'Thu Dec 3 09:00:00 2026'),(41002,'Thu Dec 3 09:00:05 2026')}),'sessions':{41002:'Fri Dec 4 10:00:00 2026'},'members':{}}
   with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],0,listing,b'')),mock.patch.object(C.os,'getsid',side_effect=lambda pid:pid):
    self.assertEqual([(r['pid'],r['owned']) for r in C.build_rows(4294967294,ownership)],[(41002,True)])
+ def attributed(self,ownership,starts,members):
+  rows=[{'pid':pid,'sid':sid,'start':start} for pid,sid,start in members];C.attribute(rows,starts,ownership)
+  return {row['pid']:row['owned'] for row in rows}
  def test_a_session_whose_id_a_later_process_reused_is_not_owned(self):
-  ownership={'baseline':frozenset(),'sessions':{41001:'Fri Dec 4 10:00:00 2026'}};member={'pid':41005,'sid':41001}
-  self.assertTrue(C.owned_session(member,ownership,{41001:'Fri Dec 4 10:00:00 2026',41005:'Fri Dec 4 10:00:03 2026'}))
-  self.assertTrue(C.owned_session(member,ownership,{41005:'Fri Dec 4 10:00:03 2026'}))
-  self.assertFalse(C.owned_session(member,ownership,{41001:'Fri Dec 4 11:30:00 2026',41005:'Fri Dec 4 11:30:01 2026'}))
-  self.assertFalse(C.owned_session({'pid':41005,'sid':41006},ownership,{41006:'Fri Dec 4 10:00:00 2026'}))
+  leader,later='Fri Dec 4 10:00:00 2026','Fri Dec 4 11:30:00 2026'
+  ownership={'baseline':frozenset(),'sessions':{41001:leader},'members':{}}
+  # A live process holding the session id with another start time leads a later session.
+  self.assertEqual(self.attributed(ownership,{41001:later,41005:later},[(41005,41001,later)]),{41005:False})
+  # A member of a session the run never started.
+  self.assertEqual(self.attributed(ownership,{41006:leader},[(41006,41006,leader)]),{41006:False})
+ def test_a_leaderless_session_with_no_confirmed_member_is_ambiguous(self):
+  # The run's session emptied and its id was reused by a session whose leader has also exited:
+  # nothing ties the remaining member to the run, so it is not signalled.
+  ownership={'baseline':frozenset(),'sessions':{41001:'Fri Dec 4 10:00:00 2026'},'members':{41001:frozenset({(41002,'Fri Dec 4 10:00:01 2026')})}}
+  self.assertEqual(self.attributed(ownership,{41009:'Fri Dec 4 12:00:05 2026'},[(41009,41001,'Fri Dec 4 12:00:05 2026')]),{41009:False})
+  self.assertEqual(ownership['members'][41001],frozenset())
+  # Once continuity is lost it is not regained by a later listing.
+  self.assertEqual(self.attributed(ownership,{41002:'Fri Dec 4 10:00:01 2026'},[(41002,41001,'Fri Dec 4 10:00:01 2026')]),{41002:False})
+ def test_a_session_stays_the_runs_while_its_leader_or_a_confirmed_member_lives(self):
+  leader,child,late='Fri Dec 4 10:00:00 2026','Fri Dec 4 10:00:01 2026','Fri Dec 4 10:04:09 2026'
+  ownership={'baseline':frozenset(),'sessions':{41001:leader},'members':{}}
+  self.assertEqual(self.attributed(ownership,{41001:leader,41002:child},[(41001,41001,leader),(41002,41001,child)]),{41001:True,41002:True})
+  # The leader has exited; the confirmed child still lives, so a process it started since is the run's too.
+  self.assertEqual(self.attributed(ownership,{41002:child,41077:late},[(41002,41001,child),(41077,41001,late)]),{41002:True,41077:True})
+  self.assertEqual(ownership['members'][41001],frozenset({(41002,child),(41077,late)}))
+  # A recorded leader whose start time could not be read is never confirmed by its pid alone.
+  unknown={'baseline':frozenset(),'sessions':{41001:None},'members':{}}
+  self.assertEqual(self.attributed(unknown,{41001:leader},[(41001,41001,leader)]),{41001:False})
+ def test_the_ownership_record_round_trips_its_confirmed_members(self):
+  ownership={'baseline':frozenset({(7,'Thu Dec 3 09:00:00 2026')}),'sessions':{41001:'Fri Dec 4 10:00:00 2026',41100:None},
+             'members':{41001:frozenset({(41002,'Fri Dec 4 10:00:01 2026'),(41003,'Fri Dec 4 10:00:02 2026')}),41100:frozenset()}}
+  value=json.loads(json.dumps(C.ownership_record(4294967294,ownership)))
+  restored=C.read_ownership(value);self.assertEqual({**restored,'members':{k:v for k,v in restored['members'].items() if v}},{**ownership,'members':{41001:ownership['members'][41001]}})
  def test_real_session_members_are_owned_and_a_process_that_left_the_session_is_not(self):
   # The leader starts a child in its own process group (as ninja does) and one that calls setsid (as a daemon does).
   code=('import os,subprocess,sys,time\nsleep=[sys.executable,"-I","-S","-c","import time;time.sleep(30)"]\n'
@@ -362,10 +389,14 @@ class Stop(unittest.TestCase):
   moved=left=None
   try:
    moved,left=(int(v) for v in leader.stdout.readline().split())
-   ownership={'baseline':frozenset(),'sessions':{leader.pid:C.process_start(leader.pid)}}
+   ownership=C.new_ownership(());ownership['sessions'][leader.pid]=C.process_start(leader.pid);unconfirmed=copy.deepcopy(ownership)
    rows={r['pid']:r for r in C.build_rows(os.getuid(),ownership) if r['pid'] in (leader.pid,moved,left,outsider.pid)}
    self.assertEqual({pid:rows[pid]['owned'] for pid in rows},{leader.pid:True,moved:True,left:False,outsider.pid:False})
    self.assertEqual((rows[moved]['pgid'],rows[moved]['sid']),(moved,leader.pid))
+   # The leader exits: the child confirmed while it lived stays the run's; never confirmed, it is ambiguous.
+   os.kill(leader.pid,signal.SIGKILL);leader.wait()
+   self.assertEqual([r['owned'] for r in C.build_rows(os.getuid(),ownership) if r['pid']==moved],[True])
+   self.assertEqual([r['owned'] for r in C.build_rows(os.getuid(),unconfirmed) if r['pid']==moved],[False])
   finally:
    for pid in (leader.pid,moved,left,outsider.pid):
     if pid is None:continue
