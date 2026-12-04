@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 1,
+  "kind": "php-extensions-arm64-job-budget",
+  "date": "2026-12-03",
+  "repository": "stsepelin/checktrail",
+  "workflow": {
+    "name": "Verify",
+    "path": ".github/workflows/ci.yml",
+    "job": "php-extensions-arm64"
+  },
+  "source": "Read-only GitHub REST API requests through gh api: Verify runs created on or after 2026-12-01, every attempt's jobs, and each php-extensions-arm64 job log. A stage starts at its {\"stage\":...} line from scripts/verify-php-extensions-container.mjs and ends at the next stage line; the last stage of a successful job ends at the next step's ##[group]Run line. jobSeconds is the job's started_at to completed_at.",
+  "selection": "Every php-extensions-arm64 job that ran and concluded success or cancelled. Rerun carry-overs whose stage durations repeat an earlier job's exactly are listed once.",
+  "observation": "The cancelled job's host steps (npm ci, build, image build) took their usual time. Its baseline and source container stages completed at 2.15 and 1.65 times their successful medians; the guards stage had run 1.57 times its median when the job limit cancelled it, and the regressions and installed stages never started. The stage lines show elapsed time, not progress inside the unfinished guards stage. Every stage keeps its own 600-second (installed: 300-second) process deadline.",
+  "budgetRule": "The job limit is at least the slowest successful job scaled by the largest slowdown of a stage that completed on the degraded runner, measured against the median successful stage. This extrapolates the completed stages to the whole job.",
+  "jobs": [
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46615615099/job/142534389903",
+      "startedAt": "2026-12-01T10:33:28Z",
+      "conclusion": "success",
+      "jobSeconds": 706,
+      "stageMs": {
+        "baseline": 81239,
+        "source": 171002,
+        "guards": 202164,
+        "regressions": 41729,
+        "installed": 90762
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46630680669/job/142597054449",
+      "startedAt": "2026-12-01T12:15:12Z",
+      "conclusion": "success",
+      "jobSeconds": 713,
+      "stageMs": {
+        "baseline": 83603,
+        "source": 172624,
+        "guards": 207014,
+        "regressions": 42044,
+        "installed": 92905
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46629271779/job/143056345094",
+      "startedAt": "2026-12-01T12:40:57Z",
+      "conclusion": "success",
+      "jobSeconds": 697,
+      "stageMs": {
+        "baseline": 80835,
+        "source": 166235,
+        "guards": 200247,
+        "regressions": 41136,
+        "installed": 90332
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46632499764/job/143163666818",
+      "startedAt": "2026-12-01T15:49:26Z",
+      "conclusion": "success",
+      "jobSeconds": 720,
+      "stageMs": {
+        "baseline": 84290,
+        "source": 172107,
+        "guards": 203885,
+        "regressions": 42623,
+        "installed": 95680
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46636712803/job/143163730695",
+      "startedAt": "2026-12-01T16:49:26Z",
+      "conclusion": "success",
+      "jobSeconds": 706,
+      "stageMs": {
+        "baseline": 81924,
+        "source": 168818,
+        "guards": 201113,
+        "regressions": 43274,
+        "installed": 90417
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46637310606/job/143163923305",
+      "startedAt": "2026-12-01T16:53:03Z",
+      "conclusion": "success",
+      "jobSeconds": 719,
+      "stageMs": {
+        "baseline": 84449,
+        "source": 174793,
+        "guards": 206671,
+        "regressions": 42443,
+        "installed": 92405
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46636588306/job/142702816043",
+      "startedAt": "2026-12-01T19:19:11Z",
+      "conclusion": "success",
+      "jobSeconds": 732,
+      "stageMs": {
+        "baseline": 83699,
+        "source": 172240,
+        "guards": 207836,
+        "regressions": 43188,
+        "installed": 92977
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46636249539/job/143163792526",
+      "startedAt": "2026-12-01T19:26:26Z",
+      "conclusion": "success",
+      "jobSeconds": 726,
+      "stageMs": {
+        "baseline": 83460,
+        "source": 172966,
+        "guards": 208259,
+        "regressions": 44143,
+        "installed": 92886
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46651073413/job/142753405000",
+      "startedAt": "2026-12-01T22:15:36Z",
+      "conclusion": "success",
+      "jobSeconds": 698,
+      "stageMs": {
+        "baseline": 79766,
+        "source": 168478,
+        "guards": 203800,
+        "regressions": 40740,
+        "installed": 89989
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46693900570/job/143202406257",
+      "startedAt": "2026-12-02T00:24:43Z",
+      "conclusion": "success",
+      "jobSeconds": 739,
+      "stageMs": {
+        "baseline": 85252,
+        "source": 174211,
+        "guards": 212138,
+        "regressions": 42798,
+        "installed": 97609
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47061439659/job/144100229194",
+      "startedAt": "2026-12-03T08:35:57Z",
+      "conclusion": "success",
+      "jobSeconds": 692,
+      "stageMs": {
+        "baseline": 79797,
+        "source": 165071,
+        "guards": 198192,
+        "regressions": 41316,
+        "installed": 89597
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47078417510/job/144158336875",
+      "startedAt": "2026-12-03T09:59:13Z",
+      "conclusion": "success",
+      "jobSeconds": 714,
+      "stageMs": {
+        "baseline": 83197,
+        "source": 170447,
+        "guards": 203760,
+        "regressions": 43632,
+        "installed": 91152
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47081696226/job/144190110220",
+      "startedAt": "2026-12-03T10:42:47Z",
+      "conclusion": "success",
+      "jobSeconds": 707,
+      "stageMs": {
+        "baseline": 81216,
+        "source": 169007,
+        "guards": 205260,
+        "regressions": 43189,
+        "installed": 91668
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47085784251/job/144195628448",
+      "startedAt": "2026-12-03T12:46:05Z",
+      "conclusion": "success",
+      "jobSeconds": 662,
+      "stageMs": {
+        "baseline": 76655,
+        "source": 159858,
+        "guards": 188202,
+        "regressions": 40677,
+        "installed": 85926
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47088196194/job/144251700937",
+      "startedAt": "2026-12-03T14:51:07Z",
+      "conclusion": "success",
+      "jobSeconds": 715,
+      "stageMs": {
+        "baseline": 82208,
+        "source": 171223,
+        "guards": 205312,
+        "regressions": 43558,
+        "installed": 93794
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47089160804/job/144297450468",
+      "startedAt": "2026-12-03T17:04:06Z",
+      "conclusion": "success",
+      "jobSeconds": 703,
+      "stageMs": {
+        "baseline": 84791,
+        "source": 167379,
+        "guards": 195629,
+        "regressions": 39960,
+        "installed": 92506
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47088409991/job/144309823208",
+      "startedAt": "2026-12-03T19:05:56Z",
+      "conclusion": "success",
+      "jobSeconds": 696,
+      "stageMs": {
+        "baseline": 79439,
+        "source": 164502,
+        "guards": 199481,
+        "regressions": 41533,
+        "installed": 91684
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47092812708/job/144363741693",
+      "startedAt": "2026-12-03T19:11:48Z",
+      "conclusion": "cancelled",
+      "jobSeconds": 916,
+      "stageMs": {
+        "baseline": 177056,
+        "source": 281749
+      },
+      "cancelledBy": "job timeout-minutes 15; the partial guards value runs from its stage line to the ##[error]The operation was canceled. line",
+      "partialStageMs": {
+        "guards": 319611
+      }
+    }
+  ]
+}
