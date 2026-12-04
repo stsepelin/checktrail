@@ -47,7 +47,11 @@ function verifyLabels(workflow: Workflow, filename?: string) {
             (filename !== undefined &&
               macos15Producers.has(filename) &&
               id === "producer" &&
-              label === "macos-15")),
+              label === "macos-15") ||
+            // The JVM original recipes ran on ubuntu-latest and Travis noble, both Ubuntu 24.04.
+            (filename === "upstream-jvm-a09.yml" &&
+              id === "producer" &&
+              label === "ubuntu-24.04")),
         `${id} has an unselected runner: ${label}`,
       );
   }
@@ -101,6 +105,33 @@ test("Tree-sitter original producer retains its selected macOS 15 runner", () =>
     "macos-15-large",
     "macos-150",
     "macos-15-extra",
+  ]) {
+    const changed = structuredClone(workflow);
+    changed.jobs.producer!["runs-on"] = label;
+    assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
+  }
+});
+
+test("A09 JVM original producer alone retains the Ubuntu 24.04 runner its recipes used", () => {
+  const filename = "upstream-jvm-a09.yml";
+  const workflow = workflows.get(filename)!;
+  assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
+  assert.deepEqual(Object.keys(workflow.jobs), ["producer"]);
+  verifyLabels(workflow, filename);
+  for (const wrongName of [undefined, "ci.yml", "native-tree027-producer.yml"])
+    assert.throws(
+      () => verifyLabels(workflow, wrongName),
+      /unselected runner/u,
+    );
+  const wrongJob = structuredClone(workflow);
+  wrongJob.jobs.other = wrongJob.jobs.producer!;
+  delete wrongJob.jobs.producer;
+  assert.throws(() => verifyLabels(wrongJob, filename), /unselected runner/u);
+  for (const label of [
+    "ubuntu-latest",
+    "ubuntu-24.04-arm",
+    "ubuntu-22.04",
+    "macos-15",
   ]) {
     const changed = structuredClone(workflow);
     changed.jobs.producer!["runs-on"] = label;

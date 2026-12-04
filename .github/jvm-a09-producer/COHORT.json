@@ -1,0 +1,27 @@
+[
+  {
+    "file": "adoptium-public-key.asc",
+    "bytes": 1793,
+    "sha256": "a46d5d3ab75c3c86dddf1bfd2957a067a24b1c6b2d2ed2bc69294bf970c5160b"
+  },
+  {
+    "file": "controller.py",
+    "bytes": 53526,
+    "sha256": "bba9df00206614ae50de69603477d615436ac2e4a3c8da8824a18eab4ad07c34"
+  },
+  {
+    "file": "profiles.json",
+    "bytes": 23702,
+    "sha256": "91f9db884f475b4bc692486351fc0b0538773f31dad7730dac65e92391eedd89"
+  },
+  {
+    "file": "reused/common.py",
+    "bytes": 18142,
+    "sha256": "7a4074c025b59cfec4bc9af590db385fe6a742aeb1f618e927ac89933ca26a6e"
+  },
+  {
+    "file": "test_controller.py",
+    "bytes": 32612,
+    "sha256": "2b0e113925768c60795a9f11dac10646038dcdcfa767581849037896e73564c0"
+  }
+]

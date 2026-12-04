@@ -1,0 +1,106 @@
+name: A09 JVM original producer
+on:
+  workflow_dispatch:
+    inputs:
+      producer:
+        description: Selected producer profile from .github/jvm-a09-producer/profiles.json
+        required: true
+        type: choice
+        options:
+          - scala-asm
+          - jline
+          - jline-native
+          - scala
+permissions:
+  contents: read
+concurrency:
+  group: a09-jvm-original-producer-${{ inputs.producer }}
+  cancel-in-progress: false
+jobs:
+  producer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      PRODUCER: ${{ inputs.producer }}
+    steps:
+      - name: Record the budget start
+        timeout-minutes: 1
+        shell: bash
+        run: date +%s.%N > "$RUNNER_TEMP/a09-started"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install the exact frozen first-party controller as root-owned data
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" /usr/bin/python3 -I -S -B - <<'PY_INSTALL'
+          import hashlib,json,os,pathlib,re,stat
+          EXPECTED_COHORT_SHA256 = '92dc8a381dbe5e14f2f41bf212508b56a43ea61b114fe062a8e78570edac852c'
+          run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT']
+          assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[0-9a-f]{40}',os.environ['GITHUB_SHA'])
+          source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/jvm-a09-producer'
+          raw=(source/'COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()==EXPECTED_COHORT_SHA256
+          rows=json.loads(raw);assert len({r['file'] for r in rows})==len(rows)
+          assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}=={r['file'] for r in rows}|{'COHORT.json'}
+          destination=pathlib.Path('/opt')/('checktrail-a09-controller-'+run+'-'+attempt)
+          assert not os.path.lexists(destination);destination.mkdir(mode=0o755)
+          for row in rows:
+              p=source/row['file'];s=p.lstat();assert p==p.resolve() and stat.S_ISREG(s.st_mode) and s.st_size==row['bytes']<=4*1024*1024
+              body=p.read_bytes();assert hashlib.sha256(body).hexdigest()==row['sha256']
+              target=destination/row['file'];target.parent.mkdir(mode=0o755,parents=True,exist_ok=True)
+              with target.open('xb') as f:f.write(body)
+              target.chmod(0o444)
+          for p in [destination,*destination.rglob('*')]:
+              if p.is_dir():p.chmod(0o555)
+          PY_INSTALL
+      - name: Run the first-party synthetic controls without any upstream code
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/opt/checktrail-a09-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cd "$RUNNER_TEMP"
+          /usr/bin/python3 -I -S -B "$root/test_controller.py"
+      - name: Acquire and verify the pinned source, toolchain and publisher signatures
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/opt/checktrail-a09-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" ImageOS="${ImageOS:-}" ImageVersion="${ImageVersion:-}" /usr/bin/python3 -I -S -B "$root/controller.py" prepare --producer "$PRODUCER" --started "$RUNNER_TEMP/a09-started"
+      - name: Observe the original recipe inside the budget-aligned window
+        timeout-minutes: 270
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/opt/checktrail-a09-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" /usr/bin/python3 -I -S -B "$root/controller.py" observe --producer "$PRODUCER"
+      - name: Index outputs, logs and test reports into the bounded capture
+        if: always()
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/opt/checktrail-a09-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" /usr/bin/python3 -I -S -B "$root/controller.py" finalize --producer "$PRODUCER" --capture "$RUNNER_TEMP/a09-capture"
+      - name: Remove the build user, work root, containers and images, and prove them absent
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/opt/checktrail-a09-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" /usr/bin/python3 -I -S -B "$root/controller.py" cleanup --capture "$RUNNER_TEMP/a09-capture"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        timeout-minutes: 10
+        with:
+          name: a09-jvm-${{ inputs.producer }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a09-capture
+          if-no-files-found: error
+          retention-days: 3
