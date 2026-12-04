@@ -431,9 +431,12 @@ test(
               stderr: "pipe",
             }),
           );
+          // A resource bound for the native build, not part of the privacy property.
+          // `serve --timeout-ms` above does not reach validation_run, which would
+          // otherwise fall back to the engine's 30 s default.
           const response = await client.callTool({
             name: "validation_run",
-            arguments: {},
+            arguments: { timeoutMs: 120000 },
           });
           assert.notEqual(response.isError, true);
           assert.equal(
