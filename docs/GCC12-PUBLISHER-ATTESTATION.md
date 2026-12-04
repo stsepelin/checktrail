@@ -12,8 +12,11 @@ and the verifier is
 **Outcome: A04 stays open.** The signed indexes, the archive key identities,
 the source package, the notices of every authenticated archive, and every
 gcc-12 file reached by a recipe-invoked compiler driver are all verified. The
-record still lists 61 unresolved inputs, and A02 is still open, so `a04Closed`
-is `false`.
+record still lists 61 unresolved inputs, so `a04Closed` is `false`. It also
+lists A02 as open, as it was when the record was made. A02 closed on
+2026-12-03, but the verifier writes that requirement as not verified whatever
+the plan says, so the record the next `verify` run produces needs a verifier
+that reads A02's state from the plan ledger.
 `classification: "publisher-attested"` names the path this producer is on.
 `classificationAttained` equals `a04Closed`, so the attestation is not yet
 attained. The record claims no source build, reproduction or historical byte
@@ -193,6 +196,86 @@ python3 -I scripts/producer-qualification/gcc12-attestation.py check-record scri
 - **Source-built inputs** of the OCaml/Fiat consumer (`/work/install/bin/ocamlc`,
   `ocamlopt`, `/work/gmp-install/lib`) are bound to their own follow-up records.
 
+## Consumer tracing
+
+The unresolved consumer inputs need an observation of what each consumer's
+original build ran and read. A compiler flag such as `-H` or `-MD` would
+change the recipe, so the observation is made from outside the build:
+[consumer-trace.py](../scripts/producer-qualification/consumer-trace.py)
+runs [consumer-trace.bt](../scripts/producer-qualification/consumer-trace.bt)
+with the runner host's own `bpftrace` (Ubuntu 26.04 package), as root on the
+host. No build container gets a new argument, mount, capability, environment
+variable or file, and no process in it is ptraced.
+
+- **Scope.** Processes in cgroups created after attachment under a path
+  containing `docker`, that is, every container started while the observer
+  runs. Opens are taken where `security_file_open` permits them. That covers
+  ordinary opens, the kernel's open of an executable and of its ELF
+  interpreter, and opens made by `ld.so`. A row is a permitted open, not
+  proof that a byte was read, so a consumption set built from it can only
+  over-include. Only files on overlay filesystems (the container root) whose
+  resolved container-relative path starts with `/usr/` are recorded. Package
+  files outside `/usr`, such as configuration under `/etc`, are not
+  observed, so a missing row is evidence of non-use only for a `/usr` path.
+  Build trees, bind mounts, `/tmp` and pseudo filesystems are out of scope.
+  Paths are the kernel's `d_path` of the opened file, so symlinks are already
+  resolved. Each distinct opened inode is kept, so a path that a package
+  transaction replaces during the build appears once per version.
+  Successful execs are recorded with the name they were invoked by.
+- **Attribution.** Each open records the opener's executable by device and
+  inode, and each exec-open records the path of the executable it opened, so
+  a header is attributed to `cc1` and `crtbeginS.o` to `ld`, not to the
+  container as a whole. Whether a file was opened for reading, writing or
+  execution is kept separately.
+- **Content.** Every file opened with read access or for execution is hashed
+  once per container and inode, at the first open the kernel reports,
+  through that container's `/proc/PID/root`, walking every component without
+  following a symlink, and only when the file reached is the device and
+  inode the kernel reported. If the opening process is gone, the other
+  processes in its cgroup are tried; a file still unreachable is recorded as
+  unavailable with the reason, and is retried only if a later open of the
+  same inode produces a new kernel key. It is never hashed from elsewhere.
+  An inode the same container also opened for writing is flagged, because
+  its bytes may have changed after the hash.
+- **Completeness.** The kernel prints each distinct key once and reports the
+  distinct counts when the observer stops. The trace is complete only when
+  those counts equal the distinct events received, bpftrace attached all five
+  probes and exited cleanly, every container Docker reported as started has
+  a traced cgroup, and there were no lost events, helper errors, unparsed
+  lines, in-scope opens whose path the kernel could not resolve (bpftrace
+  reports these as `d_path` helper errors), names that
+  may have been cut at 511 bytes, or exceeded limits. A key printed twice by
+  two CPUs at once is kept once. Docker rows already written when the
+  observer is stopped are drained before the footer. `summarize` repeats the
+  count, Docker-row and container checks on the rows it actually reads, and
+  exits nonzero when they fail.
+- **Control.** Before the consumer's native step, a control container from
+  the pinned image runs `/usr/bin/cat /usr/lib/os-release /etc/debian_version`.
+  The image must be this record's pinned image. The trace must show `cat`
+  executed, the ELF interpreter opened for execution and `libc.so.6` read by
+  `cat`, with the loader and libc hashes pinned in this record, and must not
+  show `/etc/debian_version`.
+
+The traced carriers are
+[consumer-trace-go-bootstrap.yml](../.github/workflows/consumer-trace-go-bootstrap.yml)
+and
+[consumer-trace-glibc-u13.yml](../.github/workflows/consumer-trace-glibc-u13.yml).
+Each runs its original carrier's steps unchanged, timeouts included, and a
+test compares the two step lists. The observer steps add 13 declared
+minutes, so a carrier that used every declared minute would reach the
+360-minute job limit first. These are trace runs, not budget measurements;
+the original runs took 23 minutes (Go C-root) and 59 minutes (u13 GLIBC).
+[consumer-trace-calibration.yml](../.github/workflows/consumer-trace-calibration.yml)
+runs only the observer and the control container, with no compiler.
+
+`summarize` reduces a finished trace to one set per container: the programs
+it executed, the `/usr` files it opened with read access or for execution,
+each with its inode, openers and hash, and the paths it opened only for
+writing. Binding those sets into this record, mapping
+them to authenticated package members and resolving the consumer inputs
+listed below comes after the traced runs; until then the record is
+unchanged.
+
 ## What stays unresolved
 
 No retained record establishes the GCC headers any consumer read, or the
@@ -219,4 +302,4 @@ reconciliation of source notices with license headers.
 
 Closing A04 needs retained per-consumer evidence of the programs run, the
 headers read and the objects linked, for example dependency files or execution
-and linker traces. A02 must also close.
+and linker traces, and a record whose A02 requirement reflects A02's closure.

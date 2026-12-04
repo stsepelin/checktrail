@@ -9,9 +9,10 @@ The record is
 and the verifier is
 [dotnet-sdk10-attestation.py](../scripts/producer-qualification/dotnet-sdk10-attestation.py).
 
-**Outcome: A05 stays open, one step from closure.** A02 is the only
-remaining dependency. Both halves of the publisher attestation are verified,
-and every archive notice is reconciled:
+**Outcome: A05 stays open, one step from closure.** A02 is the record's only
+unresolved input: it was open when the record was made and has since closed
+on `main`. Both halves of the publisher attestation are verified, and every
+archive notice is reconciled:
 
 - **Source.** The `dotnet/dotnet` `v10.0.401` source release is signed by the
   pinned .NET release key, and it is identical to the commit archive the
@@ -31,8 +32,12 @@ and every archive notice is reconciled:
 The OpenPGP route for the binaries stays broken (reported upstream as
 [dotnet/core#10730](https://github.com/dotnet/core/issues/10730), open with no
 replies when observed), but the CMS route does not depend on it. The record
-lists one unresolved input, `a02`, so `a05Closed` is `false`. A02 is open on
-`main` in the [ledger](GATE-A-CLOSURE-PLAN.md).
+lists one unresolved input, `a02`, so `a05Closed` is `false`. That is A02's
+state when the record was made. A02 has since closed on `main` (2026-12-03,
+in the [ledger](GATE-A-CLOSURE-PLAN.md)), but the verifier still writes and
+requires the A02 requirement as not verified, so it cannot record that
+closure until it reads A02's state from the plan ledger. Closing A05 is a
+separate follow-up that does that and regenerates the record.
 
 `classification: "publisher-attested"` names the path this producer is on.
 `classificationAttained` equals `a05Closed`, so the attestation is not yet
