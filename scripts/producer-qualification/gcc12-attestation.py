@@ -1166,6 +1166,54 @@ def consumer_index(packages, transaction):
     return index
 
 
+def git_object_id(kind, body):
+    return hashlib.sha1(kind.encode('ascii') + b' %d\x00' % len(body) + body).hexdigest()
+
+
+def tree_entry(body, name):
+    """The mode and object ID a raw tree object lists for NAME."""
+    found, position = [], 0
+    while position < len(body):
+        space = body.find(b' ', position)
+        end = body.find(b'\x00', space + 1)
+        require(space > position and end > space and end + 21 <= len(body), 'Malformed tree object')
+        if body[space + 1:end] == name.encode('utf-8'):
+            found.append((body[position:space].decode('ascii'), body[end + 1:end + 21].hex()))
+        position = end + 21
+    require(len(found) == 1, 'The tree lists no single entry named ' + name)
+    return found[0]
+
+
+def workflow_at_head(head, path, objects):
+    """The bytes of PATH in commit HEAD, proven by the raw objects from that commit to the file's blob.
+
+    consumer-trace.py bind reads these objects from the repository and records
+    them. Each must hash to the ID its parent names, starting from HEAD itself, so
+    no repository holding that commit is needed to check them."""
+    require(type(head) is str and re.fullmatch(r'[0-9a-f]{40}', head) is not None, 'The run head is not a full commit ID')
+    names = path.split('/')
+    require(type(objects) is list and len(objects) == len(names) + 2, 'The workflow objects do not run from the commit to the file')
+    kind, oid = 'commit', head
+    for index, row in enumerate(objects):
+        require(type(row) is dict and set(row) == {'type', 'oid', 'base64'} and (row['type'], row['oid']) == (kind, oid),
+                'Workflow object %d is not the %s %s' % (index, kind, oid))
+        body = base64.b64decode(row['base64'], validate=True)
+        require(git_object_id(kind, body) == oid, 'Workflow object %d does not hash to %s' % (index, oid))
+        if kind == 'commit':
+            match = re.match(rb'tree ([0-9a-f]{40})\n', body)
+            require(match is not None, 'The run head names no tree')
+            kind, oid = 'tree', match.group(1).decode('ascii')
+        elif kind == 'tree':
+            last = index == len(names)
+            mode, oid = tree_entry(body, names[index - 1])
+            require(mode in ('100644', '100755') if last else mode == '40000',
+                    '%s is not a %s at the run head' % (names[index - 1], 'regular file' if last else 'directory'))
+            kind = 'blob' if last else 'tree'
+        else:
+            return body
+    require(False, 'The workflow objects end before the file')
+
+
 def traced_consumer_row(consumer, relative, raw, packages):
     observation = json.loads(raw)
     require(observation.get('profile') == TRACE_OBSERVATION_PROFILE and observation.get('consumer') == consumer['id'],
@@ -1176,6 +1224,9 @@ def traced_consumer_row(consumer, relative, raw, packages):
     require(carrier is not None and run['workflowFile'] == carrier['workflowFile'] and run['jobName'] == carrier['job']
             and run['workflowName'] == carrier['workflowName'],
             'Trace of %s was not taken by its own carrier' % consumer['id'])
+    # The carrier's workflow is the file at the run's exact head, not a copy named after it.
+    require(sha256(workflow_at_head(run['headSha'], run['workflowFile'], run.get('workflowFileObjectsAtRun'))) == run['workflowFileSha256AtRun'],
+            'Trace of %s records a workflow digest other than that of %s at its run head' % (consumer['id'], run['workflowFile']))
     native = [step for step in run['steps'] if step['name'] == carrier['nativeStep']]
     native_ok = len(native) == 1 and native[0]['conclusion'] == 'success'
     # Evidence that the recipe ran: a GCC 12 program executed outside the control container.

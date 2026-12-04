@@ -301,6 +301,17 @@ the workflow file `consumer-trace-NAME.yml`). And GitHub's upload time must
 fall within that attempt's job. Attempt 1's artifact therefore cannot be
 bound to attempt 2's job and steps.
 
+The workflow file's hash is that of the file at the run's exact head, read
+from the repository's Git objects (`--repository`, with `git cat-file`; no
+hook, filter, replacement or fetch runs). `bind` refuses a `--workflow-at-head`
+copy that differs from it. It records the raw objects from the head commit
+through each tree to the file's blob (`workflowFileObjectsAtRun`). Each object
+must hash to the ID its parent names, starting from the head SHA itself, and
+each path component must be a directory entry and the file a regular one.
+`verify` and `check-record` check that chain and the recorded hash again, so
+they need no repository that holds the run's head, and a shallow checkout is
+enough.
+
 `verify --consumer-trace CONSUMER=OBSERVATION` maps each observation to this
 record:
 
@@ -308,7 +319,8 @@ record:
   workflow and job, its native step succeeded, its trace and summary are
   complete, and a GCC 12 program executed outside the control container.
   `bind` also requires the artifact zip whose hash it records to hold the
-  bytes it read.
+  bytes it read. An observation whose recorded workflow hash is not that of
+  the file the chain from its run head proves is refused.
 - Every authenticated archive records its regular member files
   (`memberFiles`), with each member's physical path in the image (for
   example `/lib32/...` resolves to `/usr/lib32/...`) and its size and hash.

@@ -24,12 +24,15 @@ Subcommands:
 * ``bind`` is data-only. It turns a downloaded trace artifact and the run's
   metadata into a public observation record: the summary and control check
   are derived again from the raw trace, which is bound by hash and retained
-  outside Git.
+  outside Git. The workflow file is read at the run's head from the
+  repository's Git objects (``git cat-file``: no hook, filter or fetch runs),
+  and the objects from that commit to the file are recorded with its digest.
 
 ``start``, ``control`` and ``stop`` need ``--operator-trust-execution``.
 Executed project code is not sandboxed by this observer; it only watches.
 """
 import argparse
+import base64
 import datetime
 import hashlib
 import json
@@ -66,6 +69,7 @@ LIMITS = {
     'readySeconds': 180,
     'stopSeconds': 600,
     'controlSeconds': 120,
+    'gitObjectBytes': 16 * 1024 * 1024,
 }
 SCOPE = {
     'cgroups': 'created after attachment with a path containing "docker"',
@@ -825,6 +829,84 @@ def utc_instant(text):
     return datetime.datetime.fromisoformat(text[:-1] + '+00:00')
 
 
+def git_object_id(kind, body):
+    return hashlib.sha1(kind.encode('ascii') + b' %d\x00' % len(body) + body).hexdigest()
+
+
+def tree_entry(body, name):
+    """The mode and object ID a raw tree object lists for NAME."""
+    found, position = [], 0
+    while position < len(body):
+        space = body.find(b' ', position)
+        end = body.find(b'\x00', space + 1)
+        require(space > position and end > space and end + 21 <= len(body), 'malformed tree object')
+        if body[space + 1:end] == name.encode('utf-8'):
+            found.append((body[position:space].decode('ascii'), body[end + 1:end + 21].hex()))
+        position = end + 21
+    require(len(found) == 1, 'the tree lists no single entry named ' + name)
+    return found[0]
+
+
+def workflow_at_head(head, path, objects):
+    """The bytes of PATH in commit HEAD, proven by the raw objects from that commit to the file's blob.
+
+    Each object must hash to the ID its parent names, starting from HEAD itself,
+    so the bytes are the ones the run's head holds, wherever the objects were read.
+    The GCC 12 verifier applies the same rule to a committed observation."""
+    require(type(head) is str and re.fullmatch(r'[0-9a-f]{40}', head) is not None, 'the run head is not a full commit ID')
+    names = path.split('/')
+    require(type(objects) is list and len(objects) == len(names) + 2,
+            'the workflow objects do not run from the commit to the file')
+    kind, oid = 'commit', head
+    for index, row in enumerate(objects):
+        require(type(row) is dict and set(row) == {'type', 'oid', 'base64'} and (row['type'], row['oid']) == (kind, oid),
+                'workflow object %d is not the %s %s' % (index, kind, oid))
+        body = base64.b64decode(row['base64'], validate=True)
+        require(git_object_id(kind, body) == oid, 'workflow object %d does not hash to %s' % (index, oid))
+        if kind == 'commit':
+            match = re.match(rb'tree ([0-9a-f]{40})\n', body)
+            require(match is not None, 'the run head names no tree')
+            kind, oid = 'tree', match.group(1).decode('ascii')
+        elif kind == 'tree':
+            last = index == len(names)
+            mode, oid = tree_entry(body, names[index - 1])
+            require(mode in ('100644', '100755') if last else mode == '40000',
+                    '%s is not a %s at the run head' % (names[index - 1], 'regular file' if last else 'directory'))
+            kind = 'blob' if last else 'tree'
+        else:
+            return body
+    require(False, 'the workflow objects end before the file')
+
+
+def git_object(repository, kind, oid):
+    """One raw object from the repository's object store, read as data: no hook, filter, replacement or fetch runs."""
+    env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+           'GIT_NO_REPLACE_OBJECTS': '1', 'GIT_NO_LAZY_FETCH': '1', 'GIT_TERMINAL_PROMPT': '0'}
+    result = subprocess.run(['git', '-C', str(repository), 'cat-file', kind, oid], stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=60)
+    require(result.returncode == 0, 'the repository holds no %s %s' % (kind, oid))
+    require(len(result.stdout) <= LIMITS['gitObjectBytes'], 'git object %s exceeds its limit' % oid)
+    return result.stdout
+
+
+def workflow_objects(repository, head, path):
+    """The raw objects from commit HEAD to PATH's blob, read from the repository's objects."""
+    names = path.split('/')
+    rows, kind, oid = [], 'commit', head
+    for index in range(len(names) + 2):
+        body = git_object(repository, kind, oid)
+        rows.append({'type': kind, 'oid': oid, 'base64': base64.b64encode(body).decode('ascii')})
+        if kind == 'commit':
+            match = re.match(rb'tree ([0-9a-f]{40})\n', body)
+            require(match is not None, 'the run head names no tree')
+            kind, oid = 'tree', match.group(1).decode('ascii')
+        elif kind == 'tree':
+            _, oid = tree_entry(body, names[index - 1])
+            kind = 'blob' if index == len(names) else 'tree'
+    workflow_at_head(head, path, rows)
+    return rows
+
+
 def bind(arguments):
     """Public observation of one traced consumer run, derived from the raw artifact."""
     artifact = Path(arguments.artifact)
@@ -844,7 +926,6 @@ def bind(arguments):
     control_result = check_control(rows, recorded_control['container'], *control_pins(record))
     require(control_result == recorded_control, 'control.json differs from the control derived from the trace')
     run = run_metadata(json.loads(Path(arguments.run).read_text()), arguments.job)
-    workflow = Path(arguments.workflow_at_head)
     archive = Path(arguments.artifact_zip)
     # GitHub's own record of the artifact ties the zip to this run and head.
     listed = [row for row in json.loads(Path(arguments.artifacts_json).read_text())['artifacts'] if row['name'] == arguments.artifact_name]
@@ -860,9 +941,17 @@ def bind(arguments):
             'the artifact name is not the one the workflow uploads for run %s attempt %s' % (run['runId'], run['runAttempt']))
     require(utc_instant(run['jobStartedAt']) <= utc_instant(github['created_at']) <= utc_instant(run['jobCompletedAt']),
             'the artifact was not uploaded during this attempt\'s job')
+    # The workflow that ran is the file at the run's head, read from the repository's objects.
+    # The objects from the head to the file are recorded, so the verifier can check the digest
+    # against that head without a repository that holds it.
+    objects = workflow_objects(arguments.repository, run['headSha'], arguments.workflow_path)
+    at_head = workflow_at_head(run['headSha'], arguments.workflow_path, objects)
+    require(Path(arguments.workflow_at_head).read_bytes() == at_head,
+            'the workflow file given is not %s at the run head %s' % (arguments.workflow_path, run['headSha']))
     observation = {
         'schemaVersion': SCHEMA_VERSION, 'profile': OBSERVATION_PROFILE, 'consumer': arguments.consumer,
-        'run': dict(run, workflowFile=arguments.workflow_path, workflowFileSha256AtRun=file_identity(workflow)['sha256']),
+        'run': dict(run, workflowFile=arguments.workflow_path, workflowFileSha256AtRun=hashlib.sha256(at_head).hexdigest(),
+                    workflowFileObjectsAtRun=objects),
         'artifact': dict(file_identity(archive), name=arguments.artifact_name, id=github['id'], githubDigest=github['digest'],
                          retainedInRepository=False, retainedOutsideGit=True),
         'trace': dict(file_identity(artifact / 'consumer-trace/trace.jsonl'), file='consumer-trace/trace.jsonl',
@@ -892,7 +981,7 @@ def main(argv):
     reduce.add_argument('trace')
     binding = commands.add_parser('bind')
     for name in ('consumer', 'artifact', 'artifact-zip', 'artifact-name', 'artifacts-json', 'run', 'job', 'record', 'workflow-path',
-                 'workflow-at-head', 'output'):
+                 'workflow-at-head', 'repository', 'output'):
         binding.add_argument('--' + name, required=True)
     arguments = parser.parse_args(argv)
     try:

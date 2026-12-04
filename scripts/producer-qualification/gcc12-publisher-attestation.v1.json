@@ -8,10 +8,10 @@
   "sourceBuildClaimed": false,
   "reproductionClaimed": false,
   "historicalByteEqualityClaimed": false,
-  "observedAt": "2026-12-04T20:00:51+00:00",
+  "observedAt": "2026-12-04T22:53:56+00:00",
   "verifier": {
-    "bytes": 164508,
-    "sha256": "f46e664672bd8db7c173e61093cb619ebd502b1bbd72dc0475a0a7c02135fe99",
+    "bytes": 167415,
+    "sha256": "b7d77389fbe0307b71c0045e5fea7c78cbc9877445620f743c252cdbd047fb57",
     "path": "scripts/producer-qualification/gcc12-attestation.py"
   },
   "selectionRule": {
@@ -10979,8 +10979,8 @@
     {
       "consumer": "go-c-root-bootstrap",
       "observation": {
-        "bytes": 1096937,
-        "sha256": "7ea5eeab803dde77fca7068a55bc2084f96b7bcf58e933d81274048c76e9a79a",
+        "bytes": 1107909,
+        "sha256": "931c2c8e138a05ed8fd2a0ac7857ed4eb50a47deb6d0a09afe09bde3edb951c7",
         "path": "docs/measurements/consumer-trace-go-c-root-2026-12-04/observation.json"
       },
       "run": {

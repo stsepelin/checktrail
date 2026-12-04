@@ -6,6 +6,7 @@ records it is bound to. No network, container, compiler or project code runs.
 The first argument names the directory holding gcc12-attestation.py and the
 committed record, so a changed copy can be tested.
 """
+import base64
 import copy
 import gzip
 import hashlib
@@ -28,6 +29,20 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
 VERSION = m.SOURCE_VERSION
+
+
+def synthetic_objects(path, body, mode=b'100644'):
+    """A commit holding BODY at PATH, built here without git: its ID and the raw objects from it to the blob."""
+    def oid(kind, raw):
+        return hashlib.sha1(kind.encode() + b' %d\x00' % len(raw) + raw).hexdigest()
+    chain, child, entry_mode = [('blob', body)], oid('blob', body), mode
+    for name in reversed(path.split('/')):
+        tree = b'100644 a-sibling\x00' + bytes.fromhex(oid('blob', b'sibling')) + entry_mode + b' ' + name.encode() + b'\x00' + bytes.fromhex(child)
+        chain.insert(0, ('tree', tree))
+        child, entry_mode = oid('tree', tree), b'40000'
+    head = b'tree ' + child.encode() + b'\nauthor S <s@example.invalid> 1 +0000\ncommitter S <s@example.invalid> 1 +0000\n\nsynthetic\n'
+    chain.insert(0, ('commit', head))
+    return oid('commit', head), [{'type': kind, 'oid': oid(kind, raw), 'base64': base64.b64encode(raw).decode()} for kind, raw in chain]
 
 
 def sha(data):
@@ -1418,15 +1433,19 @@ class TraceConsumption(unittest.TestCase):
         self.assertIsNone(files[0]['observedSha256'])
         self.assertEqual(len(problems), 1)
 
-    def carrier_observation(self, steps_ok=True, workflow=None, job=None, executed=True):
+    WORKFLOW = b'name: Go C-root consumer exec and open trace 2741\n'
+
+    def carrier_observation(self, steps_ok=True, workflow=None, job=None, executed=True, at_head=None, recorded=None):
         carrier = m.TRACE_CARRIERS['go-c-root-bootstrap']
+        head, objects = synthetic_objects(workflow or carrier['workflowFile'], at_head or self.WORKFLOW)
         observation = self.observation([self.opened(self.CC1, 'c1' * 32, 1370, exec_=True)])
         if not executed:
             observation['summary']['containers'][1]['executed'] = []
         observation.update(profile=m.TRACE_OBSERVATION_PROFILE, consumer='go-c-root-bootstrap', complete=True,
                            footer={'complete': True, 'incompleteReasons': []}, run={
-            'runId': 137, 'runUrl': 'u', 'runAttempt': 1, 'headSha': 'f' * 40, 'conclusion': 'success',
+            'runId': 137, 'runUrl': 'u', 'runAttempt': 1, 'headSha': head, 'conclusion': 'success',
             'workflowFile': workflow or carrier['workflowFile'], 'jobName': job or carrier['job'], 'workflowName': carrier['workflowName'],
+            'workflowFileSha256AtRun': m.sha256(recorded or at_head or self.WORKFLOW), 'workflowFileObjectsAtRun': objects,
             'steps': [{'name': carrier['nativeStep'], 'conclusion': 'success' if steps_ok else 'failure'}]})
         return json.dumps(observation).encode()
 
@@ -1450,6 +1469,29 @@ class TraceConsumption(unittest.TestCase):
                 observation.update(change)
             row = m.traced_consumer_row(consumer, 'x', json.dumps(observation).encode(), packages)
             self.assertEqual((row['complete'], row['resolves']), (False, []), change)
+
+    def test_the_recorded_workflow_digest_must_be_the_file_at_the_run_head(self):
+        consumer = next(row for row in m.CONSUMERS if row['id'] == 'go-c-root-bootstrap')
+        packages = [{'package': 'cpp-12', 'installedInImage': True, 'memberFiles': [{'path': self.CC1, 'bytes': 1370, 'sha256': 'c1' * 32}]}]
+        # The digest of the file as it is now, or of any other copy, is not the one the run's head held.
+        with self.assertRaisesRegex(m.Refused, 'workflow digest other than that of .github/workflows/consumer-trace-go-bootstrap.yml at its run head'):
+            m.traced_consumer_row(consumer, 'x', self.carrier_observation(recorded=self.WORKFLOW + b'# edited later\n'), packages)
+        observation = json.loads(self.carrier_observation())
+        other_head, _ = synthetic_objects(m.TRACE_CARRIERS['go-c-root-bootstrap']['workflowFile'], b'name: another head\n')
+        for name, change, message in (('another head', {'headSha': other_head}, 'is not the commit'),
+                                      ('no objects', {'workflowFileObjectsAtRun': None}, 'do not run from the commit'),
+                                      ('changed blob', {'workflowFileObjectsAtRun': observation['run']['workflowFileObjectsAtRun'][:-1] + [
+                                          dict(observation['run']['workflowFileObjectsAtRun'][-1], base64=base64.b64encode(b'x').decode())]},
+                                       'does not hash to')):
+            changed = copy.deepcopy(observation)
+            changed['run'].update(change)
+            if change.get('workflowFileObjectsAtRun', 0) is None:
+                del changed['run']['workflowFileObjectsAtRun']
+            with self.assertRaisesRegex(m.Refused, message, msg=name):
+                m.traced_consumer_row(consumer, 'x', json.dumps(changed).encode(), packages)
+        # A different workflow body is fine when it is the one at the run head and the recorded digest is its own.
+        row = m.traced_consumer_row(consumer, 'x', self.carrier_observation(at_head=b'name: retitled 2742\n'), packages)
+        self.assertEqual(row['complete'], True)
 
     def test_invocation_through_an_unrecorded_name_stays_open(self):
         consumer = next(row for row in m.CONSUMERS if row['id'] == 'go-c-root-bootstrap')

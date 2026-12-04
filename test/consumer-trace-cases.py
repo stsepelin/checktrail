@@ -5,6 +5,7 @@ output, cgroup trees and container roots are built in temporary directories.
 The first argument names the directory holding consumer-trace.py and
 consumer-trace.bt, so a changed copy can be tested.
 """
+import base64
 import copy
 import hashlib
 import importlib.util
@@ -12,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -29,6 +31,41 @@ CGROUP_PATH = '/system.slice/docker-%s.scope' % ID
 DEV = (0 << 20) | 137
 LOADER_SHA = hashlib.sha256(b'synthetic loader 137').hexdigest()
 LIBC_SHA = hashlib.sha256(b'synthetic libc 137').hexdigest()
+GIT_ENV = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+           'GIT_AUTHOR_NAME': 'Synthetic', 'GIT_AUTHOR_EMAIL': 'synthetic@example.invalid', 'GIT_AUTHOR_DATE': '2026-12-04T03:00:00Z',
+           'GIT_COMMITTER_NAME': 'Synthetic', 'GIT_COMMITTER_EMAIL': 'synthetic@example.invalid', 'GIT_COMMITTER_DATE': '2026-12-04T03:00:00Z'}
+
+
+def git(repository, *arguments):
+    return subprocess.run(['git', '-C', str(repository)] + list(arguments), env=GIT_ENV, check=True, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60).stdout.decode().strip()
+
+
+def commit(repository, files):
+    """Commit FILES (path -> bytes) on top of the repository's head and return the new commit ID."""
+    if not (repository / '.git').exists():
+        git(repository, 'init', '-q')
+    for name, body in files.items():
+        (repository / name).parent.mkdir(parents=True, exist_ok=True)
+        (repository / name).write_bytes(body)
+    git(repository, 'add', '-A')
+    git(repository, 'commit', '-q', '--no-verify', '-m', 'synthetic')
+    return git(repository, 'rev-parse', 'HEAD')
+
+
+def synthetic_objects(path, body, mode=b'100644', directory_mode=b'40000'):
+    """A commit holding BODY at PATH, built here without git: its ID and the raw objects from it to the blob."""
+    def oid(kind, raw):
+        return hashlib.sha1(kind.encode() + b' %d\x00' % len(raw) + raw).hexdigest()
+    chain, child, entry_mode = [('blob', body)], oid('blob', body), mode
+    for name in reversed(path.split('/')):
+        sibling = b'100644 a-sibling\x00' + bytes.fromhex(oid('blob', b'sibling'))
+        tree = sibling + entry_mode + b' ' + name.encode() + b'\x00' + bytes.fromhex(child)
+        chain.insert(0, ('tree', tree))
+        child, entry_mode = oid('tree', tree), directory_mode
+    head = b'tree ' + child.encode() + b'\nauthor S <s@example.invalid> 1 +0000\ncommitter S <s@example.invalid> 1 +0000\n\nsynthetic\n'
+    chain.insert(0, ('commit', head))
+    return oid('commit', head), [{'type': kind, 'oid': oid(kind, raw), 'base64': base64.b64encode(raw).decode()} for kind, raw in chain]
 
 
 def printf(text):
@@ -552,8 +589,65 @@ class ProgramAgreement(unittest.TestCase):
             m.parse_line(line)
 
 
+class WorkflowAtHead(unittest.TestCase):
+    """The workflow bytes are accepted only through a hash chain from the run head to the file."""
+    PATH = '.github/workflows/consumer-trace-x.yml'
+    BODY = b'name: trace 5309\n'
+
+    def test_the_chain_from_the_head_yields_the_file(self):
+        head, objects = synthetic_objects(self.PATH, self.BODY)
+        self.assertEqual(m.workflow_at_head(head, self.PATH, objects), self.BODY)
+
+    def test_an_executable_workflow_file_is_still_a_regular_file(self):
+        head, objects = synthetic_objects(self.PATH, self.BODY, mode=b'100755')
+        self.assertEqual(m.workflow_at_head(head, self.PATH, objects), self.BODY)
+
+    def test_broken_chains_are_refused(self):
+        head, objects = synthetic_objects(self.PATH, self.BODY)
+        other, _ = synthetic_objects(self.PATH, b'name: other 5309\n')
+        tampered = copy.deepcopy(objects)
+        tampered[-1]['base64'] = base64.b64encode(b'name: trace 5310\n').decode()
+        relabelled = copy.deepcopy(objects)
+        relabelled[-1]['oid'] = hashlib.sha1(b'blob 17\x00name: trace 5310\n').hexdigest()
+        extra = copy.deepcopy(objects)
+        extra[2]['note'] = 'x'
+        cases = {'another head': (other, self.PATH, objects, 'is not the commit'),
+                 'abbreviated head': (head[:12], self.PATH, objects, 'not a full commit ID'),
+                 'changed bytes': (head, self.PATH, tampered, 'does not hash to'),
+                 'relabelled blob': (head, self.PATH, relabelled, 'is not the blob'),
+                 'missing blob': (head, self.PATH, objects[:-1], 'do not run from the commit'),
+                 'extra object': (head, self.PATH, objects + objects[-1:], 'do not run from the commit'),
+                 'extra field': (head, self.PATH, extra, 'is not the tree'),
+                 'other path': (head, '.github/workflows/consumer-trace-y.yml', objects, 'no single entry named consumer-trace-y.yml'),
+                 'no objects': (head, self.PATH, None, 'do not run from the commit')}
+        for name, (given_head, path, given, message) in cases.items():
+            with self.assertRaisesRegex(m.Refused, message, msg=name):
+                m.workflow_at_head(given_head, path, given)
+
+    def test_a_link_or_a_file_in_place_of_a_directory_is_refused(self):
+        head, objects = synthetic_objects(self.PATH, self.BODY, mode=b'120000')
+        with self.assertRaisesRegex(m.Refused, 'consumer-trace-x.yml is not a regular file'):
+            m.workflow_at_head(head, self.PATH, objects)
+        head, objects = synthetic_objects(self.PATH, self.BODY, directory_mode=b'100644')
+        with self.assertRaisesRegex(m.Refused, 'is not a directory'):
+            m.workflow_at_head(head, self.PATH, objects)
+
+
 class Bind(unittest.TestCase):
     """The public observation is derived again from the raw artifact, not copied from it."""
+    WORKFLOW = b'name: trace 4127\non: push\n'
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.repository = Path(cls.folder.name)
+        cls.head = commit(cls.repository, {'.github/workflows/consumer-trace-x.yml': cls.WORKFLOW, 'README': b'synthetic\n'})
+        # The repository moves on after the run; binding still reads the run's own head.
+        cls.later = commit(cls.repository, {'.github/workflows/consumer-trace-x.yml': b'name: trace 9001\non: push\n'})
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
 
     def rows(self):
         hashes = {m.CONTROL['interpreter']: {'bytes': 215000, 'sha256': LOADER_SHA},
@@ -569,7 +663,8 @@ class Bind(unittest.TestCase):
         sink(rec.footer(0, True))
         return [{'kind': 'header', 'schemaVersion': m.SCHEMA_VERSION, 'profile': m.PROFILE}] + sink.rows
 
-    def write(self, directory, rows, summary=None, footer=None, control=None, attempt=1, created='2026-12-04T04:11:20Z'):
+    def write(self, directory, rows, summary=None, footer=None, control=None, attempt=1, created='2026-12-04T04:11:20Z', head=None):
+        head = head or self.head
         root = Path(directory, 'artifact')
         (root / 'consumer-trace').mkdir(parents=True)
         (root / 'consumer-trace/trace.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
@@ -580,12 +675,12 @@ class Bind(unittest.TestCase):
             {'path': m.CONTROL['interpreter'], 'sha256': LOADER_SHA}, {'path': m.CONTROL['library'], 'sha256': LIBC_SHA}]}]}]}
         Path(directory, 'record.json').write_text(json.dumps(record))
         step = {'name': 'Set up job', 'conclusion': 'success', 'startedAt': '2026-12-04T03:48:18Z', 'completedAt': '2026-12-04T03:48:19Z', 'number': 1}
-        run = {'databaseId': 137, 'url': 'https://example.invalid/runs/137', 'attempt': attempt, 'event': 'push', 'headSha': 'f' * 40,
+        run = {'databaseId': 137, 'url': 'https://example.invalid/runs/137', 'attempt': attempt, 'event': 'push', 'headSha': head,
                'headBranch': 'pr/consumer-trace/x-1', 'workflowName': 'trace', 'status': 'completed', 'conclusion': 'success',
                'jobs': [{'name': 'trace-job', 'databaseId': 2741, 'conclusion': 'success', 'startedAt': '2026-12-04T03:48:18Z',
                          'completedAt': '2026-12-04T04:11:22Z', 'steps': [step]}]}
         Path(directory, 'run.json').write_text(json.dumps(run))
-        Path(directory, 'workflow.yml').write_text('name: trace\n')
+        Path(directory, 'workflow.yml').write_bytes(self.WORKFLOW)
         Path(directory, 'artifacts.json').write_text('{}')
         with zipfile.ZipFile(Path(directory, 'artifact.zip'), 'w') as archive:
             for name in m.ARTIFACT_FILES:
@@ -593,14 +688,48 @@ class Bind(unittest.TestCase):
         digest = 'sha256:' + m.file_identity(Path(directory, 'artifact.zip'))['sha256']
         Path(directory, 'artifacts.json').write_text(json.dumps({'artifacts': [
             {'id': 2741, 'name': 'consumer-trace-x-137-%d' % attempt, 'digest': digest, 'created_at': created,
-             'workflow_run': {'id': 137, 'head_sha': 'f' * 40}},
+             'workflow_run': {'id': 137, 'head_sha': head}},
             {'id': 2742, 'name': 'original-x-137-%d' % attempt, 'digest': 'sha256:' + '0' * 64, 'created_at': created,
-             'workflow_run': {'id': 137, 'head_sha': 'f' * 40}}]}))
+             'workflow_run': {'id': 137, 'head_sha': head}}]}))
         return type('A', (), {'consumer': 'go-c-root-bootstrap', 'artifact': str(root), 'artifact_zip': str(Path(directory, 'artifact.zip')),
                               'artifact_name': 'consumer-trace-x-137-%d' % attempt, 'artifacts_json': str(Path(directory, 'artifacts.json')),
                               'run': str(Path(directory, 'run.json')), 'job': 'trace-job',
                               'record': str(Path(directory, 'record.json')), 'workflow_path': '.github/workflows/consumer-trace-x.yml',
-                              'workflow_at_head': str(Path(directory, 'workflow.yml')), 'output': str(Path(directory, 'observation.json'))})()
+                              'workflow_at_head': str(Path(directory, 'workflow.yml')), 'repository': str(self.repository),
+                              'output': str(Path(directory, 'observation.json'))})()
+
+    def test_the_workflow_digest_is_that_of_the_file_at_the_run_head(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = m.bind(self.write(directory, self.rows()))['run']
+        self.assertEqual(run['workflowFileSha256AtRun'], hashlib.sha256(self.WORKFLOW).hexdigest())
+        self.assertEqual(m.workflow_at_head(self.head, run['workflowFile'], run['workflowFileObjectsAtRun']), self.WORKFLOW)
+        self.assertEqual([row['type'] for row in run['workflowFileObjectsAtRun']], ['commit', 'tree', 'tree', 'tree', 'blob'])
+        self.assertEqual(run['workflowFileObjectsAtRun'][0]['oid'], self.head)
+
+    def test_a_workflow_file_other_than_the_one_at_the_run_head_is_refused(self):
+        later = m.workflow_at_head(self.later, '.github/workflows/consumer-trace-x.yml',
+                                   m.workflow_objects(self.repository, self.later, '.github/workflows/consumer-trace-x.yml'))
+        for body in (later, self.WORKFLOW + b'# 7\n'):
+            with tempfile.TemporaryDirectory() as directory:
+                arguments = self.write(directory, self.rows())
+                Path(arguments.workflow_at_head).write_bytes(body)
+                with self.assertRaisesRegex(m.Refused, 'not .github/workflows/consumer-trace-x.yml at the run head ' + self.head, msg=body):
+                    m.bind(arguments)
+
+    def test_a_run_head_the_repository_does_not_hold_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(m.Refused, 'holds no commit ' + '9' * 40):
+                m.bind(self.write(directory, self.rows(), head='9' * 40))
+
+    def test_a_workflow_the_run_head_does_not_hold_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            arguments = self.write(directory, self.rows())
+            arguments.workflow_path, arguments.artifact_name = '.github/workflows/consumer-trace-z.yml', 'consumer-trace-z-137-1'
+            listing = json.loads(Path(arguments.artifacts_json).read_text())
+            listing['artifacts'][0]['name'] = arguments.artifact_name
+            Path(arguments.artifacts_json).write_text(json.dumps(listing))
+            with self.assertRaisesRegex(m.Refused, 'no single entry named consumer-trace-z.yml'):
+                m.bind(arguments)
 
     def test_observation_is_derived_from_the_trace(self):
         with tempfile.TemporaryDirectory() as directory:
