@@ -18,6 +18,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   FIXTURE_LONG_LIFETIME_MS,
   FIXTURE_WRITE_LIMIT_BYTES,
+  captureFixtureProcesses,
+  type FixtureProcess,
   killFixtureProcesses,
 } from "./fixture-bounds.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -202,9 +204,11 @@ test(
       signal: controller.signal,
       timeoutMs: 20000,
     });
-    let observed: Ready | undefined;
+    let observed: Ready | undefined,
+      fixtures: FixtureProcess[] = [];
     try {
       observed = await ready(root, token);
+      fixtures = captureFixtureProcesses([observed.pid]);
       retainCleanup(t, observed);
       owned(observed);
       assert.equal(
@@ -235,7 +239,7 @@ test(
       );
       await absent(path.join(root, ".checktrail/exhausted"));
     } finally {
-      killFixtureProcesses([observed?.pid]);
+      killFixtureProcesses(fixtures);
       controller.abort();
       await running;
     }
@@ -257,9 +261,11 @@ test(
         signal: controller.signal,
         timeoutMs: mode === "deadline" ? 5000 : 20000,
       });
-      let observed: Ready | undefined;
+      let observed: Ready | undefined,
+        fixtures: FixtureProcess[] = [];
       try {
         observed = await ready(root, token, mode === "deadline" ? 4500 : 10000);
+        fixtures = captureFixtureProcesses([observed.pid]);
         retainCleanup(t, observed);
         owned(observed);
         assert.equal(
@@ -291,7 +297,7 @@ test(
         // Only a product stop ends the native body before its own bound.
         await absent(path.join(root, ".checktrail/exhausted"));
       } finally {
-        killFixtureProcesses([observed?.pid]);
+        killFixtureProcesses(fixtures);
         controller.abort();
         await running;
       }

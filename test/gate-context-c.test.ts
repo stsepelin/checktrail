@@ -5,8 +5,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   FIXTURE_LIFETIME_MS,
   FIXTURE_WRITE_LIMIT_BYTES,
+  captureFixtureProcesses,
+  type FixtureProcess,
   killFixtureProcesses,
-  readFixturePid,
 } from "./fixture-bounds.js";
 import { spawnSync } from "node:child_process";
 import {
@@ -714,7 +715,9 @@ test("context-c lifecycle acceptance", native, async (t) => {
   const root = await fixture(t, {});
   const worker = await compile(
     root,
-    '#define _POSIX_C_SOURCE 200809L\n#include <unistd.h>\n#include <sys/wait.h>\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\nstatic void sleep_short(void){struct timespec ts={0,10000000};nanosleep(&ts,0);}\nint main(int argc,char **argv){if(argc!=2)return 2;pid_t child=fork();if(child<0)return 3;if(child==0){FILE *f=fopen("child.pending","w");if(!f)return 4;fprintf(f,"%ld\\n",(long)getpid());fclose(f);if(rename("child.pending","child.ready"))return 5;signal(SIGPIPE,SIG_IGN);time_t end=time(0)+' +
+    '#define _POSIX_C_SOURCE 200809L\n#include <unistd.h>\n#include <sys/wait.h>\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\n#include <fcntl.h>\nstatic void sleep_short(void){struct timespec ts={0,10000000};nanosleep(&ts,0);}\nstatic void expire(int s){(void)s;int fd=open("child.exhausted",O_WRONLY|O_CREAT|O_TRUNC,0600);if(fd>=0){write(fd,"alarm",5);close(fd);}_exit(0);}\nint main(int argc,char **argv){if(argc!=2)return 2;pid_t child=fork();if(child<0)return 3;if(child==0){FILE *f=fopen("child.pending","w");if(!f)return 4;fprintf(f,"%ld\\n",(long)getpid());fclose(f);if(rename("child.pending","child.ready"))return 5;signal(SIGPIPE,SIG_IGN);signal(SIGALRM,expire);alarm(' +
+      (FIXTURE_LIFETIME_MS / 1000 + 5) +
+      ");time_t end=time(0)+" +
       FIXTURE_LIFETIME_MS / 1000 +
       ';long written=0;const char *reason="bound";while(access("worker.release",F_OK)&&time(0)<end)sleep_short();if(!strcmp(argv[1],"output")){char bytes[4096];memset(bytes,\'x\',sizeof bytes);while(time(0)<end&&written<' +
       FIXTURE_WRITE_LIMIT_BYTES +
@@ -785,9 +788,11 @@ test("context-c lifecycle acceptance", native, async (t) => {
             signal: abort.signal,
           },
         );
+      let fixtures: FixtureProcess[] = [];
       let ids: { parent: number; child: number } | undefined;
       try {
         ids = await reached();
+        fixtures = captureFixtureProcesses([ids.parent, ids.child]);
         await writeFile(path.join(root, "worker.release"), "go");
         if (mode === "cancel") abort.abort();
         const result = await pending;
@@ -805,11 +810,7 @@ test("context-c lifecycle acceptance", native, async (t) => {
           "The product must stop the child before the child's own bound ends it",
         );
       } finally {
-        killFixtureProcesses([
-          ids?.child,
-          ids?.parent,
-          await readFixturePid(path.join(root, "child.ready")),
-        ]);
+        killFixtureProcesses(fixtures);
         abort.abort();
         await pending;
       }

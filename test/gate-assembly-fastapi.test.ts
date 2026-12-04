@@ -11,8 +11,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   FIXTURE_LIFETIME_MS,
   FIXTURE_WRITE_LIMIT_BYTES,
+  captureFixtureProcesses,
+  type FixtureProcess,
   killFixtureProcesses,
-  readFixturePid,
 } from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -468,6 +469,7 @@ pathlib.Path('child.exhausted').write_text(reason+' '+str(written))
           };
         },
       );
+      let fixtures: FixtureProcess[] = [];
       let ids: { parent: number; child: number } | undefined;
       try {
         const witness = await waitForFastapiLifecycleWitness({
@@ -499,6 +501,7 @@ pathlib.Path('child.exhausted').write_text(reason+' '+str(written))
         );
         process.kill(ids.parent, 0);
         process.kill(ids.child, 0);
+        fixtures = captureFixtureProcesses([ids.parent, ids.child]);
         await writeFile(path.join(root, "worker.release"), "go");
         if (mode === "cancel") abort.abort();
         const report = await pending;
@@ -538,11 +541,7 @@ pathlib.Path('child.exhausted').write_text(reason+' '+str(written))
           "The product must stop the child before the child's own bound ends it",
         );
       } finally {
-        killFixtureProcesses([
-          ids?.child,
-          ids?.parent,
-          await readFixturePid(path.join(root, "child.ready")),
-        ]);
+        killFixtureProcesses(fixtures);
         abort.abort();
         await pending.catch(() => {});
         for (const file of [

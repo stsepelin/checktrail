@@ -43,7 +43,7 @@ async function pausedPublication(
     : lifecyclePidPublication(language, name);
   let args: string[];
   if (language === "javascript") {
-    const instrumentation = `const publicationFS=require('node:fs');const originalWrite=publicationFS.writeFileSync;publicationFS.writeFileSync=function(file,...args){if(file==='${name}.pending'||file==='${name}.ready'){originalWrite.call(this,file,'');originalWrite.call(this,'publication.entered.pending',String(process.pid));publicationFS.renameSync('publication.entered.pending','publication.entered');while(!publicationFS.existsSync('publication.release'))Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);}return originalWrite.call(this,file,...args);};`;
+    const instrumentation = `const publicationEnd=Date.now()+${FIXTURE_LIFETIME_MS};const publicationFS=require('node:fs');const originalWrite=publicationFS.writeFileSync;publicationFS.writeFileSync=function(file,...args){if(file==='${name}.pending'||file==='${name}.ready'){originalWrite.call(this,file,'');originalWrite.call(this,'publication.entered.pending',String(process.pid));publicationFS.renameSync('publication.entered.pending','publication.entered');while(!publicationFS.existsSync('publication.release')&&Date.now()<publicationEnd)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);}return originalWrite.call(this,file,...args);};`;
     args = [
       "--eval",
       instrumentation +

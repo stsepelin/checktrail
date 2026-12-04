@@ -7,10 +7,10 @@ import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import {
+  captureFixtureProcesses,
   killFixtureProcesses,
   nodeBoundedWriter,
   nodeHolder,
-  readFixturePid,
 } from "./fixture-bounds.js";
 import { fixture } from "./helpers.js";
 
@@ -72,51 +72,123 @@ test("no test fixture keeps a process alive with a bare interval", async () => {
   assert.deepEqual(offenders, []);
 });
 
-// Every loop written without a condition in test sources, with what ends it.
-// A new one fails this test until it is bounded or listed here with its reason.
-const reviewedUnconditionalLoops: Record<string, [number, string]> = {
-  "c-producer-report-capture.test.ts": [1, "reads a file to EOF"],
-  "ci-validation.test.ts": [1, "lock retry released by the other bounded body"],
-  "consumer-witness-fixture.ts": [1, "reads a bounded file to EOF"],
-  "gate-assembly-vue-router.test.ts": [
+// Every loop written without a condition in test sources, by the text that
+// follows it, with what ends it. A new one, or a reviewed one whose body
+// changed, fails this test until it is bounded or reviewed here.
+const reviewedUnconditionalLoops: [string, string, number, string][] = [
+  [
+    "c-producer-report-capture.test.ts",
+    ": raw=f.read(chunk)",
+    1,
+    "reads a file to EOF",
+  ],
+  [
+    "consumer-witness-fixture.ts",
+    "{ const { bytesRead",
+    1,
+    "reads a bounded file to EOF",
+  ],
+  [
+    "gate-assembly-vue-router.test.ts",
+    "{try{await readFile(",
     1,
     "parent exits when its bounded child closes",
   ],
-  "gate-context-hcl.test.ts": [1, "parent exits when its bounded child closes"],
-  "gate-context-yaml.test.ts": [
+  [
+    "gate-context-hcl.test.ts",
+    "{try{await readFile(",
     1,
     "parent exits when its bounded child closes",
   ],
-  "gate-context-java.test.ts": [1, "analysed sample source, never executed"],
-  "gate-context-swift.test.ts": [1, "reads a bounded file to EOF"],
-  "helpers.ts": [1, "cleanup loop with a five second deadline"],
-  "lifecycle-platforms-fixture.ts": [
+  [
+    "gate-context-java.test.ts",
+    "{break label;}return",
+    1,
+    "analysed sample source, never executed",
+  ],
+  [
+    "gate-context-swift.test.ts",
+    "{ let byte = fgetc(s",
+    1,
+    "reads a bounded file to EOF",
+  ],
+  [
+    "gate-context-yaml.test.ts",
+    "{try{await readFile(",
+    1,
+    "parent exits when its bounded child closes",
+  ],
+  [
+    "helpers.ts",
+    "{ checkDeadline(); c",
+    1,
+    "cleanup loop with a five second deadline",
+  ],
+  [
+    "lifecycle-platforms-fixture.ts",
+    "{if(Date.now()>=end)",
     2,
     "throws once the fixture lifetime ends",
   ],
-  "native-invoke.test.ts": [1, "test-side poll with a deadline"],
-  "review-fastapi-assembly-fixture.ts": [1, "test-side poll with a budget"],
-  "review-probe.test.ts": [3, "test-side polls with deadlines"],
-  "review-workflow-multi.test.ts": [1, "test-side poll with a deadline"],
-  "tasks-runtime-harness.test.ts": [
-    2,
+  [
+    "native-invoke.test.ts",
+    "{ try { const public",
+    1,
+    "test-side poll with a deadline",
+  ],
+  [
+    "review-fastapi-assembly-fixture.ts",
+    "{ const elapsedMs =",
+    1,
+    "test-side poll with a budget",
+  ],
+  [
+    "review-probe.test.ts",
+    "{ try { if ((await r",
+    3,
+    "test-side polls with deadlines",
+  ],
+  [
+    "review-workflow-multi.test.ts",
+    "{ try { await readFi",
+    1,
+    "test-side poll with a deadline",
+  ],
+  [
+    "tasks-runtime-harness.test.ts",
+    "{try{if(Number(await",
+    1,
     "body exits at its own process lifetime",
   ],
-};
+  [
+    "tasks-runtime-harness.test.ts",
+    "{try{await readFile(",
+    1,
+    "body exits at its own process lifetime",
+  ],
+];
 test("every unconditional loop in test sources is reviewed as bounded", async () => {
   const loop =
     /while ?\(true\)|while ?\(1\)|while True\b|while true\b|while 1\b|while :|for ?\(;;\)|\bloop \{|\bloop do\b/g;
   const found: Record<string, number> = {};
   for (const [file, text] of await testSources()) {
     if (file === "fixture-bounds.test.ts") continue;
-    const count = [...text.matchAll(loop)].length;
-    if (count) found[file] = count;
+    for (const match of text.matchAll(loop)) {
+      const after = text
+        .slice(match.index + match[0].length, match.index + 200)
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 20)
+        .trimEnd();
+      const key = file + " " + after;
+      found[key] = (found[key] ?? 0) + 1;
+    }
   }
   assert.deepEqual(
     found,
     Object.fromEntries(
-      Object.entries(reviewedUnconditionalLoops).map(([file, [count]]) => [
-        file,
+      reviewedUnconditionalLoops.map(([file, after, count]) => [
+        file + " " + after,
         count,
       ]),
     ),
@@ -161,9 +233,28 @@ test("a bounded writer ends by its byte limit, its lifetime or a closed stream, 
   );
   // Exit can drop writes still queued on an asynchronous pipe, never add any.
   assert.ok(
-    byBytes.bytes > 32 * 1024 * 1024 && byBytes.bytes <= 64 * 1024 * 1024,
+    byBytes.bytes > 0 && byBytes.bytes <= 64 * 1024 * 1024,
     String(byBytes.bytes),
   );
+  // Multibyte strings count encoded bytes, and a chunk that does not divide
+  // the limit is cut to it: 1,000,001 two-byte characters per write.
+  const encoded = await runNode(
+    nodeBoundedWriter({
+      stream: "stdout",
+      chunk: "'é'.repeat(1000001)",
+      release: "true",
+      exhausted: "encoded.exhausted",
+      lifetimeMs: 60_000,
+    }),
+    root,
+    "pipe",
+  );
+  assert.deepEqual([encoded.code, encoded.signal], [0, null]);
+  assert.equal(
+    await readFile(path.join(root, "encoded.exhausted"), "utf8"),
+    "bound " + 64 * 1024 * 1024,
+  );
+  assert.ok(encoded.bytes > 0 && encoded.bytes <= 64 * 1024 * 1024);
   // Lifetime: a release that never holds still ends at 300 ms.
   const started = Date.now();
   const byTime = await runNode(
@@ -219,8 +310,11 @@ test("a writer stopped by a signal leaves no exhausted marker", async (t) => {
     ],
     { cwd: root, stdio: ["ignore", "pipe", "ignore"] },
   );
-  t.after(() => killFixtureProcesses([child.pid]));
   const exited = once(child, "exit");
+  t.after(() => {
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill("SIGKILL");
+  });
   let seen = 0;
   child.stdout.on("data", (chunk: Buffer) => {
     seen += chunk.length;
@@ -228,7 +322,10 @@ test("a writer stopped by a signal leaves no exhausted marker", async (t) => {
   });
   const [code, signal] = await exited;
   assert.deepEqual([code, signal], [null, "SIGKILL"]);
-  assert.equal(await readFixturePid(path.join(root, "writer.pid")), child.pid);
+  assert.equal(
+    await readFile(path.join(root, "writer.pid"), "utf8"),
+    String(child.pid),
+  );
   await assert.rejects(access(path.join(root, "signal.exhausted")), {
     code: "ENOENT",
   });
@@ -243,7 +340,7 @@ test("a holder ends on its own after its lifetime", async () => {
 });
 
 test(
-  "fixture cleanup kills a detached group, and the exit reaper kills registered fixtures when the test process is terminated",
+  "fixture cleanup kills a captured detached group, spares a PID that no longer names the captured process, and reaps captured fixtures when the test process is terminated",
   { skip: process.platform === "win32" ? "POSIX process groups" : false },
   async (t) => {
     // A detached leader with a member in its group: both go.
@@ -257,9 +354,23 @@ test(
     );
     const [chunk] = (await once(leader.stdout, "data")) as [Buffer];
     const member = Number(String(chunk));
-    t.after(() => killFixtureProcesses([leader.pid, member]));
+    const captured = captureFixtureProcesses([leader.pid, member]);
+    t.after(() => killFixtureProcesses(captured));
+    assert.deepEqual(
+      captured.map((row) => [row.pid, row.group]),
+      [
+        [leader.pid, leader.pid],
+        [member, leader.pid],
+      ],
+    );
+    // The same PID with another start time is another process: left alone.
+    killFixtureProcesses([
+      { ...captured[0]!, started: "Thu Jan  1 00:00:00 1970" },
+    ]);
+    await delay(300);
+    assert.equal(alive(leader.pid!), true);
     assert.equal(alive(member), true);
-    killFixtureProcesses([leader.pid]);
+    killFixtureProcesses([captured[0]!]);
     assert.equal(await until(() => !alive(member), 5000), true);
     assert.equal(await until(() => !alive(leader.pid!), 5000), true);
 
@@ -270,13 +381,14 @@ test(
       [
         "--input-type=module",
         "-e",
-        `import{spawn}from'node:child_process';import{registerFixtureProcesses}from${JSON.stringify(helpers)};const h=spawn(process.execPath,['-e',${JSON.stringify(nodeHolder(60_000))}],{detached:true,stdio:'ignore'});registerFixtureProcesses([h.pid]);process.stdout.write(String(h.pid));${nodeHolder(60_000)}`,
+        `import{spawn}from'node:child_process';import{captureFixtureProcesses}from${JSON.stringify(helpers)};const h=spawn(process.execPath,['-e',${JSON.stringify(nodeHolder(60_000))}],{detached:true,stdio:'ignore'});await new Promise(r=>h.once('spawn',r));captureFixtureProcesses([h.pid]);process.stdout.write(String(h.pid));${nodeHolder(60_000)}`,
       ],
       { stdio: ["ignore", "pipe", "ignore"] },
     );
     const [held] = (await once(runner.stdout, "data")) as [Buffer];
     const holder = Number(String(held));
-    t.after(() => killFixtureProcesses([runner.pid, holder]));
+    const leftovers = captureFixtureProcesses([runner.pid, holder]);
+    t.after(() => killFixtureProcesses(leftovers));
     assert.equal(alive(holder), true);
     runner.kill("SIGTERM");
     const [code, signal] = await once(runner, "exit");

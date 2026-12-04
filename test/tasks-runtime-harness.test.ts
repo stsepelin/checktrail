@@ -1,7 +1,7 @@
 import {
   FIXTURE_HOLD_MS,
   nodeHolder,
-  registerFixtureProcesses,
+  captureFixtureProcesses,
 } from "./fixture-bounds.js";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -925,7 +925,7 @@ test(
         stdio: "ignore",
       }),
       actorExit = once(actor, "exit");
-    registerFixtureProcesses([actor.pid]);
+    captureFixtureProcesses([actor.pid]);
     // Teardown also runs when readiness fails before identities are captured.
     let actorIdentity: ProcessIdentity | undefined = undefined,
       childIdentity: ProcessIdentity | undefined = undefined;

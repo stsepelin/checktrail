@@ -548,7 +548,7 @@ test("native invocation journal retains the reached physical prefix after its ac
   const storageModule = pathToFileURL(
     path.resolve(import.meta.dirname, "../src/native-attempt-storage.js"),
   ).href;
-  const script = `import {invokeNative} from ${JSON.stringify(invocationModule)};import {NativeAttemptWriter} from ${JSON.stringify(storageModule)};import{writeFileSync,existsSync}from'node:fs';const writer=new NativeAttemptWriter(JSON.parse(process.argv[1]));let published=false;await invokeNative(process.execPath,['-e','process.stdout.write(Buffer.from([0,255,7]));setTimeout(()=>process.exit(0),360000)'],{journal:writer,maxOutputBytes:1024,timeoutMs:110000,observe:()=>{if(published)return;published=true;writeFileSync(process.argv[2],'');while(!existsSync(process.argv[2]+'.release'))Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);writeFileSync(process.argv[2],'ready')}});writer.close();`;
+  const script = `import {invokeNative} from ${JSON.stringify(invocationModule)};import {NativeAttemptWriter} from ${JSON.stringify(storageModule)};import{writeFileSync,existsSync}from'node:fs';const writer=new NativeAttemptWriter(JSON.parse(process.argv[1]));let published=false;await invokeNative(process.execPath,['-e','process.stdout.write(Buffer.from([0,255,7]));setTimeout(()=>process.exit(0),360000)'],{journal:writer,maxOutputBytes:1024,timeoutMs:110000,observe:()=>{if(published)return;published=true;writeFileSync(process.argv[2],'');const end=Date.now()+360000;while(!existsSync(process.argv[2]+'.release')){if(Date.now()>=end)process.exit(0);Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);}writeFileSync(process.argv[2],'ready')}});writer.close();`;
   const pending = runProcess(
     root,
     {

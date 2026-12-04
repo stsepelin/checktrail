@@ -16,9 +16,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   FIXTURE_LONG_LIFETIME_MS,
+  captureFixtureProcesses,
+  type FixtureProcess,
   killFixtureProcesses,
   nodeBoundedWriter,
-  readFixturePid,
 } from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -483,6 +484,7 @@ test(
         timeoutMs: mode === "timeout" ? 45000 : 60000,
         signal: abort.signal,
       });
+      let fixtures: FixtureProcess[] = [];
       let ids: { parent: number; child: number; temp: string } | undefined;
       try {
         // Startup remains inside the execution budget, with time left after reach.
@@ -509,6 +511,7 @@ test(
         );
         process.kill(ids.parent, 0);
         process.kill(ids.child, 0);
+        fixtures = captureFixtureProcesses([ids.parent, ids.child]);
         await writeFile(path.join(root, "worker.release"), "go");
         if (mode === "cancel") abort.abort();
         const report = await pending,
@@ -550,11 +553,7 @@ test(
           (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT",
         );
       } finally {
-        killFixtureProcesses([
-          ids?.child,
-          ids?.parent,
-          await readFixturePid(path.join(root, "child.ready")),
-        ]);
+        killFixtureProcesses(fixtures);
         abort.abort();
         await pending.catch(() => {});
         for (const file of [

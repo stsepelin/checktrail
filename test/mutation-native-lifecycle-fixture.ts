@@ -7,7 +7,6 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   FIXTURE_LONG_LIFETIME_MS,
   FIXTURE_WRITE_LIMIT_BYTES,
-  killFixtureProcesses,
 } from "./fixture-bounds.js";
 import { inventory } from "../src/inventory.js";
 import { runMutations } from "../src/mutation.js";
@@ -149,6 +148,9 @@ export async function mutationInterruption(
         stat[19],
       );
       witnesses.push({ ...record, start: stat[19]!, cpuNanoseconds });
+      // Stopped only to bind its identity: a body left stopped could not reach
+      // its own deadline if this test process died before the runner's cleanup.
+      process.kill(record.pid, "SIGCONT");
     }
     assert.notEqual(witnesses[0]!.pid, witnesses[1]!.pid);
     assert.equal(witnesses[0]!.cwd, witnesses[1]!.cwd);
@@ -171,7 +173,6 @@ export async function mutationInterruption(
     }
     if (kind === "output") {
       await writeFile(releaseMarker, "original release");
-      for (const witness of witnesses) process.kill(witness.pid, "SIGCONT");
     } else if (kind !== "timeout") controller.abort();
     const report = nativeMutationReportSchema.parse(await running);
     assert.equal(report.complete, false);
@@ -253,7 +254,12 @@ export async function mutationInterruption(
         (stat) => stat.split(") ")[1]!.split(" ")[19],
         () => undefined,
       );
-      if (start === witness.start) killFixtureProcesses([witness.pid]);
+      if (start === witness.start)
+        try {
+          process.kill(witness.pid, "SIGKILL");
+        } catch {
+          // Already gone between the identity read and the signal.
+        }
     }
     controller.abort();
     await running;

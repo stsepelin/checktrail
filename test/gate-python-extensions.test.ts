@@ -18,8 +18,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   FIXTURE_LIFETIME_MS,
   FIXTURE_WRITE_LIMIT_BYTES,
+  captureFixtureProcesses,
+  type FixtureProcess,
   killFixtureProcesses,
-  readFixturePid,
 } from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -564,6 +565,7 @@ test(
           signal: abort.signal,
         });
         void pending.catch(() => {});
+        let fixtures: FixtureProcess[] = [];
         let ids:
           | {
               token: string;
@@ -589,6 +591,7 @@ test(
           );
           assert.equal(ids.token, token);
           assertLifecyclePids(ids);
+          fixtures = captureFixtureProcesses([ids.parent, ids.child]);
           process.kill(ids.parent, 0);
           process.kill(ids.child, 0);
           if (mode === "cancel") abort.abort();
@@ -616,11 +619,7 @@ test(
           assert.match(path.basename(ids.temporary), /^checktrail-command-/);
           await assert.rejects(access(ids.temporary));
         } finally {
-          killFixtureProcesses([
-            ids?.child,
-            ids?.parent,
-            await readFixturePid(path.join(root, "child.ready")),
-          ]);
+          killFixtureProcesses(fixtures);
           abort.abort();
           await pending.catch(() => {});
         }

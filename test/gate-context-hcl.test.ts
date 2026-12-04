@@ -4,9 +4,10 @@ import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   FIXTURE_LIFETIME_MS,
+  captureFixtureProcesses,
+  type FixtureProcess,
   killFixtureProcesses,
   nodeBoundedWriter,
-  readFixturePid,
 } from "./fixture-bounds.js";
 import { spawnSync } from "node:child_process";
 import {
@@ -693,6 +694,7 @@ test("context-hcl lifecycle acceptance", native, async (t) => {
           },
         },
       );
+    let fixtures: FixtureProcess[] = [];
     let ids: { parent: number; child: number } | undefined;
     try {
       for (let i = 0; i < 300; i++) {
@@ -714,6 +716,7 @@ test("context-hcl lifecycle acceptance", native, async (t) => {
       );
       process.kill(ids.parent, 0);
       process.kill(ids.child, 0);
+      fixtures = captureFixtureProcesses([ids.parent, ids.child]);
       await writeFile(path.join(root, "worker.release"), "go");
       if (mode === "cancel") abort.abort();
       const ran = await pending;
@@ -747,11 +750,7 @@ test("context-hcl lifecycle acceptance", native, async (t) => {
         "The product must stop the child before the child's own bound ends it",
       );
     } finally {
-      killFixtureProcesses([
-        ids?.child,
-        ids?.parent,
-        await readFixturePid(path.join(root, "child.ready")),
-      ]);
+      killFixtureProcesses(fixtures);
       abort.abort();
       await pending;
       for (const file of [

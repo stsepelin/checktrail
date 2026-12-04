@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 
 /**
  * Bounds for fixture processes that tests spawn to hold a slot open or to
@@ -34,9 +34,10 @@ export function nodeHolder(ms: number = FIXTURE_HOLD_MS): string {
 }
 
 /**
- * Node statement that floods `stream` with `chunk` (a JavaScript expression)
- * every millisecond while `release` (a JavaScript condition) holds, for at
- * most `lifetimeMs` and FIXTURE_WRITE_LIMIT_BYTES. On its natural end, or when
+ * Node statement that floods `stream` with `chunk` (a JavaScript expression
+ * for a string or Buffer; `fs` is in scope) every millisecond while `release`
+ * (a JavaScript condition, `fs` in scope) holds, for at most `lifetimeMs` and
+ * exactly FIXTURE_WRITE_LIMIT_BYTES encoded bytes. On its natural end, or when
  * the stream closes under it, it writes `reason bytes` to `exhausted` and
  * exits; only a signal ends it without that marker. It uses single quotes
  * only, so it embeds in any JavaScript string, and works in CommonJS and ES
@@ -51,45 +52,83 @@ export function nodeBoundedWriter(options: {
 }): string {
   if (/['\\\n]/.test(options.exhausted))
     throw Error("Exhausted marker path must not need escaping");
-  const target = "'" + options.exhausted + "'";
-  return `{const fs=process.getBuiltinModule('node:fs'),stop=Date.now()+${options.lifetimeMs};let written=0;const end=reason=>{fs.writeFileSync(${target},reason+' '+written);process.exit(0)};process.${options.stream}.on('error',()=>end('stream-closed'));setInterval(()=>{if(Date.now()>=stop||written>=${FIXTURE_WRITE_LIMIT_BYTES})end('bound');if(${options.release}){const bytes=${options.chunk};process.${options.stream}.write(bytes);written+=bytes.length;}},1);}`;
+  const target = "'" + options.exhausted + "'",
+    limit = FIXTURE_WRITE_LIMIT_BYTES;
+  return `{const fs=process.getBuiltinModule('node:fs'),stop=Date.now()+${options.lifetimeMs};let written=0;const end=reason=>{fs.writeFileSync(${target},reason+' '+written);process.exit(0)};process.${options.stream}.on('error',()=>end('stream-closed'));setInterval(()=>{if(Date.now()>=stop||written>=${limit})end('bound');if(${options.release}){const chunk=${options.chunk},bytes=(typeof chunk==='string'?Buffer.from(chunk):chunk).subarray(0,${limit}-written);process.${options.stream}.write(bytes);written+=bytes.length;}},1);}`;
 }
 
-const registered = new Set<number>();
+/** A fixture process as observed alive: its PID, group and start time. */
+export interface FixtureProcess {
+  pid: number;
+  group: number;
+  started: string;
+}
+function observe(pid: number): FixtureProcess | undefined {
+  // Synchronous, so the exit hook can use it; POSIX `ps` on macOS and Linux.
+  if (process.platform === "win32") return undefined;
+  const result = spawnSync("ps", ["-o", "pgid=,lstart=", "-p", String(pid)], {
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  const match = /^\s*(\d+)\s+(.+?)\s*$/.exec(result.stdout ?? "");
+  if (result.status !== 0 || !match) return undefined;
+  return { pid, group: Number(match[1]), started: match[2]! };
+}
+
+const registered = new Map<number, FixtureProcess>();
 let reaperInstalled = false;
 /**
- * Remember fixture PIDs so they and the groups they lead are killed when this
- * test process exits or is terminated by SIGTERM, SIGINT or SIGHUP before the
- * test's own cleanup ran. SIGKILL of the test process cannot be intercepted;
- * the fixtures' own lifetimes bound that case.
+ * Record fixture PIDs the test has just observed alive, with the group and
+ * start time that identify them, and reap them if this test process exits or
+ * is terminated by SIGTERM, SIGINT or SIGHUP before the test's own cleanup
+ * runs. SIGKILL of the test process cannot be intercepted; the fixtures' own
+ * lifetimes bound that case.
  */
-export function registerFixtureProcesses(
+export function captureFixtureProcesses(
   pids: Iterable<number | undefined>,
-): void {
-  for (const pid of pids)
-    if (pid !== undefined && Number.isSafeInteger(pid) && pid > 1)
-      registered.add(pid);
-  if (reaperInstalled) return;
-  reaperInstalled = true;
-  process.once("exit", () => killFixtureProcesses([...registered]));
-  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const)
-    process.once(signal, () => {
-      killFixtureProcesses([...registered]);
-      process.kill(process.pid, signal);
-    });
+): FixtureProcess[] {
+  const captured: FixtureProcess[] = [];
+  for (const pid of pids) {
+    if (pid === undefined || !Number.isSafeInteger(pid) || pid <= 1) continue;
+    if (pid === process.pid) continue;
+    const row = observe(pid);
+    if (!row) continue;
+    captured.push(row);
+    registered.set(pid, row);
+  }
+  if (!reaperInstalled) {
+    reaperInstalled = true;
+    process.once("exit", () => killFixtureProcesses([...registered.values()]));
+    for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const)
+      process.once(signal, () => {
+        killFixtureProcesses([...registered.values()]);
+        process.kill(process.pid, signal);
+      });
+  }
+  return captured;
 }
 
 /**
- * SIGKILL each fixture process and the group it leads, for `finally` blocks
- * that run whether or not the test failed. Absent processes are skipped; the
- * PIDs come from the test's own witnesses, observed alive in this test.
+ * SIGKILL each captured fixture process that is still the same process (same
+ * PID, group and start time), and the group it leads. A PID that has exited,
+ * or now names another process, is left alone. For `finally` blocks that run
+ * whether or not the test failed.
  */
-export function killFixtureProcesses(pids: Iterable<number | undefined>): void {
-  for (const pid of pids) {
-    if (pid === undefined || !Number.isSafeInteger(pid) || pid <= 1) continue;
-    registered.delete(pid);
-    if (pid === process.pid) continue;
-    for (const target of process.platform === "win32" ? [pid] : [-pid, pid]) {
+export function killFixtureProcesses(fixtures: Iterable<FixtureProcess>): void {
+  for (const fixture of fixtures) {
+    registered.delete(fixture.pid);
+    const current = observe(fixture.pid);
+    if (
+      !current ||
+      current.started !== fixture.started ||
+      current.group !== fixture.group
+    )
+      continue;
+    const targets =
+      fixture.group === fixture.pid
+        ? [-fixture.pid, fixture.pid]
+        : [fixture.pid];
+    for (const target of targets) {
       try {
         process.kill(target, "SIGKILL");
       } catch (error) {
@@ -97,18 +136,5 @@ export function killFixtureProcesses(pids: Iterable<number | undefined>): void {
         if (code !== "ESRCH" && code !== "EPERM") throw error;
       }
     }
-  }
-}
-
-/** PID a fixture published as the whole contents of `file`, if any. */
-export async function readFixturePid(
-  file: string,
-): Promise<number | undefined> {
-  try {
-    const pid = Number((await readFile(file, "utf8")).trim());
-    return Number.isSafeInteger(pid) && pid > 1 ? pid : undefined;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw error;
   }
 }

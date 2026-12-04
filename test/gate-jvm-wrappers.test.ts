@@ -15,7 +15,11 @@ import { test } from "node:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
-import { killFixtureProcesses, readFixturePid } from "./fixture-bounds.js";
+import {
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+} from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { evaluate } from "../src/evidence.js";
@@ -565,6 +569,7 @@ test(
           environment: { CHECKTRAIL_JVM_WAITING: marker },
         });
         void pending.catch(() => {});
+        let fixtures: FixtureProcess[] = [];
         let ids:
           | { parent: number; child: number; temporary: string; token: string }
           | undefined;
@@ -590,6 +595,7 @@ test(
           );
           process.kill(ids.parent, 0);
           process.kill(ids.child, 0);
+          fixtures = captureFixtureProcesses([ids.parent, ids.child]);
           assert.ok(path.isAbsolute(ids.temporary));
           assert.match(path.basename(ids.temporary), /^checktrail-command-/);
           await access(ids.temporary);
@@ -642,11 +648,7 @@ test(
             "keep",
           );
         } finally {
-          killFixtureProcesses([
-            ids?.child,
-            ids?.parent,
-            await readFixturePid(marker + ".child"),
-          ]);
+          killFixtureProcesses(fixtures);
           abort.abort();
           await pending;
           await rm(f.root, { recursive: true, force: true });

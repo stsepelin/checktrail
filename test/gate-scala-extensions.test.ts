@@ -14,7 +14,11 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
-import { killFixtureProcesses, readFixturePid } from "./fixture-bounds.js";
+import {
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+} from "./fixture-bounds.js";
 import { tmpdir } from "node:os";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -527,6 +531,7 @@ test(
         environment: { CHECKTRAIL_SCALA_WAITING: marker },
       });
       void pending.catch(() => {});
+      let fixtures: FixtureProcess[] = [];
       let ids:
         | { parent: number; child: number; temporary: string; token: string }
         | undefined;
@@ -548,6 +553,7 @@ test(
         assert.equal(ids.token, mode);
         assert.ok(ids.parent > 1 && ids.child > 1 && ids.parent !== ids.child);
         for (const pid of [ids.parent, ids.child]) process.kill(pid, 0);
+        fixtures = captureFixtureProcesses([ids.parent, ids.child]);
         await access(ids.temporary);
         if (mode === "cancel") abort.abort();
         if (mode === "output") await writeFile(marker + ".release", "release");
@@ -595,11 +601,7 @@ test(
         );
         await assert.rejects(access(f.marker));
       } finally {
-        killFixtureProcesses([
-          ids?.child,
-          ids?.parent,
-          await readFixturePid(marker + ".child"),
-        ]);
+        killFixtureProcesses(fixtures);
         abort.abort();
         await pending;
       }

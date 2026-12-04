@@ -504,6 +504,7 @@ const fs=require('node:fs');
 const children=[0,1].map(()=>spawn(process.execPath,['-e','setTimeout(()=>process.exit(0),120000)'],{detached:true,stdio:'inherit'}));
 fs.writeFileSync(process.argv[1],JSON.stringify({root:process.pid,a:children[0].pid,b:children[1].pid,temp:process.env.CHECKTRAIL_TEMP}));
 const interval=setInterval(()=>{if(process.argv[2] && fs.existsSync(process.argv[2])){clearInterval(interval);process.exit(0)}},25);
+setTimeout(()=>process.exit(0),120000);
 `;
 async function treeReceipt(state: { root: number; temp: string }) {
   const file = path.join(path.dirname(state.temp), "receipt.json");

@@ -20,7 +20,8 @@ import {
   FIXTURE_LIFETIME_MS,
   killFixtureProcesses,
   nodeBoundedWriter,
-  readFixturePid,
+  captureFixtureProcesses,
+  type FixtureProcess,
 } from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -562,27 +563,33 @@ const timer=setInterval(()=>{if(!fs.existsSync('child.ready'))return;clearInterv
       signal: controller.signal,
     },
   );
+  let fixtures: FixtureProcess[] = [];
   t.after(async () => {
-    killFixtureProcesses([
-      await readFixturePid(path.join(root, "child.ready")),
-      await readFixturePid(path.join(root, "parent.ready")),
-    ]);
+    killFixtureProcesses(fixtures);
     controller.abort();
     await pending;
   });
-  if (mode === "cancelled") {
-    let ready = false;
-    const until = Date.now() + 12000;
-    while (Date.now() < until) {
-      try {
-        await readFile(path.join(root, "parent.ready"));
-        ready = true;
-        break;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-        await delay(20);
-      }
+  // Every mode identifies the collector family as soon as it publishes, so
+  // teardown can stop exactly those processes if the product did not.
+  let ready = false;
+  const until = Date.now() + 12000;
+  while (Date.now() < until) {
+    try {
+      const parentPid = Number(
+        await readFile(path.join(root, "parent.ready"), "utf8"),
+      );
+      fixtures = captureFixtureProcesses([
+        Number(await readFile(path.join(root, "child.ready"), "utf8")),
+        parentPid,
+      ]);
+      ready = true;
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      await delay(20);
     }
+  }
+  if (mode === "cancelled")
     try {
       assert.equal(
         ready,
@@ -592,7 +599,6 @@ const timer=setInterval(()=>{if(!fs.existsSync('child.ready'))return;clearInterv
     } finally {
       controller.abort();
     }
-  }
   const result = await pending;
   assert.equal(result.errorCode, undefined);
   assert.equal(result.cancelled, mode === "cancelled");
