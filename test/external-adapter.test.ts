@@ -444,7 +444,7 @@ test("external cancellation kills a running adapter child and cleans its verifie
   const ready = path.join(root, ".checktrail/ready.json");
   const marker = path.join(root, ".checktrail/child-ran");
   const child = `setTimeout(() => require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'alive'), 1200);`;
-  const program = `import {spawn} from 'node:child_process'; import {writeFile} from 'node:fs/promises'; import process from 'node:process'; const child=spawn(process.execPath,['-e',${JSON.stringify(child)}]); await writeFile(${JSON.stringify(ready)},JSON.stringify({pid:child.pid,temporary:process.env.CHECKTRAIL_TEMP})); setInterval(()=>{},1000);`;
+  const program = `import {spawn} from 'node:child_process'; import {writeFile} from 'node:fs/promises'; import process from 'node:process'; const child=spawn(process.execPath,['-e',${JSON.stringify(child)}]); await writeFile(${JSON.stringify(ready)},JSON.stringify({pid:child.pid,temporary:process.env.CHECKTRAIL_TEMP})); setTimeout(()=>process.exit(0),120000);`;
   const reference = await bundle(t, program);
   const controller = new AbortController();
   const running = validate(root, {

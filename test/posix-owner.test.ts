@@ -98,7 +98,7 @@ async function originalTree(t: TestContext) {
     target = path.join(root, "target.mjs");
   await writeFile(
     target,
-    `import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';const args=['-e','setInterval(()=>{},1000)'];const ordinary=spawn(process.execPath,args,{stdio:'ignore'}),detached=spawn(process.execPath,args,{detached:true,stdio:'ignore'});writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid,ordinary:ordinary.pid,detached:detached.pid}));setInterval(()=>{},1000);`,
+    `import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';const args=['-e','setTimeout(()=>process.exit(0),180000)'];const ordinary=spawn(process.execPath,args,{stdio:'ignore'}),detached=spawn(process.execPath,args,{detached:true,stdio:'ignore'});writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid,ordinary:ordinary.pid,detached:detached.pid}));setTimeout(()=>process.exit(0),180000);`,
   );
   return { root, ready, target };
 }
@@ -114,7 +114,7 @@ test(
     );
     const sibling = spawn(
         process.execPath,
-        ["-e", "setInterval(()=>{},1000)"],
+        ["-e", "setTimeout(()=>process.exit(0),180000)"],
         { stdio: "ignore" },
       ),
       siblingExit = once(sibling, "exit"),
@@ -198,7 +198,7 @@ test(
           executable: process.execPath,
           args: [
             "-e",
-            `const{spawn}=require('node:child_process');const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});require('node:fs').writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:child.pid}));child.unref();process.stdout.write('Original completed body.');`,
+            `const{spawn}=require('node:child_process');const child=spawn(process.execPath,['-e','setTimeout(()=>process.exit(0),180000)'],{stdio:'ignore'});require('node:fs').writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:child.pid}));child.unref();process.stdout.write('Original completed body.');`,
           ],
           cwd: ".",
         },

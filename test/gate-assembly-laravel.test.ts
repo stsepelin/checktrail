@@ -8,6 +8,13 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+} from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createPlan, validate } from "../src/engine.js";
@@ -471,10 +478,10 @@ test(
   async (t) => {
     for (const mode of ["cancel", "timeout", "output"]) {
       const root = await project(t);
-      const child = `<?php posix_setsid();${lifecyclePidPublication("php", "child")}while(!file_exists('worker.release'))usleep(10000);if('${mode}'==='output')while(true){fwrite(STDOUT,str_repeat('original',4096));usleep(1000);}while(true)usleep(10000);`;
+      const child = `<?php posix_setsid();$end=microtime(true)+${FIXTURE_LIFETIME_MS / 1000};${lifecyclePidPublication("php", "child")}while(!file_exists('worker.release')&&microtime(true)<$end)usleep(10000);$written=0;$reason='bound';if('${mode}'==='output'){while($written<${FIXTURE_WRITE_LIMIT_BYTES}&&microtime(true)<$end){$n=@fwrite(STDOUT,str_repeat('original',4096));if(!$n){$reason='stream-closed';break;}$written+=$n;usleep(1000);}}else while(microtime(true)<$end)usleep(10000);file_put_contents('child.exhausted',$reason.' '.$written);`;
       await writeFile(path.join(root, "child.php"), child);
       const token = "original-" + mode;
-      const witness = `$worker=proc_open([PHP_BINARY,base_path('child.php')],[0=>['file','/dev/null','r'],1=>STDOUT,2=>STDERR],$pipes,base_path());while(!is_file(base_path('child.ready')))usleep(10000);file_put_contents(base_path('parent.pending'),json_encode(['token'=>'${token}','parent'=>getmypid(),'child'=>(int)file_get_contents(base_path('child.ready')),'temporary'=>getenv('CHECKTRAIL_TEMP')]));rename(base_path('parent.pending'),base_path('parent.ready'));while(proc_get_status($worker)['running'])usleep(10000);`;
+      const witness = `$worker=proc_open([PHP_BINARY,base_path('child.php')],[0=>['file','/dev/null','r'],1=>STDOUT,2=>STDERR],$pipes,base_path());$ready_end=microtime(true)+${FIXTURE_LIFETIME_MS / 1000};while(!is_file(base_path('child.ready'))&&microtime(true)<$ready_end)usleep(10000);file_put_contents(base_path('parent.pending'),json_encode(['token'=>'${token}','parent'=>getmypid(),'child'=>(int)file_get_contents(base_path('child.ready')),'temporary'=>getenv('CHECKTRAIL_TEMP')]));rename(base_path('parent.pending'),base_path('parent.ready'));while(proc_get_status($worker)['running'])usleep(10000);`;
       await writeFile(
         path.join(root, "assembly.php"),
         source["assembly.php"]!.replace(
@@ -489,6 +496,7 @@ test(
           signal: abort.signal,
         });
       void pending.catch(() => {});
+      let fixtures: FixtureProcess[] = [];
       let ids:
         | { token: string; parent: number; child: number; temporary: string }
         | undefined;
@@ -510,6 +518,7 @@ test(
         );
         assert.equal(ids.token, token);
         assertLifecyclePids(ids);
+        fixtures = captureFixtureProcesses([ids.parent, ids.child]);
         for (const pid of [ids.parent, ids.child]) process.kill(pid, 0);
         await writeFile(path.join(root, "worker.release"), "go");
         if (mode === "cancel") abort.abort();
@@ -541,10 +550,16 @@ test(
           );
         }
         await assert.rejects(
+          access(path.join(root, "child.exhausted")),
+          (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT",
+          "The product must stop the child before the child's own bound ends it",
+        );
+        await assert.rejects(
           access(ids.temporary),
           (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT",
         );
       } finally {
+        killFixtureProcesses(fixtures);
         abort.abort();
         await pending.catch(() => {});
         for (const name of [
@@ -553,6 +568,7 @@ test(
           "parent.ready",
           "parent.pending",
           "worker.release",
+          "child.exhausted",
         ])
           await rm(path.join(root, name), { force: true });
       }

@@ -517,7 +517,7 @@ test("workflow audit bounds oversized and unserializable input honestly without 
 test("workflow audit disposal waits for native cleanup accounting before finalization", async (t) => {
   const { file, directory } = await auditFile(t),
     ready = path.join(directory, "ready");
-  const code = `export async function decision(name){process.stdout.write('original-audit-ready\\n',()=>process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(ready)},'ready'));await new Promise(()=>{setInterval(()=>{},1000)});return name.startsWith('grant');}\n`;
+  const code = `export async function decision(name){process.stdout.write('original-audit-ready\\n',()=>process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(ready)},'ready'));await new Promise(resolve=>setTimeout(resolve,120000));return name.startsWith('grant');}\n`;
   const { root, target } = await setup(t, code);
   const session = new ReviewWorkflowSession(root, {
     allowReviewSource: true,
@@ -1182,7 +1182,7 @@ test("workflow audit native receipts retain timeout and post-execution stale evi
       { file } = await auditFile(t);
     const code =
       variant === "timeout"
-        ? "export async function decision(){await new Promise(()=>{setInterval(()=>{},1000)});return false;}\n"
+        ? "export async function decision(){await new Promise(resolve=>setTimeout(resolve,120000));return false;}\n"
         : `export function decision(name){process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(path.join(root, "subject.mjs"))},'export function decision(){return false;}\\n');return name.startsWith('grant');}\n`;
     await writeFile(path.join(root, "subject.mjs"), code);
     const revised = await createReviewContext(root, context.selection);

@@ -15,6 +15,13 @@ import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { test, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LONG_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+} from "./fixture-bounds.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { createPlan, validate } from "../src/engine.js";
@@ -73,9 +80,18 @@ $app->booted(function () use ($app) {
     file_put_contents(base_path('.checktrail/ready.json'), json_encode(['token' => '${token}', 'phase' => 'framework-booted', 'pid' => getmypid(), 'directory' => $directory, 'parent' => dirname($directory), 'environment' => $app->environment(), 'dotenvProbe' => env('SYNTHETIC_DOTENV_PROBE')], JSON_THROW_ON_ERROR));
     if ('${mode}' === 'error') throw new RuntimeException('original reached bootstrap failure');
     if ('${mode}' === 'normal') return;
-    while (!file_exists(base_path('.checktrail/go')) || file_get_contents(base_path('.checktrail/go')) !== 'go') usleep(10000);
-    if ('${mode}' === 'output') while (true) fwrite(STDOUT, str_repeat('original-output', 8192));
-    while (true) usleep(10000);
+    $end = microtime(true) + ${FIXTURE_LONG_LIFETIME_MS / 1000};
+    while ((!file_exists(base_path('.checktrail/go')) || file_get_contents(base_path('.checktrail/go')) !== 'go') && microtime(true) < $end) usleep(10000);
+    $written = 0;
+    $reason = 'bound';
+    if ('${mode}' === 'output') {
+        while ($written < ${FIXTURE_WRITE_LIMIT_BYTES} && microtime(true) < $end) {
+            $n = @fwrite(STDOUT, substr(str_repeat('original-output', 8192), 0, ${FIXTURE_WRITE_LIMIT_BYTES} - $written));
+            if (!$n) { $reason = 'stream-closed'; break; }
+            $written += $n;
+        }
+    } else while (microtime(true) < $end) usleep(10000);
+    file_put_contents(base_path('.checktrail/exhausted'), $reason.' '.$written);
 });
 return $app;
 `,
@@ -188,8 +204,11 @@ test(
       signal: controller.signal,
       timeoutMs: 20000,
     });
+    let observed: Ready | undefined,
+      fixtures: FixtureProcess[] = [];
     try {
-      const observed = await ready(root, token);
+      observed = await ready(root, token);
+      fixtures = captureFixtureProcesses([observed.pid]);
       retainCleanup(t, observed);
       owned(observed);
       assert.equal(
@@ -218,7 +237,9 @@ test(
         ),
         observed,
       );
+      await absent(path.join(root, ".checktrail/exhausted"));
     } finally {
+      killFixtureProcesses(fixtures);
       controller.abort();
       await running;
     }
@@ -240,12 +261,11 @@ test(
         signal: controller.signal,
         timeoutMs: mode === "deadline" ? 5000 : 20000,
       });
+      let observed: Ready | undefined,
+        fixtures: FixtureProcess[] = [];
       try {
-        const observed = await ready(
-          root,
-          token,
-          mode === "deadline" ? 4500 : 10000,
-        );
+        observed = await ready(root, token, mode === "deadline" ? 4500 : 10000);
+        fixtures = captureFixtureProcesses([observed.pid]);
         retainCleanup(t, observed);
         owned(observed);
         assert.equal(
@@ -274,7 +294,10 @@ test(
         await absent(observed.directory);
         await absent(observed.parent);
         await projectCachesUnchanged(root);
+        // Only a product stop ends the native body before its own bound.
+        await absent(path.join(root, ".checktrail/exhausted"));
       } finally {
+        killFixtureProcesses(fixtures);
         controller.abort();
         await running;
       }

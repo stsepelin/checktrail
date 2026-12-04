@@ -14,6 +14,11 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+} from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createPlan, validate } from "../src/engine.js";
@@ -461,8 +466,9 @@ test(
           signal: abort.signal,
         });
         void pending.catch(() => {});
+        let fixtures: FixtureProcess[] = [];
+        let ids: { token: string; parent: number; child: number } | undefined;
         try {
-          let ids: { token: string; parent: number; child: number } | undefined;
           for (let i = 0; i < 300; i++) {
             try {
               ids = JSON.parse(
@@ -480,6 +486,7 @@ test(
           );
           assert.equal(ids.token, token);
           assertJavascriptLifecyclePids(ids);
+          fixtures = captureFixtureProcesses([ids.parent, ids.child]);
           for (const pid of [ids.parent, ids.child]) process.kill(pid, 0);
           await writeFile(path.join(root, "worker.release"), "go");
           if (mode === "cancel") abort.abort();
@@ -509,7 +516,14 @@ test(
                 errorCode: processResult.errorCode ?? null,
               }),
             );
+          await assert.rejects(
+            access(path.join(root, "child.exhausted")),
+            (error: unknown) =>
+              (error as NodeJS.ErrnoException).code === "ENOENT",
+            "The product must stop the child before the child's own bound ends it",
+          );
         } finally {
+          killFixtureProcesses(fixtures);
           abort.abort();
           await pending.catch(() => {});
         }

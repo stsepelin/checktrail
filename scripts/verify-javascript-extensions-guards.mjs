@@ -165,6 +165,7 @@ const pins = new Map(
         ...controls.map((c) => c.test),
         "javascript-extensions-fixture.js",
         "helpers.js",
+        "fixture-bounds.js",
         "tool-fixture.js",
       ]),
     ].map(async (name) => {

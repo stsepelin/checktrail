@@ -13,6 +13,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  killFixtureProcesses,
+  captureFixtureProcesses,
+  type FixtureProcess,
+} from "./fixture-bounds.js";
 import { parse } from "yaml";
 import { fixtureGit } from "./git-fixture.js";
 const {
@@ -715,7 +720,7 @@ test("CI rejects unrestored mutation bytes and changes to the original source", 
 });
 test("CI command cancellation removes detached descendants after a physical start marker", async (t) => {
   const { root, outer } = await repository(t, {
-    "hang.mjs": `import{spawn}from'node:child_process';import{writeFile,access}from'node:fs/promises';import{setTimeout as delay}from'node:timers/promises';const marker=process.argv[2];const child=spawn(process.execPath,['-e',"setInterval(()=>{},1000)"],{detached:true,stdio:'ignore'});await writeFile(marker,'');while(!await access(marker+'.observed-empty').then(()=>true,()=>false))await delay(10);await writeFile(marker,String(child.pid));setInterval(()=>{},1000);`,
+    "hang.mjs": `import{spawn}from'node:child_process';import{writeFile,access}from'node:fs/promises';import{setTimeout as delay}from'node:timers/promises';const marker=process.argv[2];setTimeout(()=>process.exit(0),120000);const child=spawn(process.execPath,['-e',"setTimeout(()=>process.exit(0),120000)"],{detached:true,stdio:'ignore'});await writeFile(marker,'');while(!await access(marker+'.observed-empty').then(()=>true,()=>false))await delay(10);await writeFile(marker,String(child.pid));`,
   });
   const abort = new AbortController(),
     marker = path.join(outer, "pid");
@@ -725,9 +730,10 @@ test("CI command cancellation removes detached descendants after a physical star
     log: path.join(outer, "hang.log"),
   });
   const observed = assert.rejects(promise, /failed or cancelled/);
+  let pid = 0,
+    fixtures: FixtureProcess[] = [];
   try {
-    let pid = 0,
-      observedEmpty = false;
+    let observedEmpty = false;
     for (let i = 0; i < 200; i++) {
       const contents = await readFile(marker, "utf8").catch((error) => {
         if (error.code === "ENOENT") return undefined;
@@ -738,7 +744,10 @@ test("CI command cancellation removes detached descendants after a physical star
         await writeFile(marker + ".observed-empty", "observed");
       } else if (contents !== undefined && /^[1-9]\d*$/.test(contents)) {
         pid = Number(contents);
-        if (Number.isSafeInteger(pid) && pid > 1) break;
+        if (Number.isSafeInteger(pid) && pid > 1) {
+          fixtures = captureFixtureProcesses([pid]);
+          break;
+        }
       }
       await delay(10);
     }
@@ -748,6 +757,7 @@ test("CI command cancellation removes detached descendants after a physical star
     await observed;
     assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
   } finally {
+    killFixtureProcesses(fixtures);
     abort.abort();
     await observed;
   }
@@ -796,7 +806,7 @@ test("CI rejects an added mutation input even when all original bytes were resto
 test("CI lane deadline terminates both physically started commands and cannot report complete", async (t) => {
   const { root, outer } = await repository(t, {
     "deadline.mjs":
-      "import{writeFile,link}from'node:fs/promises';const marker=process.argv[2],partial=marker+'.partial';await writeFile(partial,JSON.stringify({pid:process.pid,tmp:process.env.TMPDIR}),{flag:'wx'});await link(partial,marker);setInterval(()=>{},1000);",
+      "import{writeFile,link}from'node:fs/promises';const marker=process.argv[2],partial=marker+'.partial';await writeFile(partial,JSON.stringify({pid:process.pid,tmp:process.env.TMPDIR}),{flag:'wx'});await link(partial,marker);setTimeout(()=>process.exit(0),120000);",
   });
   const markers = [path.join(outer, "mutation"), path.join(outer, "package")];
   await assert.rejects(
@@ -822,7 +832,7 @@ test("CI reuses the restored mutation worker for packages, caps actual simultane
     prelude +
     `
 const [coord,id]=process.argv.slice(2);const stateFile=path.join(coord,'body-state.json');
-async function event(kind){const lock=path.join(coord,'body-lock');for(;;){try{await fs.mkdir(lock);break;}catch(e){if(e.code!=='EEXIST')throw e;await delay(5);}}
+async function event(kind){const lock=path.join(coord,'body-lock');for(const end=Date.now()+60000;;){if(Date.now()>=end)throw Error('Body lock was never released');try{await fs.mkdir(lock);break;}catch(e){if(e.code!=='EEXIST')throw e;await delay(5);}}
 try{const s=await fs.readFile(stateFile,'utf8').then(JSON.parse,e=>{if(e.code!=='ENOENT')throw e;return{active:0,peak:0,events:[]}});s.active+=kind==='start'?1:-1;assert.ok(s.active>=0&&s.active<=2,'More than two actual command bodies overlapped');s.peak=Math.max(s.peak,s.active);s.events.push({kind,id,pid:process.pid,root:process.cwd(),tmp:process.env.TMPDIR});await fs.writeFile(stateFile,JSON.stringify(s));}finally{await fs.rm(lock,{recursive:true});}}
 assert.equal(await fs.readFile(file,'utf8'),'original');await event('start');
 if(id==='mutation'){await fs.writeFile(file,'mutated');while(!await fs.access(path.join(coord,'p0-started')).then(()=>true,()=>false))await delay(5);await fs.writeFile(file,'original');}
@@ -978,7 +988,7 @@ test("CI cancellation after mutation completion stops both reached package worke
     "mutation.mjs": prelude,
     "hang.mjs":
       prelude +
-      `const marker=process.argv[2],partial=marker+'.partial';await fs.writeFile(partial,'',{flag:'wx'});await fs.writeFile(marker+'.opened','opened',{flag:'wx'});while(!await fs.access(marker+'.release').then(()=>true,e=>{if(e.code!=='ENOENT')throw e;return false;}))await delay(5);await fs.writeFile(partial,JSON.stringify({pid:process.pid,tmp:process.env.TMPDIR,root:process.cwd()}));await fs.link(partial,marker);setInterval(()=>{},1000);`,
+      `setTimeout(()=>process.exit(0),120000);const marker=process.argv[2],partial=marker+'.partial';await fs.writeFile(partial,'',{flag:'wx'});await fs.writeFile(marker+'.opened','opened',{flag:'wx'});while(!await fs.access(marker+'.release').then(()=>true,e=>{if(e.code!=='ENOENT')throw e;return false;}))await delay(5);await fs.writeFile(partial,JSON.stringify({pid:process.pid,tmp:process.env.TMPDIR,root:process.cwd()}));await fs.link(partial,marker);`,
     "unrun.mjs":
       prelude + `await fs.writeFile(process.argv[2],'incorrect admission');`,
   });

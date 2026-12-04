@@ -156,7 +156,7 @@ test(
       `import {writeFileSync} from 'node:fs';
  export default defineNuxtConfig({telemetry:false,devtools:{enabled:false},hooks:{ready:async()=>{
  writeFileSync('node_modules/nuxt-startup-state.json',JSON.stringify({pid:process.pid,temporary:process.env.CHECKTRAIL_TEMP}));
- await new Promise(()=>setInterval(()=>{},1000));
+ await new Promise(resolve=>setTimeout(resolve,120000));
  }}});`,
     );
     const controller = new AbortController();

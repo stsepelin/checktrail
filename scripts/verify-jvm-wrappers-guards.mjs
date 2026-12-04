@@ -111,6 +111,7 @@ const pins = new Map(
       "maven-fixture.js",
       "gradle-fixture.js",
       "helpers.js",
+      "fixture-bounds.js",
     ].map(async (name) => {
       const url = new URL("../dist/test/" + name, import.meta.url);
       return [url.href, await readFile(url)];

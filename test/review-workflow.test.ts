@@ -419,7 +419,7 @@ test("neutral workflow closing a running native case retains delivered bytes aft
   const temp = await mkdtemp(path.join(tmpdir(), "checktrail-original-ready-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const ready = path.join(temp, "ready");
-  const content = `export async function decision(name){process.stdout.write('original-ready\\n',()=>process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(ready)}, 'ready')); await new Promise(()=>{setInterval(()=>{},1000)}); return name.startsWith('grant');}\n`;
+  const content = `export async function decision(name){process.stdout.write('original-ready\\n',()=>process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(ready)}, 'ready')); await new Promise(resolve=>setTimeout(resolve,120000)); return name.startsWith('grant');}\n`;
   const { root, context, target } = await setup(t, content);
   const engine = new ReviewWorkflowEngine(root, {
     allowReviewSource: true,

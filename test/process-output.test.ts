@@ -58,7 +58,9 @@ test("physical output zero exact and multibyte overrun limits distinguish delive
   assert.equal(exact.capturedOutput!.completeForObservedStreams, true);
   const over = await runProcess(
     root,
-    command("process.stdout.write('é');setInterval(()=>{},1000);"),
+    command(
+      "process.stdout.write('é');setTimeout(()=>process.exit(0),120000);",
+    ),
     { timeoutMs: 10000, maxOutputBytes: 1, captureRawOutput: true },
   );
   assert.equal(over.truncated, true);
@@ -69,7 +71,11 @@ test("physical output zero exact and multibyte overrun limits distinguish delive
   assert.equal(over.capturedOutput!.completeForObservedStreams, false);
   for (const [source, truncated, complete] of [
     ["process.exit(0)", false, true],
-    ["process.stdout.write('x');setInterval(()=>{},1000)", true, false],
+    [
+      "process.stdout.write('x');setTimeout(()=>process.exit(0),120000)",
+      true,
+      false,
+    ],
   ] as const) {
     const result = await runProcess(root, command(source), {
       timeoutMs: 10000,

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import { FIXTURE_LIFETIME_MS } from "./fixture-bounds.js";
 import { inventory } from "../src/inventory.js";
 import {
   runMutations,
@@ -296,11 +297,19 @@ test("original-source changes invalidate otherwise classified experiments", asyn
 
 test("a hanging mutant exhausts the shared budget without being classified as killed", async (t) => {
   const { root, recipe } = await example(t);
-  recipe.mutations[0]!.replacement = "(()=>{while(true){}})()";
+  const exhausted = path.join(await fixture(t, {}), "mutant.exhausted");
+  // Busy far past the 2 s budget, yet bounded if the trial is ever orphaned;
+  // only the mutant's own bound writes the marker.
+  recipe.mutations[0]!.replacement = `(()=>{const end=Date.now()+${FIXTURE_LIFETIME_MS};while(Date.now()<end){}process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(exhausted)},'bound')})()`;
   const report = await runMutations(root, recipe, {
     trusted: true,
     timeoutMs: 2000,
   });
+  await assert.rejects(
+    access(exhausted),
+    { code: "ENOENT" },
+    "The runner must stop the hanging mutant before its own bound ends it",
+  );
   assert.equal(report.complete, false);
   assert.equal(report.trials[0]?.status, "inconclusive");
   assert.equal(report.trials[1]?.status, "not-run");

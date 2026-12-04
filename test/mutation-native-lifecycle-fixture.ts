@@ -4,6 +4,10 @@ import { access, mkdir, readFile, readlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LONG_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+} from "./fixture-bounds.js";
 import { inventory } from "../src/inventory.js";
 import { runMutations } from "../src/mutation.js";
 import { nativeMutationReportSchema } from "../src/mutation-native-schema.js";
@@ -25,13 +29,15 @@ export async function mutationInterruption(
   await mkdir(folder, { recursive: true });
   const parentMarker = path.join(folder, "parent.json"),
     childMarker = path.join(folder, "child.json"),
-    releaseMarker = path.join(folder, "release");
+    releaseMarker = path.join(folder, "release"),
+    childExhausted = path.join(folder, "child.exhausted"),
+    parentExhausted = path.join(folder, "parent.exhausted");
   let source = fixture.source;
-  const nodeChild = `const fs=require('node:fs');const end=Date.now()+30;while(Date.now()<end){};fs.writeFileSync(${JSON.stringify(childMarker)},JSON.stringify({pid:process.pid,cwd:process.cwd()}));setInterval(()=>{if(fs.existsSync(${JSON.stringify(releaseMarker)}))process.stderr.write(Buffer.alloc(8192,120));},1);`;
-  const pythonChild = `import os,json,time\nend=time.monotonic()+0.03\nwhile time.monotonic()<end: pass\nwith open(${JSON.stringify(childMarker)},'w') as f: json.dump(dict(pid=os.getpid(),cwd=os.getcwd()),f)\nwhile True:\n    if os.path.exists(${JSON.stringify(releaseMarker)}):\n        try: os.write(2,b"x"*8192)\n        except BlockingIOError: pass\n    time.sleep(0.001)\n`;
+  const nodeChild = `const fs=require('node:fs');const end=Date.now()+30;while(Date.now()<end){};fs.writeFileSync(${JSON.stringify(childMarker)},JSON.stringify({pid:process.pid,cwd:process.cwd()}));const stop=Date.now()+${FIXTURE_LONG_LIFETIME_MS};let written=0;const finish=reason=>{fs.writeFileSync(${JSON.stringify(childExhausted)},reason+' '+written);process.exit(0)};process.stderr.on('error',()=>finish('stream-closed'));setInterval(()=>{if(Date.now()>=stop||written>=${FIXTURE_WRITE_LIMIT_BYTES})finish('bound');if(fs.existsSync(${JSON.stringify(releaseMarker)})){process.stderr.write(Buffer.alloc(8192,120));written+=8192;}},1);`;
+  const pythonChild = `import os,json,time\nend=time.monotonic()+0.03\nwhile time.monotonic()<end: pass\nwith open(${JSON.stringify(childMarker)},'w') as f: json.dump(dict(pid=os.getpid(),cwd=os.getcwd()),f)\nstop=time.monotonic()+${FIXTURE_LONG_LIFETIME_MS / 1000}\nwritten=0\nreason='bound'\nwhile time.monotonic()<stop and written<${FIXTURE_WRITE_LIMIT_BYTES}:\n    if os.path.exists(${JSON.stringify(releaseMarker)}):\n        try: written+=os.write(2,b"x"*8192)\n        except BlockingIOError: pass\n        except OSError:\n            reason='stream-closed'\n            break\n    time.sleep(0.001)\nwith open(${JSON.stringify(childExhausted)},'w') as f: f.write(reason+' '+str(written))\n`;
   const phpLiteral = (value: string) =>
     "'" + value.replaceAll("\\", "\\\\").replaceAll("'", "\\'") + "'";
-  const phpChild = `$end=microtime(true)+0.03;while(microtime(true)<$end){};file_put_contents(${JSON.stringify(childMarker)},json_encode(['pid'=>getmypid(),'cwd'=>getcwd()]));while(true){if(is_file(${JSON.stringify(releaseMarker)})){fwrite(STDERR,str_repeat("x",8192));}usleep(1000);}`;
+  const phpChild = `$end=microtime(true)+0.03;while(microtime(true)<$end){};file_put_contents(${JSON.stringify(childMarker)},json_encode(['pid'=>getmypid(),'cwd'=>getcwd()]));$stop=microtime(true)+${FIXTURE_LONG_LIFETIME_MS / 1000};$written=0;$reason='bound';while(microtime(true)<$stop&&$written<${FIXTURE_WRITE_LIMIT_BYTES}){if(is_file(${JSON.stringify(releaseMarker)})){$n=@fwrite(STDERR,str_repeat("x",8192));if($n===false){$reason='stream-closed';break;}$written+=$n;}usleep(1000);}file_put_contents(${JSON.stringify(childExhausted)},$reason.' '.$written);`;
   let anchor: string, instrument: string, modeAnchor: string;
   if (family === "vitest" || family === "jest") {
     source =
@@ -41,16 +47,16 @@ export async function mutationInterruption(
       source;
     anchor = "{return left + right;}";
     modeAnchor = family === "vitest" ? "mode=0" : "exports.mode=0";
-    instrument = `{if(${family === "vitest" ? "mode" : "exports.mode"}===4){spawn(process.execPath,['-e',${JSON.stringify(nodeChild)}],{stdio:['ignore','ignore','inherit']});const end=Date.now()+30;while(Date.now()<end){};writeFileSync(${JSON.stringify(parentMarker)},JSON.stringify({pid:process.pid,cwd:process.cwd()}));while(true){Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1000);}}return left + right;}`;
+    instrument = `{if(${family === "vitest" ? "mode" : "exports.mode"}===4){spawn(process.execPath,['-e',${JSON.stringify(nodeChild)}],{stdio:['ignore','ignore','inherit']});const end=Date.now()+30;while(Date.now()<end){};writeFileSync(${JSON.stringify(parentMarker)},JSON.stringify({pid:process.pid,cwd:process.cwd()}));const stop=Date.now()+${FIXTURE_LONG_LIFETIME_MS};while(Date.now()<stop){Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1000);}writeFileSync(${JSON.stringify(parentExhausted)},'bound');}return left + right;}`;
   } else if (family === "pytest") {
     source = "import os,json,time,subprocess,sys\n" + source;
     anchor = "    return left + right\n";
     modeAnchor = "mode=0";
-    instrument = `    if mode==4:\n        subprocess.Popen([sys.executable,'-I','-S','-c',${JSON.stringify(pythonChild)}],stdout=subprocess.DEVNULL,stderr=None)\n        end=time.monotonic()+0.03\n        while time.monotonic()<end: pass\n        with open(${JSON.stringify(parentMarker)},'w') as f: json.dump(dict(pid=os.getpid(),cwd=os.getcwd()),f)\n        while True: time.sleep(1)\n    return left + right\n`;
+    instrument = `    if mode==4:\n        subprocess.Popen([sys.executable,'-I','-S','-c',${JSON.stringify(pythonChild)}],stdout=subprocess.DEVNULL,stderr=None)\n        end=time.monotonic()+0.03\n        while time.monotonic()<end: pass\n        with open(${JSON.stringify(parentMarker)},'w') as f: json.dump(dict(pid=os.getpid(),cwd=os.getcwd()),f)\n        stop=time.monotonic()+${FIXTURE_LONG_LIFETIME_MS / 1000}\n        while time.monotonic()<stop: time.sleep(1)\n        with open(${JSON.stringify(parentExhausted)},'w') as f: f.write('bound')\n    return left + right\n`;
   } else {
     anchor = "{return $left + $right;}";
     modeAnchor = "MODE=0";
-    instrument = `{if(self::MODE===4){$child=proc_open([PHP_BINARY,'-r',${phpLiteral(phpChild)}],[0=>['file','/dev/null','r'],1=>['file','/dev/null','w'],2=>STDERR],$pipes);$end=microtime(true)+0.03;while(microtime(true)<$end){};file_put_contents(${JSON.stringify(parentMarker)},json_encode(['pid'=>getmypid(),'cwd'=>getcwd()]));while(true){usleep(1000000);}}return $left + $right;}`;
+    instrument = `{if(self::MODE===4){$child=proc_open([PHP_BINARY,'-r',${phpLiteral(phpChild)}],[0=>['file','/dev/null','r'],1=>['file','/dev/null','w'],2=>STDERR],$pipes);$end=microtime(true)+0.03;while(microtime(true)<$end){};file_put_contents(${JSON.stringify(parentMarker)},json_encode(['pid'=>getmypid(),'cwd'=>getcwd()]));$stop=microtime(true)+${FIXTURE_LONG_LIFETIME_MS / 1000};while(microtime(true)<$stop){usleep(1000000);}file_put_contents(${JSON.stringify(parentExhausted)},'bound');}return $left + $right;}`;
   }
   assert.equal(source.split(anchor).length, 2);
   source = source.replace(anchor, instrument);
@@ -142,6 +148,9 @@ export async function mutationInterruption(
         stat[19],
       );
       witnesses.push({ ...record, start: stat[19]!, cpuNanoseconds });
+      // Stopped only to bind its identity: a body left stopped could not reach
+      // its own deadline if this test process died before the runner's cleanup.
+      process.kill(record.pid, "SIGCONT");
     }
     assert.notEqual(witnesses[0]!.pid, witnesses[1]!.pid);
     assert.equal(witnesses[0]!.cwd, witnesses[1]!.cwd);
@@ -164,7 +173,6 @@ export async function mutationInterruption(
     }
     if (kind === "output") {
       await writeFile(releaseMarker, "original release");
-      for (const witness of witnesses) process.kill(witness.pid, "SIGCONT");
     } else if (kind !== "timeout") controller.abort();
     const report = nativeMutationReportSchema.parse(await running);
     assert.equal(report.complete, false);
@@ -227,6 +235,12 @@ export async function mutationInterruption(
         code: "ENOENT",
       });
     }
+    for (const marker of [parentExhausted, childExhausted])
+      await assert.rejects(
+        access(marker),
+        { code: "ENOENT" },
+        "The product must stop the native body before its own bound ends it",
+      );
     return {
       kind,
       nativeBodies: witnesses.length,
@@ -234,6 +248,19 @@ export async function mutationInterruption(
       cpuNanoseconds: witnesses.map((w) => w.cpuNanoseconds),
     };
   } finally {
+    for (const witness of witnesses) {
+      // Kill only the exact observed process: same PID and start time.
+      const start = await readFile(`/proc/${witness.pid}/stat`, "utf8").then(
+        (stat) => stat.split(") ")[1]!.split(" ")[19],
+        () => undefined,
+      );
+      if (start === witness.start)
+        try {
+          process.kill(witness.pid, "SIGKILL");
+        } catch {
+          // Already gone between the identity read and the signal.
+        }
+    }
     controller.abort();
     await running;
     if (changedFile && changedBytes) await writeFile(changedFile, changedBytes);

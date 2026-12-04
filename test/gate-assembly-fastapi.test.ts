@@ -8,6 +8,13 @@ import { createPlan, validate } from "../src/engine.js";
 import { fastapiEvidence } from "../src/fastapi-evidence.js";
 import { spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+} from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import {
@@ -400,12 +407,23 @@ test(
   async (t) => {
     for (const mode of ["cancel", "timeout", "output"]) {
       const childSource = String.raw`import os,pathlib,time,sys
+end=time.monotonic()+${FIXTURE_LIFETIME_MS / 1000}
+import signal
+def expire(*_):
+    pathlib.Path('child.exhausted').write_text('alarm');os._exit(0)
+signal.signal(signal.SIGALRM,expire);signal.alarm(${FIXTURE_LIFETIME_MS / 1000 + 5})
 pathlib.Path('child.pending').write_text(str(os.getpid()));os.replace('child.pending','child.ready')
-while not pathlib.Path('worker.release').exists():time.sleep(.01)
-if sys.argv[1]=='output':
-    while True: print('x'*4095,flush=True);time.sleep(.001)
-else:
-    while True: time.sleep(1)
+while not pathlib.Path('worker.release').exists() and time.monotonic()<end:time.sleep(.01)
+written=0
+try:
+    if sys.argv[1]=='output':
+        while written<${FIXTURE_WRITE_LIMIT_BYTES} and time.monotonic()<end: print('x'*4095,flush=True);written+=4096;time.sleep(.001)
+    else:
+        while time.monotonic()<end: time.sleep(.1)
+    reason='bound'
+except OSError:
+    reason='stream-closed'
+pathlib.Path('child.exhausted').write_text(reason+' '+str(written))
 `;
       const witness = String.raw`        if scope['type']=='http':
             import asyncio,subprocess,sys,pathlib,os,json,signal
@@ -455,6 +473,7 @@ else:
           };
         },
       );
+      let fixtures: FixtureProcess[] = [];
       let ids: { parent: number; child: number } | undefined;
       try {
         const witness = await waitForFastapiLifecycleWitness({
@@ -486,6 +505,7 @@ else:
         );
         process.kill(ids.parent, 0);
         process.kill(ids.child, 0);
+        fixtures = captureFixtureProcesses([ids.parent, ids.child]);
         await writeFile(path.join(root, "worker.release"), "go");
         if (mode === "cancel") abort.abort();
         const report = await pending;
@@ -518,7 +538,14 @@ else:
               (error as NodeJS.ErrnoException).code === "ESRCH",
           );
         }
+        await assert.rejects(
+          access(path.join(root, "child.exhausted")),
+          (error: unknown) =>
+            (error as NodeJS.ErrnoException).code === "ENOENT",
+          "The product must stop the child before the child's own bound ends it",
+        );
       } finally {
+        killFixtureProcesses(fixtures);
         abort.abort();
         await pending.catch(() => {});
         for (const file of [
@@ -527,6 +554,7 @@ else:
           "parent.pending",
           "child.pending",
           "worker.release",
+          "child.exhausted",
           "child.py",
         ])
           await rm(path.join(root, file), { force: true });

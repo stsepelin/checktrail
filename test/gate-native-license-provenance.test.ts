@@ -780,7 +780,7 @@ test(
         tools = path.join(f.root, "inspection-tools"),
         ready = path.join(f.root, "inspection-ready.json");
       await mkdir(tools);
-      const program = `import{writeFileSync}from'node:fs';writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid}));setInterval(()=>{},1000);\n`;
+      const program = `import{writeFileSync}from'node:fs';writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid}));setTimeout(()=>process.exit(0),120000);\n`;
       await writeFile(path.join(tools, "slow-inspection.mjs"), program);
       const packed = await f.prepare({
         npmCliFile: path.join(tools, "slow-inspection.mjs"),

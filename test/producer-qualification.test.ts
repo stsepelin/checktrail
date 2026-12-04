@@ -281,8 +281,8 @@ test("producer foreground limits stop actual reached output and atomically retai
           [
             "-e",
             mode === "output"
-              ? "process.stdout.write('R'.repeat(4096));setInterval(()=>{},1000)"
-              : "process.stdout.write('Original ready\\n');setInterval(()=>{},1000)",
+              ? "process.stdout.write('R'.repeat(4096));setTimeout(()=>process.exit(0),120000)"
+              : "process.stdout.write('Original ready\\n');setTimeout(()=>process.exit(0),120000)",
           ],
           { stdio: ["ignore", "pipe", "pipe"] },
         )),
