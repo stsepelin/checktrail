@@ -10,13 +10,12 @@ and the verifier is
 [gcc12-attestation.py](../scripts/producer-qualification/gcc12-attestation.py).
 
 **Outcome: A04 stays open.** The signed indexes, the archive key identities,
-the source package, the notices of every authenticated archive, and every
-gcc-12 file reached by a recipe-invoked compiler driver are all verified. The
-record still lists 61 unresolved inputs, so `a04Closed` is `false`. It also
-lists A02 as open, as it was when the record was made. A02 closed on
-2026-12-03, but the verifier writes that requirement as not verified whatever
-the plan says, so the record the next `verify` run produces needs a verifier
-that reads A02's state from the plan ledger.
+the source package, the notices of every authenticated archive, every gcc-12
+file reached by a recipe-invoked compiler driver, and every gcc-12 file a
+traced consumer run opened are all verified. The record still lists
+unresolved inputs (`check-record` reports how many), and its A02 dependency is
+derived from the closure plan's ledger row, so `a04Closed` is `false` until
+both are resolved.
 `classification: "publisher-attested"` names the path this producer is on.
 `classificationAttained` equals `a04Closed`, so the attestation is not yet
 attained. The record claims no source build, reproduction or historical byte
@@ -170,28 +169,38 @@ python3 -I scripts/producer-qualification/gcc12-attestation.py check-record scri
 
 ## Selection and edges
 
-- **Selected packages** (they own a file reached by a recipe-invoked driver):
-  - `gcc-12`: the driver and the `gcc-12` link. Consumers: Node (default `gcc`
-    lookup), Go C-root (`CC=gcc`) and OCaml/Fiat (`gcc --version`).
-  - `g++-12`: the driver and the `g++-12` link. Consumer: Node (default `g++`
-    lookup).
+- **Selected packages** own a file a consumer executed or opened. The record
+  lists, per package, each consumed file and the consumers that consumed it:
+  - `gcc-12` (the driver and the `gcc-12` link): Node (default `gcc` lookup),
+    Go C-root (`CC=gcc`, and traced) and OCaml/Fiat (`gcc --version`). The Go
+    trace adds `collect2` and `liblto_plugin.so`.
+  - `g++-12` (the driver and the `g++-12` link): Node (default `g++` lookup).
+  - `cpp-12` (`cc1`), `libgcc-12-dev` (`crtbeginS.o`, `crtendS.o`,
+    `libgcc.a`, `libgcc_s.so` and the GCC headers `cc1` read) and
+    `libgcc-s1` (`libgcc_s.so.1`): Go C-root, from its trace.
 
-  Each consumed file is byte-identical to its archive member.
+  Each consumed file is byte-identical to its archive member; a traced one was
+  also hashed in the consumer's container to the same bytes.
 
 - **Child edges** for other producers: the `gcc` and `g++` links
-  (`gcc-defaults`), and the loader and `libc` (`glibc` 2.36-9+deb12u13), plus
-  the unowned `/lib` and `/lib64` merged-usr aliases. A04 does not compare
-  these files with their archives; each edge records that this belongs to its
-  own producer. The glibc edge binds to the glibc-u13 producer record by source
-  and version only.
+  (`gcc-defaults`), the loader and `libc` (`glibc` 2.36-9+deb12u13), the
+  unowned `/lib` and `/lib64` merged-usr aliases, and every file of another
+  package that the toolchain opened or executed in a traced run: `as` and
+  `ld` (binutils), the startup objects and libraries `ld` opened, the C
+  library and kernel headers `cc1` read, and the libraries of `cc1` and `ld`.
+  A04 does not compare these files with their archives; each edge records
+  that this belongs to its own producer. The glibc edge binds to the
+  glibc-u13 producer record by source and version only.
 - **Candidates only:**
-  - The Node and Go profiles' `cc1`, `cc1plus`, `collect2`, `as` and `ld`. The
-    Node tool pins for these five, and for the loader, match these image files.
+  - The Node profile's and the Go worker's inventories of `cc1`, `cc1plus`,
+    `collect2`, `as` and `ld`. The Node tool pins for these five, and for the
+    loader, match these image files. For Go, the trace records which of them
+    ran: `cc1` and `collect2` as consumed files, `as` and `ld` as child edges.
   - The web-tree-sitter build's `cc`, which resolves through
     `/etc/alternatives/cc` to the gcc-12 driver.
 
-  They create no consumer edge, because no retained record observed which of
-  them ran.
+  An inventory creates no consumer edge; only a recipe-invoked entry point or
+  a trace does.
 
 - **Source-built inputs** of the OCaml/Fiat consumer (`/work/install/bin/ocamlc`,
   `ocamlopt`, `/work/gmp-install/lib`) are bound to their own follow-up records.
@@ -343,28 +352,30 @@ reaches it through `/etc/alternatives/cc`.
 
 ## What stays unresolved
 
-No retained record establishes the GCC headers any consumer read, or the
-startup objects and libraries any linker selected. No record shows which
-programs the drivers ran: `cc1`, `cc1plus`, `collect2`, `as`, `ld`,
-`lto-wrapper` or `liblto_plugin.so`. The gaps per consumer:
+The Go C-root build is traced: its headers, linker inputs and driver
+subprograms are resolved by its bound observation. It invoked the driver
+also as `/usr/bin/cc`, through `/etc/alternatives/cc`, a chain no entry point
+records, so that invocation stays an unresolved input.
 
-- **binutils, glibc and glibc-u13 builds:** the executed compiler itself is not
-  named. These builds run `debian/rules`, and the logs are retained only as
-  hashes.
+The other consumers have no trace yet, and their gaps stand:
+
+- **Node:** no retained record of the headers read, the objects linked or
+  the programs the drivers ran; its profile only hashes some of them.
+- **binutils, glibc-u14 and glibc-u13 builds:** the executed compiler itself
+  is not named. These builds run `debian/rules`, and the logs are retained
+  only as hashes. Their installed transaction manifests are retained only as
+  hashes, which a trace of opened files does not replace.
 - **OCaml/Fiat:** only its `gcc --version` preflight is named.
 - **web-tree-sitter host build:** cargo's linker choice is not recorded, so
   `cc` stays a candidate. The `/usr/local` overlay is retained only as a
   manifest hash.
 
-Fourteen gcc-12 packages installed in the image are authenticated and fully
-compared with the image, but no record establishes that any consumer used
-them. Among them are `cpp-12`, `libgcc-12-dev`, `libstdc++-12-dev`,
-`libgcc-s1` and `libstdc++6`. The 22 multilib packages of the glibc
-transaction are authenticated against their signed stanzas only. The files
-that transaction installed were not retained, so they are not compared. Each
-of these packages is listed as unresolved rather than dropped. So is the
-reconciliation of source notices with license headers.
+A gcc-12 package that no consumer is known to have used stays an unresolved
+input until every consumer whose filesystem holds it has a trace that counts
+(`tracedNotOpenedBy` lists the traced consumers that opened none of its
+files). The image packages are in every consumer's filesystem; the 22
+multilib packages of the glibc transaction are in both glibc builds'. So is
+the reconciliation of source notices with license headers.
 
-Closing A04 needs retained per-consumer evidence of the programs run, the
-headers read and the objects linked, for example dependency files or execution
-and linker traces, and a record whose A02 requirement reflects A02's closure.
+Closing A04 needs a trace, or equivalent retained evidence, of every
+remaining consumer's original build. A02 must also close.
