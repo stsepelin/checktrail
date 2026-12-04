@@ -569,7 +569,7 @@ class Bind(unittest.TestCase):
         sink(rec.footer(0, True))
         return [{'kind': 'header', 'schemaVersion': m.SCHEMA_VERSION, 'profile': m.PROFILE}] + sink.rows
 
-    def write(self, directory, rows, summary=None, footer=None, control=None):
+    def write(self, directory, rows, summary=None, footer=None, control=None, attempt=1, created='2026-12-04T04:11:20Z'):
         root = Path(directory, 'artifact')
         (root / 'consumer-trace').mkdir(parents=True)
         (root / 'consumer-trace/trace.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
@@ -579,10 +579,11 @@ class Bind(unittest.TestCase):
         record = {'consumers': [{'executedEntryPoints': [{'loadedLibraries': [
             {'path': m.CONTROL['interpreter'], 'sha256': LOADER_SHA}, {'path': m.CONTROL['library'], 'sha256': LIBC_SHA}]}]}]}
         Path(directory, 'record.json').write_text(json.dumps(record))
-        step = {'name': 'Set up job', 'conclusion': 'success', 'startedAt': 'a', 'completedAt': 'b', 'number': 1}
-        run = {'databaseId': 137, 'url': 'https://example.invalid/runs/137', 'attempt': 1, 'event': 'push', 'headSha': 'f' * 40,
+        step = {'name': 'Set up job', 'conclusion': 'success', 'startedAt': '2026-12-04T03:48:18Z', 'completedAt': '2026-12-04T03:48:19Z', 'number': 1}
+        run = {'databaseId': 137, 'url': 'https://example.invalid/runs/137', 'attempt': attempt, 'event': 'push', 'headSha': 'f' * 40,
                'headBranch': 'pr/consumer-trace/x-1', 'workflowName': 'trace', 'status': 'completed', 'conclusion': 'success',
-               'jobs': [{'name': 'trace-job', 'databaseId': 2741, 'conclusion': 'success', 'startedAt': 'a', 'completedAt': 'b', 'steps': [step]}]}
+               'jobs': [{'name': 'trace-job', 'databaseId': 2741, 'conclusion': 'success', 'startedAt': '2026-12-04T03:48:18Z',
+                         'completedAt': '2026-12-04T04:11:22Z', 'steps': [step]}]}
         Path(directory, 'run.json').write_text(json.dumps(run))
         Path(directory, 'workflow.yml').write_text('name: trace\n')
         Path(directory, 'artifacts.json').write_text('{}')
@@ -591,12 +592,14 @@ class Bind(unittest.TestCase):
                 archive.write(root / name, name)
         digest = 'sha256:' + m.file_identity(Path(directory, 'artifact.zip'))['sha256']
         Path(directory, 'artifacts.json').write_text(json.dumps({'artifacts': [
-            {'id': 2741, 'name': 'consumer-trace-x', 'digest': digest, 'workflow_run': {'id': 137, 'head_sha': 'f' * 40}},
-            {'id': 2742, 'name': 'original-x', 'digest': 'sha256:' + '0' * 64, 'workflow_run': {'id': 137, 'head_sha': 'f' * 40}}]}))
+            {'id': 2741, 'name': 'consumer-trace-x-137-%d' % attempt, 'digest': digest, 'created_at': created,
+             'workflow_run': {'id': 137, 'head_sha': 'f' * 40}},
+            {'id': 2742, 'name': 'original-x-137-%d' % attempt, 'digest': 'sha256:' + '0' * 64, 'created_at': created,
+             'workflow_run': {'id': 137, 'head_sha': 'f' * 40}}]}))
         return type('A', (), {'consumer': 'go-c-root-bootstrap', 'artifact': str(root), 'artifact_zip': str(Path(directory, 'artifact.zip')),
-                              'artifact_name': 'consumer-trace-x', 'artifacts_json': str(Path(directory, 'artifacts.json')),
+                              'artifact_name': 'consumer-trace-x-137-%d' % attempt, 'artifacts_json': str(Path(directory, 'artifacts.json')),
                               'run': str(Path(directory, 'run.json')), 'job': 'trace-job',
-                              'record': str(Path(directory, 'record.json')), 'workflow_path': '.github/workflows/x.yml',
+                              'record': str(Path(directory, 'record.json')), 'workflow_path': '.github/workflows/consumer-trace-x.yml',
                               'workflow_at_head': str(Path(directory, 'workflow.yml')), 'output': str(Path(directory, 'observation.json'))})()
 
     def test_observation_is_derived_from_the_trace(self):
@@ -637,13 +640,49 @@ class Bind(unittest.TestCase):
         for change, message in (({'digest': 'sha256:' + '1' * 64}, 'not the one GitHub recorded'),
                                 ({'workflow_run': {'id': 138, 'head_sha': 'f' * 40}}, 'belongs to another run or head'),
                                 ({'workflow_run': {'id': 137, 'head_sha': 'e' * 40}}, 'belongs to another run or head'),
-                                ({'name': 'consumer-trace-y'}, 'no single artifact named consumer-trace-x')):
+                                ({'name': 'consumer-trace-y'}, 'no single artifact named consumer-trace-x-137-1')):
             with tempfile.TemporaryDirectory() as directory:
                 arguments = self.write(directory, self.rows())
                 listing = json.loads(Path(arguments.artifacts_json).read_text())
                 listing['artifacts'][0].update(change)
                 Path(arguments.artifacts_json).write_text(json.dumps(listing))
                 with self.assertRaisesRegex(m.Refused, message, msg=str(change)):
+                    m.bind(arguments)
+
+    def test_an_artifact_of_another_attempt_of_the_same_run_is_refused(self):
+        # A rerun keeps the run ID and head; only the attempt tells attempt 1's upload from attempt 2's job.
+        with tempfile.TemporaryDirectory() as directory:
+            arguments = self.write(directory, self.rows(), attempt=2, created='2026-12-04T05:30:07Z')
+            run = json.loads(Path(arguments.run).read_text())
+            run['jobs'][0].update(startedAt='2026-12-04T05:02:41Z', completedAt='2026-12-04T05:30:11Z')
+            Path(arguments.run).write_text(json.dumps(run))
+            listing = json.loads(Path(arguments.artifacts_json).read_text())
+            listing['artifacts'][0]['name'] = arguments.artifact_name = 'consumer-trace-x-137-1'
+            Path(arguments.artifacts_json).write_text(json.dumps(listing))
+            with self.assertRaisesRegex(m.Refused, 'not the one the workflow uploads for run 137 attempt 2'):
+                m.bind(arguments)
+
+    def test_an_upload_outside_this_attempts_job_is_refused(self):
+        for created in ('2026-12-04T03:48:17Z', '2026-12-04T04:11:23Z', '2026-12-04T04:11:20+00:00', '2026-12-04 04:11:20'):
+            with tempfile.TemporaryDirectory() as directory:
+                arguments = self.write(directory, self.rows(), created=created)
+                message = 'not uploaded during this attempt' if created.endswith('Z') else 'not a UTC GitHub timestamp'
+                with self.assertRaisesRegex(m.Refused, message, msg=created):
+                    m.bind(arguments)
+
+    def test_an_upload_at_either_edge_of_its_attempts_job_is_bound_to_that_attempt(self):
+        for attempt, created in ((1, '2026-12-04T03:48:18Z'), (1, '2026-12-04T04:11:22Z'), (2, '2026-12-04T04:00:41Z')):
+            with tempfile.TemporaryDirectory() as directory:
+                observation = m.bind(self.write(directory, self.rows(), attempt=attempt, created=created))
+                self.assertEqual((observation['run']['runAttempt'], observation['artifact']['name']),
+                                 (attempt, 'consumer-trace-x-137-%d' % attempt), msg=created)
+
+    def test_the_workflow_must_be_a_consumer_trace_workflow(self):
+        for path in ('.github/workflows/x.yml', 'consumer-trace-x.yml', '.github/workflows/sub/consumer-trace-x.yml'):
+            with tempfile.TemporaryDirectory() as directory:
+                arguments = self.write(directory, self.rows())
+                arguments.workflow_path = path
+                with self.assertRaisesRegex(m.Refused, 'not a consumer-trace workflow', msg=path):
                     m.bind(arguments)
 
     def test_missing_artifact_file_is_refused(self):

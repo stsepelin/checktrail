@@ -808,6 +808,23 @@ def run_metadata(run, job_name):
             'steps': [{key: step[key] for key in ('name', 'conclusion', 'startedAt', 'completedAt')} for step in job['steps']]}
 
 
+def expected_artifact_name(workflow_path, run):
+    """The trace upload's name: each trace workflow names it after its own file, run ID and attempt."""
+    name = Path(workflow_path).name
+    require(re.fullmatch(r'consumer-trace-[a-z0-9]+(?:-[a-z0-9]+)*\.yml', name) is not None and workflow_path == '.github/workflows/' + name,
+            'the workflow path is not a consumer-trace workflow: ' + workflow_path)
+    require(type(run['runId']) is int and type(run['runAttempt']) is int and run['runAttempt'] >= 1,
+            'the run metadata names no run ID and attempt')
+    return '%s-%d-%d' % (name[:-len('.yml')], run['runId'], run['runAttempt'])
+
+
+def utc_instant(text):
+    """A GitHub API timestamp; one without an explicit UTC zone is refused rather than guessed."""
+    require(type(text) is str and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', text) is not None,
+            'not a UTC GitHub timestamp: %r' % (text,))
+    return datetime.datetime.fromisoformat(text[:-1] + '+00:00')
+
+
 def bind(arguments):
     """Public observation of one traced consumer run, derived from the raw artifact."""
     artifact = Path(arguments.artifact)
@@ -836,6 +853,13 @@ def bind(arguments):
     require(github['digest'] == 'sha256:' + file_identity(archive)['sha256'], 'the artifact zip is not the one GitHub recorded for the run')
     require((github['workflow_run']['id'], github['workflow_run']['head_sha']) == (run['runId'], run['headSha']),
             'the artifact belongs to another run or head')
+    # A rerun keeps the run ID and head, and GitHub's artifact record names no
+    # attempt, so the attempt is bound twice: by the name the trace workflows
+    # give their upload, and by the upload falling inside this attempt's job.
+    require(arguments.artifact_name == expected_artifact_name(arguments.workflow_path, run),
+            'the artifact name is not the one the workflow uploads for run %s attempt %s' % (run['runId'], run['runAttempt']))
+    require(utc_instant(run['jobStartedAt']) <= utc_instant(github['created_at']) <= utc_instant(run['jobCompletedAt']),
+            'the artifact was not uploaded during this attempt\'s job')
     observation = {
         'schemaVersion': SCHEMA_VERSION, 'profile': OBSERVATION_PROFILE, 'consumer': arguments.consumer,
         'run': dict(run, workflowFile=arguments.workflow_path, workflowFileSha256AtRun=file_identity(workflow)['sha256']),

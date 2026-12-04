@@ -293,6 +293,14 @@ It records the run, the job's steps, the workflow file's hash at the run's
 head, and the hashes of the artifact zip and of the raw trace. The raw trace
 and the carrier's own artifact are retained outside Git.
 
+A rerun keeps its run ID and head, and GitHub's artifact record names no
+attempt, so `bind` ties the artifact to the attempt whose metadata it was
+given in two ways. The artifact name must be the one the trace workflow
+uploads for that run and attempt (`consumer-trace-NAME-RUN-ATTEMPT`, after
+the workflow file `consumer-trace-NAME.yml`). And GitHub's upload time must
+fall within that attempt's job. Attempt 1's artifact therefore cannot be
+bound to attempt 2's job and steps.
+
 `verify --consumer-trace CONSUMER=OBSERVATION` maps each observation to this
 record:
 
