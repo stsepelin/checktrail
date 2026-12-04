@@ -638,7 +638,8 @@ class ReusedPrimitives(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         folder = Path(temporary.name)
         shutil.copyfile(HERE / 'controller.py', folder / 'controller.py')
-        shutil.copytree(HERE / 'reused', folder / 'reused')
+        # The workflow installs the controller read-only; copy contents, not modes.
+        shutil.copytree(HERE / 'reused', folder / 'reused', copy_function=shutil.copyfile)
         load_controller(folder)
         path = folder / 'reused' / 'process_supervisor.py'
         path.write_bytes(path.read_bytes() + b'\n')
