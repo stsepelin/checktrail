@@ -36,8 +36,8 @@
   },
   {
     "file": "test_controller.py",
-    "bytes": 32810,
-    "sha256": "24d93216c8ba046d8b4281718a8b1f8eda6963f5d8313259cd34c445db9b721b"
+    "bytes": 34588,
+    "sha256": "2e7e6530ad91dba4c69c1498b6376557be642ebf42bff944789f95d907f4c126"
   },
   {
     "file": "wasm-component-ld.lock",

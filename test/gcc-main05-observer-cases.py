@@ -12,6 +12,7 @@ import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
+import uuid
 
 ROOT=Path(__file__).resolve().parent.parent
 spec=importlib.util.spec_from_file_location('observer',ROOT/'scripts/producer-qualification/gcc-main05-observer.py')
@@ -25,7 +26,14 @@ REAL_POPEN=subprocess.Popen
 CHILD=r'''
 import json,os,signal,subprocess,sys,time
 from pathlib import Path
-root=Path(sys.argv[1]);command=json.loads(sys.argv[2]);mode=sys.argv[3]
+root=Path(sys.argv[1]);command=json.loads(sys.argv[2]);mode=sys.argv[3];token=sys.argv[5]
+# Every hold below outlasts the observer's longest cutoff (a 3.7 s budget, a 1 s
+# TERM grace, then KILL) by several seconds and still ends on its own.
+HOLD=12
+# The descendant marks a natural end, so a cutoff that missed it cannot pass as one that stopped it.
+DESCENDANT='import sys,time;from pathlib import Path;time.sleep(%d);Path(sys.argv[1]).write_text("slept")'%HOLD
+def descendant():
+ return subprocess.Popen([sys.executable,'-I','-B','-c',DESCENDANT,str(root/'synthetic-descendant-slept-through'),token])
 # Stands in for interpreter startup on a loaded runner.
 time.sleep(float(sys.argv[4]))
 import atexit;atexit.register(lambda:(root/'synthetic-leader-exited').write_text('exited'))
@@ -36,18 +44,18 @@ records.write_text(json.dumps(request)+'\n')
 if mode=='early-eof':
  (root/'synthetic-eof-marker').write_text('closed-pipe')
  os.close(1);os.close(2);(root/'synthetic-ready').write_text('ready')
- time.sleep(60);(root/'synthetic-slept-through').write_text('slept');sys.exit(0)
+ time.sleep(HOLD);(root/'synthetic-slept-through').write_text('slept');sys.exit(0)
 if mode=='orphan-zero':
- child=subprocess.Popen([sys.executable,'-I','-B','-c','import time;time.sleep(60)'])
+ child=descendant()
  (root/'synthetic-descendant.pid').write_text(str(child.pid))
  sys.stdout.write('Synthetic orphan ready\n');sys.stdout.flush();(root/'synthetic-ready').write_text('ready');sys.exit(0)
 if mode=='timeout':
- child=subprocess.Popen([sys.executable,'-I','-B','-c','import time;time.sleep(60)'])
+ child=descendant()
  (root/'synthetic-descendant.pid').write_text(str(child.pid))
  def stop(sig,frame):
   child.wait(timeout=3);(root/'synthetic-descendant-reaped').write_text('reaped');raise SystemExit(0)
  signal.signal(signal.SIGTERM,stop)
- sys.stdout.write('Synthetic family ready\n');sys.stdout.flush();(root/'synthetic-ready').write_text('ready');time.sleep(60)
+ sys.stdout.write('Synthetic family ready\n');sys.stdout.flush();(root/'synthetic-ready').write_text('ready');time.sleep(HOLD)
 else:
  terminal={**request,'state':'terminal','elapsedSeconds':0.01,'exitCode':3 if mode=='nonzero' else 0,'signal':None,'terminalObserved':True}
  with records.open('a') as f:f.write(json.dumps(terminal)+'\n')
@@ -87,6 +95,31 @@ def foreign():
 
 
 class Observations(unittest.TestCase):
+ """Each synthetic family carries a per-test token, and cleanup kills the process
+ group of any process still carrying it, including after a test error and for a
+ descendant whose leader was already reaped."""
+ def setUp(self):
+  self.token='main05-observer-fixture-'+uuid.uuid4().hex;self.addCleanup(self.kill_fixtures)
+
+ def fixture_groups(self):
+  rows=subprocess.run(['/bin/ps','-axww','-o','pid=,pgid=,command='],capture_output=True,text=True,timeout=10).stdout
+  return {(int(f[0]),int(f[1])) for f in (line.split(None,2) for line in rows.splitlines()) if len(f)==3 and self.token in f[2]}
+
+ def kill_fixtures(self):
+  own=os.getpgid(0)
+  for pid,group in self.fixture_groups():
+   try:
+    if group==own:os.kill(pid,signal.SIGKILL)
+    else:os.killpg(group,signal.SIGKILL)
+   except (ProcessLookupError,PermissionError):pass
+
+ def test_fixture_cleanup_kills_a_surviving_group(self):
+  holder=REAL_POPEN([sys.executable,'-I','-B','-c','import time;time.sleep(8)',self.token],stdin=subprocess.DEVNULL,start_new_session=True)
+  try:
+   self.assertIn((holder.pid,holder.pid),self.fixture_groups());self.kill_fixtures();self.assertEqual(holder.wait(timeout=5),-signal.SIGKILL)
+  finally:
+   if holder.poll() is None:holder.kill();holder.wait(timeout=5)
+
  def execute(self,mode,*,maximum=10,log_bound=None,rebind=None,transient=False,startup_delay=0,clock_jump=0):
   """Docker resolves a reference by name or by ID, as the daemon does.
 
@@ -111,7 +144,7 @@ class Observations(unittest.TestCase):
     def wait(self,timeout=None):
      timeline.append(('wait',timeout,time.monotonic()));return super().wait(timeout)
    def spawn():
-    p=Leader([sys.executable,'-I','-B','-c',CHILD,str(root),json.dumps(m.body.COMMAND),mode,str(startup_delay)],**SPAWN_OPTIONS)
+    p=Leader([sys.executable,'-I','-B','-c',CHILD,str(root),json.dumps(m.body.COMMAND),mode,str(startup_delay),self.token],**SPAWN_OPTIONS)
     spawned.append(p);return p
    prestarted=None
    def popen(args,**kw):
@@ -168,6 +201,7 @@ class Observations(unittest.TestCase):
       if not observed.stdout.strip() or observed.stdout.strip().startswith('Z'):break
       time.sleep(0.02)
      self.assertTrue(not observed.stdout.strip() or observed.stdout.strip().startswith('Z'),'Owned synthetic orphan remains running')
+     self.assertFalse((root/'synthetic-descendant-slept-through').exists(),'Owned synthetic orphan ended on its own')
     return result,calls
    finally:
     for process in spawned:

@@ -1,6 +1,6 @@
 """Real first-party children and explicit ownership near misses; no SDK code."""
 from pathlib import Path
-import hashlib,io,json,os,platform,resource,select,signal,subprocess,sys,tempfile,time,unittest
+import hashlib,io,json,os,platform,resource,select,signal,subprocess,sys,tempfile,time,unittest,uuid
 from unittest import mock
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import importlib.util
@@ -8,12 +8,29 @@ _spec=importlib.util.spec_from_file_location("tree_candidate",Path(__file__).res
 N=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(N)
 
 OBSERVATIONS=[]
-def firstparty(code):return [sys.executable,'-I','-c',code]
+# Every fixture command ends on its own within seconds and writes a bounded
+# amount, so one orphaned by a runner that dies abruptly cannot run on. Each
+# also carries the current test's token, and cleanup kills the process group
+# of any process still carrying it, including after a test error.
+TOKEN=['tree-lifecycle-fixture']
+def firstparty(code):return [sys.executable,'-I','-c','#'+TOKEN[0]+'\n'+code]
+def fixture_groups(token):
+ rows=subprocess.run(['/bin/ps','-axww','-o','pid=,pgid=,command='],capture_output=True,text=True,timeout=10).stdout
+ return {(int(f[0]),int(f[1])) for f in (line.split(None,2) for line in rows.splitlines()) if len(f)==3 and token in f[2]}
+def kill_fixtures(token):
+ own=os.getpgid(0)
+ for pid,group in fixture_groups(token):
+  try:
+   if group==own:os.kill(pid,signal.SIGKILL)
+   else:os.killpg(group,signal.SIGKILL)
+  except (ProcessLookupError,PermissionError):pass
 def live_family(payload):
  return "import os,signal,subprocess,sys,time\nchild=subprocess.Popen([sys.executable,'-I','-c','import time;time.sleep(5)'])\ndef stop(*args):\n child.terminate()\n child.wait(timeout=2)\n sys.exit(0)\nsignal.signal(signal.SIGTERM,stop)\nos.write(1,"+repr(payload)+")\nchild.wait()\n"
 
 class LifecycleTests(unittest.TestCase):
- def setUp(self):self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name).resolve();self.counter=0
+ def setUp(self):
+  TOKEN[0]='tree-lifecycle-fixture-'+uuid.uuid4().hex;self.addCleanup(kill_fixtures,TOKEN[0])
+  self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name).resolve();self.counter=0
  def tearDown(self):self.tmp.cleanup()
  def host(self):
   profile='synthetic-first-party-no-network';return {'buildUid':os.getuid()+1000000,'buildUser':'synthetic-not-used-as-build','qualifiedNetworkProfile':profile,'operatorQualifiedNetworkProfileSHA256':hashlib.sha256(profile.encode()).hexdigest(),'networkIPCProbeQualified':True}
@@ -195,7 +212,9 @@ class LifecycleTests(unittest.TestCase):
   record=self.native('import os,time;d=os.open(os.devnull,os.O_WRONLY);os.dup2(d,1);os.dup2(d,2);time.sleep(6.5)',seconds=12)
   self.assertTrue(record['success']);self.assertEqual(0,record['exitCode']);self.assertGreaterEqual(record['elapsedSeconds'],6.5);self.settled(record)
  def test_native_closed_output_still_meets_the_phase_deadline(self):
-  record=self.native('import os,time;d=os.open(os.devnull,os.O_WRONLY);os.dup2(d,1);os.dup2(d,2);time.sleep(30)','Native phase/whole deadline',seconds=3)
+  # The hold outlasts the 3 s deadline by 9 s, so only the deadline stop ends the leader with TERM inside it.
+  record=self.native('import os,time;d=os.open(os.devnull,os.O_WRONLY);os.dup2(d,1);os.dup2(d,2);time.sleep(12)','Native phase/whole deadline',seconds=3)
+  c=record['ownedProcessCleanup'];self.assertIsNone(c['returncodeAtEntry']);self.assertEqual(-signal.SIGTERM,c['leaderExitCode'])
   self.assertFalse(record['success']);self.assertLess(record['elapsedSeconds'],10);self.assertEqual('ValueError',record['primaryFailure']['type']);self.settled(record)
  def test_native_supervision_setup_failure_after_spawn_still_reaps_the_owned_child(self):
   self.counter+=1;work=self.root/('native-'+str(self.counter));(work/'capture').mkdir(parents=True);spawned=[];original=N.subprocess.Popen
@@ -208,7 +227,7 @@ class LifecycleTests(unittest.TestCase):
   try:
    with mock.patch.dict(N.LIMITS,limits),mock.patch.object(N,'ps_rows',return_value=[]),mock.patch.object(N.subprocess,'Popen',side_effect=spawn),mock.patch.object(N.selectors,'DefaultSelector',side_effect=OSError(24,'synthetic descriptor exhaustion')):
     instance=N.Native(work,self.host())
-    with self.assertRaisesRegex(OSError,'synthetic descriptor exhaustion'):instance.run('firstparty',firstparty('import time;time.sleep(20)'),{'PATH':'/usr/bin:/bin'},work,5,as_build=False)
+    with self.assertRaisesRegex(OSError,'synthetic descriptor exhaustion'):instance.run('firstparty',firstparty('import time;time.sleep(8)'),{'PATH':'/usr/bin:/bin'},work,5,as_build=False)
   finally:
    for p in spawned:
     if p.returncode is None:
@@ -217,5 +236,11 @@ class LifecycleTests(unittest.TestCase):
      p.wait(timeout=5)
   self.assertEqual(1,len(spawned))
   record=json.loads((work/'capture/PHASES.json').read_bytes())[0];self.assertEqual('OSError',record['primaryFailure']['type']);self.assertFalse(record['success']);self.settled(record);self.assertEqual(-signal.SIGTERM,spawned[0].returncode)
+ def test_fixture_cleanup_kills_a_surviving_group(self):
+  holder=subprocess.Popen(firstparty('import time;time.sleep(8)'),stdin=subprocess.DEVNULL,start_new_session=True)
+  try:
+   self.assertIn((holder.pid,holder.pid),fixture_groups(TOKEN[0]));kill_fixtures(TOKEN[0]);self.assertEqual(-signal.SIGKILL,holder.wait(timeout=5))
+  finally:
+   if holder.poll() is None:holder.kill();holder.wait(timeout=5)
 
 if __name__=='__main__':unittest.main(verbosity=2)
