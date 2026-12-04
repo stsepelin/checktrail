@@ -271,10 +271,57 @@ runs only the observer and the control container, with no compiler.
 `summarize` reduces a finished trace to one set per container: the programs
 it executed, the `/usr` files it opened with read access or for execution,
 each with its inode, openers and hash, and the paths it opened only for
-writing. Binding those sets into this record, mapping
-them to authenticated package members and resolving the consumer inputs
-listed below comes after the traced runs; until then the record is
-unchanged.
+writing.
+
+### Binding traced runs into this record
+
+`consumer-trace.py bind` turns a downloaded trace artifact into a public
+observation under `docs/measurements/consumer-trace-*/observation.json`. It
+derives the summary and the control result again from the raw `trace.jsonl`
+and refuses an artifact whose uploaded summary, footer or control differs.
+It records the run, the job's steps, the workflow file's hash at the run's
+head, and the hashes of the artifact zip and of the raw trace. The raw trace
+and the carrier's own artifact are retained outside Git.
+
+`verify --consumer-trace CONSUMER=OBSERVATION` maps each observation to this
+record:
+
+- Every authenticated archive records its regular member files
+  (`memberFiles`), with each member's physical path in the image (for
+  example `/lib32/...` resolves to `/usr/lib32/...`) and its size and hash.
+- A consumer's filesystem is the image's gcc-12 packages plus that
+  consumer's transaction packages. Every opened or executed file of the
+  traced run, in every container except the observer's control container,
+  that is a member file of a package in that filesystem becomes a consumed
+  file of that consumer (`traced-opened` or `traced-executed`). Directory
+  opens and files of other source packages are not consumed files here; they
+  stay in the bound observation.
+- A traced member must have been hashed in the consumer's container, to the
+  authenticated member's size and hash, must not have been opened for
+  writing as well, and must not have a possibly truncated path. Otherwise it
+  is an unresolved `traced-content:` input. A transaction member, which the
+  image does not hold, is compared through this observed hash.
+- A complete trace with no such problem resolves the consumer's
+  header, linker, driver, executed-compiler and transaction-file inputs.
+- Each package records the complete traces of consumers whose filesystem
+  holds it and that opened none of its files (`tracedNotOpenedBy`). A package
+  leaves the unresolved list only by being selected; exclusion needs every
+  consumer whose filesystem holds it to have such a trace.
+
+`check-record` reconciles traced files with consumed files and member files
+in both directions, refuses a resolution that the trace's completeness or
+problems do not support, and recomputes `tracedNotOpenedBy`. With
+`--repository` it reads each bound observation, checks its hash, and derives
+the traced consumption again from the observation and the recorded member
+files.
+
+A trace shows the file the kernel opened, after every symlink was resolved,
+so it does not show which symlinks were traversed on the way. The invoked
+names it does show are kept (`tracedExecutions`); for example the Go C-root
+build invoked the driver both as `/usr/bin/gcc` and as `/usr/bin/cc`, which
+reaches it through `/etc/alternatives/cc`. Files of other source packages that
+the compiler programs loaded, such as `cc1`'s libraries, are in the bound
+observation and are not turned into child edges by this record.
 
 ## What stays unresolved
 

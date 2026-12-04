@@ -1300,8 +1300,8 @@ class TraceConsumption(unittest.TestCase):
         row.update(extra)
         return row
 
-    def observation(self, build_opened, control_opened=()):
-        return {'control': {'container': 'c' * 64}, 'summary': {'complete': True, 'containers': [
+    def observation(self, build_opened, control_opened=(), written=()):
+        return {'control': {'container': 'c' * 64}, 'writtenAfterHash': list(written), 'summary': {'complete': True, 'containers': [
             {'container': 'c' * 64, 'opened': list(control_opened), 'executed': []},
             {'container': 'b' * 64, 'opened': list(build_opened),
              'executed': [{'path': self.CC1, 'invoked': ['/usr/lib/gcc/x86_64-linux-gnu/12/cc1'], 'nameTruncated': False},
@@ -1330,14 +1330,27 @@ class TraceConsumption(unittest.TestCase):
             'traced bytes differ': self.opened(self.STDDEF, '00' * 32, 137),
             'size differs': self.opened(self.STDDEF, '5d' * 32, 138),
             'not hashed': self.opened(self.STDDEF, None, None),
-            'also opened for writing': self.opened(self.STDDEF, '5d' * 32, 137, openedForWriting=True),
             'may be truncated': self.opened(self.STDDEF, '5d' * 32, 137, pathTruncated=True),
         }
+        stale = [{'container': 'b' * 64, 'path': self.STDDEF, 'file': {'dev': 59, 'ino': 137}}]
         for name, row in cases.items():
             files, _, problems = m.trace_consumption(self.observation([row]), self.index())
             self.assertEqual(len(problems), 1, name)
             self.assertEqual(problems[0]['path'], self.STDDEF, name)
             self.assertEqual(len(files), 1, name)
+        for name, written in (('written after its hash', stale),):
+            files, _, problems = m.trace_consumption(self.observation([self.opened(self.STDDEF, '5d' * 32, 137)], written=written), self.index())
+            self.assertEqual(len(problems), 1, name)
+            self.assertEqual(problems[0]['path'], self.STDDEF, name)
+            self.assertEqual(len(files), 1, name)
+
+    def test_write_listed_for_another_inode_or_container_is_not_a_problem(self):
+        # A package transaction writes the file before the build reads it; only a
+        # write after the hash is listed, and it names the inode it hit.
+        for written in ([{'container': 'b' * 64, 'path': self.STDDEF, 'file': {'dev': 59, 'ino': 138}}],
+                        [{'container': 'c' * 64, 'path': self.STDDEF, 'file': {'dev': 59, 'ino': 137}}]):
+            _, _, problems = m.trace_consumption(self.observation([self.opened(self.STDDEF, '5d' * 32, 137)], written=written), self.index())
+            self.assertEqual(problems, [])
 
     def test_two_observed_versions_have_no_single_digest(self):
         files, _, problems = m.trace_consumption(self.observation([

@@ -998,6 +998,7 @@ def trace_consumption(observation, index):
     counts except the observer's control container. A trace row is a permitted
     open, so this can only over-include."""
     control = observation['control']['container']
+    stale = {(row['container'], row['path'], row['file']['dev'], row['file']['ino']) for row in observation['writtenAfterHash']}
     files, executions, problems = {}, {}, []
     for container in observation['summary']['containers']:
         if container['container'] == control:
@@ -1018,8 +1019,8 @@ def trace_consumption(observation, index):
             if (content.get('bytes'), content.get('sha256')) != (member['bytes'], member['sha256']):
                 problems.append({'path': entry['path'], 'reason': ('traced bytes differ from the authenticated member' if 'sha256' in content
                                                                    else 'traced file was not hashed: %s' % content.get('unavailable'))})
-            if entry.get('openedForWriting'):
-                problems.append({'path': entry['path'], 'reason': 'the consumer also opened this file for writing'})
+            if (container['container'], entry['path'], entry['file']['dev'], entry['file']['ino']) in stale:
+                problems.append({'path': entry['path'], 'reason': 'the consumer opened this file for writing after it was hashed'})
             if entry.get('pathTruncated'):
                 problems.append({'path': entry['path'], 'reason': 'traced path may be truncated'})
         for entry in container['executed']:

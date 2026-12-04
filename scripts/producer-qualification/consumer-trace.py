@@ -774,6 +774,27 @@ def control_pins(record):
     return pins[CONTROL['interpreter']], pins[CONTROL['library']]
 
 
+def written_after_hash(rows):
+    """Inodes opened for writing after the row whose open hashed them.
+
+    The trace keeps its rows in the order the observer processed them, and a
+    digest is taken when its row is processed, so only a later write can make
+    the digest stale. A package transaction writes its files before the build
+    reads them; that earlier write is not listed."""
+    containers = {row['cgroup']: row['containerId'] or 'cgroup:%d' % row['cgroup'] for row in rows if row['kind'] == 'cgroup'}
+    hashed, found = {}, set()
+    for index, row in enumerate(rows):
+        if row['kind'] != 'open':
+            continue
+        key = (row['cgroup'], row['file']['dev'], row['file']['ino'])
+        if row['access'] != 'write' and 'sha256' in (row.get('content') or {}):
+            hashed.setdefault(key, index)
+        if row['access'] != 'read' and key in hashed and index > hashed[key]:
+            found.add((containers[row['cgroup']], row['path'], row['file']['dev'], row['file']['ino']))
+    return [{'container': container, 'path': path, 'file': {'dev': dev, 'ino': ino}}
+            for container, path, dev, ino in sorted(found)]
+
+
 def run_metadata(run, job_name):
     """The fields of `gh run view --json ...` that identify one single-job run."""
     jobs = [job for job in run['jobs'] if job['name'] == job_name]
@@ -812,10 +833,12 @@ def bind(arguments):
                       rows=len(rows), retainedInRepository=False, retainedOutsideGit=True),
         'header': rows[0], 'footer': footer, 'control': control_result,
         'summary': summary,
+        'writtenAfterHash': written_after_hash(rows),
         'complete': summary['complete'] and run['conclusion'] == 'success',
     }
     with open(arguments.output, 'x') as handle:
-        json.dump(observation, handle, indent=1, sort_keys=True)
+        # One container per line keeps the file reviewable without indenting every row.
+        handle.write(json.dumps(observation, sort_keys=True, separators=(',', ':')).replace('{"cgroups":', '\n{"cgroups":'))
         handle.write('\n')
     return observation
 
