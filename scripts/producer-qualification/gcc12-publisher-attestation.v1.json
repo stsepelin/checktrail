@@ -8,7 +8,7 @@
   "sourceBuildClaimed": false,
   "reproductionClaimed": false,
   "historicalByteEqualityClaimed": false,
-  "observedAt": "2026-12-04T06:10:48+00:00",
+  "observedAt": "2026-12-04T08:39:28+00:00",
   "verifier": {
     "bytes": 163833,
     "sha256": "6b748beaa15c5fdfebb0529127385bb57128d5782ce39d86f12ccf0dd5175f89",
@@ -17312,8 +17312,12 @@
       "reason": "Consumers without a complete trace of their original run have no retained record of the headers read, the objects linked or, for some, the executed compiler."
     },
     "a02DependencyClosed": {
-      "state": "not-verified",
-      "reason": "The closure plan makes A04 closure depend on A02, which its ordered work ledger lists as open."
+      "state": "verified",
+      "evidence": {
+        "document": "docs/GATE-A-CLOSURE-PLAN.md",
+        "ledgerRow": "A02",
+        "state": "Closed"
+      }
     }
   },
   "a04Closed": false,
