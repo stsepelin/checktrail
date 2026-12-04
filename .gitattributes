@@ -9,6 +9,9 @@ docs/measurements/artifact-identities-2026-10-21/**/*.asc -whitespace
 # These are retained upstream build inputs, including unmodified source files.
 docs/measurements/artifact-identities-2026-10-21/fantomas-generator-inputs/* -whitespace
 
+# Preserve original upstream notice bytes bound by notices.v1.json.
+docs/measurements/binaryen132-source-notices/*.txt -text -whitespace
+
 # Preserve measured native JSON packet bodies byte-for-byte.
 docs/measurements/tasks-runtime-matrix-2026-10-21/receipts/*.json -text
 test/fixtures/c-controller-history/*.txt -text

@@ -111,6 +111,27 @@ new output identities and consumer obligations. Source/Gitlink preparation,
 controller validation, actual execution and capture remain required before any
 completion claim.
 
+The carrier is the manual workflow
+[`native-binaryen132-producer.yml`](../.github/workflows/native-binaryen132-producer.yml)
+with its controller in [`.github/binaryen-producer/`](../.github/binaryen-producer/).
+It queries CMake for its module root instead of assuming a versioned directory,
+and accepts the wrapped form of the `nobody` sudo denial. The image's CMake and
+Ninja are recorded by version and physical identity, because the image updates
+them weekly; only their 4.x and 1.x families are admitted. Xcode 16.4, SDK 15.5
+and macOS 15 stay exact. One job fits the five-hour budget: 27 minutes of
+preparation, a 247-minute observation step with a 242-minute controller window,
+a 21-minute finalization reserve for staging, an upload of at most 2 GiB and
+cleanup, and 5 minutes of job overhead. A build still running when the
+controller window ends is the measured exhaustion.
+
+Before any project command, the run binds every selected root's named notice
+files to the committed
+[notice record](measurements/binaryen132-source-notices/notices.v1.json):
+14 files over the 8 roots. Four are the Binaryen notices already retained under
+`artifact-identities-2026-10-21`; the other ten, including those of the seven
+Gitlink roots, are retained beside the record. Named files are not a complete
+notice closure, and their relationship to the packaged output is unassessed.
+
 ## Acceptance remains open
 
 These paths correct the infrastructure assumptions; they do not constitute build
