@@ -1,0 +1,1251 @@
+{
+  "schemaVersion": 1,
+  "kind": "native-provenance-lifecycle-audit-start",
+  "date": "2026-12-04",
+  "repository": "stsepelin/checktrail",
+  "control": "native-license-provenance lifecycle acceptance",
+  "intervals": {
+    "startToBootstrapMs": "From the validation call to the first poll that sees the real audit child's audit-bootstrap-entered journal row. Includes the adapter's and the audit's supervised process starts; the lifecycle control formerly allowed 10000 ms for it.",
+    "coordinatorToBootstrapMs": "From the coordinator-started journal row to the audit-bootstrap-entered row. The audit deadline is armed inside this interval, after the coordinator starts.",
+    "coordinatorToReadyMs": "From the coordinator-started journal row to the synthetic inspection's ready file. Upper bound of the audit deadline consumed before the inspection runs; the timeout control's deadline was 2000 ms on every platform."
+  },
+  "probe": {
+    "workflow": ".github/workflows/provenance-bootstrap-probe.yml on branch agent/ct-provenance-bootstrap-probe (diagnostic only, not merged)",
+    "node": "22.23.3",
+    "method": "Each iteration builds a fresh provenance fixture, runs the real coordinator with a non-returning synthetic inspection and a 30000 ms audit deadline, polls the journal and ready file every 5 ms, then cancels.",
+    "jobs": [
+      {
+        "run": 47347025258,
+        "job": 145089284077,
+        "runner": "windows-2025",
+        "head": "c23687e94a337a0e7e234e986c6418a02388a45d",
+        "phase": "fresh-job",
+        "samples": 12
+      },
+      {
+        "run": 47347025258,
+        "job": 145089284739,
+        "runner": "windows-2025",
+        "head": "c23687e94a337a0e7e234e986c6418a02388a45d",
+        "phase": "fresh-job",
+        "samples": 12
+      },
+      {
+        "run": 47354361029,
+        "job": 145114822361,
+        "runner": "windows-2025",
+        "head": "a0aca7f5b4bf14f04b2c6a3ef163cb08ba3edced",
+        "phase": "after-full-cohort",
+        "samples": 30
+      },
+      {
+        "run": 47354361029,
+        "job": 145114822855,
+        "runner": "windows-2025",
+        "head": "a0aca7f5b4bf14f04b2c6a3ef163cb08ba3edced",
+        "phase": "after-full-cohort",
+        "samples": 30
+      },
+      {
+        "run": 47347025258,
+        "job": 145089284706,
+        "runner": "ubuntu-26.04",
+        "head": "c23687e94a337a0e7e234e986c6418a02388a45d",
+        "phase": "fresh-job",
+        "samples": 12
+      },
+      {
+        "run": 47347025258,
+        "job": 145089284592,
+        "runner": "macos-26",
+        "head": "c23687e94a337a0e7e234e986c6418a02388a45d",
+        "phase": "fresh-job",
+        "samples": 12
+      }
+    ],
+    "lifecycleRepetitions": {
+      "jobs": [145114822361, 145114822855],
+      "node": "22.23.3",
+      "timeoutControlDeadlineMs": 2000,
+      "runs": 30,
+      "passed": 30,
+      "note": "The unmodified lifecycle acceptance, repeated after one full provenance cohort on the same runner; the CI failure rate is too low to reproduce in 30 runs."
+    }
+  },
+  "summary": {
+    "darwin": {
+      "startToBootstrapMs": {
+        "n": 12,
+        "min": 1302,
+        "median": 1635,
+        "max": 1958
+      },
+      "coordinatorToBootstrapMs": {
+        "n": 12,
+        "min": 205,
+        "median": 274,
+        "max": 461
+      },
+      "coordinatorToReadyMs": {
+        "n": 12,
+        "min": 257,
+        "median": 349,
+        "max": 726
+      }
+    },
+    "linux": {
+      "startToBootstrapMs": {
+        "n": 12,
+        "min": 1086,
+        "median": 1118,
+        "max": 1179
+      },
+      "coordinatorToBootstrapMs": {
+        "n": 12,
+        "min": 171,
+        "median": 178,
+        "max": 209
+      },
+      "coordinatorToReadyMs": {
+        "n": 12,
+        "min": 206,
+        "median": 211,
+        "max": 242
+      }
+    },
+    "win32": {
+      "startToBootstrapMs": {
+        "n": 84,
+        "min": 3980,
+        "median": 4929,
+        "max": 8062
+      },
+      "coordinatorToBootstrapMs": {
+        "n": 84,
+        "min": 585,
+        "median": 729,
+        "max": 887
+      },
+      "coordinatorToReadyMs": {
+        "n": 84,
+        "min": 630,
+        "median": 776,
+        "max": 951
+      }
+    }
+  },
+  "samples": [
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 0,
+      "startToBootstrapMs": 5459,
+      "coordinatorToBootstrapMs": 680,
+      "coordinatorToReadyMs": 731
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 1,
+      "startToBootstrapMs": 4363,
+      "coordinatorToBootstrapMs": 648,
+      "coordinatorToReadyMs": 696
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 2,
+      "startToBootstrapMs": 4240,
+      "coordinatorToBootstrapMs": 658,
+      "coordinatorToReadyMs": 698
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 3,
+      "startToBootstrapMs": 4291,
+      "coordinatorToBootstrapMs": 688,
+      "coordinatorToReadyMs": 735
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 4,
+      "startToBootstrapMs": 4334,
+      "coordinatorToBootstrapMs": 663,
+      "coordinatorToReadyMs": 711
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 5,
+      "startToBootstrapMs": 4277,
+      "coordinatorToBootstrapMs": 636,
+      "coordinatorToReadyMs": 682
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 6,
+      "startToBootstrapMs": 4358,
+      "coordinatorToBootstrapMs": 690,
+      "coordinatorToReadyMs": 752
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 7,
+      "startToBootstrapMs": 4528,
+      "coordinatorToBootstrapMs": 721,
+      "coordinatorToReadyMs": 769
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 8,
+      "startToBootstrapMs": 4303,
+      "coordinatorToBootstrapMs": 663,
+      "coordinatorToReadyMs": 710
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 9,
+      "startToBootstrapMs": 4297,
+      "coordinatorToBootstrapMs": 652,
+      "coordinatorToReadyMs": 695
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 10,
+      "startToBootstrapMs": 4301,
+      "coordinatorToBootstrapMs": 618,
+      "coordinatorToReadyMs": 666
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284077,
+      "phase": "fresh-job",
+      "iteration": 11,
+      "startToBootstrapMs": 4379,
+      "coordinatorToBootstrapMs": 674,
+      "coordinatorToReadyMs": 722
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 0,
+      "startToBootstrapMs": 8062,
+      "coordinatorToBootstrapMs": 876,
+      "coordinatorToReadyMs": 937
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 1,
+      "startToBootstrapMs": 6187,
+      "coordinatorToBootstrapMs": 879,
+      "coordinatorToReadyMs": 936
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 2,
+      "startToBootstrapMs": 6099,
+      "coordinatorToBootstrapMs": 874,
+      "coordinatorToReadyMs": 938
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 3,
+      "startToBootstrapMs": 6021,
+      "coordinatorToBootstrapMs": 872,
+      "coordinatorToReadyMs": 935
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 4,
+      "startToBootstrapMs": 6104,
+      "coordinatorToBootstrapMs": 872,
+      "coordinatorToReadyMs": 936
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 5,
+      "startToBootstrapMs": 6030,
+      "coordinatorToBootstrapMs": 867,
+      "coordinatorToReadyMs": 931
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 6,
+      "startToBootstrapMs": 6083,
+      "coordinatorToBootstrapMs": 878,
+      "coordinatorToReadyMs": 936
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 7,
+      "startToBootstrapMs": 6088,
+      "coordinatorToBootstrapMs": 887,
+      "coordinatorToReadyMs": 950
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 8,
+      "startToBootstrapMs": 6187,
+      "coordinatorToBootstrapMs": 874,
+      "coordinatorToReadyMs": 951
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 9,
+      "startToBootstrapMs": 6058,
+      "coordinatorToBootstrapMs": 871,
+      "coordinatorToReadyMs": 935
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 10,
+      "startToBootstrapMs": 5986,
+      "coordinatorToBootstrapMs": 872,
+      "coordinatorToReadyMs": 937
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145089284739,
+      "phase": "fresh-job",
+      "iteration": 11,
+      "startToBootstrapMs": 6104,
+      "coordinatorToBootstrapMs": 882,
+      "coordinatorToReadyMs": 946
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 0,
+      "startToBootstrapMs": 5199,
+      "coordinatorToBootstrapMs": 746,
+      "coordinatorToReadyMs": 810
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 1,
+      "startToBootstrapMs": 5129,
+      "coordinatorToBootstrapMs": 733,
+      "coordinatorToReadyMs": 792
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 2,
+      "startToBootstrapMs": 5072,
+      "coordinatorToBootstrapMs": 739,
+      "coordinatorToReadyMs": 799
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 3,
+      "startToBootstrapMs": 5067,
+      "coordinatorToBootstrapMs": 744,
+      "coordinatorToReadyMs": 799
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 4,
+      "startToBootstrapMs": 5124,
+      "coordinatorToBootstrapMs": 755,
+      "coordinatorToReadyMs": 807
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 5,
+      "startToBootstrapMs": 5275,
+      "coordinatorToBootstrapMs": 777,
+      "coordinatorToReadyMs": 825
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 6,
+      "startToBootstrapMs": 5314,
+      "coordinatorToBootstrapMs": 792,
+      "coordinatorToReadyMs": 840
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 7,
+      "startToBootstrapMs": 5315,
+      "coordinatorToBootstrapMs": 776,
+      "coordinatorToReadyMs": 824
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 8,
+      "startToBootstrapMs": 5245,
+      "coordinatorToBootstrapMs": 769,
+      "coordinatorToReadyMs": 817
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 9,
+      "startToBootstrapMs": 5091,
+      "coordinatorToBootstrapMs": 739,
+      "coordinatorToReadyMs": 791
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 10,
+      "startToBootstrapMs": 5165,
+      "coordinatorToBootstrapMs": 761,
+      "coordinatorToReadyMs": 809
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 11,
+      "startToBootstrapMs": 5150,
+      "coordinatorToBootstrapMs": 761,
+      "coordinatorToReadyMs": 808
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 12,
+      "startToBootstrapMs": 5085,
+      "coordinatorToBootstrapMs": 745,
+      "coordinatorToReadyMs": 808
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 13,
+      "startToBootstrapMs": 5087,
+      "coordinatorToBootstrapMs": 753,
+      "coordinatorToReadyMs": 801
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 14,
+      "startToBootstrapMs": 5013,
+      "coordinatorToBootstrapMs": 759,
+      "coordinatorToReadyMs": 823
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 15,
+      "startToBootstrapMs": 5056,
+      "coordinatorToBootstrapMs": 759,
+      "coordinatorToReadyMs": 810
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 16,
+      "startToBootstrapMs": 5328,
+      "coordinatorToBootstrapMs": 791,
+      "coordinatorToReadyMs": 838
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 17,
+      "startToBootstrapMs": 5470,
+      "coordinatorToBootstrapMs": 767,
+      "coordinatorToReadyMs": 821
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 18,
+      "startToBootstrapMs": 5234,
+      "coordinatorToBootstrapMs": 761,
+      "coordinatorToReadyMs": 808
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 19,
+      "startToBootstrapMs": 5780,
+      "coordinatorToBootstrapMs": 749,
+      "coordinatorToReadyMs": 808
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 20,
+      "startToBootstrapMs": 4951,
+      "coordinatorToBootstrapMs": 730,
+      "coordinatorToReadyMs": 777
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 21,
+      "startToBootstrapMs": 4968,
+      "coordinatorToBootstrapMs": 732,
+      "coordinatorToReadyMs": 793
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 22,
+      "startToBootstrapMs": 4994,
+      "coordinatorToBootstrapMs": 729,
+      "coordinatorToReadyMs": 777
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 23,
+      "startToBootstrapMs": 5007,
+      "coordinatorToBootstrapMs": 738,
+      "coordinatorToReadyMs": 782
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 24,
+      "startToBootstrapMs": 5007,
+      "coordinatorToBootstrapMs": 747,
+      "coordinatorToReadyMs": 796
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 25,
+      "startToBootstrapMs": 5034,
+      "coordinatorToBootstrapMs": 735,
+      "coordinatorToReadyMs": 793
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 26,
+      "startToBootstrapMs": 4927,
+      "coordinatorToBootstrapMs": 740,
+      "coordinatorToReadyMs": 802
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 27,
+      "startToBootstrapMs": 4929,
+      "coordinatorToBootstrapMs": 729,
+      "coordinatorToReadyMs": 776
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 28,
+      "startToBootstrapMs": 4947,
+      "coordinatorToBootstrapMs": 729,
+      "coordinatorToReadyMs": 776
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822361,
+      "phase": "after-full-cohort",
+      "iteration": 29,
+      "startToBootstrapMs": 5408,
+      "coordinatorToBootstrapMs": 729,
+      "coordinatorToReadyMs": 785
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 0,
+      "startToBootstrapMs": 4614,
+      "coordinatorToBootstrapMs": 668,
+      "coordinatorToReadyMs": 712
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 1,
+      "startToBootstrapMs": 4451,
+      "coordinatorToBootstrapMs": 645,
+      "coordinatorToReadyMs": 689
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 2,
+      "startToBootstrapMs": 3980,
+      "coordinatorToBootstrapMs": 591,
+      "coordinatorToReadyMs": 632
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 3,
+      "startToBootstrapMs": 4063,
+      "coordinatorToBootstrapMs": 644,
+      "coordinatorToReadyMs": 692
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 4,
+      "startToBootstrapMs": 4041,
+      "coordinatorToBootstrapMs": 640,
+      "coordinatorToReadyMs": 688
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 5,
+      "startToBootstrapMs": 4252,
+      "coordinatorToBootstrapMs": 629,
+      "coordinatorToReadyMs": 680
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 6,
+      "startToBootstrapMs": 4084,
+      "coordinatorToBootstrapMs": 585,
+      "coordinatorToReadyMs": 630
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 7,
+      "startToBootstrapMs": 4017,
+      "coordinatorToBootstrapMs": 619,
+      "coordinatorToReadyMs": 663
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 8,
+      "startToBootstrapMs": 4081,
+      "coordinatorToBootstrapMs": 644,
+      "coordinatorToReadyMs": 687
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 9,
+      "startToBootstrapMs": 4202,
+      "coordinatorToBootstrapMs": 639,
+      "coordinatorToReadyMs": 677
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 10,
+      "startToBootstrapMs": 4291,
+      "coordinatorToBootstrapMs": 692,
+      "coordinatorToReadyMs": 724
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 11,
+      "startToBootstrapMs": 4128,
+      "coordinatorToBootstrapMs": 620,
+      "coordinatorToReadyMs": 667
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 12,
+      "startToBootstrapMs": 4269,
+      "coordinatorToBootstrapMs": 662,
+      "coordinatorToReadyMs": 700
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 13,
+      "startToBootstrapMs": 4140,
+      "coordinatorToBootstrapMs": 629,
+      "coordinatorToReadyMs": 676
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 14,
+      "startToBootstrapMs": 4140,
+      "coordinatorToBootstrapMs": 633,
+      "coordinatorToReadyMs": 680
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 15,
+      "startToBootstrapMs": 4008,
+      "coordinatorToBootstrapMs": 609,
+      "coordinatorToReadyMs": 647
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 16,
+      "startToBootstrapMs": 4145,
+      "coordinatorToBootstrapMs": 626,
+      "coordinatorToReadyMs": 665
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 17,
+      "startToBootstrapMs": 4272,
+      "coordinatorToBootstrapMs": 638,
+      "coordinatorToReadyMs": 679
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 18,
+      "startToBootstrapMs": 4173,
+      "coordinatorToBootstrapMs": 631,
+      "coordinatorToReadyMs": 675
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 19,
+      "startToBootstrapMs": 4196,
+      "coordinatorToBootstrapMs": 647,
+      "coordinatorToReadyMs": 695
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 20,
+      "startToBootstrapMs": 4143,
+      "coordinatorToBootstrapMs": 623,
+      "coordinatorToReadyMs": 676
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 21,
+      "startToBootstrapMs": 4272,
+      "coordinatorToBootstrapMs": 652,
+      "coordinatorToReadyMs": 696
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 22,
+      "startToBootstrapMs": 4303,
+      "coordinatorToBootstrapMs": 649,
+      "coordinatorToReadyMs": 710
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 23,
+      "startToBootstrapMs": 4057,
+      "coordinatorToBootstrapMs": 630,
+      "coordinatorToReadyMs": 670
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 24,
+      "startToBootstrapMs": 4066,
+      "coordinatorToBootstrapMs": 600,
+      "coordinatorToReadyMs": 645
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 25,
+      "startToBootstrapMs": 4031,
+      "coordinatorToBootstrapMs": 613,
+      "coordinatorToReadyMs": 655
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 26,
+      "startToBootstrapMs": 4069,
+      "coordinatorToBootstrapMs": 635,
+      "coordinatorToReadyMs": 682
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 27,
+      "startToBootstrapMs": 4158,
+      "coordinatorToBootstrapMs": 654,
+      "coordinatorToReadyMs": 707
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 28,
+      "startToBootstrapMs": 4148,
+      "coordinatorToBootstrapMs": 634,
+      "coordinatorToReadyMs": 677
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2025",
+      "job": 145114822855,
+      "phase": "after-full-cohort",
+      "iteration": 29,
+      "startToBootstrapMs": 4207,
+      "coordinatorToBootstrapMs": 654,
+      "coordinatorToReadyMs": 709
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 0,
+      "startToBootstrapMs": 1179,
+      "coordinatorToBootstrapMs": 209,
+      "coordinatorToReadyMs": 242
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 1,
+      "startToBootstrapMs": 1122,
+      "coordinatorToBootstrapMs": 174,
+      "coordinatorToReadyMs": 211
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 2,
+      "startToBootstrapMs": 1097,
+      "coordinatorToBootstrapMs": 178,
+      "coordinatorToReadyMs": 211
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 3,
+      "startToBootstrapMs": 1133,
+      "coordinatorToBootstrapMs": 179,
+      "coordinatorToReadyMs": 211
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 4,
+      "startToBootstrapMs": 1118,
+      "coordinatorToBootstrapMs": 189,
+      "coordinatorToReadyMs": 221
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 5,
+      "startToBootstrapMs": 1086,
+      "coordinatorToBootstrapMs": 175,
+      "coordinatorToReadyMs": 207
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 6,
+      "startToBootstrapMs": 1095,
+      "coordinatorToBootstrapMs": 179,
+      "coordinatorToReadyMs": 211
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 7,
+      "startToBootstrapMs": 1109,
+      "coordinatorToBootstrapMs": 175,
+      "coordinatorToReadyMs": 213
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 8,
+      "startToBootstrapMs": 1097,
+      "coordinatorToBootstrapMs": 173,
+      "coordinatorToReadyMs": 206
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 9,
+      "startToBootstrapMs": 1117,
+      "coordinatorToBootstrapMs": 178,
+      "coordinatorToReadyMs": 216
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 10,
+      "startToBootstrapMs": 1118,
+      "coordinatorToBootstrapMs": 171,
+      "coordinatorToReadyMs": 209
+    },
+    {
+      "platform": "linux",
+      "runner": "ubuntu-26.04",
+      "job": 145089284706,
+      "phase": "fresh-job",
+      "iteration": 11,
+      "startToBootstrapMs": 1126,
+      "coordinatorToBootstrapMs": 173,
+      "coordinatorToReadyMs": 211
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 0,
+      "startToBootstrapMs": 1302,
+      "coordinatorToBootstrapMs": 205,
+      "coordinatorToReadyMs": 257
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 1,
+      "startToBootstrapMs": 1448,
+      "coordinatorToBootstrapMs": 244,
+      "coordinatorToReadyMs": 304
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 2,
+      "startToBootstrapMs": 1495,
+      "coordinatorToBootstrapMs": 289,
+      "coordinatorToReadyMs": 369
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 3,
+      "startToBootstrapMs": 1646,
+      "coordinatorToBootstrapMs": 260,
+      "coordinatorToReadyMs": 303
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 4,
+      "startToBootstrapMs": 1635,
+      "coordinatorToBootstrapMs": 416,
+      "coordinatorToReadyMs": 532
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 5,
+      "startToBootstrapMs": 1899,
+      "coordinatorToBootstrapMs": 361,
+      "coordinatorToReadyMs": 726
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 6,
+      "startToBootstrapMs": 1958,
+      "coordinatorToBootstrapMs": 461,
+      "coordinatorToReadyMs": 526
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 7,
+      "startToBootstrapMs": 1788,
+      "coordinatorToBootstrapMs": 252,
+      "coordinatorToReadyMs": 325
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 8,
+      "startToBootstrapMs": 1672,
+      "coordinatorToBootstrapMs": 338,
+      "coordinatorToReadyMs": 397
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 9,
+      "startToBootstrapMs": 1400,
+      "coordinatorToBootstrapMs": 243,
+      "coordinatorToReadyMs": 286
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 10,
+      "startToBootstrapMs": 1601,
+      "coordinatorToBootstrapMs": 274,
+      "coordinatorToReadyMs": 349
+    },
+    {
+      "platform": "darwin",
+      "runner": "macos-26",
+      "job": 145089284592,
+      "phase": "fresh-job",
+      "iteration": 11,
+      "startToBootstrapMs": 1466,
+      "coordinatorToBootstrapMs": 243,
+      "coordinatorToReadyMs": 295
+    }
+  ],
+  "ciHistory": {
+    "selection": "Verify workflow runs created on or after 2026-12-01, every attempt, job tasks-runtime (windows-node22); lifecycle executions read from the retained runtime ledger in each job log (source and fresh-package cohorts).",
+    "collectedAt": "2026-12-04",
+    "jobsWithLifecycle": 43,
+    "lifecycleExecutions": 84,
+    "failures": [
+      {
+        "job": 145025675423,
+        "run": 47301815019,
+        "attempt": 1,
+        "branch": "agent/ct-gate-a-a09",
+        "created": "2026-12-04T08:55:44Z",
+        "outcome": "failed",
+        "durationMs": 24095
+      }
+    ],
+    "passingDurationsMs": {
+      "n": 83,
+      "min": 16776,
+      "median": 24042,
+      "max": 37972
+    },
+    "uncountable": [
+      {
+        "run": 47284662885,
+        "job": 144925611274,
+        "pr": 238,
+        "reason": "Cancelled by a newer push to the same pull request; no recorded steps and its log returns 404, so it is not counted as a failure or a pass."
+      }
+    ]
+  },
+  "budgetRule": "The lifecycle control waits for the audit bootstrap and the inspection until the run settles, so no start interval is budgeted. The timeout control's Windows audit deadline is at least 4 x the slowest Windows coordinatorToReadyMs; POSIX keeps 2000 ms."
+}
