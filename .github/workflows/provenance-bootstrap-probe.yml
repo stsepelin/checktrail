@@ -13,10 +13,10 @@ jobs:
         include:
           - { os: windows-2025, copy: a }
           - { os: windows-2025, copy: b }
-          - { os: ubuntu-26.04, copy: a }
-          - { os: macos-26, copy: a }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      CHECKTRAIL_NATIVE_LICENSE_COMPOSITION_NATIVE: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,20 +27,32 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
+      - name: Run every provenance callback once, as the CI cohort does
+        shell: bash
+        run: |
+          set +e
+          node --test dist/test/gate-native-license-provenance.test.js > "$RUNNER_TEMP/all.log" 2>&1
+          echo "all exit $?"
+          grep -E "^(✔|✖) native-license-provenance|must be reached|AssertionError" "$RUNNER_TEMP/all.log"
+          true
+      - name: Repeat the lifecycle acceptance
+        shell: bash
+        run: |
+          set +e
+          for i in $(seq 1 15); do
+            node --test --test-name-pattern="lifecycle acceptance" dist/test/gate-native-license-provenance.test.js > "$RUNNER_TEMP/life-$i.log" 2>&1
+            echo "lifecycle run $i exit $?"
+            grep -E "^(✔|✖) native-license-provenance lifecycle|must be reached|Actual audit must|AssertionError" "$RUNNER_TEMP/life-$i.log"
+          done
+          true
       - name: Measure audit startup intervals
         shell: bash
         env:
-          CHECKTRAIL_NATIVE_LICENSE_COMPOSITION_NATIVE: "1"
           PROBE_OUT: ${{ runner.temp }}/probe.jsonl
-          PROBE_RUNS: "12"
-        run: node --test dist/test/zz-provenance-startup-probe.test.js; cat "$PROBE_OUT"
-      - name: Repeat the unmodified lifecycle acceptance
-        shell: bash
-        env:
-          CHECKTRAIL_NATIVE_LICENSE_COMPOSITION_NATIVE: "1"
+          PROBE_RUNS: "30"
         run: |
-          for i in 1 2 3 4 5 6 7 8; do
-            node --test --test-name-pattern="lifecycle acceptance" dist/test/gate-native-license-provenance.test.js > "$RUNNER_TEMP/life-$i.log" 2>&1
-            echo "lifecycle run $i exit $?"
-            grep -E "lifecycle acceptance \(|must be reached|AssertionError" "$RUNNER_TEMP/life-$i.log" | head -3
-          done
+          set +e
+          node --test dist/test/zz-provenance-startup-probe.test.js > "$RUNNER_TEMP/probe.log" 2>&1
+          echo "probe exit $?"
+          cat "$PROBE_OUT"
+          true

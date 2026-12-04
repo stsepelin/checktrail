@@ -1887,6 +1887,110 @@ test("native-license-provenance callback budgets cover every callback and its sl
   }
 });
 
+const lifecycleAuditStartRecord = async () =>
+  JSON.parse(
+    await readFile(
+      path.join(
+        root,
+        "docs/measurements/native-provenance-lifecycle-audit-start-2026-12-04.json",
+      ),
+      "utf8",
+    ),
+  ) as {
+    samples: Array<{
+      platform: string;
+      coordinatorToBootstrapMs: number;
+      coordinatorToReadyMs: number;
+    }>;
+  };
+
+test("native-license-provenance lifecycle deadline covers the slowest measured Windows audit start", async () => {
+  const { provenanceLifecycleDeadlineMs } =
+    await import("./native-license-provenance-fixture.js");
+  const windows = (await lifecycleAuditStartRecord()).samples.filter(
+    (row) => row.platform === "win32",
+  );
+  assert.ok(windows.length >= 20);
+  for (const row of windows)
+    assert.ok(
+      Number.isSafeInteger(row.coordinatorToReadyMs) &&
+        row.coordinatorToReadyMs >= row.coordinatorToBootstrapMs &&
+        row.coordinatorToBootstrapMs > 0,
+      JSON.stringify(row),
+    );
+  // POSIX keeps the deadline the control had before the Windows measurement.
+  assert.equal(provenanceLifecycleDeadlineMs("linux"), 2000);
+  assert.equal(provenanceLifecycleDeadlineMs("darwin"), 2000);
+  const slowest = Math.max(...windows.map((row) => row.coordinatorToReadyMs)),
+    deadline = provenanceLifecycleDeadlineMs("win32");
+  assert.ok(
+    deadline >= 2 * slowest,
+    `Windows lifecycle deadline ${deadline} ms is below 2 x ${slowest} ms`,
+  );
+  // The acceptance callback must take its deadline from the table.
+  const source = await readFile(
+    path.join(root, "test/gate-native-license-provenance.test.ts"),
+    "utf8",
+  );
+  assert.match(
+    source,
+    /runProvenanceLifecycleControl\(t, mode, \{\s*auditTimeoutMs:\s*mode === "timeout" \? provenanceLifecycleDeadlineMs\(\) : 15000,\s*\}\)/u,
+  );
+});
+
+test(
+  "provenance lifecycle timeout control reaches the real audit bootstrap after the slowest measured Windows audit start",
+  {
+    skip:
+      process.platform === "win32" &&
+      "Models the Windows supervisor start on POSIX; Windows runs the acceptance itself",
+    timeout: 120000,
+  },
+  async (t) => {
+    const { provenanceLifecycleDeadlineMs, runProvenanceLifecycleControl } =
+      await import("./native-license-provenance-fixture.js");
+    const startMs = Math.max(
+      ...(await lifecycleAuditStartRecord()).samples
+        .filter((row) => row.platform === "win32")
+        .map((row) => row.coordinatorToBootstrapMs),
+    );
+    // An engine whose runner preloads a fixed wait into every audit child. The
+    // wait runs after the runner has armed the audit deadline and before the
+    // real pinned child's first statement, as the Windows supervisor start does.
+    const engine = await realpath(
+      await fixture(t, {
+        "audit-start-delay.mjs":
+          `import { appendFileSync } from "node:fs";\n` +
+          `const started = Date.now();\n` +
+          `await new Promise((resolve) => setTimeout(resolve, ${startMs}));\n` +
+          `appendFileSync(new URL("./waited.jsonl", import.meta.url), JSON.stringify({ pid: process.pid, waitedMs: Date.now() - started }) + "\\n");\n`,
+      }),
+    );
+    const runner = pathToFileURL(path.join(root, "dist/src/runner.js")).href,
+      delay = pathToFileURL(path.join(engine, "audit-start-delay.mjs")).href;
+    await writeFile(
+      path.join(engine, "runner.js"),
+      `import * as runner from ${JSON.stringify(runner)};\n` +
+        `export * from ${JSON.stringify(runner)};\n` +
+        `export function runProcess(root, command, options) {\n` +
+        `  return runner.runProcess(root, { ...command, args: ["--import", ${JSON.stringify(delay)}, ...command.args] }, options);\n` +
+        `}\n`,
+    );
+    const { child } = await runProvenanceLifecycleControl(t, "timeout", {
+      auditTimeoutMs: provenanceLifecycleDeadlineMs("win32"),
+      engineRoot: engine,
+    });
+    // The wait ran, in full, inside the audit child the control observed.
+    const waited = (await readFile(path.join(engine, "waited.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as { pid: number; waitedMs: number });
+    assert.equal(waited.length, 1);
+    assert.equal(waited[0]!.pid, child.pid);
+    assert.ok(waited[0]!.waitedMs >= startMs);
+  },
+);
+
 test("installed provenance command checks use actual portable arguments and reject source fallback or output-only claims", async () => {
   const ts = await import("typescript");
   const source = await readFile(

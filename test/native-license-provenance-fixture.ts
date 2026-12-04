@@ -300,12 +300,23 @@ export async function runProvenance(
     ...options,
   });
 }
+// Waits for the real audit child's journal row. A run that has already settled
+// can no longer produce one, so the wait ends there and says so: the audit was
+// stopped (by its deadline or a cancellation) before its child entered bootstrap.
 export async function observeProvenanceBootstrap(
   journal: string,
-  timeout = 10000,
+  options: { timeout?: number; running?: Promise<unknown> } = {},
 ) {
-  const end = Date.now() + timeout;
-  while (Date.now() < end) {
+  const end = Date.now() + (options.timeout ?? 10000);
+  let settled = false;
+  options.running?.then(
+    () => (settled = true),
+    () => (settled = true),
+  );
+  for (;;) {
+    // Read the flag before the journal: a row written before the run settled
+    // is then always seen by this read.
+    const finished = settled;
     const text = await readFile(journal, "utf8").catch(() => "");
     const event = text
       .split("\n")
@@ -323,6 +334,11 @@ export async function observeProvenanceBootstrap(
       assert.ok(event.pid);
       return event as { state: string; pid: number; temporary: string };
     }
+    if (finished)
+      assert.fail(
+        "The real pinned audit child bootstrap must be reached before steering; the provenance run settled before its audit child entered bootstrap",
+      );
+    if (Date.now() >= end) break;
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
   assert.fail(
@@ -341,6 +357,108 @@ export async function assertProvenanceProcessGone(pid: number) {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
   assert.fail("Owned audit child remains after terminal cleanup");
+}
+export function completeAccounting(receipt: ProvenanceReceipt) {
+  assert.deepEqual(
+    receipt.audits.map((row) => row.phase),
+    ["npm-production", "npm-development", "selected-artifact-evidence"],
+  );
+  assert.deepEqual(
+    receipt.proofs.map((row) => row.family),
+    ["random-provider", "scala2", "fantomas", "context-runtime"],
+  );
+  assert.equal(receipt.unresolved.length, 4);
+  assert.ok(receipt.unresolved.every((row) => row.state === "unverified"));
+  for (const key of [
+    "legalComplianceAssessed",
+    "cryptographicVerificationExecutedByCoordinator",
+    "fullCompilerSdkBootstrapClosureVerified",
+    "completeOriginalNoticeClosureVerified",
+    "gateAComplete",
+  ] as const)
+    assert.equal(receipt[key], false);
+}
+// The audit deadline of the lifecycle timeout control. The runner starts it
+// when the audit process is requested, before the platform supervisor has
+// created the audit child, so it has to cover that start as well as the child's
+// bootstrap and its first inspection. Nothing else orders the deadline after
+// the bootstrap the control observes. The Windows supervisor is a PowerShell
+// process that compiles its native job helper before it creates the child
+// (docs/measurements/native-provenance-windows-audit-start-2026-12-04.json).
+export const provenanceLifecycleDeadlinesMs = Object.freeze({
+  posix: 2000,
+  win32: 2000,
+});
+export function provenanceLifecycleDeadlineMs(
+  platform: NodeJS.Platform = process.platform,
+) {
+  return provenanceLifecycleDeadlinesMs[
+    platform === "win32" ? "win32" : "posix"
+  ];
+}
+// One lifecycle control: the pinned synthetic inspection executable never
+// returns metadata. It only proves the real auditor reached its child before
+// the cancellation or the audit deadline stopped it.
+export async function runProvenanceLifecycleControl(
+  t: TestContext,
+  mode: "cancel" | "timeout",
+  options: { auditTimeoutMs: number; engineRoot?: string },
+) {
+  const f = await provenanceFixture(t),
+    tools = path.join(f.root, "inspection-tools"),
+    ready = path.join(f.root, "inspection-ready.json");
+  await mkdir(tools);
+  const program = `import{writeFileSync}from'node:fs';writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid}));setInterval(()=>{},1000);\n`;
+  await writeFile(path.join(tools, "slow-inspection.mjs"), program);
+  const packed = await f.prepare({
+    npmCliFile: path.join(tools, "slow-inspection.mjs"),
+    ...(options.engineRoot ? { engineRoot: options.engineRoot } : {}),
+    limits: {
+      auditTimeoutMs: options.auditTimeoutMs,
+      auditOutputBytes: 1024 * 1024,
+    },
+  });
+  const control = new AbortController(),
+    running = runProvenance(f.project, packed.reference, {
+      signal: control.signal,
+    });
+  let child: { pid: number; temporary: string } | undefined,
+    inspection: { pid: number } | undefined;
+  try {
+    child = await observeProvenanceBootstrap(f.journal, { running });
+    const end = Date.now() + 5000;
+    while (Date.now() < end && !inspection) {
+      inspection = await readFile(ready, "utf8")
+        .then((raw) => JSON.parse(raw) as { pid: number })
+        .catch(() => undefined);
+      if (!inspection) await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    assert.ok(
+      inspection,
+      "Actual audit must reach the non-returning inspection process",
+    );
+    process.kill(inspection.pid, 0);
+    if (mode === "cancel") control.abort();
+    const report = await running;
+    assert.equal(report.outcome, "incomplete");
+    if (mode === "cancel")
+      assert.equal(report.checks[0]!.processes[0]!.cancelled, true);
+    else {
+      const receipt = retainedProvenanceReceipt(report);
+      assert.equal(receipt.audits[0]!.timedOut, true);
+      assert.ok(receipt.audits.slice(1).every((row) => row.state === "unrun"));
+      completeAccounting(receipt);
+    }
+    await assertProvenanceProcessGone(child.pid);
+    await assertProvenanceProcessGone(inspection.pid);
+    await assert.rejects(
+      readFile(path.join(child.temporary, "npm-production.json")),
+    );
+    return { child, inspection };
+  } finally {
+    control.abort();
+    await running;
+  }
 }
 export async function removeProvenanceNotice(npm: string) {
   await rm(path.join(npm, "node_modules/synthetic-development/LICENSE"));
