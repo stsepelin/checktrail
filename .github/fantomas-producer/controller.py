@@ -9,7 +9,8 @@ Subcommands, in workflow order:
   phase owns its process tree through a Windows job; what is still running when
   a phase ends is recorded, then terminated.
 * ``capture`` writes the bounded evidence directory that is uploaded.
-* ``cleanup`` removes the work and source directories.
+* ``cleanup`` removes the work and source directories. A root that is a link
+  or junction is refused, never followed.
 * ``verify-capture`` re-checks a downloaded capture against its own manifest.
 
 ``prepare`` and ``run`` execute the publisher SDK and Fantomas's own build code,
@@ -799,13 +800,37 @@ def verify_capture(arguments):
 
 # ------------------------------------------------------------ cleanup
 
+def redirected(info):
+    """A symbolic link or any Windows reparse point, such as a junction: removal through it reaches another tree."""
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def owned_root(path):
+    """The root's own entry, read without following it; None when it is absent.
+
+    A link or junction in place of the root is refused rather than followed, and
+    so is anything other than a directory."""
+    try:
+        info = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    need(not redirected(info), 'Cleanup root is a link or junction; its target is not removed: ' + path)
+    need(stat.S_ISDIR(info.st_mode), 'Cleanup root is not a directory: ' + path)
+    return info
+
+
 def remove_tree(path, seconds=240):
     def writable(function, target, _):
-        os.chmod(target, stat.S_IWRITE)
+        # A member that is a link or junction is removed as an entry; nothing is made writable through it.
+        if not redirected(os.lstat(target)):
+            os.chmod(target, stat.S_IWRITE)
         function(target)
+    # Lexically absolute: the entry checked and removed is the one named, never its target.
+    path = os.path.abspath(path)
     deadline = time.monotonic() + seconds
-    while os.path.lexists(path):
-        need(time.monotonic() < deadline, 'Cleanup did not finish in time: ' + str(path))
+    # The root is checked before every attempt, so one replaced between attempts is refused too.
+    while owned_root(path) is not None:
+        need(time.monotonic() < deadline, 'Cleanup did not finish in time: ' + path)
         try:
             shutil.rmtree(path, onerror=writable)
         except OSError:
@@ -814,11 +839,18 @@ def remove_tree(path, seconds=240):
 
 
 def cleanup(arguments):
-    removed = {}
+    removed, refused = {}, {}
     for label, path in (('work', arguments.work), ('source', arguments.source)):
-        removed[label] = remove_tree(Path(path).resolve()) if path else None
-    print(json.dumps({'removed': removed}, sort_keys=True))
-    return 0
+        if not path:
+            removed[label] = None
+            continue
+        try:
+            removed[label] = remove_tree(path)
+        except Refused as error:
+            removed[label] = False
+            refused[label] = str(error)
+    print(json.dumps({'removed': removed, 'refused': refused}, sort_keys=True))
+    return 2 if refused else 0
 
 
 def main(argv):

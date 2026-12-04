@@ -807,6 +807,97 @@ class Capture(unittest.TestCase):
             self.verify()
 
 
+class Cleanup(unittest.TestCase):
+    """Cleanup removes the trees it is named, never a tree a link or junction in their place points to."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.outside = self.root / 'outside'
+        self.outside.mkdir()
+        (self.outside / 'keep.txt').write_text('outside-sentinel-4127')
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def cleanup(self, work, source=None):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = controller.main(['cleanup', '--work', str(work)] + (['--source', str(source)] if source else []))
+        return code, json.loads(output.getvalue())
+
+    def tree(self, name):
+        folder = self.root / name
+        (folder / 'nested').mkdir(parents=True)
+        (folder / 'nested' / 'member.bin').write_bytes(b'member-7731')
+        return folder
+
+    def test_a_linked_root_is_refused_and_its_target_survives(self):
+        work = self.root / 'work'
+        work.symlink_to(self.outside, target_is_directory=True)
+        source = self.tree('source')
+        code, result = self.cleanup(work, source)
+        self.assertEqual(code, 2)
+        self.assertIn('link or junction', result['refused']['work'])
+        self.assertEqual((result['removed']['work'], result['removed']['source']), (False, True))
+        self.assertEqual((self.outside / 'keep.txt').read_text(), 'outside-sentinel-4127')
+        self.assertTrue(work.is_symlink())
+        self.assertFalse(os.path.lexists(source))
+
+    def test_a_reparse_point_is_redirected_even_when_its_mode_reads_as_a_directory(self):
+        # The shape os.lstat reports for a Windows junction: a directory mode with the reparse attribute.
+        class Junction:
+            st_mode = 0o040755
+            st_file_attributes = 0x10 | 0x400
+
+        class Plain:
+            st_mode = 0o040755
+            st_file_attributes = 0x10
+        self.assertTrue(controller.redirected(Junction()))
+        self.assertFalse(controller.redirected(Plain()))
+
+    @unittest.skipUnless(sys.platform == 'win32', 'directory junctions exist only on Windows')
+    def test_a_junction_root_is_refused_and_its_target_survives(self):
+        import _winapi
+        work = self.root / 'work'
+        _winapi.CreateJunction(str(self.outside), str(work))
+        code, result = self.cleanup(work)
+        self.assertEqual(code, 2)
+        self.assertIn('link or junction', result['refused']['work'])
+        self.assertEqual((self.outside / 'keep.txt').read_text(), 'outside-sentinel-4127')
+
+    def test_a_root_that_is_not_a_directory_is_refused(self):
+        work = self.root / 'work'
+        work.write_text('not-a-tree')
+        code, result = self.cleanup(work)
+        self.assertEqual(code, 2)
+        self.assertIn('not a directory', result['refused']['work'])
+        self.assertTrue(work.is_file())
+
+    def test_a_real_root_is_removed_without_following_a_link_inside_it(self):
+        work = self.tree('work')
+        (work / 'nested' / 'escape').symlink_to(self.outside, target_is_directory=True)
+        code, result = self.cleanup(work)
+        self.assertEqual((code, result), (0, {'removed': {'work': True, 'source': None}, 'refused': {}}))
+        self.assertFalse(os.path.lexists(work))
+        self.assertEqual((self.outside / 'keep.txt').read_text(), 'outside-sentinel-4127')
+
+    def test_a_real_root_below_a_linked_parent_is_removed(self):
+        # Only the root's own entry decides; the runner's temporary folder may itself sit behind a link.
+        parent = self.root / 'parent'
+        parent.symlink_to(self.outside, target_is_directory=True)
+        (self.outside / 'work').mkdir()
+        (self.outside / 'work' / 'member.bin').write_bytes(b'member-7731')
+        code, result = self.cleanup(parent / 'work')
+        self.assertEqual((code, result['removed']['work']), (0, True))
+        self.assertFalse(os.path.lexists(self.outside / 'work'))
+        self.assertEqual((self.outside / 'keep.txt').read_text(), 'outside-sentinel-4127')
+
+    def test_an_absent_root_is_already_removed(self):
+        code, result = self.cleanup(self.root / 'absent')
+        self.assertEqual((code, result['removed']['work']), (0, True))
+
+
 @unittest.skipUnless(sys.platform == 'win32', 'Windows job objects exist only on the Windows carrier runner')
 class WindowsJobControls(unittest.TestCase):
     def setUp(self):

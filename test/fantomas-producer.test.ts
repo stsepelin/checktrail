@@ -197,12 +197,19 @@ test(
       { cwd: root, timeout: 120000, maxBuffer: 1 << 20 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 57 tests/u);
-    // The four Windows job controls run on the carrier runner; here they are skipped, never passed.
-    assert.match(result.stderr, /\nOK \(skipped=4\)\s*$/u);
+    assert.match(result.stderr, /Ran 64 tests/u);
+    // The four Windows job controls and the junction cleanup control run on the carrier runner;
+    // here they are skipped, never passed.
+    assert.match(result.stderr, /\nOK \(skipped=5\)\s*$/u);
     assert.equal(
       result.stderr.match(/skipped 'Windows job objects exist only/gu)?.length,
       4,
+    );
+    assert.equal(
+      result.stderr.match(
+        /skipped 'directory junctions exist only on Windows'/gu,
+      )?.length,
+      1,
     );
   },
 );
