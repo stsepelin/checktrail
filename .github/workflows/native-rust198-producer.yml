@@ -135,7 +135,7 @@ jobs:
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];head=os.environ['GITHUB_SHA']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[0-9a-f]{40}',head)
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/native-rust198-notices'
-          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='c259171e44027ea5a8228aa20d80241d380f0633d4fd32d8b1b76f9be2a649e1'
+          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='8614f4429d7b18c0d87fc3c4d2f7c2e6f25499dff2450029e96209ee912f902b'
           rows=json.loads(raw);names=[r['file'] for r in rows];assert len(names)==len(set(names))
           assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}==set(names)|{'PUBLIC-COHORT.json'}
           destination=pathlib.Path('/private/tmp')/('checktrail-rust198-notices-controller-'+run+'-'+attempt);assert not os.path.lexists(destination)
