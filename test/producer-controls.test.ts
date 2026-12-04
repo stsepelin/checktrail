@@ -426,6 +426,9 @@ test(
     const temporary = mkdtempSync(path.join(tmpdir(), "checktrail-wasi34-ro-"));
     const installed = path.join(temporary, "controller");
     const directories = new Set<string>([installed]);
+    // The workflow's install admits only these cohort names; so does this copy.
+    for (const { file } of cohort)
+      assert.match(file, /^(?:reused\/)?[A-Za-z][A-Za-z0-9_.-]+$/u);
     try {
       for (const { file } of [...cohort, { file: "PUBLIC-COHORT.json" }]) {
         const target = path.join(installed, file);
