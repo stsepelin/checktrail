@@ -1346,6 +1346,29 @@ class TraceConsumption(unittest.TestCase):
             dict(self.opened('/usr/include/stdio.h', None, None, openers=(self.CC1,)), file={'dev': 59, 'ino': 999})]), self.index())
         self.assertEqual((children[0]['observedBytes'], children[0]['observedSha256']), (None, None))
 
+    def test_a_child_opened_for_writing_in_its_container_has_no_established_bytes(self):
+        # cc1 read stdio.h once, matching the image; a write to the same inode means a later read was never hashed.
+        stdio = '/usr/include/stdio.h'
+        def write(path, opener, access='write'):
+            return {'container': 'b' * 64, 'file': {'dev': 59, 'ino': 137}, 'path': path, 'access': access, 'opener': opener}
+        for name, written in (('written by another program', [write(stdio, '/usr/bin/sed')]),
+                              ('opened read-write by the reader itself', [write(stdio, self.CC1, access='read-write')]),
+                              ('written by dpkg through the path itself', [write(stdio, m.DPKG)]),
+                              ('installed and then written again', [write(stdio + '.dpkg-new', m.DPKG), write(stdio, '/usr/bin/sed')])):
+            _, _, problems, children = m.trace_consumption(self.observation(
+                [self.opened(stdio, 'aa' * 32, 99, openers=(self.CC1,))], written=written), self.index())
+            self.assertEqual([(row['path'], row['observedBytes'], row['observedSha256']) for row in children], [(stdio, None, None)], name)
+            self.assertEqual(problems, [], name)
+
+    def test_a_child_installed_by_dpkg_or_written_elsewhere_keeps_its_bytes(self):
+        stdio = '/usr/include/stdio.h'
+        for name, written in (('dpkg extracting it', [{'container': 'b' * 64, 'file': {'dev': 59, 'ino': 137}, 'path': stdio + '.dpkg-new', 'access': 'write', 'opener': m.DPKG}]),
+                              ('another inode at the same path', [{'container': 'b' * 64, 'file': {'dev': 59, 'ino': 138}, 'path': stdio, 'access': 'write', 'opener': '/usr/bin/sed'}]),
+                              ('the control container', [{'container': 'c' * 64, 'file': {'dev': 59, 'ino': 137}, 'path': stdio, 'access': 'write', 'opener': '/usr/bin/sed'}])):
+            _, _, _, children = m.trace_consumption(self.observation(
+                [self.opened(stdio, 'aa' * 32, 99, openers=(self.CC1,))], written=written), self.index())
+            self.assertEqual([(row['observedBytes'], row['observedSha256']) for row in children], [(99, 'aa' * 32)], name)
+
     def test_written_flag_without_write_evidence_is_a_problem(self):
         _, _, problems, _ = m.trace_consumption(self.observation([self.opened(self.STDDEF, '5d' * 32, 137, openedForWriting=True)]), self.index())
         self.assertEqual(problems, [{'path': self.STDDEF, 'reason': 'the summary marks this inode written but the observation lists no write'}])

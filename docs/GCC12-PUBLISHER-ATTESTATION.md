@@ -335,7 +335,12 @@ record:
   headers `cc1` read, or `cc1`'s own libraries, becomes a child edge for its
   own producer. One that the image package database does not own, because
   the consumer transaction installed it, is an unresolved `traced-owner:`
-  input.
+  input. A child file whose traced bytes differ from its owner's image file
+  is an unresolved `traced-child-content:` input. So is one whose inode the
+  consumer also opened for writing in that container, other than dpkg
+  extracting it to `PATH.dpkg-new`: the trace hashes an inode when a program
+  first opens it, so bytes read after a write are not hashed, and the child
+  then has no established bytes.
 - A trace that counts and has no problem resolves the consumer's header,
   linker, driver and executed-compiler inputs. It does not resolve an
   installed transaction manifest, which a trace of opened files cannot

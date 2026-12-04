@@ -1070,6 +1070,11 @@ def toolchain_programs(container, index):
     return programs
 
 
+def installs(write, path):
+    """dpkg extracting PATH's own inode as PATH.dpkg-new: the one write a traced file may have."""
+    return write['opener'] == DPKG and write['access'] == 'write' and write['path'] == path + '.dpkg-new'
+
+
 def observed_identity(entries):
     """(bytes, sha256) when every observation of a path hashed the same bytes, else None."""
     seen = {(entry['content']['bytes'], entry['content']['sha256']) if 'sha256' in (entry.get('content') or {}) else None for entry in entries}
@@ -1106,6 +1111,9 @@ def trace_consumption(observation, index):
                     child['exec'] = child['exec'] or entry['exec']
                     child['openers'].update(openers)
                     child['entries'].append(entry)
+                    # The trace hashes an inode when a program first opens it, so bytes read after
+                    # a write are not hashed: a child written in the container has no established bytes.
+                    child['written'] = child.get('written', False) or any(not installs(write, entry['path']) for write in writes)
                 continue
             package, listed, member = hit
             row = files.setdefault(entry['path'], {'physicalPath': entry['path'], 'package': package, 'listedPath': listed,
@@ -1118,7 +1126,7 @@ def trace_consumption(observation, index):
                 problems.append({'path': entry['path'], 'reason': ('traced bytes differ from the authenticated member' if 'sha256' in content
                                                                    else 'traced file was not hashed: %s' % content.get('unavailable'))})
             for write in writes:
-                if not (write['opener'] == DPKG and write['access'] == 'write' and write['path'] == entry['path'] + '.dpkg-new'):
+                if not installs(write, entry['path']):
                     problems.append({'path': entry['path'], 'reason': 'the consumer opened this inode for writing other than by dpkg installing it'})
             if entry.get('pathTruncated'):
                 problems.append({'path': entry['path'], 'reason': 'traced path may be truncated'})
@@ -1139,7 +1147,8 @@ def trace_consumption(observation, index):
             unique.append(problem)
     child_files = []
     for path, row in sorted(children.items()):
-        identity_ = observed_identity(row.pop('entries'))
+        identity_ = None if row.pop('written', False) else observed_identity(row.pop('entries'))
+        row.pop('entries', None)
         child_files.append(dict(row, openers=sorted(row['openers']), observedBytes=identity_ and identity_[0],
                                 observedSha256=identity_ and identity_[1]))
     return traced, [dict(row, invoked=sorted(row['invoked'])) for _, row in sorted(executions.items())], unique, child_files
@@ -2195,7 +2204,8 @@ def verify(arguments):
                                    'reason': 'The toolchain opened this file, which the image package database does not own; the consumer transaction installed it.'})
             elif (child['observedBytes'], child['observedSha256']) != (edge.get('bytes'), edge.get('sha256')):
                 unresolved.append({'consumer': trace['consumer'], 'input': 'traced-child-content:' + child['path'],
-                                   'reason': 'The bytes the toolchain opened were not hashed to the image file of its owner.'})
+                                   'reason': ('The bytes the toolchain opened were not hashed to the image file of its owner, '
+                                              'or the file was also opened for writing in that container.')})
         unresolved += [{'consumer': trace['consumer'], 'input': 'traced-invocation:' + name,
                         'reason': 'A GCC 12 program was invoked by this name; the symlink chain from it to the executed file is not recorded.'}
                        for name in trace['unrecordedInvocations']]
