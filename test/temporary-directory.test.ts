@@ -24,6 +24,9 @@ async function isolated(t: Parameters<typeof temporaryDirectory>[0]) {
   };
   delete env.NODE_TEST_CONTEXT;
   delete env.NODE_OPTIONS;
+  // The counts below are read from plain spec output.
+  delete env.FORCE_COLOR;
+  env.NO_COLOR = "1";
   return { root, parent, env };
 }
 function runTestFile(file: string, env: NodeJS.ProcessEnv) {

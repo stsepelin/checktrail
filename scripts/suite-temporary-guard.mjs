@@ -56,11 +56,10 @@ export async function runIsolatedBatches(
     report = (line) => process.stderr.write(line + "\n"),
   },
 ) {
-  const directory = await mkdtemp(path.join(parent, "checktrail-run-"));
-  const removeAtExit = () => remove(directory);
-  if (!keep) process.on("exit", removeAtExit);
   let child = null,
     received = null;
+  // Installed before the directory exists and kept until it is gone, so no
+  // signal takes the default path while either is in progress.
   const handlers = interrupting.map((signal) => {
     const handler = () => {
       received ??= signal;
@@ -71,6 +70,19 @@ export async function runIsolatedBatches(
     process.on(signal, handler);
     return [signal, handler];
   });
+  const restore = () => {
+    for (const [signal, handler] of handlers)
+      process.removeListener(signal, handler);
+  };
+  let directory;
+  try {
+    directory = await mkdtemp(path.join(parent, "checktrail-run-"));
+  } catch (error) {
+    restore();
+    throw error;
+  }
+  const removeAtExit = () => remove(directory);
+  if (!keep) process.on("exit", removeAtExit);
   const isolated = {
     ...env,
     TMPDIR: directory,
@@ -102,8 +114,6 @@ export async function runIsolatedBatches(
       if (result.status !== 0) exitCode ||= result.status ?? 1;
     }
   } finally {
-    for (const [signal, handler] of handlers)
-      process.removeListener(signal, handler);
     if (leaks.length > 0) {
       exitCode ||= 1;
       report(
@@ -120,10 +130,14 @@ export async function runIsolatedBatches(
         "Third-party temporary residue, removed with the run: " +
           [...residue].join(", "),
       );
-    if (keep) report("Test TMPDIR retained at " + directory);
-    else {
-      remove(directory);
-      process.removeListener("exit", removeAtExit);
+    try {
+      if (keep) report("Test TMPDIR retained at " + directory);
+      else {
+        remove(directory);
+        process.removeListener("exit", removeAtExit);
+      }
+    } finally {
+      restore();
     }
   }
   const signal = received ?? batchSignal;

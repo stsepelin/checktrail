@@ -14,6 +14,7 @@ import path from "node:path";
 import os from "node:os";
 import { test } from "node:test";
 import { ensureWindowsTaskAccess } from "../src/windows-task-access.js";
+import { temporaryDirectory } from "./helpers.js";
 const { collectConsumerWitnesses, readConsumerWitnessNamespace } = await import(
   new URL("../../scripts/consumer-witness-collection.mjs", import.meta.url).href
 );
@@ -349,9 +350,9 @@ test("unregistered failure before any observation removes its checkpoint-only na
     if (namespace) await rm(namespace, { recursive: true, force: true });
   }
 });
-test("registered failure before any observation keeps the namespace its registry owner reconciles", async () => {
+test("registered failure before any observation keeps the namespace its registry owner reconciles", async (t) => {
   const directory = await realpath(
-    await mkdtemp(path.join(os.tmpdir(), "checktrail-storage-registry-")),
+    await temporaryDirectory(t, "checktrail-storage-registry-"),
   );
   if (process.platform === "win32")
     ensureWindowsTaskAccess(directory, "directory", true);
@@ -369,6 +370,8 @@ test("registered failure before any observation keeps the namespace its registry
       collectConsumerWitnesses(
         async () => {
           namespace = process.env.CHECKTRAIL_CONSUMER_WITNESS_DIR!;
+          // The registry selected at entry still owns this namespace.
+          delete process.env.CHECKTRAIL_CONSUMER_CAPTURE_REGISTRY;
           throw Error("Original synthetic registered failure 6173");
         },
         async () => ({ nativeQualification: false }),
@@ -385,6 +388,5 @@ test("registered failure before any observation keeps the namespace its registry
       delete process.env.CHECKTRAIL_CONSUMER_CAPTURE_REGISTRY;
     else process.env.CHECKTRAIL_CONSUMER_CAPTURE_REGISTRY = previous;
     if (namespace) await rm(namespace, { recursive: true, force: true });
-    await rm(directory, { recursive: true, force: true });
   }
 });

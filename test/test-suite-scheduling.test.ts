@@ -31,6 +31,7 @@ test("full test entry point retains every ordinary and exclusive body after succ
       );
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
+    delete env.CHECKTRAIL_KEEP_TEST_TMPDIR;
     const result = spawnSync(process.execPath, ["scripts/run-test-suite.mjs"], {
       cwd: root,
       env,
@@ -111,6 +112,7 @@ test("native process full-suite bodies wait for the shared wave and retain every
     );
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
+  delete env.CHECKTRAIL_KEEP_TEST_TMPDIR;
   const result = spawnSync(process.execPath, ["scripts/run-test-suite.mjs"], {
     cwd: root,
     env,
