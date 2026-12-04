@@ -1,0 +1,98 @@
+name: Go C-root consumer exec and open trace
+
+# The original Go C-root carrier (upstream-go-bootstrap.yml) with a host-side
+# exec/open observer around it. The carrier steps, timeouts included, are
+# copied unchanged; the observer steps add 13 declared minutes, so a carrier
+# that used every declared minute would meet the 360-minute job limit first.
+# This is a trace run, not a budget measurement. The observer runs on the
+# runner host and adds nothing to any build container.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "pr/consumer-trace/go-bootstrap-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: consumer-trace-go-bootstrap-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  go-bootstrap-consumer-trace:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        timeout-minutes: 5
+        with:
+          node-version: "24"
+      - name: Attach the host exec and open observer before any consumer container
+        timeout-minutes: 2
+        run: sudo python3 -I -S -B scripts/producer-qualification/consumer-trace.py start --operator-trust-execution --output "$RUNNER_TEMP/consumer-trace"
+      - name: Freeze original-source scope, caller and source before acquisition
+        timeout-minutes: 2
+        run: node scripts/qualify-go-bootstrap-producer.mjs --capture-startup "$RUNNER_TEMP/go-bootstrap-startup.json"
+      - name: Acquire the eight pinned official source archives without compilation
+        timeout-minutes: 30
+        run: node scripts/acquire-go-bootstrap-inputs.mjs "$RUNNER_TEMP/go-bootstrap-inputs"
+      - name: Deliver the exact original pinned image
+        timeout-minutes: 30
+        run: docker pull --platform linux/amd64 docker.io/coqorg/coq@sha256:1f69b9224f068d408e6be7a3f536f67395d00c3497b97bdb99ee2d2c4c91954c
+      - name: Calibrate the observer with a control container from the pinned image
+        timeout-minutes: 3
+        run: >-
+          sudo python3 -I -S -B scripts/producer-qualification/consumer-trace.py control --operator-trust-execution
+          --output "$RUNNER_TEMP/consumer-trace"
+          --image docker.io/coqorg/coq@sha256:1f69b9224f068d408e6be7a3f536f67395d00c3497b97bdb99ee2d2c4c91954c
+          --record scripts/producer-qualification/gcc12-publisher-attestation.v1.json
+      - name: Observe the closed original source chain within its startup window
+        timeout-minutes: 275
+        run: >-
+          node scripts/qualify-go-bootstrap-producer.mjs --run
+          "$RUNNER_TEMP/go-bootstrap-inputs" "$RUNNER_TEMP/go-bootstrap-observation"
+          "$RUNNER_TEMP/go-bootstrap-startup.json"
+      - name: Detach the observer and require a complete trace
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set +e
+          sudo python3 -I -S -B scripts/producer-qualification/consumer-trace.py stop --operator-trust-execution --output "$RUNNER_TEMP/consumer-trace"
+          trace_stop_status=$?
+          python3 -I -S -B scripts/producer-qualification/consumer-trace.py summarize "$RUNNER_TEMP/consumer-trace/trace.jsonl" > "$RUNNER_TEMP/consumer-trace-summary.json"
+          trace_summary_status=$?
+          test "$trace_stop_status" -eq 0 && test "$trace_summary_status" -eq 0
+      - name: Retain bounded original results and physical SDK seals
+        if: always()
+        timeout-minutes: 8
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: original-go-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/go-bootstrap-startup.json
+            ${{ runner.temp }}/go-bootstrap-inputs/acquisition.json
+            ${{ runner.temp }}/go-bootstrap-observation/receipt.json
+            ${{ runner.temp }}/go-bootstrap-observation/retention-observer.jsonl
+            ${{ runner.temp }}/go-bootstrap-observation/work/evidence/*
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Retain the consumer trace
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: consumer-trace-go-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/consumer-trace/
+            ${{ runner.temp }}/consumer-trace-summary.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
