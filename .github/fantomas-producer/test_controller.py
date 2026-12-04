@@ -370,6 +370,50 @@ class Phases(unittest.TestCase):
         self.assertEqual(phases['separate-pack']['reason'], 'window-exhausted')
         self.assertEqual(phases['package-signatures']['reason'], 'window-exhausted')
 
+    def test_a_window_stop_whose_termination_is_not_confirmed_credits_no_exhaustion(self):
+        class Unkillable(FakeJob):
+            """terminate() reports success but the command keeps running, so its exit is never observed."""
+            def terminate(self, code=1):
+                self.terminated += 1
+        class Stuck(FakeJob):
+            def __init__(self):
+                super().__init__(lingering=[{'pid': 4242, 'image': 'MSBuild.exe'}], stuck=True)
+        codes = {'init': 'print(0)', 'default-pipeline': 'import time; time.sleep(60)', 'separate-pack': 'print(2)',
+                 'package-signatures': 'print(3)'}
+        for factory in (Unkillable, Stuck):
+            self.work = self.root / ('work-' + factory.__name__)
+            (self.work / 'downloads').mkdir(parents=True)
+            jobs = []
+            def make(factory=factory):
+                # init (the first job) ends normally; only the pipeline's stop goes unconfirmed.
+                jobs.append(factory() if len(jobs) == 1 else FakeJob())
+                return jobs[-1]
+            try:
+                result = self.run_all(self.profile(codes), 2, factory=make)
+            finally:
+                for job in jobs:
+                    if job.process is not None and job.process.poll() is None:
+                        job.process.kill()
+                        job.process.wait()
+            phases = {row['name']: row for row in result['phases']}
+            pipeline = phases['default-pipeline']
+            self.assertTrue(pipeline['timedOut'], factory.__name__)
+            self.assertFalse(pipeline['observed'], factory.__name__)
+            self.assertFalse(pipeline['stoppedAtWindowEnd'], factory.__name__)
+            self.assertTrue(pipeline['windowEndStopUnconfirmed'], factory.__name__)
+            self.assertFalse(result['originalCommandExhausted'], factory.__name__)
+            # The later phases are missing evidence, not outcomes of a measured exhaustion.
+            self.assertIn(phases['separate-pack']['reason'], controller.MISSING_SKIPS, factory.__name__)
+            self.assertIn('default-pipeline', result['requiredEvidenceMissing'], factory.__name__)
+
+    def test_a_confirmed_window_stop_is_not_marked_unconfirmed(self):
+        codes = {'init': 'print(0)', 'default-pipeline': 'import time; time.sleep(60)', 'separate-pack': 'print(2)',
+                 'package-signatures': 'print(3)'}
+        result = self.run_all(self.profile(codes), 2)
+        pipeline = {row['name']: row for row in result['phases']}['default-pipeline']
+        self.assertEqual((pipeline['observed'], pipeline['stoppedAtWindowEnd'], pipeline['windowEndStopUnconfirmed']), (True, True, False))
+        self.assertTrue(result['originalCommandExhausted'])
+
     def test_an_observation_capped_below_the_window_is_not_exhaustion(self):
         self.package()
         self.observation_inputs()

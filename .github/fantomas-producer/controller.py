@@ -281,7 +281,11 @@ def run_phases(profile, source, work, window_seconds, job_factory, env, dotnet, 
         argv = phase_argv(phase, dotnet, substitutions)
         record = run_phase(phase['name'], argv, source, env, logs / (phase['name'] + '.log'), seconds, job_factory, limits, clock,
                            poll)
-        record['stoppedAtWindowEnd'] = bool(record['timedOut'] and seconds >= remaining)
+        # A stop at the window end is a measurement only once the command's exit and its job's
+        # emptiness are confirmed; an unconfirmed stop keeps its timeout and errors, credits nothing.
+        reached = bool(record['timedOut'] and seconds >= remaining)
+        record['stoppedAtWindowEnd'] = reached and record['observed']
+        record['windowEndStopUnconfirmed'] = reached and not record['observed']
         if phase['kind'] == 'original' and record['stoppedAtWindowEnd']:
             state['originalCommandExhausted'] = True
         phases.append({**row, 'ran': True, 'argv': [Path(argv[0]).name] + phase['argv'][1:], **record})
@@ -773,8 +777,8 @@ def verify_capture(arguments):
                 need(snapshot.is_file() and file_identity(snapshot) == {k: row['outputsAfter'][k] for k in ('bytes', 'sha256')},
                      'Phase output snapshot differs: ' + name)
     summary = {
-        'phases': {name: {k: row.get(k) for k in ('ran', 'reason', 'exitCode', 'timedOut', 'stoppedAtWindowEnd', 'elapsedSeconds',
-                                                  'lingeringCount', 'ownedCleanupComplete', 'observed')}
+        'phases': {name: {k: row.get(k) for k in ('ran', 'reason', 'exitCode', 'timedOut', 'stoppedAtWindowEnd', 'windowEndStopUnconfirmed',
+                                                  'elapsedSeconds', 'lingeringCount', 'ownedCleanupComplete', 'observed')}
                    for name, row in phases.items()},
         'originalCommandExhausted': run_record.get('originalCommandExhausted'),
         'runComplete': run_record.get('complete') is True,

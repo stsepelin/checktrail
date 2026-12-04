@@ -200,7 +200,11 @@ The window is the five-hour budget minus the declared preparation and reserve,
 and minus 4 minutes for the run step's own job teardown. A command still running
 at the window end is stopped and marked `stoppedAtWindowEnd`; that stop is the
 measured exhaustion, but only for the original `init` and `default-pipeline`
-commands (`originalCommandExhausted`). The fallback Pack or an observation phase
+commands (`originalCommandExhausted`). The stop counts only once it is
+confirmed: the command's exit was observed and its job emptied. A stop that
+cannot be confirmed keeps its timeout and errors, is marked
+`windowEndStopUnconfirmed`, and credits no exhaustion; the phases after it are
+missing evidence. The fallback Pack or an observation phase
 that runs out of time is recorded as timed out and is never counted as
 exhaustion.
 
