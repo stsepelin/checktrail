@@ -480,6 +480,41 @@ class Volumes(unittest.TestCase):
   with mock.patch.object(C,'apfs_volumes',side_effect=[['disk3s9'],['disk3s9']]),mock.patch.object(C,'quick',side_effect=quick),self.assertRaisesRegex(ValueError,'still present'):C.remove_volume(volume,'rust198-1-1')
   with mock.patch.object(C,'quick',return_value=subprocess.CompletedProcess([],1,b'',b'')),self.assertRaisesRegex(ValueError,'inventory unavailable'):C.apfs_volumes('rust198-1-1')
 
+class Cleanup(unittest.TestCase):
+ """Cleanup keeps the volume and the namespace while any process the run owns survives."""
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name).resolve()/'checktrail-rust198-4413-1';(self.root/'receipts').mkdir(parents=True)
+  self.c={'GITHUB_RUN_ID':'4413','GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':'d'*40};self.account=Account(pw_uid=4242,pw_gid=4242);self.removed=[]
+  C.write_json(self.root/'VOLUME.json',{'kind':'apfs-volume','name':'rust198-4413-1','mount':str(self.root/'case-work')})
+ def tearDown(self):self.tmp.cleanup()
+ def owned(self):C.write_json(self.root/'receipts/PROCESS-OWNERSHIP.json',{'uid':4242,'baseline':[],'sessions':[[9101,'Mon Dec  1 10:00:00 2026']],'members':[]})
+ def cleanup(self,stop):
+  def remove(volume,name):self.removed.append(name);return {'kind':'apfs-volume','deleted':['disk3s9']}
+  with mock.patch.object(C,'context',return_value=self.c),mock.patch.object(C,'root_for',return_value=self.root),mock.patch.object(C,'NAMESPACE_UID',os.getuid()),mock.patch.object(C,'build_account',return_value=self.account),mock.patch.object(C,'stop_build_account',side_effect=stop),mock.patch.object(C,'build_rows',return_value=[]),mock.patch.object(C,'remove_volume',side_effect=remove),mock.patch('sys.stdout',new_callable=__import__('io').StringIO) as out:
+   code=C.cleanup(None)
+  return code,json.loads(out.getvalue())
+ def survivor(self):return {'pid':9102,'pgid':9102,'sid':9101,'start':'Mon Dec  1 10:00:01 2026','rssKiB':512,'owned':True}
+ def test_an_owned_survivor_keeps_the_volume_and_the_namespace_and_withholds_credit(self):
+  self.owned()
+  code,r=self.cleanup(lambda uid,ownership,**k:{'signalsSent':2,'survivors':[self.survivor()],'unattributed':[],'ownedQuiescent':False,'quiescent':False,'seconds':60})
+  self.assertEqual(code,1);self.assertEqual(self.removed,[]);self.assertTrue(self.root.is_dir())
+  self.assertEqual(r['volumeRemoval'],{'refused':'owned build processes survive; the volume is kept','survivors':1})
+  self.assertEqual((r['namespaceRemoved'],r['creditWithheld']),(False,'owned build processes survive cleanup'))
+ def test_a_stop_that_cannot_tell_keeps_the_volume(self):
+  self.owned()
+  def unavailable(uid,ownership,**k):raise ValueError('Process inventory unavailable')
+  for stop in (unavailable,lambda uid,ownership,**k:{'signalsSent':0,'survivors':[],'unattributed':[]}):
+   with self.subTest(stop=stop):
+    code,r=self.cleanup(stop)
+    self.assertEqual((code,self.removed,r['namespaceRemoved']),(1,[],False));self.assertIn('refused',r['volumeRemoval']);self.assertIn('creditWithheld',r)
+ def test_an_unattributed_process_alone_does_not_keep_the_volume(self):
+  self.owned()
+  code,r=self.cleanup(lambda uid,ownership,**k:{'signalsSent':0,'survivors':[],'unattributed':[dict(self.survivor(),owned=False)],'ownedQuiescent':True,'quiescent':False,'seconds':60})
+  self.assertEqual((code,self.removed,r['namespaceRemoved']),(0,['rust198-4413-1'],True));self.assertNotIn('creditWithheld',r);self.assertFalse(self.root.exists())
+ def test_a_run_that_started_no_command_signals_nothing_and_removes_its_volume(self):
+  code,r=self.cleanup(lambda *a,**k:self.fail('no build started, so nothing is stopped'))
+  self.assertEqual((code,self.removed,r['namespaceRemoved']),(0,['rust198-4413-1'],True));self.assertNotIn('creditWithheld',r)
+
 class Staging(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name).resolve();self.dist=self.root/'source/build/dist';self.dist.mkdir(parents=True);(self.root/'receipts').mkdir()

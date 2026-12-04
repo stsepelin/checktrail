@@ -107,10 +107,14 @@ account, is reported as unattributed. It is never signalled, but it could still
 write the build tree, so the final check waits within its limit for it to end
 and is not quiescent while it remains. Cleanup reads the same file and stops
 only owned processes; an unattributed one is reported and does not keep the
-namespace. When no build started, cleanup signals nothing. It finds this run's
-volume by its unique name, whatever stage the journal reached. If the volume's
-outcome is unknown, it keeps the namespace rather than recursively deleting a
-possible live mount.
+namespace. An owned process that survives the stop, or a stop that cannot tell,
+keeps both the volume and the namespace, since that process may still be using
+them. Cleanup records the refusal (`volumeRemoval.refused`, `creditWithheld`)
+and exits 1. Such a run is not credited, whatever its build classification: its
+cleanup did not complete. When no build started, cleanup signals nothing. It
+finds this run's volume by its unique name, whatever stage the journal reached.
+If the volume's outcome is unknown, it keeps the namespace rather than
+recursively deleting a possible live mount.
 
 ## Input verification
 

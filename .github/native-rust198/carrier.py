@@ -39,6 +39,8 @@ TIMELINE_ROWS=600
 METRICS_BYTES=64*1024**2
 HEARTBEAT_SECONDS=300
 DISK_RESERVE_BYTES=3*GIB
+# The account that owns the run namespace: the controller runs as root.
+NAMESPACE_UID=0
 SAMPLE_SECONDS=60
 MINIMUM_WINDOW_SECONDS=3600
 FINALIZATION_STEPS=('Finalize the bounded receipts','Upload the receipts','Upload the original dist outputs','Remove only this run\'s volume, processes and controller')
@@ -637,7 +639,7 @@ def remove_volume(volume,name):
 def cleanup(args):
  c=context();root=root_for(c);result={'context':c,'startEpoch':time.time()}
  if not root.exists():print(json.dumps({**result,'namespaceAbsent':True}));return 0
- need(root==root.resolve(strict=True) and root.lstat().st_uid==0,'Root-owned run namespace')
+ need(root==root.resolve(strict=True) and root.lstat().st_uid==NAMESPACE_UID,'Root-owned run namespace')
  account=build_account();ownership_file=root/'receipts/PROCESS-OWNERSHIP.json';ok=True
  if ownership_file.is_file():
   value=read_json(ownership_file);need(value['uid']==account.pw_uid,'Process ownership for the build account')
@@ -647,12 +649,17 @@ def cleanup(args):
   try:result['buildAccountStop']={'signalsSent':0,'unattributedProcesses':build_rows(account.pw_uid),'quiescent':None}
   except ValueError as error:result['buildAccountStop']={'quiescent':False,'error':str(error)[:200]}
  # A process outside the run's sessions is reported, not stopped, and does not hold the namespace.
- if result['buildAccountStop'].get('ownedQuiescent') is False:ok=False
+ # An owned process that survives the stop, or a stop that could not tell, keeps both the volume and
+ # the namespace: the process may still be using them. Such a run's cleanup is incomplete, so it is not credited.
+ survivors=ownership_file.is_file() and result['buildAccountStop'].get('ownedQuiescent') is not True
+ if survivors:ok=False;result['creditWithheld']='owned build processes survive cleanup'
  v=root/'VOLUME.json'
  if v.is_file():
   volume=read_json(v);name='rust198-'+c['GITHUB_RUN_ID']+'-'+c['GITHUB_RUN_ATTEMPT'];need(volume['name']==name,'This run\'s own volume')
-  try:result['volumeRemoval']=remove_volume(volume,name)
-  except (OSError,ValueError,plistlib.InvalidFileException) as error:result['volumeRemoval']={'failure':str(error)[:300]};ok=False
+  if survivors:result['volumeRemoval']={'refused':'owned build processes survive; the volume is kept','survivors':len(result['buildAccountStop'].get('survivors') or [])}
+  else:
+   try:result['volumeRemoval']=remove_volume(volume,name)
+   except (OSError,ValueError,plistlib.InvalidFileException) as error:result['volumeRemoval']={'failure':str(error)[:300]};ok=False
  # An unknown volume outcome keeps the namespace: removing it could descend into a live mount.
  if ok and not os.path.ismount(root/'case-work'):shutil.rmtree(root);result['namespaceRemoved']=not root.exists()
  else:result['namespaceRemoved']=False
