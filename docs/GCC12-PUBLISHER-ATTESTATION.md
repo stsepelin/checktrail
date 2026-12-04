@@ -12,8 +12,11 @@ and the verifier is
 **Outcome: A04 stays open.** The signed indexes, the archive key identities,
 the source package, the notices of every authenticated archive, and every
 gcc-12 file reached by a recipe-invoked compiler driver are all verified. The
-record still lists 61 unresolved inputs, and A02 is still open, so `a04Closed`
-is `false`.
+record still lists 61 unresolved inputs, so `a04Closed` is `false`. It also
+lists A02 as open, as it was when the record was made. A02 closed on
+2026-12-03, but the verifier writes that requirement as not verified whatever
+the plan says, so the record the next `verify` run produces needs a verifier
+that reads A02's state from the plan ledger.
 `classification: "publisher-attested"` names the path this producer is on.
 `classificationAttained` equals `a04Closed`, so the attestation is not yet
 attained. The record claims no source build, reproduction or historical byte
@@ -299,4 +302,4 @@ reconciliation of source notices with license headers.
 
 Closing A04 needs retained per-consumer evidence of the programs run, the
 headers read and the objects linked, for example dependency files or execution
-and linker traces. A02 must also close.
+and linker traces, and a record whose A02 requirement reflects A02's closure.
