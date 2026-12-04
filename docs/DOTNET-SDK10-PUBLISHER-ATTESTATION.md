@@ -24,8 +24,11 @@ verified:
 The OpenPGP route for the binaries stays broken (reported upstream as
 [dotnet/core#10730](https://github.com/dotnet/core/issues/10730), open with no
 replies when observed), but the CMS route does not depend on it. Some archive
-notices are not reconciled with the source, and A02 is still open. The record
-lists 5 unresolved inputs, so `a05Closed` is `false`.
+notices are not reconciled with the source, and the record lists A02 as open,
+as it was when the record was made. The record lists 5 unresolved inputs, so
+`a05Closed` is `false`. A02 closed on 2026-12-03, but the verifier still writes
+and requires the A02 requirement as not verified, so it cannot record that
+closure until it reads A02's state from the plan ledger.
 
 `classification: "publisher-attested"` names the path this producer is on.
 `classificationAttained` equals `a05Closed`, so the attestation is not yet
@@ -173,10 +176,11 @@ outcomes makes `verify` refuse until the verifier is extended.
   `LICENSE.txt` files are byte-identical to the root `LICENSE.TXT`. The
   WindowsDesktop `LICENSE.TXT` matches after line-ending normalisation.
 
-- `a02`: A05 closure depends on A02, which is open.
+- `a02`: A05 closure depends on A02, which was open when the record was made
+  (it closed on 2026-12-03).
 
 Closing A05 needs the remaining notice sections traced to the source
-release, and A02 closed.
+release, and a record whose A02 requirement reflects A02's closure.
 
 ## Method and trust boundary
 
