@@ -16,8 +16,8 @@
   },
   {
     "file": "reused/common.py",
-    "bytes": 18142,
-    "sha256": "7a4074c025b59cfec4bc9af590db385fe6a742aeb1f618e927ac89933ca26a6e"
+    "bytes": 19424,
+    "sha256": "970796a2a6268b398f2e3e52444ff225d16e07eaf5f11387920887eb8f24ca4e"
   },
   {
     "file": "test_controller.py",

@@ -436,11 +436,13 @@ class NativeContractTests(unittest.TestCase):
   before={number:signal.getsignal(number) for number in (signal.SIGTERM,signal.SIGINT)};reached=False
   with self.assertRaisesRegex(InterruptedError,'signal '+str(int(signal.SIGTERM))):
    with n.RunnerStop() as stop:
-    with n.owned_teardown():
+    n.TEARDOWN['depth']+=1
+    try:
      os.kill(os.getpid(),signal.SIGTERM);os.kill(os.getpid(),signal.SIGINT)
      reached=True
-    self.assertIsNotNone(n.TEARDOWN['deferred'])
-  self.assertTrue(reached);self.assertEqual(stop.received,[signal.SIGTERM,signal.SIGINT]);self.assertIsNone(n.TEARDOWN['deferred'])
+    finally:n.TEARDOWN['depth']-=1
+    self.assertIsNotNone(n.TEARDOWN.get('deferred'))
+  self.assertTrue(reached);self.assertEqual(stop.received,[signal.SIGTERM,signal.SIGINT]);self.assertNotIn('deferred',n.TEARDOWN)
   with self.assertRaisesRegex(InterruptedError,'Operator/runner signal'):
    with n.RunnerStop():
     os.kill(os.getpid(),signal.SIGTERM);time.sleep(1);self.fail('outside teardown the first stop raises at once')

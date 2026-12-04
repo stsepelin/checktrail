@@ -71,12 +71,14 @@ def owned_group_frame(pid,timeout=1):
  return {'pgid':pid,'members':members}
 
 
-def cleanup_owned(process,allowed_uids,seconds=5,observer=None):
+def cleanup_owned(process,allowed_uids,seconds=5,observer=None,term_grace=1):
  """A held Popen child authorizes its original group, never a reused group.
 
  Before wait/poll consumes that token, prove actual PGID/SID/parent/UID. Signal
  failure is retained. An unknown group only permits bounded teardown of the
  proved Popen child PID; it never authorizes signaling other group members.
+ `term_grace` is how long SIGTERM gets before SIGKILL: a member that owns
+ another session's cleanup needs time to finish it.
  """
  observer=observer or owned_group_frame;start=time.monotonic();deadline=start+seconds
  record={'pid':process.pid,'expectedPGID':process.pid,'expectedSID':process.pid,'controllerPid':os.getpid(),'controllerUid':os.getuid(),'allowedGroupUIDs':sorted(allowed_uids),'returncodeAtEntry':process.returncode,'observations':[],'observationCount':0,'signals':[],'errors':[],'leaderReaped':process.returncode is not None,'groupAbsent':False,'ownershipUnknown':False,'complete':False}
@@ -114,7 +116,7 @@ def cleanup_owned(process,allowed_uids,seconds=5,observer=None):
     if not frame['members'] or (len(frame['members'])==1 and frame['members'][0]['pid']==process.pid and frame['members'][0]['state'].startswith('Z')):
      wait_owned(1);break
     if not signal_group(frame,sig):break
-    until=min(deadline,time.monotonic()+1)
+    until=min(deadline,time.monotonic()+(term_grace if sig==signal.SIGTERM else 1))
     while time.monotonic()<until:
      frame=observe()
      live=[r for r in frame['members'] if not r['state'].startswith('Z')]
@@ -150,38 +152,54 @@ def cleanup_owned(process,allowed_uids,seconds=5,observer=None):
  record['complete']=record['leaderReaped'] and record['groupAbsent'] and not record['ownershipUnknown'] and record['elapsedSeconds']<seconds
  return record
 
-# A cooperating termination handler stores a stop that arrives while owned
-# teardown runs instead of raising it inside cleanup_owned; the caller raises it
-# only after the group is gone and the phase receipt is persisted.
-TEARDOWN={'depth':0,'deferred':None}
-class owned_teardown:
- def __enter__(self):TEARDOWN['depth']+=1;return self
- def __exit__(self,*_):TEARDOWN['depth']-=1;return False
-def take_deferred_termination(record):
- stop=TEARDOWN['deferred'];TEARDOWN['deferred']=None
+# A cooperating termination handler stores a stop that arrives while a phase
+# owns a child instead of raising it at whatever instruction is running. The
+# phase holds this marker from before its spawn until its receipt is written and
+# raises a stored stop only at its own checkpoints inside the cleanup scope, so
+# no stop can land between a spawn and the try that owns it, between that try
+# and its cleanup, or between cleanup and the receipt.
+TEARDOWN={'depth':0}
+def take_deferred_termination(record,key='deferredTermination'):
+ # One pop call: a handler cannot store a stop between reading and clearing it.
+ stop=TEARDOWN.pop('deferred',None)
  if stop is not None:
-  record['deferredTermination']={'type':type(stop).__name__,'reason':str(stop)[:1024]}
+  record[key]={'type':type(stop).__name__,'reason':str(stop)[:1024]}
   if 'success' in record:record['success']=False
  return stop
 
+def checkpoint(record=None,key=None):
+ """Raise a stored stop here, inside the owning try; `key` records where it was taken."""
+ stop=take_deferred_termination(record,key) if record is not None else TEARDOWN.pop('deferred',None)
+ if stop is not None:raise stop
+
 def capture_control_query(capture,name,args,env,seconds=30,cwd=None):
  need(re.fullmatch('[a-z][a-z-]+',name),'Fixed controller query name required')
- paths=[capture/(name+'.stdout'),capture/(name+'.stderr')];started=time.monotonic();code=None;timed_out=False;primary=None;cleanup=None
- with paths[0].open('xb') as stdout,paths[1].open('xb') as stderr:
-  process=subprocess.Popen(args,env=env,cwd=cwd,stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,start_new_session=True,preexec_fn=metadata_query_limits)
-  try:
-   try:code=process.wait(timeout=seconds)
+ paths=[capture/(name+'.stdout'),capture/(name+'.stderr')];started=time.monotonic();code=None;timed_out=False;primary=None;cleanup=None;process=None;spawn={};stop=None
+ TEARDOWN['depth']+=1
+ try:
+  with paths[0].open('xb') as stdout,paths[1].open('xb') as stderr:
+   try:
+    process=subprocess.Popen(args,env=env,cwd=cwd,stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,start_new_session=True,preexec_fn=metadata_query_limits)
+    checkpoint(spawn,'spawnDeferredTermination');until=started+seconds
+    while code is None:
+     try:code=process.wait(timeout=max(0,min(.25,until-time.monotonic())))
+     except subprocess.TimeoutExpired:
+      if time.monotonic()>=until:raise
+     checkpoint()
    except subprocess.TimeoutExpired as e:timed_out=True;primary=e
    except BaseException as e:primary=e
-  finally:
-   with owned_teardown():cleanup=cleanup_owned(process,{os.getuid()},seconds=4)
-  stdout.flush();stderr.flush();os.fsync(stdout.fileno());os.fsync(stderr.fileno())
- elapsed=time.monotonic()-started
- if primary is None and elapsed>=seconds:primary=ValueError('Controller metadata query deadline')
- if primary is None and any(p.stat().st_size>=65536 for p in paths):primary=ValueError('Controller metadata query output limit reached')
- record={'argv':args,'exitCode':code,'timedOut':timed_out,'elapsedSeconds':elapsed,'secondsLimit':seconds,'maximumBytesPerStream':65536,'streams':[physical_file(p) for p in paths],'ownedProcessCleanup':cleanup,'primaryFailure':{'type':type(primary).__name__,'reason':str(primary) if isinstance(primary,ValueError) else None} if primary else None}
- stop=take_deferred_termination(record)
- atomic_json(capture/(name+'.json'),record)
+   finally:
+    if process is not None:cleanup=cleanup_owned(process,{os.getuid()},seconds=4)
+   stdout.flush();stderr.flush();os.fsync(stdout.fileno());os.fsync(stderr.fileno())
+  elapsed=time.monotonic()-started
+  if primary is None and elapsed>=seconds:primary=ValueError('Controller metadata query deadline')
+  if primary is None and any(p.stat().st_size>=65536 for p in paths):primary=ValueError('Controller metadata query output limit reached')
+  record={'argv':args,'exitCode':code,'timedOut':timed_out,'elapsedSeconds':elapsed,'secondsLimit':seconds,'maximumBytesPerStream':65536,'streams':[physical_file(p) for p in paths],'ownedProcessCleanup':cleanup,'ownedChildStarted':process is not None,'primaryFailure':{'type':type(primary).__name__,'reason':str(primary) if isinstance(primary,ValueError) else None} if primary else None,**spawn}
+  stop=take_deferred_termination(record)
+  atomic_json(capture/(name+'.json'),record)
+  late=take_deferred_termination(record)
+  if late is not None:stop=late;atomic_json(capture/(name+'.json'),record)
+ finally:TEARDOWN['depth']-=1
  if stop is not None:raise stop from primary
  if primary is not None and not timed_out:raise primary
  need(not timed_out and record['elapsedSeconds']<seconds,'Controller metadata query deadline')
@@ -308,52 +326,59 @@ class Native:
  def __init__(self,work,host):
   self.work=work;self.host=host;self.started=time.monotonic();self.spent=0;self.receipts=[]
   self.baseline_nobody={r['pid'] for r in ps_rows() if r['uid']==host['buildUid']}
- def run(self,name,args,env,cwd,seconds,as_build=True):
+ def run(self,name,args,env,cwd,seconds,as_build=True,term_grace=1):
   need(time.monotonic()-self.started<LIMITS['wholeSeconds'] and shutil.disk_usage(self.work).free>=LIMITS['minimumFreeBytes'],'Native whole/capacity admission exhausted')
   if as_build:
    need(self.host['buildUser']=='nobody','Unexpected build account')
    args=['/usr/bin/sudo','-n','-u','nobody','/usr/bin/env','-i',*[k+'='+v for k,v in sorted(env.items())],'/usr/bin/sandbox-exec','-p','(version 1)(allow default)(deny network*)',*args]
   log=self.work/'capture'/(name+'.log');start=time.monotonic();record={'phase':name,'argv':args,'cwd':str(cwd),'uid':self.host['buildUid'] if as_build else 0,'success':False,'sampledAggregateRssBytes':0,'sampledCapacityGuard':True,'secondsLimit':seconds,'wholeSecondsLimit':LIMITS['wholeSeconds']}
-  process=subprocess.Popen(args,cwd=cwd,env=env if not as_build else {'PATH':'/usr/bin:/bin'},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=child_limits)
-  selector=None;code=None;primary=None;stop=None
+  process=None;selector=None;code=None;primary=None;stop=None
   def supervise():
+   checkpoint()
    need(time.monotonic()-start<seconds and time.monotonic()-self.started<LIMITS['wholeSeconds'],'Native phase/whole deadline')
    need(shutil.disk_usage(self.work).free>=LIMITS['minimumFreeBytes'],'Native free-space reserve exhausted')
    processes=[r for r in ps_rows() if r['pgid']==process.pid or (r['uid']==self.host['buildUid'] and r['pid'] not in self.baseline_nobody)]
    rss=sum(r['rssKiB'] for r in processes)*1024;record['sampledAggregateRssBytes']=max(record['sampledAggregateRssBytes'],rss)
    need(rss<=LIMITS['sampledRssBytes'],'Sampled native RSS ceiling')
+  TEARDOWN['depth']+=1
   try:
-   # Everything fallible after the spawn sits inside the owned-cleanup scope.
-   record['pid']=process.pid;record['processGroup']=process.pid;self.receipts.append(record)
-   selector=selectors.DefaultSelector();selector.register(process.stdout,selectors.EVENT_READ)
-   with log.open('xb') as stream:
-    while selector.get_map():
+   self.receipts.append(record)
+   try:
+    # The spawn and everything fallible after it sit inside the owned-cleanup scope.
+    process=subprocess.Popen(args,cwd=cwd,env=env if not as_build else {'PATH':'/usr/bin:/bin'},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=child_limits)
+    record['pid']=process.pid;record['processGroup']=process.pid
+    checkpoint(record,'spawnDeferredTermination')
+    selector=selectors.DefaultSelector();selector.register(process.stdout,selectors.EVENT_READ)
+    with log.open('xb') as stream:
+     while selector.get_map():
+      supervise()
+      for key,_ in selector.select(timeout=1):
+       remaining=LIMITS['logBytes']-self.spent
+       body=os.read(key.fileobj.fileno(),min(65536,remaining+1))
+       if not body:selector.unregister(key.fileobj);continue
+       stream.write(body[:remaining]);self.spent+=len(body);record['aggregateReachedLogBytes']=self.spent
+       if len(body)>remaining:record['firstOmittedOverrunByteHex']=body[remaining:remaining+1].hex()
+       need(self.spent<=LIMITS['logBytes'],'Native aggregate log ceiling')
+     stream.flush();os.fsync(stream.fileno())
+    # Output EOF ends collection, not supervision: a phase that closes its
+    # streams keeps its own deadline and capacity checks until it exits.
+    while code is None:
      supervise()
-     for key,_ in selector.select(timeout=1):
-      remaining=LIMITS['logBytes']-self.spent
-      body=os.read(key.fileobj.fileno(),min(65536,remaining+1))
-      if not body:selector.unregister(key.fileobj);continue
-      stream.write(body[:remaining]);self.spent+=len(body);record['aggregateReachedLogBytes']=self.spent
-      if len(body)>remaining:record['firstOmittedOverrunByteHex']=body[remaining:remaining+1].hex()
-      need(self.spent<=LIMITS['logBytes'],'Native aggregate log ceiling')
-    stream.flush();os.fsync(stream.fileno())
-   # Output EOF ends collection, not supervision: a phase that closes its
-   # streams keeps its own deadline and capacity checks until it exits.
-   while code is None:
-    supervise()
-    try:code=process.wait(timeout=1)
-    except subprocess.TimeoutExpired:pass
-   record['exitCode']=code
-   need(time.monotonic()-start<seconds and time.monotonic()-self.started<LIMITS['wholeSeconds'],'Native phase/whole deadline')
-   need(code==0,'Native phase failed: '+name)
-   record['success']=True
-  except BaseException as error:
-   primary=error;record['primaryFailure']={'type':type(error).__name__,'reason':str(error)[:1024] if isinstance(error,ValueError) else None}
-  finally:
-   with owned_teardown():
+     try:code=process.wait(timeout=1)
+     except subprocess.TimeoutExpired:pass
+    record['exitCode']=code
+    need(time.monotonic()-start<seconds and time.monotonic()-self.started<LIMITS['wholeSeconds'],'Native phase/whole deadline')
+    need(code==0,'Native phase failed: '+name)
+    record['success']=True
+   except BaseException as error:
+    primary=error;record['primaryFailure']={'type':type(error).__name__,'reason':str(error)[:1024] if isinstance(error,ValueError) else None}
+   finally:
     if selector is not None:selector.close()
-    record['ownedProcessCleanup']=cleanup_owned(process,{os.getuid(),self.host['buildUid']} if as_build else {os.getuid()},seconds=5)
-    process.stdout.close()
+    # A Popen that failed has already reaped its own child; there is no group to own.
+    record['ownedChildStarted']=process is not None;record['ownedProcessCleanup']=None
+    if process is not None:
+     record['ownedProcessCleanup']=cleanup_owned(process,{os.getuid(),self.host['buildUid']} if as_build else {os.getuid()},seconds=4+term_grace,term_grace=term_grace)
+     process.stdout.close()
     # Preserve Tree's original distinct-build-UID final observation as well as
     # independently observing/reaping the exact Popen process group.
     end=time.monotonic()+5;survivors=None
@@ -365,16 +390,17 @@ class Native:
     except BaseException as error:record['buildUidObservationError']={'type':type(error).__name__};survivors=None
     # A phase that failed before its log was created keeps its own failure, not a missing-log error.
     record.update(elapsedSeconds=time.monotonic()-start,log=physical_file(log) if os.path.lexists(log) else None,unreapedBuildUidProcesses=survivors)
-    if survivors is None or survivors or not record['ownedProcessCleanup']['complete'] or record['elapsedSeconds']>=seconds or time.monotonic()-self.started>=LIMITS['wholeSeconds']:record['success']=False
+    if survivors is None or survivors or not (record['ownedProcessCleanup'] or {}).get('complete') or record['elapsedSeconds']>=seconds or time.monotonic()-self.started>=LIMITS['wholeSeconds']:record['success']=False
     if primary is None and (record['elapsedSeconds']>=seconds or time.monotonic()-self.started>=LIMITS['wholeSeconds']):
      primary=ValueError('Native phase/whole deadline');record['primaryFailure']={'type':'ValueError','reason':str(primary)}
     stop=take_deferred_termination(record)
     atomic_json(self.work/'capture'/'PHASES.json',self.receipts)
-  # A stop deferred while the receipt was being written revokes that receipt's success.
-  late=take_deferred_termination(record)
-  if late is not None:
-   stop=late
-   with owned_teardown():atomic_json(self.work/'capture'/'PHASES.json',self.receipts)
+   # A stop deferred while the receipt was being written revokes that receipt's success.
+   late=take_deferred_termination(record)
+   if late is not None:
+    stop=late
+    atomic_json(self.work/'capture'/'PHASES.json',self.receipts)
+  finally:TEARDOWN['depth']-=1
   if stop is not None:raise stop from primary
   if primary is not None:raise primary
   need(record['ownedProcessCleanup']['complete'],'Owned native process cleanup incomplete; trusted packaging forbidden')
@@ -732,7 +758,7 @@ class RunnerStop:
   raise stop
  def __exit__(self,kind,*_):
   for number,handler in self.previous.items():signal.signal(number,handler)
-  stop=TEARDOWN['deferred'];TEARDOWN['deferred']=None
+  stop=TEARDOWN.pop('deferred',None)
   if stop is not None and kind is None:raise stop
   return False
 
