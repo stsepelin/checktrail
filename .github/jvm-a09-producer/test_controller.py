@@ -466,7 +466,7 @@ class Stages(unittest.TestCase):
         self.token = 'a09-fixture-' + uuid.uuid4().hex
         self.addCleanup(self.kill_fixtures)
         self.tmp = tempfile.TemporaryDirectory(); self.work = pathlib.Path(self.tmp.name)
-        (self.work / 'logs').mkdir()
+        (self.work / 'logs').mkdir(); (self.work / 'logs').chmod(0o755)
         self.common = C.load_common()
         self.marker = {'work': str(self.work), 'buildUid': os.getuid(), 'buildGid': os.getgid()}
         self.budget = dict(PROFILES['budget'])
@@ -560,7 +560,67 @@ class Stages(unittest.TestCase):
         row = self.run_stage('noisy', self.sh('head -c 65536 /dev/zero; sleep 20; exit 0'), 30)
         self.assertEqual(row['stopReason'], 'log-bound')
         self.assertLess(row['exitCode'], 0); self.assertLess(row['elapsedSeconds'], 15)
-        self.assertEqual(row['stdout']['bytes'], 65536)
+        # The log keeps the bound; the count of what arrived shows it was exceeded.
+        self.assertEqual(row['stdout']['bytes'], 4096); self.assertGreater(row['receivedBytes']['stdout'], 4096)
+
+    def test_a_log_exactly_at_its_bound_is_not_log_bound(self):
+        self.budget['logBytesPerStream'] = 6
+        row = self.run_stage('at-bound', self.sh('printf 418273; printf 9 >&2; exit 0'), 30)
+        self.assertEqual((row['exitCode'], row['stopReason']), (0, None))
+        self.assertEqual((row['stdout']['bytes'], row['receivedBytes']), (6, {'stdout': 6, 'stderr': 1}))
+        self.assertEqual((self.work / 'logs' / 'at-bound.stdout').read_bytes(), b'418273')
+
+    def test_the_stage_writes_to_pipes_the_controller_reads_never_to_a_log_file(self):
+        row = self.run_stage('piped', self.sh('if [ -p /dev/fd/1 ] && [ -p /dev/fd/2 ]; then echo piped-5813; '
+                                              'else echo file-5813; fi; echo err-5813 >&2; exit 0'), 30)
+        self.assertEqual((row['exitCode'], row['stopReason'], row['outputStreamsOpen']), (0, None, 0))
+        self.assertEqual((self.work / 'logs' / 'piped.stdout').read_bytes(), b'piped-5813\n')
+        self.assertEqual((self.work / 'logs' / 'piped.stderr').read_bytes(), b'err-5813\n')
+        for name in ('piped.stdout', 'piped.stderr'):
+            info = (self.work / 'logs' / name).lstat()
+            self.assertEqual((info.st_uid, info.st_mode & 0o777, info.st_nlink), (os.geteuid(), 0o644, 1))
+
+    def test_a_log_directory_others_can_write_is_refused_before_the_stage_starts(self):
+        for mode in (0o775, 0o757, 0o777):
+            with self.subTest(mode=oct(mode)):
+                (self.work / 'logs').chmod(mode)
+                with self.assertRaisesRegex(C.Refusal, 'not controller-owned'):
+                    self.run_stage('shared-' + oct(mode), self.sh('echo ran > ran-' + oct(mode) + '; exit 0'), 30)
+                self.assertEqual(list((self.work / 'logs').iterdir()), [])
+                self.assertFalse((self.work / ('ran-' + oct(mode))).exists())
+        (self.work / 'logs').chmod(0o755)
+
+    def test_a_linked_log_directory_is_refused_before_the_stage_starts(self):
+        real = self.work / 'elsewhere'; real.mkdir(); real.chmod(0o755)
+        (self.work / 'logs').rmdir(); (self.work / 'logs').symlink_to(real, target_is_directory=True)
+        with self.assertRaisesRegex(C.Refusal, 'not controller-owned'):
+            self.run_stage('linked', self.sh('exit 0'), 30)
+        self.assertEqual(list(real.iterdir()), [])
+
+    def test_only_the_stage_copies_are_handed_to_the_build_user(self):
+        self.assertEqual(C.BUILD_OWNED_DIRECTORIES, ('copies',))
+
+    def detached_holder(self):
+        """A child in its own session, outside the stage's group, that keeps the inherited streams for 9 s; it carries the token."""
+        return "'%s' -I -S -c 'import os,time;os.setsid();time.sleep(9)' %s" % (sys.executable, self.token)
+
+    def test_a_writer_that_survives_teardown_keeps_the_stage_incomplete(self):
+        # The leader exits at once; a child in its own session keeps both streams open and the stubbed sweep leaves it running.
+        C.OUTPUT_DRAIN_SECONDS, drain = 1, C.OUTPUT_DRAIN_SECONDS
+        try:
+            row = self.run_stage('holder', self.sh(self.detached_holder() + ' & exit 0'), 30)
+        finally:
+            C.OUTPUT_DRAIN_SECONDS = drain
+        self.assertEqual(row['exitCode'], 0); self.assertEqual(row['outputStreamsOpen'], 2)
+        self.assertEqual(row['stopReason'], 'teardown-incomplete'); self.assertTrue(row['teardownIncomplete'])
+        self.assertLess(row['elapsedSeconds'], 8)
+
+    def test_a_writer_the_sweep_stops_lets_the_streams_end(self):
+        row = C.run_stage(self.common, self.marker, 'swept', self.sh(self.detached_holder() + ' & exit 0'), self.work,
+                          {'PATH': '/usr/bin:/bin'}, time.monotonic() + 30, self.work / 'logs', self.budget, identity={},
+                          reap=lambda uid: self.kill_fixtures() or {'killed': [], 'remaining': 0})
+        self.assertEqual((row['exitCode'], row['stopReason'], row['outputStreamsOpen']), (0, None, 0))
+        self.assertNotIn('teardownIncomplete', row); self.assertLess(row['elapsedSeconds'], 8)
 
     def test_fixture_cleanup_kills_a_surviving_group(self):
         holder = subprocess.Popen(self.sh('sleep 15; exit 0'), start_new_session=True)

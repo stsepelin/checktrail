@@ -10,7 +10,7 @@ The selected upstream build code runs with network access and, for the JLine
 native profile, with Docker group membership, which is root-equivalent on the
 runner. Nothing here is a sandbox. Importing this module runs no project code.
 """
-import argparse, fnmatch, hashlib, importlib.util, json, os, pathlib, pwd, grp, re, shutil, signal, subprocess, sys, tarfile, time, urllib.request
+import argparse, fnmatch, hashlib, importlib.util, json, os, pathlib, pwd, grp, re, selectors, shutil, signal, stat, subprocess, sys, tarfile, time, urllib.request
 import xml.etree.ElementTree as ElementTree
 from base64 import b64decode
 
@@ -19,6 +19,11 @@ BUILD_USER = 'ct-a09-build'
 PRODUCERS = ('scala-asm', 'jline', 'jline-native', 'scala')
 SAFE_ENV = {'TRAVIS', 'ADOPTOPENJDK', 'SCALA_VER_BASE', 'SCALA_VER_SUFFIX'}
 UA = 'checktrail-a09-carrier'
+# Only the stage copies are the build user's. Logs, control files and downloads stay the
+# controller's, so the build cannot rename, replace or remove the evidence of its own run.
+BUILD_OWNED_DIRECTORIES = ('copies',)
+# How long a stage's output is read after its teardown before a still-open stream counts as a surviving writer.
+OUTPUT_DRAIN_SECONDS = 10
 
 
 class Refusal(RuntimeError):
@@ -454,7 +459,7 @@ def prepare(args):
     started = float(pathlib.Path(args.started).read_text().strip())
     work = work_root(ctx); need(not os.path.lexists(work), 'fresh work root required')
     for sub in ('control', 'downloads', 'tools', 'pristine', 'copies', 'logs'):
-        (work / sub).mkdir(parents=True, mode=0o755)
+        (work / sub).mkdir(parents=True, mode=0o755); (work / sub).chmod(0o755)
     work.chmod(0o755)
     # Ownership is recorded from the first allocation, so cleanup can recover a failed preparation.
     marker = {'producer': args.producer, 'runId': ctx['run'], 'attempt': ctx['attempt'], 'head': ctx['head'],
@@ -506,7 +511,7 @@ def prepare(args):
     if profile['dockerGroup']:
         quick(['usermod', '-aG', 'docker', BUILD_USER])
     account = pwd.getpwnam(BUILD_USER)
-    for sub in ('copies', 'logs'):
+    for sub in BUILD_OWNED_DIRECTORIES:
         os.chown(work / sub, account.pw_uid, account.pw_gid)
     need(not [r for r in process_rows() if r['uid'] == account.pw_uid], 'new build user already has processes')
     host = host_facts(profile)
@@ -606,48 +611,133 @@ def deadline_outcome(still_running):
     return 'window-exhausted' if still_running else 'late-observation'
 
 
+def controller_directory(path):
+    """Refuse a directory that anyone but the controller could add to, rename in or remove from."""
+    info = os.lstat(path)
+    need(stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid() and not info.st_mode & 0o022,
+         'log directory is not controller-owned and closed to other writers: ' + str(path))
+
+
+class StageOutput:
+    """A stage's stdout and stderr, read by the controller from pipes it opened.
+
+    The controller alone writes the logs, in a directory only it can change, so
+    the build never holds a descriptor of a log file and cannot rename, replace
+    or remove one. Each log keeps at most the per-stream bound; the bytes
+    received are counted beyond it."""
+
+    def __init__(self, logs, stage, bound):
+        self.bound = bound; self.rows = {}; self.writers = {}; self.selector = selectors.DefaultSelector()
+        self.paths = {name: logs / (stage + '.' + name) for name in ('stdout', 'stderr')}
+        try:
+            for name, path in self.paths.items():
+                self.rows[name] = {'log': os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644),
+                                   'received': 0, 'written': 0}
+                read, self.writers[name] = os.pipe()
+                os.set_blocking(read, False)
+                self.selector.register(read, selectors.EVENT_READ, name)
+        except BaseException:
+            self.close(); raise
+
+    def spawned(self):
+        """The child holds its own copies of the write ends; the controller keeps none, so the streams end with their writers."""
+        for fd in self.writers.values():
+            os.close(fd)
+        self.writers = {}
+
+    def pump(self, timeout):
+        for key, _ in self.selector.select(max(0.0, timeout)):
+            try:
+                chunk = os.read(key.fd, 1 << 16)
+            except BlockingIOError:
+                continue
+            if not chunk:
+                self.selector.unregister(key.fd); os.close(key.fd); continue
+            row = self.rows[key.data]
+            view = memoryview(chunk[:max(0, self.bound - row['written'])])
+            row['written'] += len(view); row['received'] += len(chunk)
+            while view:
+                view = view[os.write(row['log'], view):]
+
+    def open_streams(self):
+        return len(self.selector.get_map())
+
+    def over_bound(self):
+        return any(row['received'] > self.bound for row in self.rows.values())
+
+    def drain(self, seconds):
+        """Read until every stream ends or the time runs out; return how many streams are still open."""
+        until = time.monotonic() + seconds
+        while self.open_streams() and time.monotonic() < until:
+            self.pump(min(0.5, until - time.monotonic()))
+        return self.open_streams()
+
+    def close(self):
+        self.spawned()
+        for key in list(self.selector.get_map().values()):
+            self.selector.unregister(key.fd); os.close(key.fd)
+        self.selector.close()
+        for row in self.rows.values():
+            os.close(row['log'])
+        self.rows = {name: {k: v for k, v in row.items() if k != 'log'} for name, row in self.rows.items()}
+
+
 def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, extra_groups=None, identity=None, reap=None, clock=time.monotonic):
-    out = logs / (stage + '.stdout'); err = logs / (stage + '.stderr')
     row = {'name': stage, 'argv': argv, 'cwd': str(pathlib.Path(cwd).relative_to(marker['work'])), 'started': False,
            'exitCode': None, 'stopReason': None}
     if clock() >= deadline:
         row['stopReason'] = 'window-exhausted'; row['startedAt'] = None
         return row
+    controller_directory(logs)
+    output = StageOutput(logs, stage, budget['logBytesPerStream'])
     start = time.time(); mono = time.monotonic()
-    with open(out, 'xb') as so, open(err, 'xb') as se:
+    try:
         account = {'user': marker['buildUid'], 'group': marker['buildGid'], 'extra_groups': list(extra_groups or [])} if identity is None else identity
-        p = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=so, stderr=se, start_new_session=True, **account)
+        try:
+            p = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=output.writers['stdout'],
+                                 stderr=output.writers['stderr'], start_new_session=True, **account)
+        finally:
+            output.spawned()
         row['started'] = True
         while True:
             remaining = deadline - clock()
             if remaining <= 0:
                 row['stopReason'] = deadline_outcome(p.poll() is None)
                 break
-            try:
-                p.wait(timeout=min(1.0, remaining))
+            if output.open_streams():
+                output.pump(min(1.0, remaining)); exited = p.poll() is not None
+            else:
+                try:
+                    p.wait(timeout=min(1.0, remaining)); exited = True
+                except subprocess.TimeoutExpired:
+                    exited = False
+            if exited:
                 row['exitObservedInWindow'] = clock() < deadline
                 if not row['exitObservedInWindow']:
                     row['stopReason'] = deadline_outcome(False)
                 break
-            except subprocess.TimeoutExpired:
-                pass
-            if out.stat().st_size > budget['logBytesPerStream'] or err.stat().st_size > budget['logBytesPerStream']:
+            if output.over_bound():
                 row['stopReason'] = 'log-bound'; break
         row['cutoffAt'] = utc(time.time()) if row['stopReason'] else None
         row['ownedProcessCleanup'] = common.cleanup_owned(p, {marker['buildUid']}, seconds=30)
-    row['exitCode'] = p.returncode
-    if row['stopReason'] is None and max(out.stat().st_size, err.stat().st_size) > budget['logBytesPerStream']:
+        row['exitCode'] = p.returncode
+        row['reapedBuildUser'] = (reap or reap_build_user)(marker['buildUid'])
+        if marker.get('dockerGid') is not None:
+            row['containers'] = remove_new_containers(marker['baselineContainers'])
+        row['groupAfterTeardown'] = common.owned_group_frame(p.pid)['members']
+        # A stream still open after teardown has a writer that the teardown left running.
+        row['outputStreamsOpen'] = output.drain(OUTPUT_DRAIN_SECONDS)
+    finally:
+        output.close()
+    if row['stopReason'] is None and output.over_bound():
         row['stopReason'] = 'log-bound'
-    row['reapedBuildUser'] = (reap or reap_build_user)(marker['buildUid'])
-    if marker.get('dockerGid') is not None:
-        row['containers'] = remove_new_containers(marker['baselineContainers'])
-    row['groupAfterTeardown'] = common.owned_group_frame(p.pid)['members']
-    if row['reapedBuildUser']['remaining'] or row.get('containers', {}).get('remaining') or row['groupAfterTeardown']:
+    if row['reapedBuildUser']['remaining'] or row.get('containers', {}).get('remaining') or row['groupAfterTeardown'] or row['outputStreamsOpen']:
         row['teardownIncomplete'] = True
         if row['stopReason'] is None:
             row['stopReason'] = 'teardown-incomplete'
     row.update(startedAt=utc(start), finishedAt=utc(time.time()), elapsedSeconds=round(time.monotonic() - mono, 3),
-               stdout=file_identity(out), stderr=file_identity(err))
+               stdout=file_identity(output.paths['stdout']), stderr=file_identity(output.paths['stderr']),
+               receivedBytes={name: value['received'] for name, value in output.rows.items()})
     return row
 
 

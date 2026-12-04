@@ -91,7 +91,13 @@ recorded for every output and never required.
    with an explicit environment: no runner variable, token or host `HOME` reaches
    the build. Each stage runs in its own process group; afterwards the group is
    torn down with `cleanup_owned`, every remaining process of the build user is
-   killed, and containers created during the stage are removed.
+   killed, and containers created during the stage are removed. The build user
+   owns only the stage copies. Its stdout and stderr go to pipes the controller
+   reads and writes into `logs/`, which the controller owns and no other account
+   can write, so the build never holds a log file and cannot rename, replace or
+   remove one. Each log keeps the per-stream bound, and the bytes received are
+   counted past it. A stream still open after teardown means a writer survived,
+   and the stage is `teardown-incomplete`.
 3. `finalize` records every stage's exit code, times and log hashes, the output
    identities and their comparison with the published bytes, test report totals
    with failing case names, and any tool identity the recipe downloaded itself.
