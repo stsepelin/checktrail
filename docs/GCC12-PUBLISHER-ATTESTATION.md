@@ -13,9 +13,10 @@ and the verifier is
 the source package, the notices of every authenticated archive, every gcc-12
 file reached by a recipe-invoked compiler driver, and every gcc-12 file a
 traced consumer run opened are all verified. The record still lists
-unresolved inputs (`check-record` reports how many), and its A02 dependency is
-derived from the closure plan's ledger row, so `a04Closed` is `false` until
-both are resolved.
+unresolved inputs (`check-record` reports how many), so `a04Closed` is
+`false`. Its A02 dependency is derived from the A02 row of the closure plan's
+ordered work ledger, which lists A02 as Closed, and `check-record --repository`
+refuses a record whose A02 state differs from that row.
 `classification: "publisher-attested"` names the path this producer is on.
 `classificationAttained` equals `a04Closed`, so the attestation is not yet
 attained. The record claims no source build, reproduction or historical byte
@@ -357,6 +358,15 @@ subprograms are resolved by its bound observation. It invoked the driver
 also as `/usr/bin/cc`, through `/etc/alternatives/cc`, a chain no entry point
 records, so that invocation stays an unresolved input.
 
+The u13 GLIBC build is not traced yet. Two attempts of its trace run
+(47264742844, attempts 1 and 2 on 2026-12-04) stopped in the original
+carrier's input preparation, before any build: the binutils input download
+from `snapshot.debian.org` was cut off mid-transfer on the hosted runner
+(`TypeError: terminated`), and the carrier refuses an incomplete batch. The
+observer's traces of both attempts are complete but cover only preparation
+containers, and a trace counts only with a successful native step, so none
+is bound.
+
 The other consumers have no trace yet, and their gaps stand:
 
 - **Node:** no retained record of the headers read, the objects linked or
@@ -378,4 +388,4 @@ multilib packages of the glibc transaction are in both glibc builds'. So is
 the reconciliation of source notices with license headers.
 
 Closing A04 needs a trace, or equivalent retained evidence, of every
-remaining consumer's original build. A02 must also close.
+remaining consumer's original build.
