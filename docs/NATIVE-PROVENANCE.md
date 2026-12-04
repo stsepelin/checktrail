@@ -87,7 +87,11 @@ cohort completes, a separate sequential packaging stage runs the fresh nine-case
 cohort and retains its envelope in a protected temporary namespace. The fresh
 harness runs outside the installed package, resolves its engine and default
 coordinator from that installation, and does not install recursively. Each file
-keeps its 600-second limit and each callback keeps its original limit. The fresh
+keeps its 600-second limit and each callback keeps its original limit, except
+that the stale callback has 180 seconds on Windows in both cohorts. Its eight
+validations took 45-90 seconds on hosted Windows runners
+([measurements](measurements/native-provenance-windows-budget-2026-12-03.json));
+its POSIX limit stays 90 seconds. The fresh
 worker has a 660-second parent envelope including guards and cleanup; its package
 stage has a 720-second envelope including packaging and cleanup. Those sequential
 stages require a parent budget covering both cohorts and source-build overhead;

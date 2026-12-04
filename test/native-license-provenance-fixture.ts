@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { TestContext } from "node:test";
 import { fixture } from "./helpers.js";
@@ -33,6 +34,29 @@ export const coordinator = await import(
     ),
   ).href
 );
+// Per-callback test budgets. Each callback creates its own fixtures and runs
+// several provenance validations, every one of which starts Node audit
+// children; Windows process creation makes the same work several times slower
+// there (docs/measurements/native-provenance-windows-budget-2026-12-03.json).
+export const provenanceCallbackBudgetsMs = Object.freeze({
+  broken: { posix: 60000, win32: 60000 },
+  fixed: { posix: 60000, win32: 60000 },
+  "near-miss": { posix: 60000, win32: 60000 },
+  prerequisite: { posix: 120000, win32: 120000 },
+  stale: { posix: 90000, win32: 180000 },
+  empty: { posix: 90000, win32: 90000 },
+  privacy: { posix: 120000, win32: 120000 },
+  lifecycle: { posix: 90000, win32: 90000 },
+  installed: { posix: 180000, win32: 180000 },
+});
+export function provenanceCallbackTimeoutMs(
+  kind: keyof typeof provenanceCallbackBudgetsMs,
+  platform: NodeJS.Platform = process.platform,
+) {
+  return provenanceCallbackBudgetsMs[kind][
+    platform === "win32" ? "win32" : "posix"
+  ];
+}
 export interface ProvenanceReceipt {
   schemaVersion: number;
   scope: string;

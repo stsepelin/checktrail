@@ -1,0 +1,442 @@
+{
+  "schemaVersion": 1,
+  "kind": "native-provenance-windows-callback-durations",
+  "date": "2026-12-03",
+  "repository": "stsepelin/checktrail",
+  "workflow": {
+    "name": "Verify",
+    "path": ".github/workflows/ci.yml",
+    "job": "tasks-runtime (windows-node22)"
+  },
+  "source": "Read-only GitHub REST API requests through gh api: Verify runs created on or after 2026-12-01, every attempt's jobs, and each windows-node22 tasks-runtime job log. The durations are the terminal test events of the native-provenance-runtime-v1 summary line that the job prints: the source cohort from its ledger and the fresh package cohort from installedEvidence.evidence.ledger.",
+  "selection": "Every windows-node22 tasks-runtime job that completed with success or failure and printed the summary. Jobs whose durations repeat an earlier job's exactly are rerun carry-overs and are listed once.",
+  "budgetRule": "Each native-license-provenance callback's Windows budget is at least 1.25 times its slowest duration in either cohort below. A callback that timed out contributes its timeout as a lower bound.",
+  "jobs": [
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46615615099/job/142534391329",
+      "startedAt": "2026-12-01T09:51:30Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 11129,
+        "fixed": 10611,
+        "near-miss": 11182,
+        "prerequisite": 44728,
+        "stale": 64296,
+        "empty": 35534,
+        "privacy": 64440,
+        "lifecycle": 31072,
+        "installed": 107171
+      },
+      "freshPackageDurationsMs": {
+        "broken": 11010,
+        "fixed": 10667,
+        "near-miss": 11046,
+        "prerequisite": 45581,
+        "stale": 62708,
+        "empty": 27650,
+        "privacy": 54652,
+        "lifecycle": 21979,
+        "installed": 30412
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46629271779/job/142588830340",
+      "startedAt": "2026-12-01T11:18:57Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 11304,
+        "fixed": 10800,
+        "near-miss": 11430,
+        "prerequisite": 46172,
+        "stale": 69783,
+        "empty": 29557,
+        "privacy": 60699,
+        "lifecycle": 22833,
+        "installed": 138992
+      },
+      "freshPackageDurationsMs": {
+        "broken": 11034,
+        "fixed": 12737,
+        "near-miss": 11643,
+        "prerequisite": 49390,
+        "stale": 70117,
+        "empty": 30478,
+        "privacy": 57250,
+        "lifecycle": 22595,
+        "installed": 31451
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46630680669/job/142597057774",
+      "startedAt": "2026-12-01T12:47:03Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 13407,
+        "fixed": 13409,
+        "near-miss": 14259,
+        "prerequisite": 57851,
+        "stale": 83375,
+        "empty": 35557,
+        "privacy": 71153,
+        "lifecycle": 27934,
+        "installed": 124015
+      },
+      "freshPackageDurationsMs": {
+        "broken": 12949,
+        "fixed": 13781,
+        "near-miss": 14516,
+        "prerequisite": 58026,
+        "stale": 82805,
+        "empty": 36248,
+        "privacy": 71994,
+        "lifecycle": 27969,
+        "installed": 39719
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46632499764/job/142667594297",
+      "startedAt": "2026-12-01T14:21:58Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 10650,
+        "fixed": 10365,
+        "near-miss": 11481,
+        "prerequisite": 47045,
+        "stale": 62013,
+        "empty": 28728,
+        "privacy": 55765,
+        "lifecycle": 22340,
+        "installed": 83568
+      },
+      "freshPackageDurationsMs": {
+        "broken": 10125,
+        "fixed": 10309,
+        "near-miss": 11204,
+        "prerequisite": 44761,
+        "stale": 62285,
+        "empty": 27889,
+        "privacy": 57394,
+        "lifecycle": 22158,
+        "installed": 31741
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46636712803/job/142670464038",
+      "startedAt": "2026-12-01T16:10:12Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 11284,
+        "fixed": 10968,
+        "near-miss": 11601,
+        "prerequisite": 46663,
+        "stale": 66470,
+        "empty": 29991,
+        "privacy": 59685,
+        "lifecycle": 23307,
+        "installed": 93386
+      },
+      "freshPackageDurationsMs": {
+        "broken": 10304,
+        "fixed": 10743,
+        "near-miss": 11408,
+        "prerequisite": 47386,
+        "stale": 66450,
+        "empty": 29316,
+        "privacy": 58751,
+        "lifecycle": 23320,
+        "installed": 33565
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46637310606/job/142673317740",
+      "startedAt": "2026-12-01T17:52:08Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 12718,
+        "fixed": 12490,
+        "near-miss": 13350,
+        "prerequisite": 56448,
+        "stale": 77835,
+        "empty": 33501,
+        "privacy": 66107,
+        "lifecycle": 32719,
+        "installed": 97787
+      },
+      "freshPackageDurationsMs": {
+        "broken": 11987,
+        "fixed": 12559,
+        "near-miss": 13212,
+        "prerequisite": 54151,
+        "stale": 76563,
+        "empty": 33584,
+        "privacy": 66186,
+        "lifecycle": 26399,
+        "installed": 37002
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46636588306/job/142702818134",
+      "startedAt": "2026-12-01T19:10:56Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 13334,
+        "fixed": 13408,
+        "near-miss": 14237,
+        "prerequisite": 56496,
+        "stale": 79280,
+        "empty": 35199,
+        "privacy": 74717,
+        "lifecycle": 32943,
+        "installed": 83470
+      },
+      "freshPackageDurationsMs": {
+        "broken": 12868,
+        "fixed": 13728,
+        "near-miss": 14522,
+        "prerequisite": 58112,
+        "stale": 83890,
+        "empty": 36236,
+        "privacy": 72842,
+        "lifecycle": 28074,
+        "installed": 39745
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46636249539/job/142713136942",
+      "startedAt": "2026-12-01T20:26:28Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 9091,
+        "fixed": 8611,
+        "near-miss": 9070,
+        "prerequisite": 43618,
+        "stale": 53680,
+        "empty": 25017,
+        "privacy": 48201,
+        "lifecycle": 19889,
+        "installed": 78222
+      },
+      "freshPackageDurationsMs": {
+        "broken": 8710,
+        "fixed": 16560,
+        "near-miss": 13505,
+        "prerequisite": 39523,
+        "stale": 53010,
+        "empty": 24036,
+        "privacy": 47900,
+        "lifecycle": 19759,
+        "installed": 27193
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46651073413/job/142753405941",
+      "startedAt": "2026-12-01T21:18:53Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 12361,
+        "fixed": 12302,
+        "near-miss": 12949,
+        "prerequisite": 52611,
+        "stale": 82895,
+        "empty": 33519,
+        "privacy": 65512,
+        "lifecycle": 25914,
+        "installed": 81339
+      },
+      "freshPackageDurationsMs": {
+        "broken": 11853,
+        "fixed": 12585,
+        "near-miss": 13786,
+        "prerequisite": 53680,
+        "stale": 75241,
+        "empty": 33419,
+        "privacy": 65744,
+        "lifecycle": 26118,
+        "installed": 36852
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/46693900570/job/143066443170",
+      "startedAt": "2026-12-01T23:44:09Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 10984,
+        "fixed": 10982,
+        "near-miss": 11425,
+        "prerequisite": 46609,
+        "stale": 66186,
+        "empty": 29297,
+        "privacy": 56392,
+        "lifecycle": 24573,
+        "installed": 85719
+      },
+      "freshPackageDurationsMs": {
+        "broken": 9869,
+        "fixed": 10489,
+        "near-miss": 11001,
+        "prerequisite": 45411,
+        "stale": 66015,
+        "empty": 30847,
+        "privacy": 60522,
+        "lifecycle": 23116,
+        "installed": 34163
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47078417510/job/144158340357",
+      "startedAt": "2026-12-03T10:32:21Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 10941,
+        "fixed": 10589,
+        "near-miss": 11006,
+        "prerequisite": 46689,
+        "stale": 70379,
+        "empty": 30037,
+        "privacy": 62615,
+        "lifecycle": 27831,
+        "installed": 102682
+      },
+      "freshPackageDurationsMs": {
+        "broken": 12397,
+        "fixed": 12089,
+        "near-miss": 12139,
+        "prerequisite": 51838,
+        "stale": 66923,
+        "empty": 33448,
+        "privacy": 60823,
+        "lifecycle": 24414,
+        "installed": 33345
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47081696226/job/144190113240",
+      "startedAt": "2026-12-03T11:44:35Z",
+      "imageVersion": "20261129.326.1",
+      "sourceDurationsMs": {
+        "broken": 13874,
+        "fixed": 14053,
+        "near-miss": 14962,
+        "prerequisite": 59086,
+        "stale": 86143,
+        "empty": 37120,
+        "privacy": 85020,
+        "lifecycle": 28747,
+        "installed": 90485
+      },
+      "freshPackageDurationsMs": {
+        "broken": 13371,
+        "fixed": 14267,
+        "near-miss": 15106,
+        "prerequisite": 60712,
+        "stale": 85108,
+        "empty": 37397,
+        "privacy": 74567,
+        "lifecycle": 29017,
+        "installed": 41502
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47085784251/job/144195630939",
+      "startedAt": "2026-12-03T13:08:25Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 7927,
+        "fixed": 7538,
+        "near-miss": 7826,
+        "prerequisite": 32188,
+        "stale": 45044,
+        "empty": 20533,
+        "privacy": 39902,
+        "lifecycle": 22875,
+        "installed": 79820
+      },
+      "freshPackageDurationsMs": {
+        "broken": 7248,
+        "fixed": 7643,
+        "near-miss": 7941,
+        "prerequisite": 32558,
+        "stale": 45519,
+        "empty": 20635,
+        "privacy": 40706,
+        "lifecycle": 16776,
+        "installed": 22614
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47088196194/job/144251703372",
+      "startedAt": "2026-12-03T14:59:12Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 13304,
+        "fixed": 13339,
+        "near-miss": 14342,
+        "prerequisite": 62234,
+        "stale": 87215,
+        "empty": 36021,
+        "privacy": 72231,
+        "lifecycle": 28173,
+        "installed": 98997
+      },
+      "freshPackageDurationsMs": {
+        "broken": 12886,
+        "fixed": 13615,
+        "near-miss": 14660,
+        "prerequisite": 58514,
+        "stale": 82300,
+        "empty": 36328,
+        "privacy": 72586,
+        "lifecycle": 28461,
+        "installed": 40306
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47089160804/job/144297452324",
+      "startedAt": "2026-12-03T17:20:59Z",
+      "imageVersion": "20261123.321.1",
+      "sourceDurationsMs": {
+        "broken": 15166,
+        "fixed": 10121,
+        "near-miss": 10782,
+        "prerequisite": 43620,
+        "stale": 60920,
+        "empty": 27272,
+        "privacy": 54083,
+        "lifecycle": 21571,
+        "installed": 80436
+      },
+      "freshPackageDurationsMs": {
+        "broken": 11117,
+        "fixed": 10193,
+        "near-miss": 10879,
+        "prerequisite": 43941,
+        "stale": 61454,
+        "empty": 27648,
+        "privacy": 55101,
+        "lifecycle": 22034,
+        "installed": 31197
+      }
+    },
+    {
+      "jobUrl": "https://github.com/stsepelin/checktrail/actions/runs/47088409991/job/144309824332",
+      "startedAt": "2026-12-03T18:35:23Z",
+      "imageVersion": "20261129.326.1",
+      "sourceDurationsMs": {
+        "broken": 14534,
+        "fixed": 13704,
+        "near-miss": 14560,
+        "prerequisite": 58136,
+        "stale": 90054,
+        "empty": 58168,
+        "privacy": 75575,
+        "lifecycle": 27812,
+        "installed": 96101
+      },
+      "sourceNotPassed": {
+        "stale": "timed out; the duration is a lower bound"
+      },
+      "freshPackageDurationsMs": null,
+      "freshPackageNotRun": "The source cohort did not complete, so the fresh package cohort did not run."
+    }
+  ]
+}
