@@ -453,8 +453,10 @@ export async function runProvenanceLifecycleControl(
     inspection: { pid: number } | undefined;
   try {
     child = await observeProvenanceBootstrap(f.journal, running);
-    await writeFile(go, "");
+    // Start timing before publishing the go file: the inspection's delay can
+    // begin as soon as the file exists.
     const inspectionWaitStarted = performance.now();
+    await writeFile(go, "");
     inspection = await observeProvenanceInspection(ready, running);
     const inspectionWaitMs = performance.now() - inspectionWaitStarted;
     assert.ok(
