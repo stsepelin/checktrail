@@ -93,7 +93,21 @@ the manifest-ID and config-ID forms observed from Docker only with that same
 pinned filesystem and exact repository reference. The older preparation record's
 local image ID remains a historical observation, not a portable ID assertion.
 Four workers download fixed Snapshot objects with exact SHA-256 and byte counts;
-a failed or interrupted download cannot publish its final file. The original
+a failed or interrupted download cannot publish its final file. A file whose
+connection is reset, cut mid-body or times out at the socket, or that receives
+HTTP 429 or 5xx, is requested again from the same pinned Snapshot URL: at most
+four attempts, waiting 2, 6 and 18 seconds, or longer when `Retry-After` asks
+for up to 60 seconds. Every attempt is verified against the same byte count and
+SHA-256. A redirect is answered but not followed. A wrong hash, size, length
+header, encoding or other status is final and never retried, and so are a `Retry-After` beyond 60 seconds and a failure
+that arrives after its attempt's three-minute deadline. One file's
+retries do not interrupt its siblings; the batch stops only when a file fails
+for good, and the siblings it interrupts are recorded as cancelled, not failed.
+The receipt lists every attempt of every file with its outcome, its wait, and
+for a failed attempt its error, cause chain and the HTTP status of any response
+received. It also records the retry policy and the number of files that were
+requested more than once. A retried attempt's partial bytes stay beside the download as
+`<file>.attempt-<n>.part`. No other origin is consulted. The original
 image's APT store method regenerates the indexes without network access or package
 installation. Original archive and developer signatures, canonical payloads and
 rejected signature mutations are checked independently. Every original bundle file
@@ -101,7 +115,7 @@ is rehashed before the complete bundle is published. Failed attempts retain thei
 receipts and bounded private partial files.
 
 The data transform has one CPU, 512 MiB, 64 PIDs and a two-minute deadline. Input
-acquisition has a thirty-minute cancellation signal and per-file deadlines. Final
+acquisition has a thirty-minute cancellation signal and per-attempt deadlines. Final
 hashing and owned cleanup also run before publication. A monitored retained-byte
 ceiling is distinct from a filesystem quota; no quota is claimed. These operations
 compile no source and do not close producer or notice ancestry.
