@@ -515,6 +515,14 @@ These resolve R-WA5 and R-WA6 and correct W5. The carrier is
   Rust 1.96.0, CMake 4.3.4, Ninja 1.13.2 and ccache 4.14 come from publisher
   archives with the original image's versions (image `20260629.0180`, inferred
   from release order).
+- **Attempt 1 (run 47220774377, 2026-12-04).** A controller defect stopped the
+  job in its synthetic controls, 21 s in, before any upstream code ran. One
+  control could not write to its own copy of the read-only installed
+  controller. This attempt is neither a measurement nor a source build, and it
+  does not consume the measured attempt (section 5.5). The repair and a control
+  that runs the suite from a read-only install are on `main`, and the
+  [attempt record](measurements/wasi-sdk34-producer-2026-12-04.json) holds the
+  stages. A08 stays open, pending one bounded retry.
 
 ## 6. Final acceptance and reporting
 
