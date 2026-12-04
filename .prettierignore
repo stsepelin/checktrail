@@ -24,3 +24,7 @@ scripts/producer-sdk10/test_crypto.mjs
 .github/treesitter027-producer/native-inputs.json
 .github/treesitter027-producer/recipient-public.json
 .github/treesitter027-producer/reused-sdk-crypto/envelope.mjs
+
+# Preserve generated WASI SDK 34 carrier pins checked by generate-pins.py --check.
+.github/wasi-sdk34-producer/inputs.json
+.github/wasi-sdk34-producer/cargo-resolution.json

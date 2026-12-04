@@ -27,6 +27,11 @@ const allowed = new Set([
   "macos-26",
   "windows-2025",
 ]);
+// Original producers whose selected Xcode exists only on the macOS 15 image.
+const macos15Producers = new Set([
+  "native-tree027-producer.yml",
+  "wasi-sdk34-producer.yml",
+]);
 function verifyLabels(workflow: Workflow, filename?: string) {
   for (const [id, job] of Object.entries(workflow.jobs)) {
     const runner = job["runs-on"];
@@ -39,7 +44,8 @@ function verifyLabels(workflow: Workflow, filename?: string) {
       assert.ok(
         label !== undefined &&
           (allowed.has(label) ||
-            (filename === "native-tree027-producer.yml" &&
+            (filename !== undefined &&
+              macos15Producers.has(filename) &&
               id === "producer" &&
               label === "macos-15") ||
             // The JVM original recipes ran on ubuntu-latest and Travis noble, both Ubuntu 24.04.
@@ -72,7 +78,7 @@ test("every workflow selects the explicit Ubuntu 26.04 hosted labels", () => {
   }
 });
 
-test("Tree-sitter original producer alone retains its selected macOS 15 runner", () => {
+test("Tree-sitter original producer retains its selected macOS 15 runner", () => {
   const filename = "native-tree027-producer.yml";
   const workflow = workflows.get(filename)!;
   assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
@@ -131,6 +137,29 @@ test("A09 JVM original producer alone retains the Ubuntu 24.04 runner its recipe
     changed.jobs.producer!["runs-on"] = label;
     assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
   }
+});
+
+test("WASI SDK 34 original producer is one manual macOS 15 job inside the five-hour budget", () => {
+  const filename = "wasi-sdk34-producer.yml";
+  const workflow = workflows.get(filename)!;
+  assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
+  assert.deepEqual(Object.keys(workflow.jobs), ["producer"]);
+  const job = workflow.jobs.producer! as Job & { "timeout-minutes"?: number };
+  assert.equal(job["runs-on"], "macos-15");
+  assert.equal(job["timeout-minutes"], 300);
+  verifyLabels(workflow, filename);
+  for (const wrongName of [
+    "native-tree027-producer.yml.extra",
+    "prefix-" + filename,
+  ]) {
+    assert.throws(
+      () => verifyLabels(workflow, wrongName),
+      /unselected runner/u,
+    );
+  }
+  const changed = structuredClone(workflow);
+  changed.jobs.producer!["runs-on"] = "macos-14";
+  assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
 });
 
 test("the pinned actionlint compatibility declaration allows only the two exact hosted labels", async () => {

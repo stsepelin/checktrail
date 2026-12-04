@@ -1,0 +1,83 @@
+// Host-side observer of the files a containerized consumer build executes and
+// opens. It runs outside the build container and changes nothing inside it.
+//
+// Scope: processes whose cgroup was created after attachment under a path
+// containing "docker", i.e. containers started while the observer runs.
+// Recorded: every permitted open (including the kernel's opens for exec and
+// for the ELF interpreter) of a file on an overlay filesystem, the container
+// root, whose resolved container-relative path starts with /usr/. Package
+// files outside /usr, such as configuration under /etc, are not observed;
+// build trees, bind mounts, /tmp and pseudo filesystems are out of scope.
+//
+// The hook is where the security layer permits an open, so a row is a
+// permitted open, not proof that a byte was read. Each distinct (path, opened
+// inode, cgroup, opener executable, access mode, exec flag) is printed once,
+// so a path replaced during the build yields a row per inode. An in-scope open
+// whose path the kernel cannot resolve into the buffer cannot be filtered:
+// bpftrace reports the failed d_path as a helper error, which the reader
+// treats as incomplete, and an empty result also sets a flag. The END line
+// reports the in-kernel distinct counts and that flag, so the reader can prove that nothing was dropped between kernel
+// and user space.
+config = {
+  max_strlen = 512;
+  max_map_keys = 262144;
+  print_maps_on_exit = false;
+}
+
+BEGIN
+{
+  printf("B\n");
+}
+
+tracepoint:cgroup:cgroup_mkdir
+{
+  $p = str(args.path);
+  if (strcontains($p, "docker")) {
+    @scope[args.id] = 1;
+    printf("C %llu %s\n", args.id, $p);
+  }
+}
+
+tracepoint:sched:sched_process_exec
+/ @scope[cgroup] /
+{
+  $e = curtask->mm->exe_file->f_inode;
+  $f = str(args.filename);
+  $k = (cgroup, $e->i_sb->s_dev, $e->i_ino, $f);
+  if (!has_key(@execs, $k)) {
+    @execs[$k] = 1;
+    printf("X %llu %d %u %lu %s\n", cgroup, curtask->tgid, $e->i_sb->s_dev, $e->i_ino, $f);
+  }
+}
+
+fexit:vmlinux:security_file_open
+/ retval == 0 && @scope[cgroup] /
+{
+  $file = args.file;
+  if ($file->f_inode->i_sb->s_magic == 0x794c7630) {
+    $p = path($file->f_path, 512);
+    if (strlen($p) == 0) {
+      @unresolved = 1;
+    }
+    if (strncmp($p, "/usr/", 5) == 0) {
+      $e = curtask->mm->exe_file->f_inode;
+      $a = $file->f_flags & 3;
+      $x = ($file->f_flags & 0x20) != 0;
+      $i = $file->f_inode;
+      $k = ($p, $i->i_sb->s_dev, $i->i_ino, cgroup, $e->i_sb->s_dev, $e->i_ino, $a, $x);
+      if (!has_key(@opens, $k)) {
+        @opens[$k] = 1;
+        printf("O %llu %d %u %lu %u %lu %u %d %s\n", cgroup, curtask->tgid, $e->i_sb->s_dev, $e->i_ino, $i->i_sb->s_dev, $i->i_ino, $a, $x, $p);
+      }
+    }
+  }
+}
+
+END
+{
+  printf("E %d %d %d %d\n", len(@opens), len(@execs), len(@scope), @unresolved);
+  clear(@opens);
+  clear(@execs);
+  clear(@scope);
+  clear(@unresolved);
+}
