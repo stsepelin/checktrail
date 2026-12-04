@@ -385,16 +385,20 @@ test("the /proc lookup reads parent, group and start time, reports a missing PID
   assert.throws(() => find(4444), { code: "EISDIR" });
 });
 
-test("a ps without lstart, as BusyBox has, is a failed lookup and never an empty table", async (t) => {
-  const root = await fixture(t, {
-    ps: "#!/bin/sh\necho \"ps: bad -o argument 'lstart', supported arguments: user,group,comm,args,pid,ppid,pgid,etime,nice,rgroup,ruser,time,tty,vsz,sid,stat,rss\" >&2\nexit 1\n",
-  });
-  await chmod(path.join(root, "ps"), 0o755);
-  assert.throws(
-    () => psLookup(path.join(root, "ps")),
-    /Fixture process lookup failed: ps: bad -o argument 'lstart'/,
-  );
-  assert.throws(() => psLookup(path.join(root, "missing-ps")), {
-    code: "ENOENT",
-  });
-});
+test(
+  "a ps without lstart, as BusyBox has, is a failed lookup and never an empty table",
+  { skip: process.platform === "win32" ? "POSIX shell fixture" : false },
+  async (t) => {
+    const root = await fixture(t, {
+      ps: "#!/bin/sh\necho \"ps: bad -o argument 'lstart', supported arguments: user,group,comm,args,pid,ppid,pgid,etime,nice,rgroup,ruser,time,tty,vsz,sid,stat,rss\" >&2\nexit 1\n",
+    });
+    await chmod(path.join(root, "ps"), 0o755);
+    assert.throws(
+      () => psLookup(path.join(root, "ps")),
+      /Fixture process lookup failed: ps: bad -o argument 'lstart'/,
+    );
+    assert.throws(() => psLookup(path.join(root, "missing-ps")), {
+      code: "ENOENT",
+    });
+  },
+);
