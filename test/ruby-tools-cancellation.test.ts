@@ -1,18 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  readFile,
-  writeFile,
-  readdir,
-  mkdtemp,
-  rm,
-  access,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile, readdir, rm, access } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { validate } from "../src/engine.js";
 import { rubyToolsFixture } from "./ruby-tools-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 const available =
   process.platform === "linux" &&
   !!process.env.CHECKTRAIL_RUBY_TOOLS_CACHE &&
@@ -72,12 +65,9 @@ test(
           ],
         }),
       );
-      const temporary = await mkdtemp(
-          path.join(tmpdir(), "checktrail-ruby-cancel-"),
-        ),
+      const temporary = await temporaryDirectory(t, "checktrail-ruby-cancel-"),
         previous = process.env.TMPDIR;
       process.env.TMPDIR = temporary;
-      t.after(() => rm(temporary, { recursive: true, force: true }));
       const controller = new AbortController();
       let record:
         | {

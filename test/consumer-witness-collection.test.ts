@@ -330,3 +330,61 @@ test("registered collection preserves actual failed journals and terminal state 
     await rm(directory, { recursive: true, force: true });
   }
 });
+test("unregistered failure before any observation removes its checkpoint-only namespace and keeps the original error", async () => {
+  let namespace = "";
+  try {
+    await assert.rejects(
+      collectConsumerWitnesses(
+        async () => {
+          namespace = process.env.CHECKTRAIL_CONSUMER_WITNESS_DIR!;
+          throw Error("Original synthetic early failure 6173");
+        },
+        async () => ({ nativeQualification: false }),
+      ),
+      /Original synthetic early failure 6173/,
+    );
+    assert.ok(path.isAbsolute(namespace));
+    await assert.rejects(readdir(namespace), { code: "ENOENT" });
+  } finally {
+    if (namespace) await rm(namespace, { recursive: true, force: true });
+  }
+});
+test("registered failure before any observation keeps the namespace its registry owner reconciles", async () => {
+  const directory = await realpath(
+    await mkdtemp(path.join(os.tmpdir(), "checktrail-storage-registry-")),
+  );
+  if (process.platform === "win32")
+    ensureWindowsTaskAccess(directory, "directory", true);
+  const previous = process.env.CHECKTRAIL_CONSUMER_CAPTURE_REGISTRY;
+  let namespace = "";
+  try {
+    const registry = await createConsumerCaptureRegistry(directory, {
+      attemptId: randomUUID(),
+      scopeId: "synthetic:early-refusal-6173",
+      captureKind: "native-consumer",
+      sourceFrameSha256: "c".repeat(64),
+    });
+    process.env.CHECKTRAIL_CONSUMER_CAPTURE_REGISTRY = registry.path;
+    await assert.rejects(
+      collectConsumerWitnesses(
+        async () => {
+          namespace = process.env.CHECKTRAIL_CONSUMER_WITNESS_DIR!;
+          throw Error("Original synthetic registered failure 6173");
+        },
+        async () => ({ nativeQualification: false }),
+      ),
+      /Original synthetic registered failure 6173/,
+    );
+    assert.equal(
+      (await readConsumerCaptureRegistry(registry.path)).registrations[0].state,
+      "failed-retained",
+    );
+    assert.deepEqual(await readdir(namespace), ["controller.json"]);
+  } finally {
+    if (previous === undefined)
+      delete process.env.CHECKTRAIL_CONSUMER_CAPTURE_REGISTRY;
+    else process.env.CHECKTRAIL_CONSUMER_CAPTURE_REGISTRY = previous;
+    if (namespace) await rm(namespace, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
+  }
+});

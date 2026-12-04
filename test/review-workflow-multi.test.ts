@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -26,6 +25,7 @@ import {
   response,
   limits,
 } from "./review-workflow-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 const allLimits = {
   ...limits,
   maxAssignments: 65,
@@ -125,11 +125,8 @@ function rechain(events: ReturnType<typeof records>) {
   );
 }
 async function journal(t: Parameters<typeof setup>[0]) {
-  const directory = await mkdtemp(
-    path.join(tmpdir(), "checktrail-original-multi-"),
-  );
+  const directory = await temporaryDirectory(t, "checktrail-original-multi-");
   await chmod(directory, 0o700);
-  t.after(() => rm(directory, { recursive: true, force: true }));
   return path.join(directory, "epoch.jsonl");
 }
 test("all-candidate workflow processes broken fixed and near-miss targets independently without upgrading claim truth", async (t) => {
@@ -686,10 +683,10 @@ test("all-candidate audit accounts zero-call later attempts without treating unf
 });
 
 test("all-candidate closure during later native execution retains prior coverage and final cleanup accounting", async (t) => {
-  const directory = await mkdtemp(
-    path.join(tmpdir(), "checktrail-original-multi-marker-"),
+  const directory = await temporaryDirectory(
+    t,
+    "checktrail-original-multi-marker-",
   );
-  t.after(() => rm(directory, { recursive: true, force: true }));
   const marker = path.join(directory, "started");
   const source = `export function decision(name){process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(marker)},name);Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,200);return name.startsWith('grant');}\n`;
   const { root, target } = await setup(t, source);

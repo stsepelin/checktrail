@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm, writeFile, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -19,6 +18,7 @@ import {
   setup,
   response,
 } from "./review-workflow-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 const assigned = (value: unknown) =>
   reviewWorkflowAssignmentSchema.parse(value);
 const summary = (value: unknown) => reviewWorkflowSummarySchema.parse(value);
@@ -416,8 +416,7 @@ test("neutral workflow concurrency reservations stale source timeout and cancell
 });
 
 test("neutral workflow closing a running native case retains delivered bytes after cleanup without restoring discarded source", async (t) => {
-  const temp = await mkdtemp(path.join(tmpdir(), "checktrail-original-ready-"));
-  t.after(() => rm(temp, { recursive: true, force: true }));
+  const temp = await temporaryDirectory(t, "checktrail-original-ready-");
   const ready = path.join(temp, "ready");
   const content = `export async function decision(name){process.stdout.write('original-ready\\n',()=>process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(ready)}, 'ready')); await new Promise(()=>{setInterval(()=>{},1000)}); return name.startsWith('grant');}\n`;
   const { root, context, target } = await setup(t, content);

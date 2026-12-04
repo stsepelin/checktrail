@@ -4,18 +4,17 @@ import {
   access,
   copyFile,
   mkdir,
-  mkdtemp,
   readFile,
   realpath,
   rm,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { test, type TestContext } from "node:test";
 import { fixtureGit } from "./git-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 
 const {
   validationShardCount,
@@ -67,8 +66,7 @@ const keys = (phases: Phases): string[] =>
     .sort();
 
 async function temporary(t: TestContext) {
-  const outer = await mkdtemp(path.join(tmpdir(), "checktrail-ci-shards-"));
-  t.after(() => rm(outer, { recursive: true, force: true }));
+  const outer = await temporaryDirectory(t, "checktrail-ci-shards-");
   return outer;
 }
 

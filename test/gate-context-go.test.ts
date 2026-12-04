@@ -14,7 +14,6 @@ import {
   access,
   cp,
   mkdir,
-  mkdtemp,
   readFile,
   realpath,
   rename,
@@ -23,7 +22,6 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL, URL } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -36,7 +34,7 @@ import {
 import { createHypothesisPlan } from "../src/review-hypotheses.js";
 import { ReviewWorkflowEngine } from "../src/review-workflow.js";
 import { runProcess } from "../src/runner.js";
-import { fixture } from "./helpers.js";
+import { fixture, temporaryDirectory } from "./helpers.js";
 import { callIdentityFixture } from "./review-call-identity-fixture.js";
 import { fixtureGit, syntheticCommit } from "./git-fixture.js";
 
@@ -49,10 +47,10 @@ const near =
 const consumer =
   'package consumer\nimport "example.invalid/original/policy"\nimport p "example.invalid/original/policy"\nfunc Submit() bool { return (rules.Decision)("grantToken") }\nfunc Route() bool { return p.Decision("grant:read") }\n';
 const module = "module example.invalid/original\ngo 1.22\n";
-const cache = await mkdtemp(
-  path.join(tmpdir(), "checktrail-context-go-cache-"),
+const cache = await temporaryDirectory(
+  { after },
+  "checktrail-context-go-cache-",
 );
-after(() => rm(cache, { recursive: true, force: true }));
 const goEnv = {
   GOCACHE: cache,
   GOENV: "off",

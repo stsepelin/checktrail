@@ -1,20 +1,18 @@
 import assert from "node:assert/strict";
 import {
-  mkdtemp,
   mkdir,
   readFile,
   writeFile,
   access,
-  rm,
   realpath,
   readdir,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { parse } from "yaml";
 import { fixtureGit } from "./git-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 const {
   commandKey,
   validationPhases,
@@ -31,9 +29,8 @@ const task = (script: string, args: string[] = []) => ({
   env: {},
 });
 async function repository(t: TestContext, scripts: Record<string, string>) {
-  const outer = await mkdtemp(path.join(tmpdir(), "checktrail-ci-control-")),
+  const outer = await temporaryDirectory(t, "checktrail-ci-control-"),
     root = path.join(outer, "repo");
-  t.after(() => rm(outer, { recursive: true, force: true }));
   await mkdir(path.join(root, "scripts"), { recursive: true });
   await mkdir(path.join(root, "dist/src"), { recursive: true });
   await mkdir(path.join(root, "node_modules"));

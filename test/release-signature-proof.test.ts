@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { test, type TestContext } from "node:test";
@@ -16,6 +15,7 @@ import {
   type ReleaseSignaturePolicy,
   type ReleaseSignatureVerification,
 } from "../src/release-signature-proof.js";
+import { temporaryDirectory } from "./helpers.js";
 const exec = promisify(execFile);
 const hash = (bytes: Uint8Array | string) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -39,9 +39,8 @@ const proofModule = new URL(
 ).href;
 async function temporary(t: TestContext) {
   const root = await realpath(
-    await mkdtemp(path.join(tmpdir(), "checktrail-release-proof-test-")),
+    await temporaryDirectory(t, "checktrail-release-proof-test-"),
   );
-  t.after(() => rm(root, { recursive: true, force: true }));
   return root;
 }
 async function sample() {
