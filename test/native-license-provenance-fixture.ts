@@ -425,9 +425,17 @@ export async function runProvenanceLifecycleControl(
 ) {
   const f = await provenanceFixture(t),
     tools = path.join(f.root, "inspection-tools"),
-    ready = path.join(f.root, "inspection-ready.json");
+    ready = path.join(f.root, "inspection-ready.json"),
+    go = path.join(f.root, "inspection-go");
   await mkdir(tools);
-  const program = `import{writeFileSync}from'node:fs';setTimeout(()=>writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid})),${options.inspectionDelayMs ?? 0});setInterval(()=>{},1000);\n`;
+  const mark = `writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid}))`;
+  // A delayed inspection starts its delay only once the parent has begun
+  // polling for it, so the parent's measured wait covers the whole delay
+  // however late the parent reaches its first poll.
+  const program =
+    options.inspectionDelayMs === undefined
+      ? `import{writeFileSync}from'node:fs';${mark};setInterval(()=>{},1000);\n`
+      : `import{existsSync,writeFileSync}from'node:fs';const wait=setInterval(()=>{if(existsSync(${JSON.stringify(go)})){clearInterval(wait);setTimeout(()=>${mark},${options.inspectionDelayMs});}},5);setInterval(()=>{},1000);\n`;
   await writeFile(path.join(tools, "slow-inspection.mjs"), program);
   const packed = await f.prepare({
     npmCliFile: path.join(tools, "slow-inspection.mjs"),
@@ -445,6 +453,7 @@ export async function runProvenanceLifecycleControl(
     inspection: { pid: number } | undefined;
   try {
     child = await observeProvenanceBootstrap(f.journal, running);
+    await writeFile(go, "");
     const inspectionWaitStarted = performance.now();
     inspection = await observeProvenanceInspection(ready, running);
     const inspectionWaitMs = performance.now() - inspectionWaitStarted;
