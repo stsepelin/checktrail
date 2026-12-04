@@ -311,6 +311,44 @@ constraints. Adjacent directory names and other unclassified documentation data
 retain full verification. This routing does not certify upstream builds or
 native acceptance.
 
+A reviewed documentary measurement keeps the shared controls only while no
+first-party code reads it. The GCC 12 attestation verifier reads the GLIBC u13
+producer record, so that record is not documentary and selects full
+verification; a routing test fails when code starts naming another one.
+
+A measurement record that a change adds takes the Markdown route when nothing
+existing can read it. The planner admits `docs/measurements/NAME.json` or
+`docs/measurements/DIR/NAME.json` only when the record is added between the
+merge base and the PR head (or a qualified push's `before` and `after`), is a
+regular `100644` blob in the checked-out commit, lies outside the retained
+artifact directory, joins no directory that held a file at the start of the
+range or holds a file the change did not add, and no file of the checked-out
+commit except Markdown contains its name (for a nested record, its new
+directory name; files inside that new directory may name it). A path whose
+case-folded form matches an existing file or directory, or another path added
+in the same change, a Windows-reserved device name, a name ending in a dot or
+space, or any committed symlink in the checkout refuses admission. The search
+reads committed bytes and ignores letter case, so an unreadable or edited
+working file, or a reader that spells the name in another case, cannot hide a
+reader.
+One search runs per distinct name, all searches share a 60-second budget, and a
+change adding more than 256 candidate records admits none. A Git failure,
+diagnostic, timeout or exhausted budget admits nothing. Changed or deleted
+records, deeper paths, other extensions, symlinks and every other neighbour
+keep their existing routes. Code that composes names under `docs/measurements/`
+or `docs/` at run time, or enumerates `docs/`, could read a record without
+naming it. Those sites, in every tracked file outside `docs/` other than
+Markdown, locks and generated path inventories, are a reviewed, counted set in
+`test/ci-impact.test.ts`; the readers among them are also pinned by Git blob,
+so a new site or an edited reader fails that always-selected test until it is
+reviewed. The scan reads tracked blobs from Git, so a symlink is read as its link
+text. The patterns are matched per line: a directory listing call whose `docs`
+argument sits on a later line than the call is not recognized. The
+admission is a lexical boundary over this repository's own files, not a proof
+about arbitrary code. Declared native owners of an admitted record are still
+selected. Like Markdown, an admitted record does not run the package/mutation
+phase, although `docs/` is packaged.
+
 Fixture, controller, retained-data and Markdown affected runs avoid unrelated
 language tool preparation and the full package/mutation phase. That phase is
 explicitly skipped for those routes.
