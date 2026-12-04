@@ -143,8 +143,10 @@ def filter_pins(text=PATH_FILTER_TEXT):
 
 
 def check(record, consumers=None, image_packages=IMAGE_PACKAGES, transaction_packages=(), path_filter_files=None):
+    # Synthetic archives pin their own listings; the committed record is checked against the real pins.
+    listings = {row['package']: m.member_listing_sha256(row.get('memberFiles')) for row in record.get('packages', [])}
     return m.check_record(record, CONSUMERS if consumers is None else consumers, image_packages, transaction_packages, notice_manifest=synthetic_manifest(),
-                          path_filter_files=filter_pins() if path_filter_files is None else path_filter_files)
+                          path_filter_files=filter_pins() if path_filter_files is None else path_filter_files, member_listings=listings)
 CONSUMERS = [{'id': 'synthetic-consumer', 'entryPoints': ['/usr/bin/gcc'], 'candidateEntryPoints': ['/usr/bin/cc'],
               'unresolved': [('headers-read', 'No retained header list.')]}]
 
@@ -1301,14 +1303,14 @@ class TraceConsumption(unittest.TestCase):
         return row
 
     def observation(self, build_opened, control_opened=(), written=()):
-        return {'control': {'container': 'c' * 64}, 'writtenAfterHash': list(written), 'summary': {'complete': True, 'containers': [
+        return {'control': {'container': 'c' * 64}, 'writes': list(written), 'summary': {'complete': True, 'containers': [
             {'container': 'c' * 64, 'opened': list(control_opened), 'executed': []},
             {'container': 'b' * 64, 'opened': list(build_opened),
              'executed': [{'path': self.CC1, 'invoked': ['/usr/lib/gcc/x86_64-linux-gnu/12/cc1'], 'nameTruncated': False},
                           {'path': '/usr/bin/make', 'invoked': ['make'], 'nameTruncated': False}]}]}}
 
     def test_matching_opens_become_traced_files(self):
-        files, executions, problems = m.trace_consumption(self.observation([
+        files, executions, problems, children = m.trace_consumption(self.observation([
             self.opened(self.CC1, 'c1' * 32, 1370, exec_=True),
             self.opened(self.STDDEF, '5d' * 32, 137, openers=(self.CC1,)),
             self.opened('/usr/include/stdio.h', 'aa' * 32, 99)]), self.index())
@@ -1317,12 +1319,21 @@ class TraceConsumption(unittest.TestCase):
                          [(self.CC1, 'cpp-12', True, 'c1' * 32), (self.STDDEF, 'libgcc-12-dev', False, '5d' * 32)])
         self.assertEqual(executions, [{'path': self.CC1, 'package': 'cpp-12', 'invoked': ['/usr/lib/gcc/x86_64-linux-gnu/12/cc1']}])
 
+    def test_files_of_other_packages_count_only_when_a_gcc12_program_opened_them(self):
+        _, _, _, children = m.trace_consumption(self.observation([
+            self.opened('/usr/include/stdio.h', 'aa' * 32, 99, openers=(self.CC1, '/usr/bin/sed')),
+            self.opened('/usr/bin/x86_64-linux-gnu-as', 'bb' * 32, 98, exec_=True, openers=('/usr/bin/x86_64-linux-gnu-gcc-12',)),
+            self.opened('/usr/include/x86_64-linux-gnu', None, None, openers=(self.CC1,), content={'unavailable': 'traced path is not a regular file'}),
+            self.opened('/usr/lib/x86_64-linux-gnu/crt1.o', 'cc' * 32, 97, openers=('/usr/bin/x86_64-linux-gnu-ld.bfd',))]), self.index())
+        # The driver is not in this synthetic index, so only cc1 counts as a GCC 12 program here.
+        self.assertEqual(children, [{'path': '/usr/include/stdio.h', 'exec': False, 'openers': [self.CC1]}])
+
     def test_control_container_is_not_consumption(self):
-        files, _, _ = m.trace_consumption(self.observation([], control_opened=[self.opened(self.STDDEF, '5d' * 32, 137)]), self.index())
+        files, _, _, _ = m.trace_consumption(self.observation([], control_opened=[self.opened(self.STDDEF, '5d' * 32, 137)]), self.index())
         self.assertEqual(files, [])
 
     def test_listed_path_is_kept_for_merged_usr_members(self):
-        files, _, problems = m.trace_consumption(self.observation([self.opened(self.LIB32, '32' * 32, 2741)]), self.index())
+        files, _, problems, _ = m.trace_consumption(self.observation([self.opened(self.LIB32, '32' * 32, 2741)]), self.index())
         self.assertEqual((files[0]['listedPath'], problems), ('/lib32/libgcc_s.so.1', []))
 
     def test_unverifiable_opens_are_problems(self):
@@ -1332,31 +1343,58 @@ class TraceConsumption(unittest.TestCase):
             'not hashed': self.opened(self.STDDEF, None, None),
             'may be truncated': self.opened(self.STDDEF, '5d' * 32, 137, pathTruncated=True),
         }
-        stale = [{'container': 'b' * 64, 'path': self.STDDEF, 'file': {'dev': 59, 'ino': 137}}]
+        def write(path, opener, access='write', container='b' * 64, ino=137):
+            return {'container': container, 'file': {'dev': 59, 'ino': ino}, 'path': path, 'access': access, 'opener': opener}
+        stale = [write(self.STDDEF, '/usr/bin/sed')]
         for name, row in cases.items():
-            files, _, problems = m.trace_consumption(self.observation([row]), self.index())
+            files, _, problems, _ = m.trace_consumption(self.observation([row]), self.index())
             self.assertEqual(len(problems), 1, name)
             self.assertEqual(problems[0]['path'], self.STDDEF, name)
             self.assertEqual(len(files), 1, name)
-        for name, written in (('written after its hash', stale),):
-            files, _, problems = m.trace_consumption(self.observation([self.opened(self.STDDEF, '5d' * 32, 137)], written=written), self.index())
+        for name, written in (('written by another program', stale),
+                              ('written by dpkg through the member path itself', [write(self.STDDEF, m.DPKG)]),
+                              ('opened read-write by dpkg', [write(self.STDDEF + '.dpkg-new', m.DPKG, access='read-write')]),
+                              ('installed and then written again', [write(self.STDDEF + '.dpkg-new', m.DPKG), write(self.STDDEF, '/usr/bin/sed')])):
+            files, _, problems, _ = m.trace_consumption(self.observation([self.opened(self.STDDEF, '5d' * 32, 137)], written=written), self.index())
             self.assertEqual(len(problems), 1, name)
             self.assertEqual(problems[0]['path'], self.STDDEF, name)
             self.assertEqual(len(files), 1, name)
 
-    def test_write_listed_for_another_inode_or_container_is_not_a_problem(self):
-        # A package transaction writes the file before the build reads it; only a
-        # write after the hash is listed, and it names the inode it hit.
-        for written in ([{'container': 'b' * 64, 'path': self.STDDEF, 'file': {'dev': 59, 'ino': 138}}],
-                        [{'container': 'c' * 64, 'path': self.STDDEF, 'file': {'dev': 59, 'ino': 137}}]):
-            _, _, problems = m.trace_consumption(self.observation([self.opened(self.STDDEF, '5d' * 32, 137)], written=written), self.index())
+    def test_dpkg_installation_and_writes_to_other_inodes_are_not_problems(self):
+        for written in ([{'container': 'b' * 64, 'file': {'dev': 59, 'ino': 137}, 'path': self.STDDEF + '.dpkg-new', 'access': 'write', 'opener': m.DPKG}],
+                        [{'container': 'b' * 64, 'file': {'dev': 59, 'ino': 138}, 'path': self.STDDEF, 'access': 'write', 'opener': '/usr/bin/sed'}],
+                        [{'container': 'c' * 64, 'file': {'dev': 59, 'ino': 137}, 'path': self.STDDEF, 'access': 'write', 'opener': '/usr/bin/sed'}]):
+            _, _, problems, _ = m.trace_consumption(self.observation([self.opened(self.STDDEF, '5d' * 32, 137)], written=written), self.index())
             self.assertEqual(problems, [])
 
     def test_two_observed_versions_have_no_single_digest(self):
-        files, _, problems = m.trace_consumption(self.observation([
+        files, _, problems, _ = m.trace_consumption(self.observation([
             self.opened(self.STDDEF, '5d' * 32, 137), dict(self.opened(self.STDDEF, '00' * 32, 137), file={'dev': 59, 'ino': 512})]), self.index())
         self.assertIsNone(files[0]['observedSha256'])
         self.assertEqual(len(problems), 1)
+
+    def carrier_observation(self, steps_ok=True, workflow=None, job=None, executed=True):
+        carrier = m.TRACE_CARRIERS['go-c-root-bootstrap']
+        observation = self.observation([self.opened(self.CC1, 'c1' * 32, 1370, exec_=True)])
+        if not executed:
+            observation['summary']['containers'][1]['executed'] = []
+        observation.update(profile=m.TRACE_OBSERVATION_PROFILE, consumer='go-c-root-bootstrap', complete=True, run={
+            'runId': 137, 'runUrl': 'u', 'runAttempt': 1, 'headSha': 'f' * 40, 'conclusion': 'success',
+            'workflowFile': workflow or carrier['workflowFile'], 'jobName': job or carrier['job'],
+            'steps': [{'name': carrier['nativeStep'], 'conclusion': 'success' if steps_ok else 'failure'}]})
+        return json.dumps(observation).encode()
+
+    def test_trace_counts_only_from_its_own_carrier_with_a_successful_recipe(self):
+        consumer = next(row for row in m.CONSUMERS if row['id'] == 'go-c-root-bootstrap')
+        packages = [{'package': 'cpp-12', 'installedInImage': True, 'memberFiles': [{'path': self.CC1, 'bytes': 1370, 'sha256': 'c1' * 32}]}]
+        row = m.traced_consumer_row(consumer, 'docs/measurements/x/observation.json', self.carrier_observation(), packages)
+        self.assertEqual((row['complete'], row['resolves']), (True, ['headers-read', 'linked-objects', 'driver-subprograms']))
+        for changes in ({'workflow': '.github/workflows/consumer-trace-calibration.yml'}, {'job': 'consumer-trace-calibration'}):
+            with self.assertRaisesRegex(m.Refused, 'was not taken by its own carrier'):
+                m.traced_consumer_row(consumer, 'x', self.carrier_observation(**changes), packages)
+        for changes in ({'steps_ok': False}, {'executed': False}):
+            row = m.traced_consumer_row(consumer, 'x', self.carrier_observation(**changes), packages)
+            self.assertEqual((row['complete'], row['resolves']), (False, []), changes)
 
     def test_consumer_index_is_the_consumer_filesystem(self):
         packages = [{'package': 'cpp-12', 'installedInImage': True, 'memberFiles': [{'path': self.CC1, 'bytes': 1, 'sha256': 'c1' * 32}]},
@@ -1463,6 +1501,34 @@ class CommittedRecord(unittest.TestCase):
         row['consumerEdges'] = sorted({consumer for entry in row['consumedFiles'] for consumer in entry['consumers']})
         m.check_record(self.record)
         self.refused(self.record, 'Traced consumption of %s differs from its observation' % re.escape(trace['consumer']))
+
+    def test_complete_trace_needs_its_native_step_and_a_gcc12_execution(self):
+        trace = self.traced()
+        trace['nativeStepSucceeded'] = False
+        self.refused(self.record, 'complete without a successful native step and a GCC 12 execution')
+        self.setUp()
+        trace = self.traced()
+        trace['tracedExecutions'] = []
+        self.refused(self.record, 'complete without a successful native step and a GCC 12 execution')
+
+    def test_dropped_member_file_is_refused_by_its_pinned_listing(self):
+        item = self.traced_only(self.traced())
+        row = self.package(item['package'])
+        row['memberFiles'] = [member for member in row['memberFiles'] if member['path'] != item['physicalPath']]
+        self.refused(self.record, 'Member files of %s differ from the listing derived from its authenticated archive' % re.escape(item['package']))
+
+    def test_traced_use_kind_must_follow_the_trace(self):
+        item = self.traced_only(self.traced())
+        consumed = next(entry for entry in self.package(item['package'])['consumedFiles'] if entry['physicalPath'] == item['physicalPath'])
+        consumed['use'] = ['traced-executed']
+        self.refused(self.record, 'Traced use of %s differs from the traces' % re.escape(item['physicalPath']))
+
+    def test_file_a_gcc12_program_opened_needs_its_child_edge(self):
+        trace = self.traced()
+        self.assertTrue(trace['childFiles'])
+        path = next(child['path'] for child in trace['childFiles'] if child['exec'])
+        self.record['childEdges'] = [edge for edge in self.record['childEdges'] if edge['path'] != path]
+        self.refused(self.record, 'File a GCC 12 program opened has no child edge: ' + re.escape(path))
 
     def test_changed_observation_is_refused(self):
         trace = self.traced()

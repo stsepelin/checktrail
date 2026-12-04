@@ -15,6 +15,7 @@ import re
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest import mock
 
 DIRECTORY = Path(sys.argv[1]).resolve()
@@ -584,7 +585,9 @@ class Bind(unittest.TestCase):
                'jobs': [{'name': 'trace-job', 'databaseId': 2741, 'conclusion': 'success', 'startedAt': 'a', 'completedAt': 'b', 'steps': [step]}]}
         Path(directory, 'run.json').write_text(json.dumps(run))
         Path(directory, 'workflow.yml').write_text('name: trace\n')
-        Path(directory, 'artifact.zip').write_bytes(b'synthetic zip 137')
+        with zipfile.ZipFile(Path(directory, 'artifact.zip'), 'w') as archive:
+            for name in m.ARTIFACT_FILES:
+                archive.write(root / name, name)
         return type('A', (), {'consumer': 'go-c-root-bootstrap', 'artifact': str(root), 'artifact_zip': str(Path(directory, 'artifact.zip')),
                               'artifact_name': 'consumer-trace-x', 'run': str(Path(directory, 'run.json')), 'job': 'trace-job',
                               'record': str(Path(directory, 'record.json')), 'workflow_path': '.github/workflows/x.yml',
@@ -614,6 +617,16 @@ class Bind(unittest.TestCase):
                 with self.assertRaisesRegex(m.Refused, message, msg=name):
                     m.bind(self.write(directory, rows, **change))
 
+    def test_archive_of_another_run_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            arguments = self.write(directory, self.rows())
+            with zipfile.ZipFile(arguments.artifact_zip, 'w') as archive:
+                for name in m.ARTIFACT_FILES:
+                    body = Path(arguments.artifact, name).read_bytes()
+                    archive.writestr(name, body + b' ' if name.endswith('trace.jsonl') else body)
+            with self.assertRaisesRegex(m.Refused, 'does not hold the bytes of consumer-trace/trace.jsonl'):
+                m.bind(arguments)
+
     def test_missing_artifact_file_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
             arguments = self.write(directory, self.rows())
@@ -621,16 +634,18 @@ class Bind(unittest.TestCase):
             with self.assertRaisesRegex(m.Refused, 'artifact lacks consumer-trace/control.json'):
                 m.bind(arguments)
 
-    def test_only_writes_after_the_hash_are_listed(self):
+    def test_writes_are_listed_by_inode_with_their_program(self):
         rec, sink = recorder()
-        installed = (DEV, 701)
-        feed(rec, [o_line('/usr/lib32/libgcc_s.so.1', opener=(DEV, 9), file=installed, access=1),
-                   o_line('/usr/lib32/libgcc_s.so.1', opener=(DEV, 10), file=installed),
-                   o_line('/usr/lib/gcc/x86_64-linux-gnu/12/include/stddef.h', opener=(DEV, 10), file=(DEV, 702)),
-                   o_line('/usr/lib/gcc/x86_64-linux-gnu/12/include/stddef.h', opener=(DEV, 11), file=(DEV, 702), access=2)])
+        dpkg, cc1 = (DEV, 9), (DEV, 10)
+        feed(rec, [o_line('/usr/bin/dpkg', opener=(DEV, 5), file=dpkg, executed=1),
+                   o_line('/usr/lib32/libgcc_s.so.1.dpkg-new', opener=dpkg, file=(DEV, 701), access=1),
+                   o_line('/usr/lib32/libgcc_s.so.1', opener=cc1, file=(DEV, 701)),
+                   o_line('/usr/lib/gcc/x86_64-linux-gnu/12/include/stddef.h', opener=cc1, file=(DEV, 702), access=2)])
         rows = [{'kind': 'header'}] + sink.rows
-        self.assertEqual(m.written_after_hash(rows),
-                         [{'container': ID, 'path': '/usr/lib/gcc/x86_64-linux-gnu/12/include/stddef.h', 'file': {'dev': DEV, 'ino': 702}}])
+        self.assertEqual(m.writes(rows), [
+            {'container': ID, 'file': {'dev': DEV, 'ino': 701}, 'path': '/usr/lib32/libgcc_s.so.1.dpkg-new', 'access': 'write', 'opener': '/usr/bin/dpkg'},
+            {'container': ID, 'file': {'dev': DEV, 'ino': 702}, 'path': '/usr/lib/gcc/x86_64-linux-gnu/12/include/stddef.h',
+             'access': 'read-write', 'opener': 'unresolved:%d:10' % DEV}])
 
     def test_failed_run_is_not_complete(self):
         with tempfile.TemporaryDirectory() as directory:

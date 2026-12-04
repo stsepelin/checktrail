@@ -43,6 +43,7 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 
 SCHEMA_VERSION = 1
 PROFILE = 'consumer-exec-open-trace-v1'
@@ -774,25 +775,25 @@ def control_pins(record):
     return pins[CONTROL['interpreter']], pins[CONTROL['library']]
 
 
-def written_after_hash(rows):
-    """Inodes opened for writing after the row whose open hashed them.
+def writes(rows):
+    """Every open with write access, by container and inode, with the program that made it.
 
-    The trace keeps its rows in the order the observer processed them, and a
-    digest is taken when its row is processed, so only a later write can make
-    the digest stale. A package transaction writes its files before the build
-    reads them; that earlier write is not listed."""
+    The kernel prints a key once, so a repeated write through the same path by
+    the same program is not seen again; a consumer of this list cannot tell
+    when the last write happened."""
     containers = {row['cgroup']: row['containerId'] or 'cgroup:%d' % row['cgroup'] for row in rows if row['kind'] == 'cgroup'}
-    hashed, found = {}, set()
-    for index, row in enumerate(rows):
-        if row['kind'] != 'open':
-            continue
-        key = (row['cgroup'], row['file']['dev'], row['file']['ino'])
-        if row['access'] != 'write' and 'sha256' in (row.get('content') or {}):
-            hashed.setdefault(key, index)
-        if row['access'] != 'read' and key in hashed and index > hashed[key]:
-            found.add((containers[row['cgroup']], row['path'], row['file']['dev'], row['file']['ino']))
-    return [{'container': container, 'path': path, 'file': {'dev': dev, 'ino': ino}}
-            for container, path, dev, ino in sorted(found)]
+    exe_paths = {}
+    for row in rows:
+        if row['kind'] == 'open' and row['exec']:
+            exe_paths.setdefault((row['cgroup'], row['file']['dev'], row['file']['ino']), set()).add(row['path'])
+    found = []
+    for row in rows:
+        if row['kind'] == 'open' and row['access'] != 'read':
+            known = exe_paths.get((row['cgroup'], row['opener']['dev'], row['opener']['ino']))
+            opener = sorted(known)[0] if known else 'unresolved:%d:%d' % (row['opener']['dev'], row['opener']['ino'])
+            found.append({'container': containers[row['cgroup']], 'file': dict(row['file']), 'path': row['path'],
+                          'access': row['access'], 'opener': opener})
+    return sorted(found, key=lambda row: (row['container'], row['file']['dev'], row['file']['ino'], row['path'], row['opener'], row['access']))
 
 
 def run_metadata(run, job_name):
@@ -810,8 +811,11 @@ def run_metadata(run, job_name):
 def bind(arguments):
     """Public observation of one traced consumer run, derived from the raw artifact."""
     artifact = Path(arguments.artifact)
-    for name in ARTIFACT_FILES:
-        require((artifact / name).is_file(), 'artifact lacks ' + name)
+    with zipfile.ZipFile(arguments.artifact_zip) as archive:
+        for name in ARTIFACT_FILES:
+            require((artifact / name).is_file(), 'artifact lacks ' + name)
+            require(name in archive.namelist() and archive.read(name) == (artifact / name).read_bytes(),
+                    'the artifact archive does not hold the bytes of ' + name)
     rows = read_trace(artifact / 'consumer-trace/trace.jsonl')
     summary = summarize(rows)
     uploaded = json.loads((artifact / 'consumer-trace-summary.json').read_text())
@@ -833,7 +837,7 @@ def bind(arguments):
                       rows=len(rows), retainedInRepository=False, retainedOutsideGit=True),
         'header': rows[0], 'footer': footer, 'control': control_result,
         'summary': summary,
-        'writtenAfterHash': written_after_hash(rows),
+        'writes': writes(rows),
         'complete': summary['complete'] and run['conclusion'] == 'success',
     }
     with open(arguments.output, 'x') as handle:
