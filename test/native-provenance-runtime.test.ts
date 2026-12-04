@@ -18,6 +18,7 @@ import path from "node:path";
 import process from "node:process";
 import { test, type TestContext } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { nodeHolder } from "./fixture-bounds.js";
 import { fixture } from "./helpers.js";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const api = await import(
@@ -1713,7 +1714,7 @@ test(
 const env={...process.env};for(const key of ['NODE_OPTIONS','NODE_CHANNEL_FD','NODE_CHANNEL_SERIALIZATION_MODE'])delete env[key];
 const holder=spawn(process.execPath,['-e','setTimeout(()=>{},60000)'],{env,detached:true,stdio:['ignore','inherit','inherit','inherit']});
 writeFileSync(new URL('./holder.json.pid',import.meta.url),JSON.stringify(holder.pid));
-setInterval(()=>{},1000);await new Promise(()=>{});`,
+${nodeHolder()};await new Promise(()=>{});`,
       }),
     );
     const holderPid = path.join(directory, "holder.json.pid");

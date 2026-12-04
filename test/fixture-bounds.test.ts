@@ -76,6 +76,7 @@ test("no test fixture keeps a process alive with a bare interval", async () => {
 // ends it, which must appear within the loop or just before it. A new loop, or
 // a reviewed one that lost what stops it, fails this test.
 const reviewedUnconditionalLoops: [string, string, number][] = [
+  ["binutils-download.test.ts", "assert.ok(performance.now() < deadline,", 1],
   ["c-producer-report-capture.test.ts", "if not raw:break", 1],
   ["consumer-witness-fixture.ts", "if (bytesRead === 0) break;", 1],
   [
@@ -91,6 +92,12 @@ const reviewedUnconditionalLoops: [string, string, number][] = [
   ["helpers.ts", "checkDeadline();", 1],
   ["lifecycle-platforms-fixture.ts", "if(Date.now()>=end)throw", 2],
   ["native-invoke.test.ts", "performance.now() < deadline,", 1],
+  // Ends once the provenance run settles; that run has its own deadline.
+  [
+    "native-license-provenance-fixture.ts",
+    "if (value !== undefined || finished) return value;",
+    1,
+  ],
   ["review-fastapi-assembly-fixture.ts", "if (elapsedMs >= observationMs)", 1],
   ["review-probe.test.ts", "Date.now() < deadline", 3],
   ["review-workflow-multi.test.ts", "if (performance.now() >= deadline)", 1],
