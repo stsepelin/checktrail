@@ -170,6 +170,19 @@ class Facets(unittest.TestCase):
         self.assertFalse(f['measuredBudgetExhaustion']); self.assertFalse(f['sourceBuildFacet'])
         self.assertEqual(f['controllerStoppedStages'], ['build'])
 
+    def test_late_optional_stage_keeps_the_required_build_credit(self):
+        rows = [stage('original-release-build'), stage('upstream-ci-tests', exit_code=0, stop='late-observation', required=False)]
+        f = C.facet_outcomes(rows, outputs(), WINDOW, ['original-release-build'])
+        self.assertTrue(f['sourceBuildFacet']); self.assertTrue(f['originalCommandsCompleted'])
+        self.assertEqual((f['inconclusiveOptionalStages'], f['controllerStoppedStages']), (['upstream-ci-tests'], []))
+        self.assertFalse(f['measuredBudgetExhaustion'])
+
+    def test_late_required_stage_beside_an_optional_one_credits_nothing(self):
+        rows = [stage('original-release-build', exit_code=0, stop='late-observation'), stage('upstream-ci-tests', required=False)]
+        f = C.facet_outcomes(rows, outputs(), WINDOW, ['original-release-build'])
+        self.assertFalse(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
+        self.assertEqual((f['controllerStoppedStages'], f['inconclusiveOptionalStages']), (['original-release-build'], []))
+
     def test_only_a_running_command_at_the_deadline_is_exhaustion(self):
         self.assertEqual(C.deadline_outcome(True), 'window-exhausted')
         self.assertEqual(C.deadline_outcome(False), 'late-observation')

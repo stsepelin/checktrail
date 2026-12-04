@@ -366,7 +366,10 @@ def facet_outcomes(stages, outputs, window, expected):
     Exhaustion is only a required original command that was running when the
     window ended; a stage the window prevented from starting is not one."""
     stopped = [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and s['required'] and s['started']]
-    controller = [s['name'] for s in stages if s['stopReason'] not in (None, 'window-exhausted')]
+    # A late observation on an optional stage leaves only that stage's outcome
+    # inconclusive; on a required stage it credits neither completion nor exhaustion.
+    inconclusive = [s['name'] for s in stages if s['stopReason'] == 'late-observation' and not s['required']]
+    controller = [s['name'] for s in stages if s['stopReason'] not in (None, 'window-exhausted') and s['name'] not in inconclusive]
     # Without proven teardown neither completion nor a cutoff is credited.
     unisolated = [s['name'] for s in stages if s.get('teardownIncomplete')]
     rows = {s['name']: s for s in stages}
@@ -382,6 +385,7 @@ def facet_outcomes(stages, outputs, window, expected):
         'missingExpectedStages': [n for n in expected if n not in rows],
         'exhaustedOptionalStages': [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and not s['required']],
         'controllerStoppedStages': controller,
+        'inconclusiveOptionalStages': inconclusive,
         'budgetAligned': window['budgetSeconds'] == 18000 and window['windowSeconds'] > 0,
         'publisherAttestationClaimed': False,
         'historicalByteEqualityRequired': False,
