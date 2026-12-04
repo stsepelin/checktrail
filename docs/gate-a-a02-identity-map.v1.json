@@ -241,6 +241,14 @@
       "keysSha256": "5e14a01274809dfc3b62cf3631c9859c9c7bd49965b4ee1ec84cbe66de39ac4c"
     },
     {
+      "match": "^url:https://(keys\\.openpgp\\.org/vks/v1/by-fingerprint/|keyserver\\.ubuntu\\.com/pks/lookup\\?op=get&options=mr&search=0x)3B04D753C9050D9A5D343F39843C48A565F8F04B$",
+      "source": "temurin-publisher-attestation",
+      "row": ["J7", "J8"],
+      "note": "Keyserver copies of the Adoptium publisher key, compared with the key the J7 and J8 publisher-signature join uses",
+      "count": 2,
+      "keysSha256": "78ece51d60e4a9be3ee57f4bfd3cf74393e689be68eaedb5de7fe73613de6717"
+    },
+    {
       "match": "^url:https://keys\\.openpgp\\.org/",
       "row": ["GR7"],
       "count": 2,
@@ -570,8 +578,8 @@
     {
       "match": "^(url:https://api\\.github\\.com/repos/jline/|archive:jline-)",
       "row": ["J4"],
-      "count": 6,
-      "keysSha256": "8fd70b452cb4496233d14baadef655ada0bd8dc0ce6a73d3d8add62708f75606"
+      "count": 7,
+      "keysSha256": "d279f7ea8b2b7759f4a858b17762b378d9911e2acf8f7a2bbf9a7215c6a0fd19"
     },
     {
       "match": "^url:https://github\\.com/(jline/jline3|openjdk/jdk)$",
@@ -592,10 +600,108 @@
       "keysSha256": "2c3ef7d61a1c6e86b135a22225594ae221b9f797c7dde1808842aa0388721eae"
     },
     {
-      "match": "^url:https://(api\\.github\\.com/repos|github\\.com)/adoptium/temurin8-binaries/",
+      "match": "^url:https://packages\\.adoptium\\.net/artifactory/api/gpg/key/public$",
+      "source": "temurin-publisher-attestation",
+      "row": ["J7", "J8"],
+      "count": 1,
+      "keysSha256": "73d4bffb82b442cb46c0c1714b1a8bb2a5cbc6314eed88056c64c452788b0d3d"
+    },
+    {
+      "match": "^url:https://github\\.com/adoptium/temurin8-binaries/releases/download/jdk8u472-b08/",
+      "source": "jvm-a09-producer/",
+      "row": ["J1", "J2"],
+      "note": "Temurin 8u472-b08: the JDK the Scala 2.13.18 manifests name (J1) and the one the scala-asm carrier infers (J2); a child edge of both",
+      "count": 3,
+      "keysSha256": "edd5b98c319eeeaa03276207c4a6f4c73f6a97805a48683e218020471a7dbf4a"
+    },
+    {
+      "match": "^url:https://github\\.com/adoptium/temurin2[23]-binaries/releases/download/",
+      "source": "jvm-a09-producer/",
+      "row": ["J4"],
+      "note": "Temurin 22.0.2+9 for J4's release build and 23.0.2+7 for its upstream CI tests; child edges of J4",
+      "count": 6,
+      "keysSha256": "f55cb7195fd3040656bb56fe5debd1fd439221eb7c4f88e07ad6c1a1ed1a7190"
+    },
+    {
+      "match": "^(url:https://github\\.com/adoptium/temurin25-binaries/releases/download/jdk-25\\.0\\.4%2B7/OpenJDK25U-jdk_(aarch64|x64)_alpine-linux_hotspot_25\\.0\\.4_7\\.tar\\.gz(\\.sig)?|archive:OpenJDK25U-jdk_(aarch64|x64)_alpine-linux_hotspot_25\\.0\\.4_7\\.tar\\.gz|archive:src\\.zip)$",
+      "source": "temurin-publisher-attestation",
+      "row": ["J8"],
+      "note": "The two consumed Alpine archives, their signatures, and the lib/src.zip member the image build deletes",
+      "count": 11,
+      "keysSha256": "4be22078defbd4be0836ec5a13f2dbe31e5bb87a252924dca0f3cb105664686d"
+    },
+    {
+      "match": "^archive:OpenJDK8U-jdk_aarch64_linux_hotspot_8u504b01\\.tar\\.gz$",
+      "source": "temurin-publisher-attestation",
+      "row": ["J7"],
+      "count": 1,
+      "keysSha256": "c466463207c840fec1989ce1646ab90ee15c1fd876a41dda6fe9fead6962e980"
+    },
+    {
+      "match": "^(git:adoptium/jdk8u@1358e1b273e29392787e6feb32732304befaf1da|url:https://github\\.com/adoptium/jdk8u\\.git)$",
+      "source": "temurin-publisher-attestation",
       "row": ["J7"],
       "count": 2,
-      "keysSha256": "ac6d9ca5741c16b6ab318c23cb6026a6c72d5fad4473056740b92ca5f3faf33e"
+      "keysSha256": "43e109a0b1a999bda6bfa2223f3dec6d90ee7c4034466296eb4fda5ff08e60e1"
+    },
+    {
+      "match": "^(git:adoptium/jdk25u@a2ce02c38bc995274bb0599ce507849c1f8eccac|url:https://github\\.com/adoptium/jdk25u\\.git)$",
+      "source": "temurin-publisher-attestation",
+      "row": ["J8"],
+      "count": 2,
+      "keysSha256": "999eff0628d4a5043aa2d5fea69809f98e33e47da80958aa81abae197f182e0e"
+    },
+    {
+      "match": "^(git:adoptium/temurin-build@e6ba7dec3d07654074559310376a3ae89da5f4ac|url:https://github\\.com/adoptium/temurin-build\\.git)$",
+      "source": "temurin-publisher-attestation",
+      "row": ["J7", "J8"],
+      "count": 2,
+      "keysSha256": "febcf11c3c47ebef2578f0312b935ebddac62f8415531657e18c31b449e06c06"
+    },
+    {
+      "match": "^(url:https://archive\\.apache\\.org/dist/maven/maven-3/3\\.9\\.8/binaries/apache-maven-3\\.9\\.8-bin\\.tar\\.gz|archive:maven-core-3\\.9\\.6\\.jar)$",
+      "source": "jvm-a09-producer/",
+      "row": ["J4"],
+      "note": "Maven 3.9.8 of J4's release recipe and the Maven 3.9.6 its wrapper downloads for the upstream CI tests; child edges of J4, not a Maven row (R-JV4)",
+      "count": 4,
+      "keysSha256": "dd878982abd15ff5367372d3a62f9a117d3f0dbbd91ae0ca050e1c00c535cb97"
+    },
+    {
+      "match": "^url:https://github\\.com/sbt/sbt/releases/download/v1\\.11\\.7/sbt-1\\.11\\.7\\.tgz$",
+      "source": "jvm-a09-producer/",
+      "row": ["J2"],
+      "note": "sbt 1.11.7 of the scala-asm carrier; a child edge of J2",
+      "count": 2,
+      "keysSha256": "717b70a6f3d587f7fa12ae650605820d720efc51218ef311c2a767742b39b215"
+    },
+    {
+      "match": "^(url:https://raw\\.githubusercontent\\.com/sbt/sbt/v1\\.6\\.2/sbt|archive:sbt-launch-1\\.11\\.7\\.jar)$",
+      "source": "jvm-a09-producer/",
+      "row": ["J1"],
+      "note": "The v1.6.2 sbt runner that substitutes for the removed 1.6.x runner, and the launcher it downloads; child edges of J1",
+      "count": 4,
+      "keysSha256": "5554013857caf865d6f17b986ea716b7e1d85a51866308f0bd13032b6e0ee497"
+    },
+    {
+      "match": "^archive:scala-(library|reflect)-2\\.13\\.18\\.jar$",
+      "source": "jvm-a09-producer/",
+      "row": ["J1"],
+      "count": 2,
+      "keysSha256": "49d1bb11a456f12dafa2dfc22f0bc136059e6009766d61f5f945acded1314cee"
+    },
+    {
+      "match": "^image:(multiarch/crossbuild|dockcross/(linux-x86|linux-armv6|windows-static-x86|windows-static-x64|windows-arm64)|mcandre/snek|empterdose/freebsd-cross-build)@sha256:",
+      "source": "jvm-a09-producer/",
+      "row": ["J5"],
+      "note": "The 8 containers J5's native Makefile declares by digest (AI/jline-native-source-bindings.json)",
+      "count": 8,
+      "keysSha256": "fcedf1bb28c2c3fac78873ebb522355162b00c450e4313fa9ccb99ac7a884242"
+    },
+    {
+      "match": "^url:https://(api\\.github\\.com/repos|github\\.com)/adoptium/temurin8-binaries/",
+      "row": ["J7"],
+      "count": 5,
+      "keysSha256": "d9c035e7b5dcd3357684b2482d909f9d14cbb5fbcd559ceff8a31c14124fe75a"
     },
     {
       "match": "^image:docker\\.io/library/eclipse-temurin@",
@@ -608,6 +714,52 @@
       "row": ["J8"],
       "count": 1,
       "keysSha256": "8db4ffec394eef05be3e02e2a141dc79f7eb07e1cfbcfadd23dff9318dfd1e73"
+    },
+    {
+      "match": "^(url:https://api\\.nuget\\.org/v3-flatcontainer/fsharp\\.core/10\\.1\\.203/fsharp\\.core\\.10\\.1\\.203\\.nupkg|component:fsharpCore(Package)?:FSharp\\.Core@10\\.1\\.203)$",
+      "source": "(fantomas-sdk11-selection|fantomas-producer/)",
+      "row": ["N1", "N4"],
+      "note": "FSharp.Core 10.1.203, which Fantomas pins and whose package member N4 is",
+      "count": 4,
+      "keysSha256": "ecdb21f31ec7eac9e6ee2fea8b1b00f04bea6ea33cf248b778809b219ce10d91"
+    },
+    {
+      "match": "^(component:publishedPackage:Fantomas@8\\.0\\.7|archive:fantomas\\.8\\.0\\.7\\.nupkg|url:https://raw\\.githubusercontent\\.com/fsprojects/fantomas/13099e465c1c85da6e84451e7eed34c8f0934044/LICENSE\\.md)$",
+      "source": "(fantomas-sdk11-selection|fantomas-producer/)",
+      "row": ["N1"],
+      "count": 4,
+      "keysSha256": "aeb3e26935776a4e97089ece99dfc73bdabcb3b30000791a7438b1994a6387a1"
+    },
+    {
+      "match": "^url:https://raw\\.githubusercontent\\.com/dotnet/fsharp/5e9647f158fe282462aba57ed83ada910a91b90e/(License\\.txt|setup/resources/ThirdPartyNotices\\.txt)$",
+      "source": "fantomas-sdk11-selection",
+      "row": ["N3"],
+      "count": 4,
+      "keysSha256": "7baccbfefcdcb71530b5132a828993a12d774d7c1325e62e855220b30805460a"
+    },
+    {
+      "match": "^(url:https://builds\\.dotnet\\.microsoft\\.com/dotnet/(Sdk/11\\.0\\.100-rc\\.1\\.26425\\.128/dotnet-sdk-11\\.0\\.100-rc\\.1\\.26425\\.128-win-x64\\.zip$|release-metadata/11\\.0/)|archive:dotnet-sdk-11\\.0\\.100-rc\\.1\\.26425\\.128-win-x64\\.zip$)",
+      "source": "(fantomas-sdk11-selection|fantomas-producer/)",
+      "row": ["N7"],
+      "note": "The publisher SDK 11 archive A10 selects for N1's pipeline and the CMS-signed metadata listing its SHA-512; N7's source build does not stand in for it (R-NT7)",
+      "count": 11,
+      "keysSha256": "a4cd3271c5abd585ee8a819cd069746db5ac1bccfee801e4c9ccbb497910ef43"
+    },
+    {
+      "match": "^(url:https://(github\\.com/dotnet/dotnet/(archive/refs/tags/v11\\.0\\.100-rc\\.1\\.26425\\.128\\.tar\\.gz|releases/download/v11\\.0\\.100-rc\\.1\\.26425\\.128/dotnet-11\\.0\\.100-rc\\.1\\.26425\\.128\\.tar\\.gz\\.sig)|codeload\\.github\\.com/dotnet/dotnet/tar\\.gz/refs/tags/v11\\.0\\.100-rc\\.1\\.26425\\.128|release-assets\\.githubusercontent\\.com/github-production-release-asset/550902717/1a502688-7f40-4e8b-a8db-3b0806ca0145)|commit:(commit|sourceReleaseSignedCommit|tagRefCommit)@3551975be08744f0418857c5bed8ab1545c5dd47)$",
+      "source": "fantomas-sdk11-selection",
+      "row": ["N7"],
+      "note": "The signed v11.0.100-rc.1.26425.128 source release that joins N7's tag to commit 3551975b",
+      "count": 9,
+      "keysSha256": "6cb162b61b1afc030c7cb8250b341dd1a34b3ddd8236573ba6819c74a07b03fc"
+    },
+    {
+      "match": "^commit:(repositoryCommit|nuspecRepositoryCommit)@c23858a6d860abe3ca94f9ac630c3e61b2625664$",
+      "source": "fantomas-sdk11-selection",
+      "row": ["N4"],
+      "note": "The FSharp.Core package's repository commit, not a revision of this repository (R-SH18 does not apply)",
+      "count": 2,
+      "keysSha256": "f6d72fe154f04e4e4fb7fa89d28cd39c330617db314b0ff26c060b98d6ccf11b"
     },
     {
       "match": "^url:https://api\\.nuget\\.org/",
@@ -648,8 +800,8 @@
     {
       "match": "^url:https://raw\\.githubusercontent\\.com/dotnet/dotnet/c23858a6",
       "row": ["N4"],
-      "count": 69,
-      "keysSha256": "48e9ade19826f895cfbfb3bb2b2c31951c7272a8aac2e84db7d26b2905dee540"
+      "count": 73,
+      "keysSha256": "5fc6ec1f260d48afa43f6782f4db1a2de69d4d4f6f9cecefd41a53e5ee89489f"
     },
     {
       "match": "^url:https://github\\.com/dotnet/dotnet/blob/c23858a6",
@@ -955,6 +1107,14 @@
       "row": ["W6", "T1"],
       "count": 2,
       "keysSha256": "38aaf1c30840f7fdfbf434370c37e981581b265f468f4613a8e99c8f7c1848e5"
+    },
+    {
+      "match": "^(git:(WebAssembly/(binaryen|testsuite)|google/(fuzztest|googletest)|microsoft/mimalloc|nemequ/munit|okdshin/PicoSHA2|simd-everywhere/simde)@[0-9a-f]{40}|url:https://codeload\\.github\\.com/(WebAssembly/testsuite|google/(fuzztest|googletest)|microsoft/mimalloc|nemequ/munit|okdshin/PicoSHA2|simd-everywhere/simde)/tar\\.gz/[0-9a-f]{40})$",
+      "source": "binaryen-producer/",
+      "row": ["B1"],
+      "note": "The main root and the 7 Gitlink roots of B1's 8-root selection",
+      "count": 15,
+      "keysSha256": "10562d56cf8267e72b8582d743c5d8e765cac9bd3de75543df074653d47d6dde"
     },
     {
       "match": "^url:https://(github\\.com/WebAssembly/binaryen/blob/79dfe6b4|codeload\\.github\\.com/WebAssembly/binaryen/tar\\.gz/refs/tags/version_132)",
@@ -1691,8 +1851,8 @@
         "ruling": "R-SH16",
         "reason": "GitHub-hosted CI infrastructure or operating-system identity; section 4 adds no universal operating-system ancestry."
       },
-      "count": 15,
-      "keysSha256": "54c7b3c9512e87fd81ed28578133ea4ed4683435ce5019baadab47d26803852d"
+      "count": 16,
+      "keysSha256": "4ffc87c5ee8e8dd35ff05356f70233f2369b68fe7955862edbd863ea3d560975"
     },
     {
       "match": "^git:(actions|shivammathur)/",

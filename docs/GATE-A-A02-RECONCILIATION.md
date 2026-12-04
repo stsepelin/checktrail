@@ -47,17 +47,17 @@ not build facets. Genuine failed, empty and skipped outcomes are preserved.
 
 Path abbreviations:
 
-| Short  | Path                                                                                       |
-| ------ | ------------------------------------------------------------------------------------------ |
-| `M`    | `docs/measurements/`                                                                       |
-| `AI`   | `docs/measurements/artifact-identities-2026-10-21/`                                        |
-| `PQ`   | `scripts/producer-qualification/`                                                          |
-| `P`    | `docs/gate-a-profiles.v1.json`                                                             |
-| `PLAN` | `docs/GATE-A-CLOSURE-PLAN.md`                                                              |
-| `RP`   | `.github/native-rust198/profile.json`                                                      |
-| `TSB`  | `.github/treesitter027-producer/` on `main` (merged in #228)                               |
-| `WSB`  | `.github/wasi-sdk34-producer/` on `main` (merged in #237)                                  |
-| `BYB`  | unmerged branch `diagnostic/binaryen132-original-arm64-1117`, `.github/binaryen-producer/` |
+| Short  | Path                                                         |
+| ------ | ------------------------------------------------------------ |
+| `M`    | `docs/measurements/`                                         |
+| `AI`   | `docs/measurements/artifact-identities-2026-10-21/`          |
+| `PQ`   | `scripts/producer-qualification/`                            |
+| `P`    | `docs/gate-a-profiles.v1.json`                               |
+| `PLAN` | `docs/GATE-A-CLOSURE-PLAN.md`                                |
+| `RP`   | `.github/native-rust198/profile.json`                        |
+| `TSB`  | `.github/treesitter027-producer/` on `main` (merged in #228) |
+| `WSB`  | `.github/wasi-sdk34-producer/` on `main` (merged in #237)    |
+| `BYB`  | `.github/binaryen-producer/` on `main` (merged in #240)      |
 
 ## Verification performed for this record
 
@@ -156,6 +156,48 @@ Xcode 16.4 stay with T9; W1 lists them among its child edges. At the mapping
 commit, 248 rules map 6,470 of 6,598 identities from 148 files to 80 rows and
 exclude 128.
 
+The Gate A integration then merged #236 (A06), #238 (A09), #240 (A07), #241
+(A05), #242 (A10) and #252 (A04), which add 128 identities. #236, #241 and #252
+mapped theirs on their own branches. The A07, A09 and A10 carriers predate the
+guard; their 108 identities map as follows, and none needs a new row:
+
+- **A07.** #240 brings the Binaryen carrier to `main`:
+  `BYB/selection.json:4-101` holds the 8-root selection. The main-root commit
+  and the 7 Gitlink roots, with their archive URLs, map to B1. The row's "not on
+  `main`" predates the merge; its facets are unchanged.
+- **A09.** The Adoptium key's package-repository URL and its two keyserver
+  copies, the 8u504-b01 and 25.0.4+7 Alpine archives with their signatures,
+  `lib/src.zip`, the `jdk8u` and `jdk25u` source commits and the `temurin-build`
+  recipe map to J7 and J8 as `PQ/temurin-publisher-attestation.v1.json` assigns
+  them. In `.github/jvm-a09-producer/profiles.json`, Temurin 8u472-b08 maps to J1
+  and J2: the JDK the Scala manifests name, and the one the scala-asm carrier
+  infers. Temurin 22.0.2+9 and 23.0.2+7, Maven 3.9.8 and the wrapper's Maven
+  3.9.6 map to J4, as child edges, not a Maven row (R-JV4). sbt 1.11.7 maps to
+  J2; the v1.6.2 sbt runner and sbt-launch 1.11.7 map to J1, with the
+  scala-library and scala-reflect outputs. `jline-native-3.29.0.jar`, an output
+  of J4's release build, grows the J4 rule. The 8 containers J5's Makefile
+  declares map to J5; their digests equal those in
+  `AI/jline-native-source-bindings.json`. The carrier's `ubuntu-24.04` runner
+  grows the R-SH16 exclusion, since no producer pins its toolchain.
+- **A10.** The Fantomas 8.0.7 package and its `LICENSE.md` map to N1.
+  FSharp.Core 10.1.203, which Fantomas pins and whose member N4 is, maps to N1
+  and N4. Its nuspec repository commit `c23858a6` maps to N4: it names
+  `dotnet/dotnet`, not this repository, so R-SH18 does not apply. Its
+  `License.txt` and `ThirdPartyNotices.txt` at `c23858a6` grow the N4 rule, and
+  the FCS notices at `dotnet/fsharp@5e9647f1` map to N3. The publisher SDK 11
+  archive and the two CMS-signed metadata files that list it map to N7, as the
+  consumed Temurin archives map to J7 and J8; N7's source build does not stand in
+  for that binary (R-NT7). The signed `v11.0.100-rc.1.26425.128` source release
+  and commit `3551975b` map to N7.
+
+Some of these first matched rules for other rows: the Adoptium keyserver URLs
+matched GR7's and J1's key-server rules, Temurin 8u472-b08 matched J7's Temurin 8
+rule, the FSharp.Core package matched N1's NuGet rule, its repository commit
+matched the R-SH18 exclusion, and the SDK 11 metadata and the source release's
+signature download matched N8's rules. Each now has its own rule ahead of those,
+which keep their reviewed sets. At the integration commit,
+277 rules map 6,594 of 6,726 identities from 158 files to 82 rows and exclude 132.
+
 The pass found these omissions and changes:
 
 - **New rows.** G9, the shared libraries the GCC 12 candidate entry points
@@ -186,7 +228,8 @@ The pass found these omissions and changes:
 Some rows match no enumerated identity, because their selection is cited
 elsewhere: O7 and R5 (image and host-tool selections), R6 (upstream recipe),
 W7 and W10 (upstream recipe files), S3 and S4 (copied headers and notice unions),
-T6 (grammar manifest) and N7 (the SDK 11 measurement record). E9 and E10 have no
+T6 (grammar manifest) and, until A10's selection record (below), N7 (the SDK 11
+measurement record). E9 and E10 have no
 selection source.
 
 The enumeration does not read controller code (`*.py`, `*.mjs`) or the other
@@ -490,7 +533,7 @@ stays open and the ruling names what is needed.
 | R-TS9  | The 0.27.1 build ran on ubuntu-24.04; the workflow now says 26.04.                                                                                             | T3 is credited scoped to ubuntu-24.04.                                                                                                                                                                                                                                                                                                                                                                  |
 | R-SH10 | Are host OS loader libraries required rows?                                                                                                                    | No: section 4 excludes universal OS ancestry. Libraries shipped inside a selected output, such as libedit (S1), are rows.                                                                                                                                                                                                                                                                               |
 | R-RS11 | Are stage0 1.97.1 and sccache required child edges?                                                                                                            | Yes. Stage0 needs publisher-signature verification and sccache a hash pin.                                                                                                                                                                                                                                                                                                                              |
-| R-TS12 | The Tree-sitter lifecycle integration and the Binaryen carrier exist only on unmerged branches; `TSB` commit `f8d6306a` marks A02 reconciled without evidence. | #228 merged the lifecycle integration without that plan edit, so `TSB` now names `main`; A11's admission and attempt stay open. The Binaryen carrier is still only on `BYB`. This record, not `f8d6306a`, is the A02 evidence.                                                                                                                                                                          |
+| R-TS12 | The Tree-sitter lifecycle integration and the Binaryen carrier exist only on unmerged branches; `TSB` commit `f8d6306a` marks A02 reconciled without evidence. | #228 merged the lifecycle integration without that plan edit, so `TSB` now names `main`; A11's admission and attempt stay open. The Binaryen carrier, first only on branch `diagnostic/binaryen132-original-arm64-1117`, reached `main` in #240. This record, not `f8d6306a`, is the A02 evidence.                                                                                                      |
 | R-TS19 | Are the other platform ZIPs named in T2's signed release statement selected inputs?                                                                            | No. The statement attests every subject of the release; T2 consumes only the macOS arm64 builder and `web-tree-sitter.tar.gz` (`AI/wasm-toolchain.json:28-41`).                                                                                                                                                                                                                                         |
 | R-EM13 | Who owns the join from the Node 22.16.0 source build to the emsdk-shipped binary?                                                                              | A12, through E6. The run needs an in-repository record first.                                                                                                                                                                                                                                                                                                                                           |
 | R-SH14 | Do reference URLs in the records, such as licence links, documentation pages and issue links, name selected inputs?                                            | No. A URL that a record quotes as a reference, or that appears inside retained notice or header text, names no acquired producer or input. The identity map excludes each such URL by an exact pattern and count.                                                                                                                                                                                       |
