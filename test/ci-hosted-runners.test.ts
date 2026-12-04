@@ -27,9 +27,14 @@ const allowed = new Set([
   "macos-26",
   "windows-2025",
 ]);
-// Original producers keep the exact macOS 15 host their recipe selected.
-const macos15Jobs = new Map([
-  ["native-tree027-producer.yml", ["producer"]],
+// Original producers whose selected Xcode exists only on the macOS 15 image.
+const macos15Producers = new Set([
+  "native-tree027-producer.yml",
+  "wasi-sdk34-producer.yml",
+]);
+// Original producers that also keep macOS 15 for jobs other than `producer`;
+// each entry names every job of that workflow the label is admitted for.
+const macos15ProducerJobs = new Map([
   ["native-rust198-producer.yml", ["producer", "xcode-notices"]],
 ]);
 function verifyLabels(workflow: Workflow, filename?: string) {
@@ -45,7 +50,11 @@ function verifyLabels(workflow: Workflow, filename?: string) {
         label !== undefined &&
           (allowed.has(label) ||
             (filename !== undefined &&
-              macos15Jobs.get(filename)?.includes(id) === true &&
+              macos15ProducerJobs.get(filename)?.includes(id) === true &&
+              label === "macos-15") ||
+            (filename !== undefined &&
+              macos15Producers.has(filename) &&
+              id === "producer" &&
               label === "macos-15")),
         `${id} has an unselected runner: ${label}`,
       );
@@ -73,7 +82,7 @@ test("every workflow selects the explicit Ubuntu 26.04 hosted labels", () => {
   }
 });
 
-test("Tree-sitter original producer alone retains its selected macOS 15 runner", () => {
+test("Tree-sitter original producer retains its selected macOS 15 runner", () => {
   const filename = "native-tree027-producer.yml";
   const workflow = workflows.get(filename)!;
   assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
@@ -107,6 +116,38 @@ test("Tree-sitter original producer alone retains its selected macOS 15 runner",
   }
 });
 
+test("WASI SDK 34 original producer is one manual macOS 15 job inside the five-hour budget", () => {
+  const filename = "wasi-sdk34-producer.yml";
+  const workflow = workflows.get(filename)!;
+  assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
+  assert.deepEqual(Object.keys(workflow.jobs), ["producer"]);
+  const job = workflow.jobs.producer! as Job & { "timeout-minutes"?: number };
+  assert.equal(job["runs-on"], "macos-15");
+  assert.equal(job["timeout-minutes"], 300);
+  verifyLabels(workflow, filename);
+  for (const wrongName of [
+    "native-tree027-producer.yml.extra",
+    "prefix-" + filename,
+  ]) {
+    assert.throws(
+      () => verifyLabels(workflow, wrongName),
+      /unselected runner/u,
+    );
+  }
+  const changed = structuredClone(workflow);
+  changed.jobs.producer!["runs-on"] = "macos-14";
+  assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
+});
+
+test("the pinned actionlint compatibility declaration allows only the two exact hosted labels", async () => {
+  const config = parse(
+    await readFile(new URL("../actionlint.yaml", directory), "utf8"),
+  );
+  assert.deepEqual(config, {
+    "self-hosted-runner": { labels: ["ubuntu-26.04", "ubuntu-26.04-arm"] },
+  });
+});
+
 test("Rust 1.98 producer and notice jobs alone retain the selected macOS 15 runner", () => {
   const filename = "native-rust198-producer.yml";
   const workflow = workflows.get(filename)!;
@@ -138,15 +179,6 @@ test("Rust 1.98 producer and notice jobs alone retain the selected macOS 15 runn
           /unselected runner/u,
         );
     }
-});
-
-test("the pinned actionlint compatibility declaration allows only the two exact hosted labels", async () => {
-  const config = parse(
-    await readFile(new URL("../actionlint.yaml", directory), "utf8"),
-  );
-  assert.deepEqual(config, {
-    "self-hosted-runner": { labels: ["ubuntu-26.04", "ubuntu-26.04-arm"] },
-  });
 });
 
 test("macOS runner selections and runtime pins retain their existing matrix", () => {

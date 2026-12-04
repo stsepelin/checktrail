@@ -407,6 +407,49 @@ test("Rust original-notice custody synthetic controls", posix, () => {
   syntheticModules(".github/native-rust198-notices", ["test_notice_custody"]);
 });
 
+test("WASI SDK 34 producer synthetic controls", posix, () => {
+  syntheticModules(".github/wasi-sdk34-producer", ["test_controller"]);
+});
+
+test("WASI SDK 34 producer pins regenerate from their generator", posix, () => {
+  const result = spawnSync(
+    "python3",
+    [
+      "-I",
+      "-S",
+      "-B",
+      ".github/wasi-sdk34-producer/generate-pins.py",
+      "--check",
+    ],
+    { cwd: repository, encoding: "utf8", timeout: 60_000 },
+  );
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { stale: [] });
+});
+
+// The WASI carrier installs only its own folder, so it carries copies of the
+// owned-process lifecycle and Git tree proof; they must not drift.
+const reusedPrimitives = [
+  [
+    ".github/native-rust198/process_supervisor.py",
+    ".github/wasi-sdk34-producer/reused/process_supervisor.py",
+  ],
+  [
+    ".github/treesitter027-producer/git_source_root_proof.py",
+    ".github/wasi-sdk34-producer/reused/git_source_root_proof.py",
+  ],
+];
+
+for (const [original, copy] of reusedPrimitives) {
+  test("reused producer primitive stays byte-identical: " + copy, () => {
+    const [first, second] = [original, copy].map((file) =>
+      readFileSync(path.join(repository, file!)),
+    );
+    assert.ok(first && second && first.length > 0);
+    assert.ok(first.equals(second));
+  });
+}
+
 const envelopeCopies = [
   "scripts/producer-sdk10/envelope.mjs",
   ".github/native-rust198-notices/reused-crypto/envelope.mjs",
