@@ -380,6 +380,27 @@
       "keysSha256": "2938a91c8076de8b6e41abd659d208de14a96d768d35209fac1b059b297329ad"
     },
     {
+      "match": "^component:owner:libc6-dev@2\\.36-9\\+deb12u13$",
+      "row": ["G2"],
+      "count": 1,
+      "keysSha256": "aa8a6132b91d27073d3bc571e26cf5133d92d7d0ee12575eebc6c8cfb714ba9e"
+    },
+    {
+      "match": "^component:owner:linux-libc-dev@6\\.1\\.164-1$",
+      "row": ["G10"],
+      "count": 1,
+      "keysSha256": "e27d70559ab26a4822724a534ddb1ea656fd327174e7aaa93827a5399d9728fe"
+    },
+    {
+      "match": "^url:https://github\\.com/stsepelin/checktrail/actions/runs/47259205887$",
+      "exclusion": {
+        "ruling": "R-SH14",
+        "reason": "The URL of this repository's own consumer trace run, which the A04 record cites as where its observation was made; it names no acquired producer or input."
+      },
+      "count": 1,
+      "keysSha256": "e64312aa60a5354afc32c8ca5db07b8eeed35adbcd68a6b05258433714a28afe"
+    },
+    {
       "match": "^(archive:|component:packages:)glibc_?.*deb12u13",
       "row": ["G2"],
       "count": 5,
