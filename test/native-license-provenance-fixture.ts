@@ -445,13 +445,20 @@ export async function runProvenanceLifecycleControl(
     inspection: { pid: number } | undefined;
   try {
     child = await observeProvenanceBootstrap(f.journal, running);
+    const inspectionWaitStarted = performance.now();
     inspection = await observeProvenanceInspection(ready, running);
+    const inspectionWaitMs = performance.now() - inspectionWaitStarted;
     assert.ok(
       inspection,
       "Actual audit must reach the non-returning inspection process",
     );
-    process.kill(inspection.pid, 0);
-    if (mode === "cancel") control.abort();
+    // A cancellation must find the inspection still running. Under the audit
+    // deadline the marker may be read only after the deadline reaped it; the
+    // timed-out receipt and the reaping checks below cover that mode.
+    if (mode === "cancel") {
+      process.kill(inspection.pid, 0);
+      control.abort();
+    }
     const report = await running;
     assert.equal(report.outcome, "incomplete");
     if (mode === "cancel")
@@ -467,7 +474,7 @@ export async function runProvenanceLifecycleControl(
     await assert.rejects(
       readFile(path.join(child.temporary, "npm-production.json")),
     );
-    return { child, inspection };
+    return { child, inspection, inspectionWaitMs };
   } finally {
     control.abort();
     await running;

@@ -1918,6 +1918,8 @@ const slowestWindowsAuditStart = async (
 async function delayedAuditEngine(t: TestContext, waitMs: number) {
   const engine = await realpath(
     await fixture(t, {
+      // The runner below is ESM whatever package encloses the temp directory.
+      "package.json": JSON.stringify({ type: "module" }),
       "audit-start-delay.mjs":
         `import { appendFileSync } from "node:fs";\n` +
         `const started = Date.now();\n` +
@@ -1945,7 +1947,11 @@ async function delayedAuditEngine(t: TestContext, waitMs: number) {
         .map((line) => JSON.parse(line) as { pid: number; waitedMs: number });
       assert.equal(waited.length, 1);
       assert.equal(waited[0]!.pid, pid);
-      assert.ok(waited[0]!.waitedMs >= waitMs);
+      // A timer can read a millisecond early against the wall clock.
+      assert.ok(
+        waited[0]!.waitedMs >= waitMs - 10,
+        String(waited[0]!.waitedMs),
+      );
     },
   };
 }
@@ -2088,11 +2094,14 @@ test(
     const { runProvenanceLifecycleControl } =
       await import("./native-license-provenance-fixture.js");
     // The bootstrap row is visible at once; only the inspection is late.
-    const { inspection } = await runProvenanceLifecycleControl(t, "cancel", {
-      auditTimeoutMs: 15000,
-      inspectionDelayMs: 6500,
-    });
+    const { inspection, inspectionWaitMs } =
+      await runProvenanceLifecycleControl(t, "cancel", {
+        auditTimeoutMs: 15000,
+        inspectionDelayMs: 6500,
+      });
     assert.ok(Number.isSafeInteger(inspection.pid) && inspection.pid > 0);
+    // The inspection wait itself crossed the former five-second limit.
+    assert.ok(inspectionWaitMs > 5000, String(inspectionWaitMs));
   },
 );
 
