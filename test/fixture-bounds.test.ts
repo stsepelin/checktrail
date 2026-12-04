@@ -72,123 +72,58 @@ test("no test fixture keeps a process alive with a bare interval", async () => {
   assert.deepEqual(offenders, []);
 });
 
-// Every loop written without a condition in test sources, by the text that
-// follows it, with what ends it. A new one, or a reviewed one whose body
-// changed, fails this test until it is bounded or reviewed here.
-const reviewedUnconditionalLoops: [string, string, number, string][] = [
-  [
-    "c-producer-report-capture.test.ts",
-    ": raw=f.read(chunk)",
-    1,
-    "reads a file to EOF",
-  ],
-  [
-    "consumer-witness-fixture.ts",
-    "{ const { bytesRead",
-    1,
-    "reads a bounded file to EOF",
-  ],
+// Every loop written without a condition in test sources, with the code that
+// ends it, which must appear within the loop or just before it. A new loop, or
+// a reviewed one that lost what stops it, fails this test.
+const reviewedUnconditionalLoops: [string, string, number][] = [
+  ["c-producer-report-capture.test.ts", "if not raw:break", 1],
+  ["consumer-witness-fixture.ts", "if (bytesRead === 0) break;", 1],
   [
     "gate-assembly-vue-router.test.ts",
-    "{try{await readFile(",
+    "child.once('close',()=>process.exit(0));",
     1,
-    "parent exits when its bounded child closes",
   ],
+  ["gate-context-hcl.test.ts", "child.once('close',()=>process.exit(0));", 1],
+  ["gate-context-yaml.test.ts", "child.once('close',()=>process.exit(0));", 1],
+  // Analysed Java sample source, never executed.
+  ["gate-context-java.test.ts", "{break label;}", 1],
+  ["gate-context-swift.test.ts", "if byte == EOF {", 1],
+  ["helpers.ts", "checkDeadline();", 1],
+  ["lifecycle-platforms-fixture.ts", "if(Date.now()>=end)throw", 2],
+  ["native-invoke.test.ts", "performance.now() < deadline,", 1],
+  ["review-fastapi-assembly-fixture.ts", "if (elapsedMs >= observationMs)", 1],
+  ["review-probe.test.ts", "Date.now() < deadline", 3],
+  ["review-workflow-multi.test.ts", "if (performance.now() >= deadline)", 1],
   [
-    "gate-context-hcl.test.ts",
-    "{try{await readFile(",
-    1,
-    "parent exits when its bounded child closes",
-  ],
-  [
-    "gate-context-java.test.ts",
-    "{break label;}return",
-    1,
-    "analysed sample source, never executed",
-  ],
-  [
-    "gate-context-swift.test.ts",
-    "{ let byte = fgetc(s",
-    1,
-    "reads a bounded file to EOF",
-  ],
-  [
-    "gate-context-yaml.test.ts",
-    "{try{await readFile(",
-    1,
-    "parent exits when its bounded child closes",
-  ],
-  [
-    "helpers.ts",
-    "{ checkDeadline(); c",
-    1,
-    "cleanup loop with a five second deadline",
-  ],
-  [
-    "lifecycle-platforms-fixture.ts",
-    "{if(Date.now()>=end)",
+    "tasks-runtime-harness.test.ts",
+    "setTimeout(()=>process.exit(0),${FIXTURE_HOLD_MS});",
     2,
-    "throws once the fixture lifetime ends",
-  ],
-  [
-    "native-invoke.test.ts",
-    "{ try { const public",
-    1,
-    "test-side poll with a deadline",
-  ],
-  [
-    "review-fastapi-assembly-fixture.ts",
-    "{ const elapsedMs =",
-    1,
-    "test-side poll with a budget",
-  ],
-  [
-    "review-probe.test.ts",
-    "{ try { if ((await r",
-    3,
-    "test-side polls with deadlines",
-  ],
-  [
-    "review-workflow-multi.test.ts",
-    "{ try { await readFi",
-    1,
-    "test-side poll with a deadline",
-  ],
-  [
-    "tasks-runtime-harness.test.ts",
-    "{try{if(Number(await",
-    1,
-    "body exits at its own process lifetime",
-  ],
-  [
-    "tasks-runtime-harness.test.ts",
-    "{try{await readFile(",
-    1,
-    "body exits at its own process lifetime",
   ],
 ];
 test("every unconditional loop in test sources is reviewed as bounded", async () => {
   const loop =
     /while ?\(true\)|while ?\(1\)|while True\b|while true\b|while 1\b|while :|for ?\(;;\)|\bloop \{|\bloop do\b/g;
+  const normal = (text: string) => text.replace(/\s+/g, " ");
   const found: Record<string, number> = {};
   for (const [file, text] of await testSources()) {
     if (file === "fixture-bounds.test.ts") continue;
     for (const match of text.matchAll(loop)) {
-      const after = text
-        .slice(match.index + match[0].length, match.index + 200)
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 20)
-        .trimEnd();
-      const key = file + " " + after;
+      const window = normal(
+        text.slice(Math.max(0, match.index - 800), match.index + 800),
+      );
+      const stop = reviewedUnconditionalLoops.find(
+        ([reviewed, ends]) =>
+          reviewed === file && window.includes(normal(ends)),
+      );
+      const key = file + " " + (stop ? stop[1] : "unreviewed");
       found[key] = (found[key] ?? 0) + 1;
     }
   }
   assert.deepEqual(
     found,
     Object.fromEntries(
-      reviewedUnconditionalLoops.map(([file, after, count]) => [
-        file + " " + after,
+      reviewedUnconditionalLoops.map(([file, ends, count]) => [
+        file + " " + ends,
         count,
       ]),
     ),
@@ -331,12 +266,31 @@ test("a writer stopped by a signal leaves no exhausted marker", async (t) => {
   });
 });
 
-test("a holder ends on its own after its lifetime", async () => {
-  const child = spawn(process.execPath, ["-e", nodeHolder(250)], {
+test("a holder stays alive for its lifetime and then ends on its own", async (t) => {
+  const started = Date.now();
+  const child = spawn(process.execPath, ["-e", nodeHolder(1500)], {
     stdio: "ignore",
   });
-  const [code, signal] = await once(child, "exit");
+  const exited = once(child, "exit");
+  t.after(() => {
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill("SIGKILL");
+  });
+  await delay(700);
+  assert.equal(
+    child.exitCode,
+    null,
+    "The holder must outlive its first 700 ms",
+  );
+  // A holder that never ends is killed here, which fails the assertion below.
+  const guard = setTimeout(() => child.kill("SIGKILL"), 20_000);
+  const [code, signal] = (await exited) as [
+    number | null,
+    NodeJS.Signals | null,
+  ];
+  clearTimeout(guard);
   assert.deepEqual([code, signal], [0, null]);
+  assert.ok(Date.now() - started >= 1500);
 });
 
 test(

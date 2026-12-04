@@ -86,7 +86,7 @@ $app->booted(function () use ($app) {
     $reason = 'bound';
     if ('${mode}' === 'output') {
         while ($written < ${FIXTURE_WRITE_LIMIT_BYTES} && microtime(true) < $end) {
-            $n = @fwrite(STDOUT, str_repeat('original-output', 8192));
+            $n = @fwrite(STDOUT, substr(str_repeat('original-output', 8192), 0, ${FIXTURE_WRITE_LIMIT_BYTES} - $written));
             if (!$n) { $reason = 'stream-closed'; break; }
             $written += $n;
         }

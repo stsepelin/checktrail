@@ -536,9 +536,11 @@ test(
         });
         const token = kind + mode;
         const worker =
-          "import os,time,pathlib\nend=time.monotonic()+" +
+          "import os,time,pathlib,signal\nend=time.monotonic()+" +
           FIXTURE_LIFETIME_MS / 1000 +
-          "\n" +
+          "\ndef expire(*_):\n    pathlib.Path('child.exhausted').write_text('alarm');os._exit(0)\nsignal.signal(signal.SIGALRM,expire);signal.alarm(" +
+          (FIXTURE_LIFETIME_MS / 1000 + 5) +
+          ")\n" +
           lifecyclePidPublication("python", "child") +
           "\nwritten=0\nreason='bound'\ntry:\n    while time.monotonic()<end and written<" +
           FIXTURE_WRITE_LIMIT_BYTES +

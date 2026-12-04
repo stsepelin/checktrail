@@ -63,45 +63,85 @@ export interface FixtureProcess {
   group: number;
   started: string;
 }
-function observe(pid: number): FixtureProcess | undefined {
-  // Synchronous, so the exit hook can use it; POSIX `ps` on macOS and Linux.
-  if (process.platform === "win32") return undefined;
-  const result = spawnSync("ps", ["-o", "pgid=,lstart=", "-p", String(pid)], {
+interface Row extends FixtureProcess {
+  parent: number;
+}
+/**
+ * Every process with its parent, group and start time. Synchronous, so the
+ * exit hook can use it; POSIX `ps` on macOS and Linux. A lookup that fails is
+ * an error, never an empty table that would read as "already exited".
+ */
+function snapshot(): Map<number, Row> {
+  const result = spawnSync("ps", ["-A", "-o", "pid=,ppid=,pgid=,lstart="], {
     encoding: "utf8",
-    timeout: 5000,
+    timeout: 10000,
+    maxBuffer: 16 * 1024 * 1024,
   });
-  const match = /^\s*(\d+)\s+(.+?)\s*$/.exec(result.stdout ?? "");
-  if (result.status !== 0 || !match) return undefined;
-  return { pid, group: Number(match[1]), started: match[2]! };
+  if (result.error) throw result.error;
+  if (result.status !== 0 || !result.stdout.trim())
+    throw Error("Fixture process lookup failed: " + result.stderr);
+  const rows = new Map<number, Row>();
+  for (const line of result.stdout.trim().split("\n")) {
+    const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+?)\s*$/.exec(line);
+    if (!match) throw Error("Fixture process lookup malformed: " + line);
+    const pid = Number(match[1]);
+    rows.set(pid, {
+      pid,
+      parent: Number(match[2]),
+      group: Number(match[3]),
+      started: match[4]!,
+    });
+  }
+  return rows;
+}
+function descendsFromThisProcess(rows: Map<number, Row>, pid: number) {
+  let current = rows.get(pid);
+  for (let hops = 0; current && hops < 64; hops++) {
+    if (current.parent === process.pid) return true;
+    current = rows.get(current.parent);
+  }
+  return false;
 }
 
 const registered = new Map<number, FixtureProcess>();
 let reaperInstalled = false;
+function reap() {
+  try {
+    killFixtureProcesses([...registered.values()]);
+  } catch {
+    // Exit and signal paths cannot report; the fixtures' own lifetimes remain.
+  }
+}
 /**
  * Record fixture PIDs the test has just observed alive, with the group and
  * start time that identify them, and reap them if this test process exits or
  * is terminated by SIGTERM, SIGINT or SIGHUP before the test's own cleanup
- * runs. SIGKILL of the test process cannot be intercepted; the fixtures' own
- * lifetimes bound that case.
+ * runs. Only a process descended from this test process is captured, so a
+ * PID that was reused after its fixture exited is never adopted. SIGKILL of
+ * the test process cannot be intercepted; the fixtures' own lifetimes bound
+ * that case. POSIX only: Windows captures nothing.
  */
 export function captureFixtureProcesses(
   pids: Iterable<number | undefined>,
 ): FixtureProcess[] {
-  const captured: FixtureProcess[] = [];
+  if (process.platform === "win32") return [];
+  const rows = snapshot(),
+    captured: FixtureProcess[] = [];
   for (const pid of pids) {
     if (pid === undefined || !Number.isSafeInteger(pid) || pid <= 1) continue;
-    if (pid === process.pid) continue;
-    const row = observe(pid);
-    if (!row) continue;
-    captured.push(row);
-    registered.set(pid, row);
+    const row = rows.get(pid);
+    if (!row || pid === process.pid || !descendsFromThisProcess(rows, pid))
+      continue;
+    const fixture = { pid, group: row.group, started: row.started };
+    captured.push(fixture);
+    registered.set(pid, fixture);
   }
   if (!reaperInstalled) {
     reaperInstalled = true;
-    process.once("exit", () => killFixtureProcesses([...registered.values()]));
+    process.once("exit", reap);
     for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const)
       process.once(signal, () => {
-        killFixtureProcesses([...registered.values()]);
+        reap();
         process.kill(process.pid, signal);
       });
   }
@@ -112,12 +152,15 @@ export function captureFixtureProcesses(
  * SIGKILL each captured fixture process that is still the same process (same
  * PID, group and start time), and the group it leads. A PID that has exited,
  * or now names another process, is left alone. For `finally` blocks that run
- * whether or not the test failed.
+ * whether or not the test failed; a failed process lookup throws.
  */
 export function killFixtureProcesses(fixtures: Iterable<FixtureProcess>): void {
-  for (const fixture of fixtures) {
+  const list = [...fixtures];
+  if (!list.length) return;
+  const rows = snapshot();
+  for (const fixture of list) {
     registered.delete(fixture.pid);
-    const current = observe(fixture.pid);
+    const current = rows.get(fixture.pid);
     if (
       !current ||
       current.started !== fixture.started ||

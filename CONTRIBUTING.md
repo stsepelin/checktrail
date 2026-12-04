@@ -53,9 +53,11 @@ fixture process must therefore end on its own, using `test/fixture-bounds.ts`:
   so a fixture that merely ran out of budget never reads as stopped.
 - A loop without a condition fails the same guard until it is bounded or listed
   there with what ends it.
-- A test that starts a detached or own-session child kills it in `finally` or
-  `t.after()` with `killFixtureProcesses()`; `registerFixtureProcesses()` also
-  reaps it when the test process is terminated by SIGTERM, SIGINT or SIGHUP.
+- A test that starts a detached or own-session child records it with
+  `captureFixtureProcesses()` as soon as it observes it, and passes the result
+  to `killFixtureProcesses()` in `finally` or `t.after()`. Captured processes are
+  also reaped when the test process exits or receives SIGTERM, SIGINT or SIGHUP,
+  and only while their PID still names the captured process.
 
 There is no post-suite count of orphaned processes. Orphans reparent to PID 1 with
 nothing tying them to the run that started them: products clear the environment of

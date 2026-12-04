@@ -423,6 +423,10 @@ test(
     for (const mode of ["cancel", "timeout", "output"]) {
       const childSource = String.raw`import os,pathlib,time,sys
 end=time.monotonic()+${FIXTURE_LIFETIME_MS / 1000}
+import signal
+def expire(*_):
+    pathlib.Path('child.exhausted').write_text('alarm');os._exit(0)
+signal.signal(signal.SIGALRM,expire);signal.alarm(${FIXTURE_LIFETIME_MS / 1000 + 5})
 pathlib.Path('child.pending').write_text(str(os.getpid()));os.replace('child.pending','child.ready')
 while not pathlib.Path('worker.release').exists() and time.monotonic()<end:time.sleep(.01)
 written=0
