@@ -322,8 +322,9 @@ files, its three sysroot runtime patches and the component adapter embedded in
 `5a0bf653`. The A08 carrier then pinned, as publisher archives, the build
 tools the original job installed on its runner: Rust 1.96.0, which builds
 `wasm-component-ld` (row W12), and CMake 4.3.4, Ninja 1.13.2 and ccache 4.14
-(row W13), each at the original job's version (see "Recorded deviations" under
-the A08 decisions below).
+(row W13), each at the version of the original runner image as inferred from
+release order, not observed (see "Recorded deviations" under the A08 decisions
+below).
 
 **Revision (2026-12-03): Emscripten/tooling entries without a selection source.**
 This family no longer lists "selected emsdk 3 LLVM/Ninja, Binaryen,

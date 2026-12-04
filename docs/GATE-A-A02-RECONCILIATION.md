@@ -141,8 +141,10 @@ The identities added by the content pins, unpaired commits, epoch archive
 names, npm names and matrix sequences all map to existing rows or rulings;
 they add no row.
 
-#237 then merged the A08 carrier `WSB`, whose two selection files add 167
-identities and change what two rules match. Each maps to a WASI row: the 63
+#237 then merged the A08 carrier `WSB`, whose two selection files add 170
+identities. Three already matched existing rules and grew them: the Wasmtime
+46.0.1 archive URL and its content pin, and the libedit content pin. The other
+167 were unmapped, and each maps to a WASI row: the 63
 crates of the reconstructed `wasm-component-ld` 0.5.30 resolution, its root and
 its crates.io index to W5 (the adapter crate to W5 and W11); the WASI SDK
 repository and submodule commits to W2, W3, W4 and W9; libxml2 to W8; and the
