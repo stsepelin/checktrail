@@ -27,10 +27,11 @@ const allowed = new Set([
   "macos-26",
   "windows-2025",
 ]);
-// Original producers whose selected recipe names the macos-15 image.
-const selectedMacos15Producers = new Set([
-  "native-tree027-producer.yml",
+// Original producers whose selected Xcode exists only on the macOS 15 image.
+const macos15Producers = new Set([
   "native-binaryen132-producer.yml",
+  "native-tree027-producer.yml",
+  "wasi-sdk34-producer.yml",
 ]);
 function verifyLabels(workflow: Workflow, filename?: string) {
   for (const [id, job] of Object.entries(workflow.jobs)) {
@@ -44,7 +45,8 @@ function verifyLabels(workflow: Workflow, filename?: string) {
       assert.ok(
         label !== undefined &&
           (allowed.has(label) ||
-            (selectedMacos15Producers.has(filename ?? "") &&
+            (filename !== undefined &&
+              macos15Producers.has(filename) &&
               id === "producer" &&
               label === "macos-15")),
         `${id} has an unselected runner: ${label}`,
@@ -73,12 +75,8 @@ test("every workflow selects the explicit Ubuntu 26.04 hosted labels", () => {
   }
 });
 
-for (const filename of selectedMacos15Producers)
-  test(`${filename} alone retains its selected macOS 15 runner`, () => {
-    verifySelectedMacos15Producer(filename);
-  });
-
-function verifySelectedMacos15Producer(filename: string) {
+test("Tree-sitter original producer retains its selected macOS 15 runner", () => {
+  const filename = "native-tree027-producer.yml";
   const workflow = workflows.get(filename)!;
   assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
   assert.deepEqual(Object.keys(workflow.jobs), ["producer"]);
@@ -109,7 +107,30 @@ function verifySelectedMacos15Producer(filename: string) {
     changed.jobs.producer!["runs-on"] = label;
     assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
   }
-}
+});
+
+test("WASI SDK 34 original producer is one manual macOS 15 job inside the five-hour budget", () => {
+  const filename = "wasi-sdk34-producer.yml";
+  const workflow = workflows.get(filename)!;
+  assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
+  assert.deepEqual(Object.keys(workflow.jobs), ["producer"]);
+  const job = workflow.jobs.producer! as Job & { "timeout-minutes"?: number };
+  assert.equal(job["runs-on"], "macos-15");
+  assert.equal(job["timeout-minutes"], 300);
+  verifyLabels(workflow, filename);
+  for (const wrongName of [
+    "native-tree027-producer.yml.extra",
+    "prefix-" + filename,
+  ]) {
+    assert.throws(
+      () => verifyLabels(workflow, wrongName),
+      /unselected runner/u,
+    );
+  }
+  const changed = structuredClone(workflow);
+  changed.jobs.producer!["runs-on"] = "macos-14";
+  assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
+});
 
 test("the pinned actionlint compatibility declaration allows only the two exact hosted labels", async () => {
   const config = parse(
@@ -161,6 +182,40 @@ test("macOS runner selections and runtime pins retain their existing matrix", ()
     "attempt-runtime": runtime,
     "resource-release": runtime,
   });
+});
+
+test("Binaryen 132 original producer alone retains its selected macOS 15 runner", () => {
+  const filename = "native-binaryen132-producer.yml";
+  const workflow = workflows.get(filename)!;
+  assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
+  assert.deepEqual(Object.keys(workflow.jobs), ["producer"]);
+  assert.equal(workflow.jobs.producer!["runs-on"], "macos-15");
+  verifyLabels(workflow, filename);
+  for (const wrongName of [
+    undefined,
+    "ci.yml",
+    filename + ".extra",
+    "prefix-" + filename,
+  ]) {
+    assert.throws(
+      () => verifyLabels(workflow, wrongName),
+      /unselected runner/u,
+    );
+  }
+  const wrongJob = structuredClone(workflow);
+  wrongJob.jobs.other = wrongJob.jobs.producer!;
+  delete wrongJob.jobs.producer;
+  assert.throws(() => verifyLabels(wrongJob, filename), /unselected runner/u);
+  for (const label of [
+    "macos-15-intel",
+    "macos-15-large",
+    "macos-150",
+    "macos-15-extra",
+  ]) {
+    const changed = structuredClone(workflow);
+    changed.jobs.producer!["runs-on"] = label;
+    assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
+  }
 });
 
 test("repository workflow lint uses the same pinned checker before adapter acceptance", () => {

@@ -292,7 +292,7 @@ does not add universal historical publisher/operating-system ancestry.
 | Family                        | Selected obligations to reconcile                                                                                                                      | Queue owner   |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
 | Go/random                     | Selected random provider source/release packaging; Go SDK archive and compiler/packager SDKs; source generators; selected C-root bootstrap             | A02, A04, A12 |
-| Emscripten/tooling            | Selected emsdk 3 LLVM/Ninja, Binaryen, libc++/c++abi, Emscripten, Node SDK and CMake producers; tagged emsdk 4 components; selected Rust 1.90 producer | A02, A12      |
+| Emscripten/tooling            | Tagged emsdk 4 components (revised 2026-12-03, below)                                                                                                  | A02, A12      |
 | GNU/C                         | Binutils, GCC, gcc-defaults driver links, glibc, libtool and GMP source/build facets, original configured outcomes, selected prerequisites and notices | A02, A04, A12 |
 | OCaml/Coq                     | OCaml compiler/stdlib, Coq, original FIAT standalone targets, findlib, num and zarith                                                                  | A02, A12      |
 | JVM                           | Scala 2, scala-asm, scala-diff-utils, JLine native/components, selected JDK 8 and JDK 25 inputs                                                        | A09, A12      |
@@ -313,6 +313,38 @@ explicit plan update. Unrelated optional features go to the later queue.
 The [A02 reconciliation record](GATE-A-A02-RECONCILIATION.md) holds these rows.
 It added gcc-defaults (the `gcc`/`g++` driver links the GCC 12 consumers invoke)
 to GNU/C as a newly discovered selected edge.
+
+**Revision (2026-12-03): Emscripten/tooling entries without a selection source.**
+This family no longer lists "selected emsdk 3 LLVM/Ninja, Binaryen,
+libc++/c++abi, Emscripten, Node SDK and CMake producers" or a "selected Rust
+1.90 producer". By the rule above, an edge needs an original selected recipe or
+output contribution, and neither entry has one. The search evidence:
+
+- On `main` history, `git log c712f595 -S'emsdk 3'` and
+  `git log c712f595 -S'Rust 1.90'` find only `706f59b4`, which introduced this
+  plan, and `f8a217ca`, which recorded both as A02 rows E9/E10 with the
+  selection source missing.
+- `git log c712f595 -S'1.90.0'` finds only `d048430c`, which added the
+  synthetic fixture
+  `scripts/producer-qualification/web-runtime-controller.test.mjs:68`. The
+  controller's minor-version floor of 90
+  (`scripts/producer-qualification/web-runtime-controller.mjs:213-214`)
+  admits a toolchain; it selects none. The selected web-runtime Rust is 1.98.1
+  (`scripts/producer-qualification/web-runtime-acquisition.v1.json:76`).
+- The same searches with `--all`, over every ref with `origin` fetched, add
+  only this revision and local editor snapshot refs that copy the lines above;
+  none is a selection source. `emsdk-3` matches only the archive prefix of
+  emsdk commit `389a68bc`, which is emsdk 4.0.15. On GitHub, only #225, the A02
+  pull request, contains either phrase.
+- Every emsdk selection in the repository is 4.0.15:
+  `scripts/producer-qualification/web-runtime.v1.json:4`,
+  `.github/treesitter027-producer/native-inputs.json:7605` and
+  `docs/measurements/web-runtime-original-builds-2026-11-16.json:7`. Its
+  components remain A02 rows E1–E8 and E11–E13.
+
+The A06 sentence "Earlier Rust 1.90 evidence does not substitute for this
+producer" stays: it excludes earlier evidence and selects nothing. A selection
+source found later restores an entry through another explicit plan update.
 
 ## 5. Execution and failure policy
 
@@ -378,13 +410,33 @@ to GNU/C as a newly discovered selected edge.
 
 ### Current effect dependencies
 
-The detailed prepared operations remain private and reviewable. This table
-records the type of missing authorization; it does not grant any of it or copy
-private reports, paths, keys or payloads into Git.
+The detailed prepared operations remain private and reviewable. This section
+records which authorizations the operator has granted and which remain
+missing; it does not copy private reports, paths, keys or payloads into Git.
 
-| Task        | Concrete scope needing an answer                                                                    | Behavior while pending                                                                                                             |
-| ----------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| A06/A07/A11 | Any still-unapproved original notice bodies, native execution or producer-specific encrypted export | Check the existing exact request and retained authorization before the action; do not infer permission or repeat completed intake. |
+**Operator authorization (granted 2026-12-03).** The operator authorized the
+effects in the table below for Gate A closure. An authorization permits an
+action; it closes no ledger item and changes no ledger state. Only the closing
+evidence does that. It carries these limits:
+
+- **Two producer jobs.** At most two long producer jobs run at once (section
+  5.2). A producer workflow is dispatched only into an assigned slot.
+- **Five-hour budget.** A source-build facet must finish within five hours in
+  one job, including preparation, upload and cleanup (section 2a). A cutoff is
+  a measurement only on a budget-aligned carrier. The selected source, features
+  and tests are never reduced to make a build fit.
+- **No publishing.** It does not cover npm, registry or GitHub release
+  publishing, tags, force-pushes, merges or deletion of unrelated data.
+
+| Task        | Scope                                                                                                                                                           | State                                       | Behavior                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A06/A07/A11 | Native execution of original producer stages on GitHub-hosted runners (Rust 1.98, Binaryen 132, Tree-sitter 0.27.0); the A11 producer-specific encrypted export | Granted 2026-12-03, within the limits above | Check the existing exact request and retained state before the action; do not repeat completed intake. |
+| A08/A09/A10 | The measured producer runs WASI SDK 34, Scala/JDK/JLine and Fantomas/.NET 11 need                                                                               | Granted 2026-12-03, within the limits above | As above.                                                                                              |
+| A06–A12     | Acquiring and retaining original notice bodies, including the Xcode/macOS SDK notice set                                                                        | Granted 2026-12-03                          | As above.                                                                                              |
+| A09         | Disposal of the retained Temurin 25 work volume ([R-JV11](GATE-A-A02-RECONCILIATION.md#open-questions-and-rulings))                                             | Granted 2026-12-03                          | J8 closes only after the volume's absence is verified.                                                 |
+| A02/A12     | Network acquisition for the Emscripten/emsdk metadata catalog                                                                                                   | Granted 2026-12-03                          | Downloads are untrusted data; discovery and planning do not execute them.                              |
+| A02         | Plan revisions that resolve entries with no selection source                                                                                                    | Granted 2026-12-03                          | Each revision is explicit, dated and cites its search evidence.                                        |
+| All         | npm, registry or GitHub release publishing; tags                                                                                                                | **Not granted**                             | Prepare only; publishing needs a separate explicit operator request.                                   |
 
 The earlier A04 GCC checkpoint export and A05 encrypted SDK recovery requests
 are withdrawn by section 2a; they are no longer needed for Gate A and remain
@@ -402,6 +454,67 @@ separate lifecycle decision and contributes no producer acceptance.
   belong to the freeze the roadmap requires before Gate B, not to Gate A.
 - **A02 open questions.** The [reconciliation record](GATE-A-A02-RECONCILIATION.md#open-questions-and-rulings)
   applies the conservative ruling to each: nothing is credited on an assumption.
+
+### Decisions (2026-12-03): A08 WASI SDK 34
+
+These resolve R-WA5 and R-WA6 and correct W5. The carrier is
+`.github/wasi-sdk34-producer/` with the manual workflow
+`.github/workflows/wasi-sdk34-producer.yml`. A08 stays open, and so do its rows.
+
+- **Single job (R-WA5).** The measured job runs upstream `ci/build.sh` and then
+  `ci/merge-artifacts.sh` one after the other in one hosted job. Both are
+  unchanged and use the original environment of upstream `main.yml:46-53,97-106`.
+  This composition is faithful. The `arm64-macos` matrix entry does not set
+  `WASI_SDK_CI_SKIP_SYSROOT`, so its own job builds the sysroot and
+  compiler-rt. `merge-artifacts.sh:43-55` uses the `x86_64-linux` artifacts
+  only when a build lacks its own, and the `x86_64-linux` copies (`:81-84`) and
+  `.deb` packaging are not part of the `arm64-macos` archive. The finalize step
+  therefore receives only this job's `dist-arm64-macos`. The controller refuses
+  any other `dist-*` input and refuses a build that lacks its own sysroot or
+  compiler-rt. The original finalize ran on ubuntu-24.04; the runner's GNU
+  tar 1.35, the same version, stands in for its `tar`. The finalize job's
+  container and package steps publish nothing to the selected archive.
+- **Component linker.** The selected archive's linker is
+  `wasm-component-ld@0.5.30` (`cmake/wasi-sdk-toolchain.cmake:272`), and the
+  published binary embeds `wasm-component-ld-0.5.30`. The `0.5.21` in W5 comes
+  from upstream's `build-only-sysroot` CI job (`main.yml:192`), which contributes
+  nothing to the selected archive.
+- **Unlocked Cargo resolution.** The job logs of run 32770691650 have expired,
+  so the original unlocked `cargo install` resolution is reconstructed. Each
+  crates.io index entry is kept only if its `pubtime` falls at or before the
+  original job's start (2026-08-24T19:52:56Z) or its end (21:26:57Z), and the
+  original image's Cargo 1.96.0 resolves against that set. The packaged lock is
+  not used. Both ends give the same 63 packages, with lock SHA-256
+  `00e5c92c…`, and so does a resolution with Cargo's MSRV preference disabled.
+  No yanked version outranks a selected one. The reconstruction contains all
+  23 crate versions whose source paths are embedded in the published binary,
+  an independent partial observation of the original graph. The build resolves
+  offline against exactly that crate set, and before the build the controller
+  checks that it reproduces the committed lock byte for byte.
+- **Wasmtime (R-WA6).** The selected Wasmtime is **48.0.1**, the version the
+  repository's consumers use. The Tree-sitter 0.27.0 loader compiles
+  `wasmtime-c-api-impl` 48.0.1 from its locked crates (`--features=wasm`). The
+  0.27.0 C library stages link the prebuilt 48.0.1 `aarch64-macos` C API
+  (`9e3c636e…`), which upstream's own `cargo metadata` selector chooses. The
+  grammar build compiles with `--target=wasm32-wasip1` and links with
+  `wasm-ld`, so it invokes neither Wasmtime nor `wasm-component-ld`. The 48.0.5
+  crates are lock entries of the 0.27.1 workspace, and the web runtime build
+  does not compile them: `wasm` is not a default feature and `xtask` does not
+  enable it. The A08 Wasmtime action is therefore a producer facet for the
+  48.0.1 C API, which this carrier does not cover.
+- **Newly found selected edges.** These need rows in A02/A12. libxml2 2.15.2 is
+  built inside and shipped as `lib/libxml2.16.1.2.dylib`. GNU config
+  `f992bcc0` supplies `share/misc/config.{sub,guess}`. The three LLVM patches
+  under `src/` are applied to the sysroot runtimes.
+  `wasi-preview1-component-adapter-provider` 46.0.3, a Wasmtime-project
+  adapter, is embedded in `wasm-component-ld`. Wasmtime 46.0.1 is the test
+  runner `ctest` uses and contributes no output.
+- **Recorded deviations.** macos-14 is retired, so the job runs on macos-15
+  with the selected Xcode 16.4 instead of the original default Xcode 15.4.
+  ccache starts empty, while the original restored an earlier cache.
+  Rust 1.96.0, CMake 4.3.4, Ninja 1.13.2 and ccache 4.14 come from publisher
+  archives with the original image's versions (image `20260629.0180`, inferred
+  from release order).
 
 ## 6. Final acceptance and reporting
 
