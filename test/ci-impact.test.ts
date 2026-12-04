@@ -2302,6 +2302,35 @@ test("CI shared matrices retain every full command and use selected complete fil
   );
 });
 
+test("CI reruns the A02 identity guard for a change to any selection source it reads", async () => {
+  // A new selected identity fails the guard, so a change to any file it reads
+  // must rerun it: a full plan runs every test, an affected plan must list it.
+  const a02 = await import(
+    new URL("scripts/gate-a-a02-identities.mjs", root).href
+  );
+  const map = JSON.parse(await readFile(new URL(a02.MAP_PATH, root), "utf8"));
+  const sources: string[] = a02.selectionSourceFiles(
+    fileURLToPath(root),
+    map.sources,
+  );
+  assert.ok(sources.includes(".github/wasi-sdk34-producer/inputs.json"));
+  assert.ok(sources.length >= 148, "selection sources: " + sources.length);
+  let affected = 0;
+  for (const file of sources) {
+    const routed = plan([file], { baseline: null });
+    if (routed.mode !== "full") affected += 1;
+    assert.ok(
+      routed.mode === "full" ||
+        routed.sharedTestFiles.includes(
+          "dist/test/gate-a-a02-identities.test.js",
+        ),
+      file,
+    );
+  }
+  // Both routes are exercised, so neither branch of the check is vacuous.
+  assert.ok(affected > 0 && affected < sources.length);
+});
+
 test("CI resource readiness jobs retain every dynamic native harness input and the frozen host matrix", async () => {
   const { resourceReleaseHarnessFiles } = await import(
     new URL("scripts/resource-release-evidence.mjs", root).href
