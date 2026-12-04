@@ -1,0 +1,59 @@
+name: Fantomas 8.0.7 original default pipeline
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fantomas-a10-default-pipeline
+  cancel-in-progress: false
+jobs:
+  producer:
+    runs-on: windows-2025
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          path: checktrail
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check out the exact Fantomas release commit the way its release workflow does
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          repository: fsprojects/fantomas
+          ref: 13099e465c1c85da6e84451e7eed34c8f0934044
+          path: fantomas
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Run the first-party controls, including the Windows job ownership controls
+        timeout-minutes: 4
+        shell: pwsh
+        run: python -I -S -B checktrail/.github/fantomas-producer/test_controller.py
+      - name: Verify the checkout and install the selected publisher SDK as the only resolvable SDK
+        timeout-minutes: 20
+        shell: pwsh
+        run: python -I -S -B checktrail/.github/fantomas-producer/controller.py prepare --operator-trust-execution --profile checktrail/.github/fantomas-producer/profile.json --source fantomas --work "$env:RUNNER_TEMP/fantomas-a10-work"
+      - name: Run the original Init and default pipeline inside the declared window
+        timeout-minutes: 235
+        shell: pwsh
+        run: python -I -S -B checktrail/.github/fantomas-producer/controller.py run --operator-trust-execution --profile checktrail/.github/fantomas-producer/profile.json --source fantomas --work "$env:RUNNER_TEMP/fantomas-a10-work"
+      - name: Capture outcomes, generated documents, outputs and inputs
+        if: always()
+        timeout-minutes: 15
+        shell: pwsh
+        run: python -I -S -B checktrail/.github/fantomas-producer/controller.py capture --profile checktrail/.github/fantomas-producer/profile.json --source fantomas --work "$env:RUNNER_TEMP/fantomas-a10-work" --out "$env:RUNNER_TEMP/fantomas-a10-capture"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        timeout-minutes: 10
+        with:
+          name: fantomas-a10-default-pipeline-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fantomas-a10-capture
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+      - name: Remove the work directory and the Fantomas checkout
+        if: always()
+        timeout-minutes: 5
+        shell: pwsh
+        run: python -I -S -B checktrail/.github/fantomas-producer/controller.py cleanup --work "$env:RUNNER_TEMP/fantomas-a10-work" --source fantomas
