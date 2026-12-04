@@ -6,8 +6,8 @@
   "control": "native-license-provenance lifecycle acceptance",
   "intervals": {
     "startToBootstrapMs": "From the validation call to the first poll that sees the real audit child's audit-bootstrap-entered journal row. Includes the adapter's and the audit's supervised process starts; the lifecycle control formerly allowed 10000 ms for it.",
-    "coordinatorToBootstrapMs": "From the coordinator-started journal row to the audit-bootstrap-entered row. The audit deadline is armed inside this interval, after the coordinator starts.",
-    "coordinatorToReadyMs": "From the coordinator-started journal row to the synthetic inspection's ready file. Upper bound of the audit deadline consumed before the inspection runs; the timeout control's deadline was 2000 ms on every platform."
+    "coordinatorToBootstrapMs": "From the first poll that sees the coordinator-started journal row to the first poll that sees the audit-bootstrap-entered row. The audit deadline is armed inside this interval, after the coordinator starts.",
+    "coordinatorToReadyMs": "From the first poll that sees the coordinator-started row to the first poll that sees the synthetic inspection's ready file. Both ends are poll observations, not source timestamps: a delayed first poll of the coordinator row can make this interval smaller than the audit deadline actually consumed, so it estimates that consumption and is not an upper bound. The timeout control's deadline was 2000 ms on every platform."
   },
   "probe": {
     "workflow": ".github/workflows/provenance-bootstrap-probe.yml on branch agent/ct-provenance-bootstrap-probe (diagnostic only, not merged)",
@@ -62,15 +62,7 @@
         "phase": "fresh-job",
         "samples": 12
       }
-    ],
-    "lifecycleRepetitions": {
-      "jobs": [145114822361, 145114822855],
-      "node": "22.23.3",
-      "timeoutControlDeadlineMs": 2000,
-      "runs": 30,
-      "passed": 30,
-      "note": "The unmodified lifecycle acceptance, repeated after one full provenance cohort on the same runner; the CI failure rate is too low to reproduce in 30 runs."
-    }
+    ]
   },
   "summary": {
     "darwin": {
@@ -133,6 +125,14 @@
         "max": 951
       }
     }
+  },
+  "lifecycleRepetitions": {
+    "jobs": [145114822361, 145114822855],
+    "head": "a0aca7f5b4bf14f04b2c6a3ef163cb08ba3edced",
+    "runs": 30,
+    "passed": 30,
+    "control": "Not the unmodified base control: the observer at that head already stopped when the run settled, but kept the 10-second bootstrap and 5-second inspection caps and the 2000 ms audit deadline on Windows.",
+    "note": "Each job first ran the whole provenance file once as load; that run exited 1 in both jobs and its failing case was not captured. No failure was observed in these 30 repetitions; that does not explain why none occurred, and the CI rate (1 in 84) is too low to expect one."
   },
   "samples": [
     {
@@ -1247,5 +1247,5 @@
       }
     ]
   },
-  "budgetRule": "The lifecycle control waits for the audit bootstrap and the inspection until the run settles, so no start interval is budgeted. The timeout control's Windows audit deadline is at least 4 x the slowest Windows coordinatorToReadyMs; POSIX keeps 2000 ms."
+  "budgetRule": "The lifecycle control waits for the audit bootstrap and the inspection until the run settles, so no start interval is budgeted. The timeout control's Windows audit deadline is at least 4 x the largest observed Windows coordinatorToReadyMs; POSIX keeps 2000 ms."
 }

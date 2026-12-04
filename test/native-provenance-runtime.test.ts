@@ -2038,28 +2038,61 @@ test(
 );
 
 test(
-  "provenance lifecycle control fails promptly when the audit deadline stops the child before its bootstrap",
+  "provenance bootstrap observation fails promptly when the audit deadline stops the child before its bootstrap",
   modelsWindowsStart,
   async (t) => {
-    const { runProvenanceLifecycleControl } =
-      await import("./native-license-provenance-fixture.js");
+    const {
+      provenanceFixture,
+      runProvenance,
+      observeProvenanceBootstrap,
+      retainedProvenanceReceipt,
+    } = await import("./native-license-provenance-fixture.js");
     // The child waits 3700 ms before its first statement; its deadline is
     // 1300 ms, so the run settles without ever writing the bootstrap row.
     const delayed = await delayedAuditEngine(t, 3700),
-      started = Date.now();
-    await assert.rejects(
-      runProvenanceLifecycleControl(t, "timeout", {
-        auditTimeoutMs: 1300,
+      f = await provenanceFixture(t),
+      packed = await f.prepare({
         engineRoot: delayed.engine,
-      }),
-      /must be reached before steering; the provenance run settled before its audit child entered bootstrap/u,
+        limits: { auditTimeoutMs: 1300, auditOutputBytes: 1024 * 1024 },
+      });
+    let settledAt = 0;
+    const running = runProvenance(f.project, packed.reference).finally(
+      () => (settledAt = performance.now()),
     );
-    // The wait ended with the run, not after a fixed observation window.
-    assert.ok(Date.now() - started < 10000, String(Date.now() - started));
+    try {
+      await assert.rejects(
+        observeProvenanceBootstrap(f.journal, running),
+        /must be reached before steering; the provenance run settled before its audit child entered bootstrap/u,
+      );
+      // The observation ended with the run, not after a fixed window.
+      const lag = performance.now() - settledAt;
+      assert.ok(settledAt > 0 && lag < 1000, String(lag));
+    } finally {
+      const receipt = retainedProvenanceReceipt(await running);
+      // The run settled because the audit deadline fired, not for another reason.
+      assert.equal(receipt.audits[0]!.phase, "npm-production");
+      assert.equal(receipt.audits[0]!.timedOut, true);
+      assert.ok(receipt.audits.slice(1).every((row) => row.state === "unrun"));
+    }
     await assert.rejects(
       readFile(path.join(delayed.engine, "waited.jsonl"), "utf8"),
       { code: "ENOENT" },
     );
+  },
+);
+
+test(
+  "provenance lifecycle cancellation waits for an inspection that starts after the former five-second window",
+  modelsWindowsStart,
+  async (t) => {
+    const { runProvenanceLifecycleControl } =
+      await import("./native-license-provenance-fixture.js");
+    // The bootstrap row is visible at once; only the inspection is late.
+    const { inspection } = await runProvenanceLifecycleControl(t, "cancel", {
+      auditTimeoutMs: 15000,
+      inspectionDelayMs: 6500,
+    });
+    assert.ok(Number.isSafeInteger(inspection.pid) && inspection.pid > 0);
   },
 );
 

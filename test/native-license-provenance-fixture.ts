@@ -417,13 +417,17 @@ export function provenanceLifecycleDeadlineMs(
 export async function runProvenanceLifecycleControl(
   t: TestContext,
   mode: "cancel" | "timeout",
-  options: { auditTimeoutMs: number; engineRoot?: string },
+  options: {
+    auditTimeoutMs: number;
+    engineRoot?: string;
+    inspectionDelayMs?: number;
+  },
 ) {
   const f = await provenanceFixture(t),
     tools = path.join(f.root, "inspection-tools"),
     ready = path.join(f.root, "inspection-ready.json");
   await mkdir(tools);
-  const program = `import{writeFileSync}from'node:fs';writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid}));setInterval(()=>{},1000);\n`;
+  const program = `import{writeFileSync}from'node:fs';setTimeout(()=>writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid})),${options.inspectionDelayMs ?? 0});setInterval(()=>{},1000);\n`;
   await writeFile(path.join(tools, "slow-inspection.mjs"), program);
   const packed = await f.prepare({
     npmCliFile: path.join(tools, "slow-inspection.mjs"),

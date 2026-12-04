@@ -55,7 +55,7 @@ still going, not for a fixed time: on hosted Windows runners both supervised
 starts before the bootstrap took 4.0-8.1 seconds, against 1.1-2.0 seconds on
 Linux and macOS. The deadline control's audit deadline is armed before the
 supervisor creates the audit child, so it covers that start too: 2 seconds on
-POSIX and 5 seconds on Windows, where the slowest measured start to the
+POSIX and 5 seconds on Windows, where the largest observed start to the
 inspection was 951 ms
 ([measurements](measurements/native-provenance-lifecycle-audit-start-2026-12-04.json)).
 The installed case
