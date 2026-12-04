@@ -827,6 +827,77 @@
       "keysSha256": "396dfeaccdeee0d585b2be04e34c863ffa16cd5e111698759a6dc29f6177b03f"
     },
     {
+      "match": "^(url:https://github\\.com/WebAssembly/wasi-sdk\\.git|git:WebAssembly/wasi-sdk@5a0bf653a1a06e1c18867567c5937006d3394a69)$",
+      "source": "wasi-sdk34-producer/",
+      "row": ["W2"],
+      "count": 2,
+      "keysSha256": "9195679273c811f4bc191498a5847b6232cf2b3c05035493004c910270bbba54"
+    },
+    {
+      "match": "^url:https://github\\.com/WebAssembly/wasi-libc$",
+      "source": "wasi-sdk34-producer/",
+      "row": ["W3"],
+      "count": 1,
+      "keysSha256": "7d1bab5b8d771dd7eeadf2050f542bcc82af19b354cd1e8f518940359a1a80dd"
+    },
+    {
+      "match": "^url:https://github\\.com/llvm/llvm-project$",
+      "source": "wasi-sdk34-producer/",
+      "row": ["W4"],
+      "count": 1,
+      "keysSha256": "fa8037520472a30b356a2321392ff96303585e78d8d9bea2c9c225f85d4de091"
+    },
+    {
+      "match": "^(url:https://download\\.gnome\\.org/sources/libxml2/2\\.15/|archive:)libxml2-2\\.15\\.2\\.tar\\.xz$",
+      "row": ["W8"],
+      "count": 3,
+      "keysSha256": "6d783c4753af371480a49a088c9969169bde58fcc6c8ab6338cd7c5483615b77"
+    },
+    {
+      "match": "^(url:https://git\\.savannah\\.gnu\\.org/git/config\\.git|commit:commit@f992bcc08219edb283d2ab31dd3871a4a0e8220e)$",
+      "source": "wasi-sdk34-producer/",
+      "row": ["W9"],
+      "count": 2,
+      "keysSha256": "9de323b57f82a8dc779509acf60dbd6d403be817846c9eb3761162795b4cdf72"
+    },
+    {
+      "match": "^(component:(crates|selected):wasi-preview1-component-adapter-provider@|url:https://static\\.crates\\.io/crates/wasi-preview1-component-adapter-provider/wasi-preview1-component-adapter-provider-)46\\.0\\.3",
+      "source": "wasi-sdk34-producer/",
+      "row": ["W5", "W11"],
+      "count": 3,
+      "keysSha256": "2f0a3a0ae4d701ba9575674a0840b0f6b989b569888f7c98ad8a5c26f9f4d3db"
+    },
+    {
+      "match": "^component:(crates|selected|root|rootCrate):",
+      "source": "wasi-sdk34-producer/",
+      "row": ["W5"],
+      "count": 126,
+      "keysSha256": "69a3e9e0282a5934fa62859b8d08d91cfca903d86ed370c89f5e59773fd47fb0"
+    },
+    {
+      "match": "^url:https://static\\.rust-lang\\.org/dist/2026-05-28/(rustc|cargo|rust-std)-1\\.96\\.0-aarch64-apple-darwin\\.tar\\.xz$",
+      "source": "wasi-sdk34-producer/",
+      "row": ["W12"],
+      "count": 6,
+      "keysSha256": "fd2fbaf168ede189327180ce7e789915b70b5c2f1e21ee45378f3ba8a76f5a91"
+    },
+    {
+      "match": "^url:https://github\\.com/(Kitware/CMake/releases/download/v4\\.3\\.4/cmake-4\\.3\\.4-macos-universal\\.tar\\.gz|ninja-build/ninja/releases/download/v1\\.13\\.2/ninja-mac\\.zip|ccache/ccache/releases/download/v4\\.14/ccache-4\\.14-darwin\\.tar\\.gz)$",
+      "source": "wasi-sdk34-producer/",
+      "row": ["W13"],
+      "count": 6,
+      "keysSha256": "a8683cd6603b73dde00c9143b751305bad454225088281b8612bd73580018dbb"
+    },
+    {
+      "match": "^url:https://github\\.com/bytecodealliance/wasmtime/releases/download/v46\\.0\\.1/",
+      "exclusion": {
+        "ruling": "R-WA6",
+        "reason": "Wasmtime 46.0.1 is the runner upstream ctest uses in the WASI SDK 34 build; it contributes no output to the selected archive."
+      },
+      "count": 2,
+      "keysSha256": "959a18d12116d3e5f1394f6c17f97d1a9fd7064c1f7793cb808af1837dd403ab"
+    },
+    {
       "match": "^url:https://github\\.com/bytecodealliance/wasmtime/",
       "row": ["W6", "T1"],
       "count": 2,
@@ -890,10 +961,20 @@
       "keysSha256": "66e0fdd3a022814c19d75a5e50f285139f3817c0e8beb7e2e66e877b03fb4e7b"
     },
     {
+      "match": "^url:https://index\\.crates\\.io/$",
+      "source": [
+        "wasi-sdk34-producer/",
+        "scripts/producer-qualification/web-runtime-acquisition"
+      ],
+      "row": ["W5", "T3"],
+      "count": 1,
+      "keysSha256": "238ef210ced34ff24a2225564bd60c8238627c2446595464282ceb7f1ceb912d"
+    },
+    {
       "match": "^url:https://index\\.crates\\.io/",
       "row": ["T3"],
-      "count": 281,
-      "keysSha256": "67f686ad7386ec1b245c5fc7bb7eb97e6ab07ae2d12ef27aec6ba01fb706801a"
+      "count": 280,
+      "keysSha256": "d8a07ea3df68e2ca9e3436391155f358d5dd75e51fa43aa348c8139c1947c56e"
     },
     {
       "match": "^git:(tree-sitter|tree-sitter-grammars|alex-pinkus|fwcd|ionide)/tree-sitter-[\\w-]+@",
@@ -908,21 +989,49 @@
       "keysSha256": "c696e114c4b6fec3e687c7274cb3a38beac9eee69cd8b24ef2c9cecaa39b43b1"
     },
     {
+      "match": "^url:https://static\\.crates\\.io/crates/",
+      "source": [
+        "wasi-sdk34-producer/",
+        "scripts/producer-qualification/web-runtime-acquisition",
+        "treesitter027-producer/native-inputs"
+      ],
+      "row": ["W5", "T3", "T5"],
+      "count": 38,
+      "keysSha256": "9ee10a8186ca963a4a25daadbbd545da096ee92c2682c6b38407be7beee0da0b"
+    },
+    {
+      "match": "^url:https://static\\.crates\\.io/crates/",
+      "source": [
+        "wasi-sdk34-producer/",
+        "treesitter027-producer/native-inputs"
+      ],
+      "row": ["W5", "T5"],
+      "count": 10,
+      "keysSha256": "72e6a3326e35b239aa48e73a699518d751950b88d5c9f16b96dd9f5b2c8c877a"
+    },
+    {
+      "match": "^url:https://static\\.crates\\.io/crates/",
+      "source": "wasi-sdk34-producer/",
+      "row": ["W5"],
+      "count": 14,
+      "keysSha256": "e1412552ccf37b2764e9c033bcdf347795ea65b19816e0649f3db541565d5b70"
+    },
+    {
       "match": "^url:https://(static\\.crates\\.io/crates/|registry\\.npmjs\\.org/)",
       "source": [
         "scripts/producer-qualification/web-runtime-acquisition",
         "treesitter027-producer/native-inputs"
       ],
       "row": ["T3", "T5"],
-      "count": 918,
-      "keysSha256": "257f9c208f75096cb99a1cd50c7d4707be196d22ffe21a1f6bf48ea96a255be3"
+      "count": 880,
+      "keysSha256": "e70133b1197138fe1b34f3d4d302eb37e7c18e9b1eb621e3d338495a399a1469"
     },
     {
       "match": "^url:https://(static\\.crates\\.io/crates/|registry\\.npmjs\\.org/)",
       "source": "treesitter027-producer/native-inputs",
       "row": ["T5"],
-      "count": 142,
-      "keysSha256": "ca3ac30b06eb933f079f50cf8d9caab9a9d24ad09c27821aab8e3936c8bca79d"
+      "count": 132,
+      "keysSha256": "c69fb56034b7f88c3474e1ccfe96ca5afa8ec490d870184f54a8587e3e92d92c"
     },
     {
       "match": "^url:https://(static\\.crates\\.io/crates/|registry\\.npmjs\\.org/)",
@@ -1422,10 +1531,10 @@
       "keysSha256": "204f63a2abcb40805d73813e27db58639deddf8f7a0edecab331bea8c4807240"
     },
     {
-      "match": "^commit:sourceCommit@2e6fb9d8",
+      "match": "^commit:(commit|sourceCommit)@2e6fb9d8",
       "row": ["W3"],
-      "count": 1,
-      "keysSha256": "65372c3b340348089c54f993fd815cbcc1207c7187d6d295d5051a93dee513a0"
+      "count": 2,
+      "keysSha256": "7292dc02de3a427b0a3c0368f2e98cec7e16f6f0f895b24f722d10651ffde4f1"
     },
     {
       "match": "^commit:sourceCommit@5a0bf653",
@@ -1434,10 +1543,10 @@
       "keysSha256": "978d29fc3355b5c2cb38e45cd5f5266dd4764162357975f5cb76ae622a3647b8"
     },
     {
-      "match": "^commit:sourceCommit@895aa2c8",
+      "match": "^commit:(commit|sourceCommit)@895aa2c8",
       "row": ["W4"],
-      "count": 1,
-      "keysSha256": "09feec114ef5662a5d82f3ae0874ada588f48273f828e9378685cd1e6247f812"
+      "count": 2,
+      "keysSha256": "48c0aa92e7f73b7e63b88ec309e3ec83400758cd8c871310d9b793cb0c99743e"
     },
     {
       "match": "^commit:sourceCommit@79dfe6b4",
@@ -1458,10 +1567,10 @@
       "keysSha256": "b946bafb104271b1b4317255373728f3d524f088ff03f294464fa91346232e2d"
     },
     {
-      "match": "^url:https://thrysoee\\.dk/editline/",
+      "match": "^(url:https://thrysoee\\.dk/editline/|archive:libedit-20251016-3\\.1\\.tar\\.gz$)",
       "row": ["S1"],
-      "count": 1,
-      "keysSha256": "a7e981b8b09fa04e27f22cb3fbb9e51edf2b11715ce57f4c73a6e9c8e7225be5"
+      "count": 3,
+      "keysSha256": "68aa59983a6b3eaed358a8d183cb4ade0fcb32808b6fe748ae89a691719a841c"
     },
     {
       "match": "^tool:",

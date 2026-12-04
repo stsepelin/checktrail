@@ -319,7 +319,12 @@ Tree-sitter/WASM, the Xcode 16.4 / macOS SDK 15.5 host toolchain that T1's
 carrier pins (row T9); and to WASI, the SDK's libxml2 2.15.2, its GNU config
 files, its three sysroot runtime patches and the component adapter embedded in
 `wasm-component-ld` 0.5.30 (rows W8–W11), each cited from upstream wasi-sdk
-`5a0bf653`.
+`5a0bf653`. The A08 carrier then pinned, as publisher archives, the build
+tools the original job installed on its runner: Rust 1.96.0, which builds
+`wasm-component-ld` (row W12), and CMake 4.3.4, Ninja 1.13.2 and ccache 4.14
+(row W13), each at the version of the original runner image as inferred from
+release order, not observed (see "Recorded deviations" under the A08 decisions
+below).
 
 **Revision (2026-12-03): Emscripten/tooling entries without a selection source.**
 This family no longer lists "selected emsdk 3 LLVM/Ninja, Binaryen,
