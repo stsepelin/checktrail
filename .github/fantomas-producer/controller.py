@@ -821,9 +821,14 @@ def owned_root(path):
 
 def remove_tree(path, seconds=240):
     def writable(function, target, _):
-        # A member that is a link or junction is removed as an entry; nothing is made writable through it.
-        if not redirected(os.lstat(target)):
-            os.chmod(target, stat.S_IWRITE)
+        # A member that is a link or junction is removed as an entry, never followed or made writable
+        # through. Python 3.12 on Windows reports a junction inside the tree here instead of removing it;
+        # removing a junction with rmdir removes the junction only.
+        info = os.lstat(target)
+        if redirected(info):
+            (os.rmdir if stat.S_ISDIR(info.st_mode) else os.unlink)(target)
+            return
+        os.chmod(target, stat.S_IWRITE)
         function(target)
     # Lexically absolute: the entry checked and removed is the one named, never its target.
     path = os.path.abspath(path)

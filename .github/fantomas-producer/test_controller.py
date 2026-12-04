@@ -15,6 +15,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -808,7 +809,9 @@ class Capture(unittest.TestCase):
 
 
 class Cleanup(unittest.TestCase):
-    """Cleanup removes the trees it is named, never a tree a link or junction in their place points to."""
+    """Cleanup removes the trees it is named, never a tree a link or junction in their place points to.
+
+    The links are junctions on the Windows carrier runner, so these controls exercise a real junction there."""
 
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -826,6 +829,15 @@ class Cleanup(unittest.TestCase):
             code = controller.main(['cleanup', '--work', str(work)] + (['--source', str(source)] if source else []))
         return code, json.loads(output.getvalue())
 
+    @staticmethod
+    def link_directory(link, target):
+        """A junction on Windows, which needs no symlink privilege on the runner; a symbolic link elsewhere."""
+        if sys.platform == 'win32':
+            import _winapi
+            _winapi.CreateJunction(str(target), str(link))
+        else:
+            link.symlink_to(target, target_is_directory=True)
+
     def tree(self, name):
         folder = self.root / name
         (folder / 'nested').mkdir(parents=True)
@@ -834,14 +846,14 @@ class Cleanup(unittest.TestCase):
 
     def test_a_linked_root_is_refused_and_its_target_survives(self):
         work = self.root / 'work'
-        work.symlink_to(self.outside, target_is_directory=True)
+        self.link_directory(work, self.outside)
         source = self.tree('source')
         code, result = self.cleanup(work, source)
         self.assertEqual(code, 2)
         self.assertIn('link or junction', result['refused']['work'])
         self.assertEqual((result['removed']['work'], result['removed']['source']), (False, True))
         self.assertEqual((self.outside / 'keep.txt').read_text(), 'outside-sentinel-4127')
-        self.assertTrue(work.is_symlink())
+        self.assertTrue(controller.redirected(os.lstat(work)))
         self.assertFalse(os.path.lexists(source))
 
     def test_a_reparse_point_is_redirected_even_when_its_mode_reads_as_a_directory(self):
@@ -856,16 +868,6 @@ class Cleanup(unittest.TestCase):
         self.assertTrue(controller.redirected(Junction()))
         self.assertFalse(controller.redirected(Plain()))
 
-    @unittest.skipUnless(sys.platform == 'win32', 'directory junctions exist only on Windows')
-    def test_a_junction_root_is_refused_and_its_target_survives(self):
-        import _winapi
-        work = self.root / 'work'
-        _winapi.CreateJunction(str(self.outside), str(work))
-        code, result = self.cleanup(work)
-        self.assertEqual(code, 2)
-        self.assertIn('link or junction', result['refused']['work'])
-        self.assertEqual((self.outside / 'keep.txt').read_text(), 'outside-sentinel-4127')
-
     def test_a_root_that_is_not_a_directory_is_refused(self):
         work = self.root / 'work'
         work.write_text('not-a-tree')
@@ -876,16 +878,32 @@ class Cleanup(unittest.TestCase):
 
     def test_a_real_root_is_removed_without_following_a_link_inside_it(self):
         work = self.tree('work')
-        (work / 'nested' / 'escape').symlink_to(self.outside, target_is_directory=True)
+        self.link_directory(work / 'nested' / 'escape', self.outside)
         code, result = self.cleanup(work)
         self.assertEqual((code, result), (0, {'removed': {'work': True, 'source': None}, 'refused': {}}))
         self.assertFalse(os.path.lexists(work))
         self.assertEqual((self.outside / 'keep.txt').read_text(), 'outside-sentinel-4127')
 
+    def test_a_link_reported_to_the_error_handler_is_removed_as_an_entry(self):
+        # Python 3.12 on Windows reports a junction inside the tree to the handler instead of removing it.
+        work = self.tree('work')
+        escape = work / 'nested' / 'escape'
+        self.link_directory(escape, self.outside)
+        real, seen = shutil.rmtree, []
+
+        def reporting(path, onerror):
+            onerror(os.path.islink, str(escape), (OSError, OSError('Cannot call rmtree on a symbolic link'), None))
+            seen.append(os.path.lexists(escape))
+            real(path, onerror=onerror)
+        with unittest.mock.patch.object(controller.shutil, 'rmtree', side_effect=reporting):
+            code, result = self.cleanup(work)
+        self.assertEqual((code, result['removed']['work'], seen), (0, True, [False]))
+        self.assertEqual((self.outside / 'keep.txt').read_text(), 'outside-sentinel-4127')
+
     def test_a_real_root_below_a_linked_parent_is_removed(self):
         # Only the root's own entry decides; the runner's temporary folder may itself sit behind a link.
         parent = self.root / 'parent'
-        parent.symlink_to(self.outside, target_is_directory=True)
+        self.link_directory(parent, self.outside)
         (self.outside / 'work').mkdir()
         (self.outside / 'work' / 'member.bin').write_bytes(b'member-7731')
         code, result = self.cleanup(parent / 'work')
