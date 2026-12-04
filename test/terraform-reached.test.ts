@@ -4,7 +4,6 @@ import { test } from "node:test";
 import {
   readFile,
   realpath,
-  readlink,
   symlink,
   readdir,
   mkdtemp,
@@ -12,6 +11,7 @@ import {
   writeFile,
   access,
 } from "node:fs/promises";
+import { readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -28,9 +28,16 @@ async function terraformRunnerIdentity(moduleUrl: string) {
   );
 }
 const runner = await terraformRunnerIdentity(import.meta.url);
+/**
+ * The version-collection process lives for tens of milliseconds. Synchronous
+ * reads keep one /proc pass inside a single scheduling slice; a threadpool
+ * round trip per read can each wait out a CPU-quota period under load, so an
+ * asynchronous pass can outlast the process it is looking for.
+ */
 const nativeIo = {
-  readText: (file: string) => readFile(file, "utf8"),
-  readLink: (file: string) => readlink(file),
+  list: async (directory: string) => readdirSync(directory),
+  readText: async (file: string) => readFileSync(file, "utf8"),
+  readLink: async (file: string) => readlinkSync(file),
 };
 const statIdentity = (text: string, pid: string) => {
   if (!text.startsWith(pid + " (") || !text.includes(") ")) return null;
@@ -50,7 +57,7 @@ async function readTerraformProcess(
   owner: string,
   projectRoot: string,
   version = false,
-  io = nativeIo,
+  io: Pick<typeof nativeIo, "readText" | "readLink"> = nativeIo,
 ) {
   if (!/^[1-9]\d*$/.test(pid)) return null;
   try {
@@ -105,18 +112,36 @@ async function readTerraformProcess(
   }
 }
 
-async function reached(owner: string, projectRoot: string, version = false) {
+/** Once validation settles no matching process can appear, so the wait ends there. */
+async function reached(
+  owner: string,
+  projectRoot: string,
+  version: boolean,
+  running: Promise<unknown>,
+  io = nativeIo,
+) {
+  let settled = false;
+  running.then(
+    () => (settled = true),
+    () => (settled = true),
+  );
   const deadline = Date.now() + 30000;
   while (Date.now() < deadline) {
-    for (const pid of await readdir("/proc")) {
+    const finished = settled;
+    for (const pid of await io.list("/proc")) {
       const observed = await readTerraformProcess(
         pid,
         owner,
         projectRoot,
         version,
+        io,
       );
       if (observed) return observed;
     }
+    if (finished)
+      throw new Error(
+        "Validation settled before its native process in the selected runner phase was observed",
+      );
     await new Promise((resolve) => setTimeout(resolve, 2));
   }
   throw new Error(
@@ -159,7 +184,7 @@ async function exercise(
     signal: controller.signal,
   });
   try {
-    const native = await reached(owner, root, mode === "version");
+    const native = await reached(owner, root, mode === "version", running);
     assert.ok(
       native.pid > 0 && native.start.length > 0,
       "Real pinned Terraform validation reached before steering execution",
@@ -407,6 +432,69 @@ test("Terraform native process observer rejects phase suffixes unrelated runner 
       await assert.rejects(observation, (observed) => observed === error);
     else assert.equal(await observation, null, code);
   }
+});
+
+test(
+  "Terraform native process observer stops waiting once validation settles and still admits a process seen in the final pass",
+  {
+    timeout: 10000,
+  },
+  async () => {
+    const absent = observerFixture(true),
+      listed: string[] = [];
+    const io = {
+      ...absent.io,
+      list: async (directory: string) => {
+        listed.push(directory);
+        return ["4721", "4722"];
+      },
+      readText: async () => "/usr/bin/synthetic-unrelated\0--watch\0",
+    };
+    await assert.rejects(
+      reached(absent.owner, absent.root, true, Promise.resolve(), io),
+      /Validation settled before its native process/,
+    );
+    assert.deepEqual(listed, ["/proc", "/proc"]);
+    // The first pass starts before the settled run is noticed and finds nothing;
+    // the process first listed by the pass after settling is still admitted.
+    const present = observerFixture(true);
+    let passes = 0;
+    assert.deepEqual(
+      await reached(present.owner, present.root, true, Promise.resolve(), {
+        ...present.io,
+        list: async () => (++passes === 1 ? [] : [present.pid]),
+      }),
+      {
+        pid: 71,
+        start: "8123",
+        workspace: present.owner + "/command/terraform/native",
+      },
+    );
+    assert.equal(passes, 2);
+  },
+);
+
+test("Terraform native process observer completes each proc read without yielding to the event loop", async (t) => {
+  const root = await fixture(t, {
+    "4721/cmdline": "/usr/local/bin/terraform\0version\0-json\0",
+  });
+  const target = path.join(root, "owned-4721", "native");
+  await symlink(target, path.join(root, "4721/cwd"));
+  let turned = 0;
+  const immediate = setImmediate(() => turned++);
+  const entries = await nativeIo.list(root),
+    command = await nativeIo.readText(path.join(root, "4721/cmdline")),
+    workspace = await nativeIo.readLink(path.join(root, "4721/cwd"));
+  const turnedDuringReads = turned;
+  clearImmediate(immediate);
+  assert.deepEqual(entries, ["4721"]);
+  assert.equal(command, "/usr/local/bin/terraform\0version\0-json\0");
+  assert.equal(workspace, target);
+  assert.equal(
+    turnedDuringReads,
+    0,
+    "A proc pass that yields per read can outlast a short-lived native process",
+  );
 });
 
 test("Terraform native process observer resolves the installed engine symlink before exact parent matching", async (t) => {

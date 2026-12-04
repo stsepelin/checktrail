@@ -26,6 +26,8 @@ CHILD=r'''
 import json,os,signal,subprocess,sys,time
 from pathlib import Path
 root=Path(sys.argv[1]);command=json.loads(sys.argv[2]);mode=sys.argv[3]
+# Stands in for interpreter startup on a loaded runner.
+time.sleep(float(sys.argv[4]))
 import atexit;atexit.register(lambda:(root/'synthetic-leader-exited').write_text('exited'))
 if mode=='prestart':sys.stdout.write('Synthetic launcher refusal\n');sys.exit(128)
 records=root/'observations/original-commands.jsonl'
@@ -33,18 +35,19 @@ request={'schemaVersion':1,'label':'original-main05','command':command,'cwd':'/b
 records.write_text(json.dumps(request)+'\n')
 if mode=='early-eof':
  (root/'synthetic-eof-marker').write_text('closed-pipe')
- os.close(1);os.close(2);time.sleep(3)
+ os.close(1);os.close(2);(root/'synthetic-ready').write_text('ready')
+ time.sleep(60);(root/'synthetic-slept-through').write_text('slept');sys.exit(0)
 if mode=='orphan-zero':
  child=subprocess.Popen([sys.executable,'-I','-B','-c','import time;time.sleep(60)'])
  (root/'synthetic-descendant.pid').write_text(str(child.pid))
- sys.stdout.write('Synthetic orphan ready\n');sys.stdout.flush();sys.exit(0)
+ sys.stdout.write('Synthetic orphan ready\n');sys.stdout.flush();(root/'synthetic-ready').write_text('ready');sys.exit(0)
 if mode=='timeout':
  child=subprocess.Popen([sys.executable,'-I','-B','-c','import time;time.sleep(60)'])
  (root/'synthetic-descendant.pid').write_text(str(child.pid))
  def stop(sig,frame):
   child.wait(timeout=3);(root/'synthetic-descendant-reaped').write_text('reaped');raise SystemExit(0)
  signal.signal(signal.SIGTERM,stop)
- sys.stdout.write('Synthetic family ready\n');sys.stdout.flush();time.sleep(60)
+ sys.stdout.write('Synthetic family ready\n');sys.stdout.flush();(root/'synthetic-ready').write_text('ready');time.sleep(60)
 else:
  terminal={**request,'state':'terminal','elapsedSeconds':0.01,'exitCode':3 if mode=='nonzero' else 0,'signal':None,'terminalObserved':True}
  with records.open('a') as f:f.write(json.dumps(terminal)+'\n')
@@ -62,6 +65,15 @@ def running(process,root):
  return process.returncode is None and not (root/'synthetic-leader-exited').exists()
 
 
+# These modes are judged against a 0.2-0.3 s native budget that starts when the
+# observer requests the start. Interpreter startup alone can exceed that on a
+# loaded runner, so the family reaches its steady state first and the start
+# request hands over that already running leader.
+PRESTARTED={'timeout','orphan-zero','early-eof'}
+SPAWN_OPTIONS={'env':m.h.HOST_ENV,'stdout':subprocess.PIPE,'stderr':subprocess.STDOUT,'start_new_session':True}
+READY_SECONDS=60
+
+
 def owner():
  return {'Id':IDENTIFIER,'Config':{'Labels':{'io.checktrail.gcc-staged-owner':NAME},'Entrypoint':['/usr/bin/env'],
   'Cmd':['-i',*[k+'='+v for k,v in m.body.stage.FIXED_ENVIRONMENT.items()],*m.BODY]},
@@ -75,14 +87,17 @@ def foreign():
 
 
 class Observations(unittest.TestCase):
- def execute(self,mode,*,maximum=10,log_bound=None,rebind=None,transient=False):
+ def execute(self,mode,*,maximum=10,log_bound=None,rebind=None,transient=False,startup_delay=0,clock_jump=0):
   """Docker resolves a reference by name or by ID, as the daemon does.
 
   `rebind` moves the owned name to FOREIGN just before the start request
   ('before-start') or right after the TERM request ('between-signals').
-  self.effects records the container each start/kill actually reached.
+  self.effects records the container each start/kill actually reached;
+  self.timeline records the leader's wait() bounds and the kill requests in order.
+  `clock_jump` advances the observer's monotonic clock by that many seconds at
+  the start request, standing in for a slow start before EOF.
   """
-  bound={NAME:IDENTIFIER};self.effects=effects=[]
+  bound={NAME:IDENTIFIER};self.effects=effects=[];self.timeline=timeline=[]
   def resolve(reference):
    target=bound.get(reference,reference);self.assertIn(target,(IDENTIFIER,FOREIGN));return target
   with tempfile.TemporaryDirectory() as name:
@@ -90,12 +105,20 @@ class Observations(unittest.TestCase):
    if transient:(root/'state/cc1-transient.s').write_bytes(b't'*9137)
    # The running build unlinks its temporary after the sampler listed it.
    racing=CARRIER_CASES.listed_then_unlinked(root/'state',['cc1-transient.s'] if transient else [])
-   processes=[];calls=[]
+   processes=[];calls=[];spawned=[];jump=[0]
+   observer_time=SimpleNamespace(monotonic=lambda:time.monotonic()+jump[0],sleep=time.sleep)
+   class Leader(REAL_POPEN):
+    def wait(self,timeout=None):
+     timeline.append(('wait',timeout,time.monotonic()));return super().wait(timeout)
+   def spawn():
+    p=Leader([sys.executable,'-I','-B','-c',CHILD,str(root),json.dumps(m.body.COMMAND),mode,str(startup_delay)],**SPAWN_OPTIONS)
+    spawned.append(p);return p
+   prestarted=None
    def popen(args,**kw):
     if rebind=='before-start':bound[NAME]=FOREIGN
-    self.assertEqual(args[:3],['/usr/bin/docker','start','--attach']);self.assertEqual(len(args),4);self.assertEqual(kw['env'],m.h.HOST_ENV)
-    effects.append(('start',resolve(args[3])));calls.append(['start','--attach',args[3]])
-    p=REAL_POPEN([sys.executable,'-I','-B','-c',CHILD,str(root),json.dumps(m.body.COMMAND),mode],**kw);processes.append(p);return p
+    self.assertEqual(args[:3],['/usr/bin/docker','start','--attach']);self.assertEqual(len(args),4);self.assertEqual(kw,SPAWN_OPTIONS)
+    effects.append(('start',resolve(args[3])));calls.append(['start','--attach',args[3]]);jump[0]=clock_jump
+    p=prestarted or spawn();processes.append(p);return p
    def docker(args,**kw):
     calls.append(args)
     if args[0]=='inspect':
@@ -108,21 +131,36 @@ class Observations(unittest.TestCase):
                       {'Status':'exited','Running':False,'Pid':0,'ExitCode':code if code>=0 else 128-code,'OOMKilled':False,'Error':''})
      return json.dumps([value]).encode()
     self.assertEqual(args[:2],['kill','--signal']);self.assertEqual(len(args),4);target=resolve(args[3]);effects.append((args[2],target))
+    timeline.append(('kill',args[2],time.monotonic()))
     if target==IDENTIFIER and processes and running(processes[0],root):os.killpg(processes[0].pid,getattr(signal,'SIG'+args[2]))
     if rebind=='between-signals' and args[2]=='TERM':bound[NAME]=FOREIGN
     return b''
    try:
+    if mode in PRESTARTED:
+     prestarted=spawn();deadline=time.monotonic()+READY_SECONDS
+     # Polling the leader here would reap it; the marker is its own report.
+     while not (root/'synthetic-ready').exists() and time.monotonic()<deadline:time.sleep(0.01)
+     self.assertTrue((root/'synthetic-ready').exists(),'Synthetic family was not ready within %d s'%READY_SECONDS)
+     if mode=='orphan-zero':
+      # Wait until the leader is an unreaped zombie: exited, PID still reserved.
+      while time.monotonic()<deadline:
+       state=subprocess.run(['ps','-o','stat=','-p',str(prestarted.pid)],capture_output=True,text=True).stdout.strip()
+       if state.startswith('Z'):break
+       time.sleep(0.01)
+      self.assertTrue(state.startswith('Z'),'Synthetic leader did not exit within %d s'%READY_SECONDS)
     with mock.patch.object(m.h,'docker',side_effect=docker),mock.patch.object(m.subprocess,'Popen',side_effect=popen),\
          mock.patch.object(m.shutil,'disk_usage',return_value=SimpleNamespace(free=200*m.h.GIB)),\
          mock.patch.object(m.h,'LOG_CEILING',log_bound if log_bound is not None else m.h.LOG_CEILING),\
-         mock.patch.object(m.h.os,'scandir',racing):
+         mock.patch.object(m.h.os,'scandir',racing),mock.patch.object(m,'time',observer_time):
+     self.observe_called=time.monotonic()
      result=m.observe(root,NAME,IDENTIFIER,maximum,{'capturedMonotonic':time.monotonic(),'remainingSeconds':20000},sdk_seconds=50)
     self.assertEqual(json.loads((root/'MAIN05-ATTEMPT.json').read_bytes()),result)
     self.samples=json.loads((root/'resource-samples.json').read_bytes())['samples']
     self.assertEqual(result['combinedSdkAndMainObservedSeconds'],50+result['observerElapsedSeconds'])
     self.assertFalse(result['checkpointCompleted']);self.assertFalse(result['phaseCompletionAssessed']);self.assertFalse(result['gateAComplete'])
     if mode=='timeout':self.assertEqual((root/'synthetic-descendant-reaped').read_text(),'reaped')
-    if mode=='early-eof':self.assertEqual((root/'synthetic-eof-marker').read_text(),'closed-pipe')
+    if mode=='early-eof':
+     self.assertEqual((root/'synthetic-eof-marker').read_text(),'closed-pipe');self.assertFalse((root/'synthetic-slept-through').exists())
     if mode=='orphan-zero':
      pid=int((root/'synthetic-descendant.pid').read_text());deadline=time.monotonic()+2
      while time.monotonic()<deadline:
@@ -132,7 +170,7 @@ class Observations(unittest.TestCase):
      self.assertTrue(not observed.stdout.strip() or observed.stdout.strip().startswith('Z'),'Owned synthetic orphan remains running')
     return result,calls
    finally:
-    for process in processes:
+    for process in spawned:
      if process.returncode is None:
       try:os.killpg(process.pid,signal.SIGKILL)
       except (ProcessLookupError,PermissionError):pass
@@ -195,14 +233,40 @@ class Observations(unittest.TestCase):
   self.assertEqual(result['containerState']['Status'],'exited');self.assertEqual(result['containerId'],IDENTIFIER)
 
  def test_pipe_eof_uses_the_same_native_budget_instead_of_an_extra_wait(self):
-  result,_=self.execute('early-eof',maximum=0.3)
-  self.assertIn('cutoff',result['cutoffOrRetentionError']);self.assertLess(result['observerElapsedSeconds'],2)
+  # The family closed its pipes before the start request, so EOF arrives long
+  # before this budget runs out and the observer must then wait on the leader.
+  maximum,jump=3.7,1.37
+  result,_=self.execute('early-eof',maximum=maximum,clock_jump=jump)
+  self.assertIn('cutoff',result['cutoffOrRetentionError'])
   self.assertFalse(result['originalCommandTerminalObserved']);self.assertIsNone(result['originalCommandExitCode'])
+  # After EOF the leader is waited on once, only for what is left of the budget
+  # measured from the start request, and is then stopped by a signal instead of
+  # being allowed to finish its sleep.
+  kinds=[event[0] for event in self.timeline];term=kinds.index('kill')
+  waits=[event for event in self.timeline[:term] if event[0]=='wait']
+  self.assertEqual(len(waits),1,self.timeline)
+  # The observer's clock jumped 1.37 s at the start request; the wait gets the
+  # rest of the budget less the real time spent since observe() was called.
+  _,timeout,at=waits[0]
+  self.assertLessEqual(timeout,maximum-jump,self.timeline)
+  self.assertGreaterEqual(timeout,maximum-jump-(at-self.observe_called),self.timeline)
+  self.assertEqual(self.timeline[term][1],'TERM')
+  self.assertIn(result['attachExitCode'],(-signal.SIGTERM,-signal.SIGKILL))
 
  def test_already_zero_wrapper_cannot_leave_an_owned_host_descendant_running(self):
   result,_=self.execute('orphan-zero',maximum=0.3)
   self.assertIn('cutoff',result['cutoffOrRetentionError']);self.assertEqual(result['attachExitCode'],0)
   self.assertFalse(result['originalCommandTerminalObserved']);self.assertIsNone(result['originalCommandExitCode'])
+
+ def test_budget_cases_judge_a_ready_family_even_after_a_slow_interpreter_start(self):
+  # 1.37 s is longer than each budget below plus the observer's one-second
+  # select tick, so a family started by the start request would still be booting.
+  result,calls=self.execute('timeout',maximum=0.2,startup_delay=1.37)
+  self.assertEqual(result['containerState']['ExitCode'],0);self.assertIn(['kill','--signal','TERM',IDENTIFIER],calls)
+  result,_=self.execute('orphan-zero',maximum=0.3,startup_delay=1.37)
+  self.assertIn('cutoff',result['cutoffOrRetentionError']);self.assertEqual(result['attachExitCode'],0)
+  result,_=self.execute('early-eof',maximum=0.3,startup_delay=1.37)
+  self.assertIn('cutoff',result['cutoffOrRetentionError']);self.assertIn(result['attachExitCode'],(-signal.SIGTERM,-signal.SIGKILL))
 
  def test_retention_error_preserves_genuine_original_zero_without_checkpoint(self):
   result,_=self.execute('log-limit',log_bound=32)

@@ -1587,6 +1587,10 @@
       "name": "native Rust workspace profiles cover siblings beyond default members and preserve lean extra broken fixed and valid near-miss source"
     },
     {
+      "file": "dist/test/rust-workspace-budget.test.js",
+      "name": "native Rust workspace validation budget keeps four cold profiles passing on a host where every Cargo call is slowed"
+    },
+    {
       "file": "dist/test/rust-workspace.test.js",
       "name": "native Rust workspace accounting keeps missing members targets features stale exclusions unlinked source and ignored empty member tests incomplete"
     },

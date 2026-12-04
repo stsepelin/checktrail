@@ -127,8 +127,8 @@ const baseline = JSON.parse(
     "rust-workspace",
   ]),
 );
-assert.equal(baseline.required, 39);
-assert.equal(baseline.passed, 39);
+assert.equal(baseline.required, 40);
+assert.equal(baseline.passed, 40);
 assert.equal(baseline.complete, true);
 stage("source");
 const lines = run([

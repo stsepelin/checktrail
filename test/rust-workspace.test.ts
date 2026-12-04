@@ -11,6 +11,8 @@ import {
   rustWorkspaceAvailable as available,
   rustWorkspaceFiles as files,
   rustWorkspaceProfiles as profiles,
+  rustWorkspaceValidation,
+  rustWorkspaceCallbackTimeout,
 } from "./rust-workspace-fixture.js";
 async function replace(file: string, text: string) {
   const next = file + ".replacement";
@@ -153,11 +155,11 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(4),
   },
   async (t) => {
     const root = await fixture(t, files());
-    let report = await validate(root, { trusted: true });
+    let report = await validate(root, rustWorkspaceValidation);
     assert.equal(
       report.outcome,
       "passed",
@@ -185,7 +187,7 @@ test(
       path.join(root, "a/src/extra.rs"),
       "pub fn value()->i32 { 6 }\n",
     );
-    report = await validate(root, { trusted: true });
+    report = await validate(root, rustWorkspaceValidation);
     assert.equal(
       report.outcome,
       "failed",
@@ -217,12 +219,15 @@ test(
       path.join(root, "a/src/extra.rs"),
       "pub fn value()->i32 { 2 + 3 }\n",
     );
-    assert.equal((await validate(root, { trusted: true })).outcome, "passed");
+    assert.equal(
+      (await validate(root, rustWorkspaceValidation)).outcome,
+      "passed",
+    );
     await replace(
       path.join(root, "b/src/lib.rs"),
       "pub fn broken()->u32 { false }\n",
     );
-    report = await validate(root, { trusted: true });
+    report = await validate(root, rustWorkspaceValidation);
     assert.equal(report.outcome, "failed");
     assert.ok(
       report.checks.every((c) =>
@@ -248,7 +253,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(6),
   },
   async (t) => {
     const policy = profiles(["rust.cargo-test"]);
@@ -263,7 +268,7 @@ test(
         JSON.stringify(value),
       );
     await update({ ...policy, workspaceMembers: ["a"] });
-    let report = await validate(root, { trusted: true });
+    let report = await validate(root, rustWorkspaceValidation);
     assert.equal(report.checks[0]!.status, "unavailable");
     await update({
       ...policy,
@@ -272,7 +277,7 @@ test(
         target: "wasm32-unknown-unknown",
       })),
     });
-    report = await validate(root, { trusted: true });
+    report = await validate(root, rustWorkspaceValidation);
     assert.equal(report.checks[0]!.status, "unavailable");
     await update({
       ...policy,
@@ -284,13 +289,13 @@ test(
       })),
     });
     assert.equal(
-      (await validate(root, { trusted: true })).outcome,
+      (await validate(root, rustWorkspaceValidation)).outcome,
       "incomplete",
     );
     await update(policy);
     await replace(path.join(root, "b/unlinked.rs"), "pub fn hidden(){}\n");
     assert.equal(
-      (await validate(root, { trusted: true })).outcome,
+      (await validate(root, rustWorkspaceValidation)).outcome,
       "incomplete",
     );
     await update({
@@ -306,14 +311,14 @@ test(
       path.join(root, "b/src/lib.rs"),
       "pub fn value()->i32 { a::value() }\n#[test] fn passed(){assert_eq!(value(),5);}\n#[test] #[ignore] fn ignored(){assert_eq!(value(),5);}\n",
     );
-    report = await validate(root, { trusted: true });
+    report = await validate(root, rustWorkspaceValidation);
     assert.equal(report.outcome, "incomplete");
     assert.equal(report.checks[0]!.tests!.skipped, 1);
     await replace(
       path.join(root, "b/src/lib.rs"),
       "pub fn value()->i32 { a::value() }\n",
     );
-    report = await validate(root, { trusted: true });
+    report = await validate(root, rustWorkspaceValidation);
     assert.equal(report.outcome, "incomplete");
     assert.ok(report.checks[0]!.tests!.passed > 0);
     assert.equal(report.checks[0]!.findingsComplete, false);
@@ -325,11 +330,14 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(4),
   },
   async (t) => {
     const root = await fixture(t, files(["rust.cargo-clippy"]));
-    assert.equal((await validate(root, { trusted: true })).outcome, "passed");
+    assert.equal(
+      (await validate(root, rustWorkspaceValidation)).outcome,
+      "passed",
+    );
     await replace(
       path.join(root, "b/src/lib.rs"),
       files()["b/src/lib.rs"]!.replace(
@@ -337,7 +345,7 @@ test(
         "pub fn choice(b:bool)->bool { if b {true} else {false} }\n#[cfg(test)]",
       ),
     );
-    let report = await validate(root, { trusted: true });
+    let report = await validate(root, rustWorkspaceValidation);
     assert.equal(
       report.outcome,
       "failed",
@@ -368,12 +376,15 @@ test(
         "pub fn choice(b:bool)->bool { b }\n#[cfg(test)]",
       ),
     );
-    assert.equal((await validate(root, { trusted: true })).outcome, "passed");
+    assert.equal(
+      (await validate(root, rustWorkspaceValidation)).outcome,
+      "passed",
+    );
     await replace(
       path.join(root, "b/clippy.toml"),
       "synthetic-invalid-key=true\n",
     );
-    report = await validate(root, { trusted: true });
+    report = await validate(root, rustWorkspaceValidation);
     assert.equal(
       report.outcome,
       "incomplete",
@@ -397,7 +408,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(1),
   },
   async (t) => {
     const policy = profiles(["rust.cargo-test"]);
@@ -407,7 +418,7 @@ test(
       "checktrail.rust-build.json": JSON.stringify(policy),
     });
     const plan = (await createPlan(root)).plan;
-    const report = await validate(root, { trusted: true });
+    const report = await validate(root, rustWorkspaceValidation);
     assert.equal(
       report.outcome,
       "passed",
@@ -507,7 +518,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(4),
   },
   async (t) => {
     const policy = profiles(["rust.cargo-check", "rust.cargo-clippy"]);
@@ -518,7 +529,7 @@ test(
       ...files(["rust.cargo-check", "rust.cargo-clippy"]),
       "checktrail.rust-build.json": JSON.stringify(policy),
     });
-    let report = await validate(root, { trusted: true });
+    let report = await validate(root, rustWorkspaceValidation);
     assert.equal(
       report.outcome,
       "passed",
@@ -538,7 +549,7 @@ test(
       path.join(root, "a/src/extra.rs"),
       "pub fn value()->i32 { false }\n",
     );
-    report = await validate(root, { trusted: true });
+    report = await validate(root, rustWorkspaceValidation);
     assert.equal(report.outcome, "failed");
     assert.ok(
       report.checks.every((c) =>
@@ -551,7 +562,10 @@ test(
       path.join(root, "a/src/extra.rs"),
       "pub fn value()->i32 { 3 + 2 }\n",
     );
-    assert.equal((await validate(root, { trusted: true })).outcome, "passed");
+    assert.equal(
+      (await validate(root, rustWorkspaceValidation)).outcome,
+      "passed",
+    );
     await replace(
       path.join(root, "checktrail.rust-build.json"),
       JSON.stringify({
@@ -562,7 +576,7 @@ test(
         })),
       }),
     );
-    report = await validate(root, { trusted: true });
+    report = await validate(root, rustWorkspaceValidation);
     assert.ok(report.checks.every((c) => c.status === "unavailable"));
   },
 );
@@ -573,7 +587,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(2),
   },
   async (t) => {
     const policy = profiles(["rust.cargo-test"]);
@@ -597,7 +611,7 @@ test(
     const plan = (await createPlan(root)).plan;
     assert.equal(plan.checks.length, 1);
     await assert.rejects(validate(root, { trusted: false }), /operator trust/);
-    const report = await validate(root, { trusted: true });
+    const report = await validate(root, rustWorkspaceValidation);
     assert.equal(
       report.outcome,
       "passed",
@@ -622,7 +636,7 @@ test(
       path.join(root, "a/build.rs"),
       'fn main(){panic!("synthetic build failure");}\n',
     );
-    const broken = await validate(root, { trusted: true });
+    const broken = await validate(root, rustWorkspaceValidation);
     assert.equal(broken.outcome, "incomplete");
     assert.equal(broken.checks[0]!.findingsComplete, false);
     assert.equal(broken.checks[0]!.tests, undefined);
@@ -635,7 +649,7 @@ test(
     skip: available
       ? false
       : "Pinned native Rust workspace toolchain unavailable",
-    timeout: 180000,
+    timeout: rustWorkspaceCallbackTimeout(1),
   },
   async (t) => {
     const policy = {
@@ -669,7 +683,7 @@ test(
       "child/src/lib.rs":
         "/// ```\n/// assert_eq!(child::value(),5);\n/// ```\npub fn value()->i32 {5}\n",
     });
-    const report = await validate(root, { trusted: true });
+    const report = await validate(root, rustWorkspaceValidation);
     assert.equal(
       report.outcome,
       "passed",

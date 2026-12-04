@@ -295,7 +295,7 @@ const companionCohorts = [
     profile: "rust-extensions",
     controller: "scripts/verify-rust-extensions-container.mjs",
     cohort: ["rust", "rust-format", "clippy", "rust-tests", "rust-workspace"],
-    rows: 39,
+    rows: 40,
   },
   {
     profile: "assembly-laravel",
@@ -417,6 +417,8 @@ const companionCohorts = [
     absentNames: [
       "Terraform native process observer binds exact tool-collection and validation parent phases with native identity and current owned workspace",
       "Terraform native process observer rejects phase suffixes unrelated runner identities workspace aliases and processes that exit or change parent before admission",
+      "Terraform native process observer stops waiting once validation settles and still admits a process seen in the final pass",
+      "Terraform native process observer completes each proc read without yielding to the event loop",
       "Terraform native process observer resolves the installed engine symlink before exact parent matching",
       "Terraform planning reads all JSON module files without executing native tools and rejects empty provider module function duplicate and omitted scope",
     ],

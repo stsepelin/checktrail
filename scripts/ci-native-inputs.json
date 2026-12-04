@@ -4651,6 +4651,7 @@
   "test/rust-test-events.test.ts": ["rust-extensions-arm64"],
   "test/rust-test-surfaces.test.ts": ["rust-extensions-arm64"],
   "test/rust-tests.test.ts": ["rust-extensions-arm64"],
+  "test/rust-workspace-budget.test.ts": ["rust-extensions-arm64"],
   "test/rust-workspace-directory.test.ts": ["rust-extensions-arm64"],
   "test/rust-workspace-fixture.ts": ["rust-extensions-arm64"],
   "test/rust-workspace-surfaces.test.ts": ["rust-extensions-arm64"],
