@@ -168,7 +168,8 @@ class PhaseContract(unittest.TestCase):
  def test_actual_firstparty_zero_terminal_with_live_owned_child_is_charged_and_blocks_all_continuation(self):
   # Only first-party Python stand-ins run. Their real zero/live-child condition
   # supplies this synthetic protocol fixture; no dpkg or SDK tool executes.
-  background=subprocess.Popen([sys.executable,'-I','-B','-c','import time; time.sleep(90)'],start_new_session=True)
+  # The live child need only outlast the 5 s stand-in run below; it still ends on its own if this process dies.
+  background=subprocess.Popen([sys.executable,'-I','-B','-c','import time; time.sleep(12)'],start_new_session=True)
   try:
    started=time.monotonic();native=subprocess.run([sys.executable,'-I','-B','-c','pass'],timeout=5)
    self.assertEqual(native.returncode,0);self.assertIsNone(background.poll())
@@ -189,9 +190,8 @@ class PhaseContract(unittest.TestCase):
    claimed=copy.deepcopy(after);claimed['attempts'][-1]['quiescenceObserved']=True
    with self.assertRaisesRegex(ValueError,'Terminal-incomplete'):m.planner.validate_ledger(claimed,config)
   finally:
-   background.terminate()
-   try:background.wait(timeout=5)
-   except subprocess.TimeoutExpired:background.kill();background.wait(timeout=5)
+   # The child never forks; kill() signals only while Popen has not reaped it.
+   background.kill();background.wait(timeout=5)
 
  def test_every_unconfirmed_failure_family_is_charged_and_cannot_resume(self):
   for kind in ['zero','nonzero','unknown']:

@@ -1,5 +1,5 @@
 """Synthetic first-party composition controls; no SDK/project execution or GET."""
-import contextlib,hashlib,importlib.util,io,json,os,resource,shutil,signal,stat,struct,sys,tempfile,threading,time,unittest
+import contextlib,hashlib,importlib.util,io,json,os,resource,shutil,signal,stat,struct,subprocess,sys,tempfile,threading,time,unittest,uuid
 from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).resolve().parent
@@ -150,8 +150,58 @@ class Tests(unittest.TestCase):
  def test_late_zero_is_revoked_in_physical_result(self):
   work,result,calls=self.composition(late=True);self.assertFalse(result['complete']);self.assertEqual(result['failure']['type'],'TimeoutError');self.assertIn('apparent completion',result['failure']['reason'])
 class RunnerSignals(unittest.TestCase):
- """Real first-party children and real SIGTERM delivery to this controller process."""
- def setUp(self):self.temp=tempfile.TemporaryDirectory(prefix='tree-runner-signal-');self.root=Path(self.temp.name).resolve()
+ """Real first-party children and real SIGTERM delivery to this controller process.
+
+ Every fixture command ends on its own within seconds, so one orphaned by a runner
+ that dies abruptly cannot run on. Each also carries a per-test token, and cleanup
+ kills the process group of any process still carrying it, including after a test error."""
+ def setUp(self):
+  self.token='tree-runner-fixture-'+uuid.uuid4().hex
+  self.temp=tempfile.TemporaryDirectory(prefix='tree-runner-signal-');self.root=Path(self.temp.name).resolve()
+ def fixture_argv(self,code):return [sys.executable,'-I','-c','#'+self.fixture_token()+'\n'+code]
+ def fixture_token(self):
+  # Registered at the first launch, so a case that starts no process never scans the host.
+  if not getattr(self,'fixtures_armed',False):self.fixtures_armed=True;self.addCleanup(self.kill_fixtures)
+  return self.token
+ def fixture_groups(self):
+  scan=subprocess.run(['/bin/ps','-axww','-o','pid=,pgid=,command='],capture_output=True,text=True,timeout=10)
+  if scan.returncode!=0:raise RuntimeError('Fixture process scan failed: '+scan.stderr.strip()[:200])
+  return {(int(f[0]),int(f[1])) for f in (line.split(None,2) for line in scan.stdout.splitlines()) if len(f)==3 and self.token in f[2]}
+ def kill_fixtures(self):
+  own=os.getpgid(0);denied=[]
+  for pid,group in self.fixture_groups():
+   try:
+    if group==own:os.kill(pid,signal.SIGKILL)
+    else:os.killpg(group,signal.SIGKILL)
+   except ProcessLookupError:pass
+   except PermissionError as error:denied.append([pid,group,error.errno])
+  # A killed process leaves the scan once it exits; one still listed survived cleanup.
+  deadline=time.monotonic()+5;left=self.fixture_groups()
+  while left and time.monotonic()<deadline:time.sleep(0.05);left=self.fixture_groups()
+  if left:raise RuntimeError('Fixture processes survived cleanup: '+repr(sorted(left))+' denied '+repr(denied))
+ def assert_gone(self,pid):
+  deadline=time.monotonic()+5
+  while time.monotonic()<deadline:
+   # ps answers 1 with no output for a PID it cannot find; any other failure is not proof of absence.
+   query=subprocess.run(['/bin/ps','-o','stat=','-p',str(pid)],capture_output=True,text=True,timeout=5);state=query.stdout.strip()
+   if query.returncode==1 and not state and not query.stderr.strip():return
+   if query.returncode!=0:raise RuntimeError('Process query failed: '+query.stderr.strip()[:200])
+   if state.startswith('Z'):return
+   time.sleep(0.05)
+  self.fail('Group member %d survived fixture cleanup'%pid)
+ def test_fixture_cleanup_kills_a_surviving_group(self):
+  # The holder's own child carries no token, so only a kill of the whole group reaches it.
+  holder=subprocess.Popen(self.fixture_argv("import subprocess,time\nchild=subprocess.Popen(['/bin/sleep','8'])\nprint(child.pid,flush=True)\ntime.sleep(8)\n"),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,start_new_session=True)
+  try:
+   member=int(holder.stdout.readline())
+   self.assertIn((holder.pid,holder.pid),self.fixture_groups());self.kill_fixtures();self.assertEqual(-signal.SIGKILL,holder.wait(timeout=5));self.assert_gone(member)
+  finally:
+   # Signal the group while the unreaped holder still reserves its ID; its child carries no token.
+   if holder.returncode is None:
+    try:os.killpg(holder.pid,signal.SIGKILL)
+    except (ProcessLookupError,PermissionError):pass
+    holder.wait(timeout=5)
+   holder.stdout.close()
  def tearDown(self):self.temp.cleanup()
  def signalled_phase(self,code,delays):
   work=self.root/'signalled';(work/'capture').mkdir(parents=True);spawned=[];original=C.N.subprocess.Popen
@@ -170,7 +220,7 @@ class RunnerSignals(unittest.TestCase):
     try:
      with C.termination_unwinds() as guard:
       for timer in timers:timer.start()
-      native.run('firstparty',[sys.executable,'-I','-c',code],{'PATH':'/usr/bin:/bin'},work,20,as_build=False)
+      native.run('firstparty',self.fixture_argv(code),{'PATH':'/usr/bin:/bin'},work,20,as_build=False)
     except BaseException as caught:error=caught
     elapsed=time.monotonic()-started
   finally:
@@ -205,7 +255,8 @@ class RunnerSignals(unittest.TestCase):
    observed.append(pid)
    if len(observed)==1:os.kill(os.getpid(),signal.SIGTERM)
    return real_frame(pid,timeout=timeout)
-  family="import subprocess,sys,time\nsubprocess.Popen([sys.executable,'-I','-c','import time;time.sleep(30)'])\ntime.sleep(30)\n"
+  # Both members hold 8 s past the 2 s deadline, so only cleanup ends the leader with TERM.
+  family="import subprocess,sys,time\nsubprocess.Popen([sys.executable,'-I','-c',"+repr('#'+self.fixture_token()+'\nimport time;time.sleep(10)')+"])\ntime.sleep(10)\n"
   def fixture_limits():
    # This busy ambient UID cannot necessarily fork after NPROC is lowered; test-lifecycle pins the real limits.
    os.umask(0o022);resource.setrlimit(resource.RLIMIT_NOFILE,(256,256))
@@ -215,7 +266,7 @@ class RunnerSignals(unittest.TestCase):
    with patch.dict(C.N.LIMITS,limits),patch.object(C.N,'ps_rows',return_value=[]),patch.object(C.N.subprocess,'Popen',side_effect=spawn),patch.object(C.N,'owned_group_frame',frame),patch.object(C.N,'child_limits',fixture_limits):
     native=C.N.Native(work,{'buildUid':os.getuid()+1000000,'buildUser':'synthetic-not-used-as-build'})
     try:
-     with C.termination_unwinds() as guard:native.run('firstparty',[sys.executable,'-I','-c',family],{'PATH':'/usr/bin:/bin'},work,2,as_build=False)
+     with C.termination_unwinds() as guard:native.run('firstparty',self.fixture_argv(family),{'PATH':'/usr/bin:/bin'},work,2,as_build=False)
     except BaseException as caught:error=caught
    group=spawned[0].pid if spawned else None;group_alive=False
    if group is not None:
@@ -246,7 +297,7 @@ class RunnerSignals(unittest.TestCase):
     native=C.N.Native(work,{'buildUid':os.getuid()+1000000,'buildUser':'synthetic-not-used-as-build'})
     try:
      with C.termination_unwinds() as guard:
-      value=native.run('firstparty',[sys.executable,'-I','-c','pass'],{'PATH':'/usr/bin:/bin'},work,10,as_build=False);after_run=True
+      value=native.run('firstparty',self.fixture_argv('pass'),{'PATH':'/usr/bin:/bin'},work,10,as_build=False);after_run=True
     except BaseException as caught:error=caught
   finally:signal.signal(signal.SIGTERM,previous)
   self.assertEqual([signal.SIGTERM],guard.received);self.assertIsNone(value,'a stopped phase must not return passing credit')
