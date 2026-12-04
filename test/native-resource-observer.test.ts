@@ -157,7 +157,7 @@ const directory=path.join(process.cwd(),'artifacts');await mkdir(directory,{mode
 const prepared=spawnSync(process.execPath,[prepare,directory],{encoding:'utf8',timeout:30000});assert.equal(prepared.status,0,prepared.stderr);
 const observer=path.join(directory,JSON.parse(prepared.stdout).binaryPath),request=randomBytes(16).toString('hex');
 const receiptFile=path.join(process.cwd(),'deadline.json'),unrelated=path.join(process.cwd(),'unrelated.txt');await writeFile(unrelated,'Original preserved bytes.\n');
-const observed=await runProcess(process.cwd(),{executable:observer,args:[receiptFile,request,process.execPath,'-e','setInterval(()=>{},1000)'],cwd:'.'},{timeoutMs:150,maxOutputBytes:8192});
+const observed=await runProcess(process.cwd(),{executable:observer,args:[receiptFile,request,process.execPath,'-e','setTimeout(()=>process.exit(0),120000)'],cwd:'.'},{timeoutMs:150,maxOutputBytes:8192});
 assert.equal(observed.timedOut,true);assert.notEqual(observed.exitCode,0);
 await assert.rejects(readNativeResourceReceipt(receiptFile,{requestId:request,platform:process.platform}));
 assert.equal(await readFile(unrelated,'utf8'),'Original preserved bytes.\n');

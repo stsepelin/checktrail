@@ -704,7 +704,7 @@ test(
         control = path.join(root, "original-wait.cjs");
       await writeFile(
         control,
-        `const fs=require('node:fs');const helper=process.ppid,args=fs.readFileSync('/proc/'+helper+'/cmdline','utf8').split('\\0');const marker=process.env.CHECKTRAIL_RUBY_STARTED;fs.writeFileSync(marker+'.prepared',JSON.stringify({pid:process.pid,helper,owned:args.some(a=>a.endsWith('/observer.rb'))&&args.includes('rspec'),scratch:process.env.TMPDIR,owner:process.env.CHECKTRAIL_TEMP}));fs.renameSync(marker+'.prepared',marker);${mode === "output" ? "setTimeout(()=>{},1000);" : "setInterval(()=>{},1000);"}`,
+        `const fs=require('node:fs');const helper=process.ppid,args=fs.readFileSync('/proc/'+helper+'/cmdline','utf8').split('\\0');const marker=process.env.CHECKTRAIL_RUBY_STARTED;fs.writeFileSync(marker+'.prepared',JSON.stringify({pid:process.pid,helper,owned:args.some(a=>a.endsWith('/observer.rb'))&&args.includes('rspec'),scratch:process.env.TMPDIR,owner:process.env.CHECKTRAIL_TEMP}));fs.renameSync(marker+'.prepared',marker);${mode === "output" ? "setTimeout(()=>{},1000);" : "setTimeout(()=>process.exit(0),360000);"}`,
       );
       const file = path.join(root, "spec/shared_quantity.rb"),
         original = await readFile(file, "utf8"),

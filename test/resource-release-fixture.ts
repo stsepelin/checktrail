@@ -698,6 +698,11 @@ import {
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LONG_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+  nodeHolder,
+} from "./fixture-bounds.js";
 const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 export async function resourcePrivacyControl(t: TestContext) {
   const owner = await realpath(await fixture(t, {})),
@@ -948,9 +953,11 @@ export async function resourceLifecycleControl(t: TestContext) {
       marker = path.join(owner, "family.json"),
       gate = path.join(owner, "release-output");
     const leaf =
-      "process.send({pid:process.pid,parent:process.ppid});setInterval(()=>{},1000);";
-    const middle = `const child=require('node:child_process').fork('-e',[${JSON.stringify(leaf)}],{execArgv:[],stdio:['ignore','inherit','inherit','ipc']});child.on('message',leaf=>process.send([{pid:process.pid,parent:process.ppid},leaf]));setInterval(()=>{},1000);`;
-    const code = `const fs=require('node:fs'),child=require('node:child_process').fork('-e',[${JSON.stringify(middle)}],{execArgv:[],stdio:['ignore','inherit','inherit','ipc']});child.on('message',rows=>{fs.writeFileSync(${JSON.stringify(marker)}+'.part',JSON.stringify([{pid:process.pid,parent:process.ppid},...rows]));fs.renameSync(${JSON.stringify(marker)}+'.part',${JSON.stringify(marker)});});setInterval(()=>{if(${JSON.stringify(kind)}==='output'&&fs.existsSync(${JSON.stringify(gate)})){process.stdout.write('λ🚀'.repeat(65536));process.stderr.write('original resource output');}},20);`;
+      "process.send({pid:process.pid,parent:process.ppid});" +
+      nodeHolder(FIXTURE_LONG_LIFETIME_MS) +
+      ";";
+    const middle = `const child=require('node:child_process').fork('-e',[${JSON.stringify(leaf)}],{execArgv:[],stdio:['ignore','inherit','inherit','ipc']});child.on('message',leaf=>process.send([{pid:process.pid,parent:process.ppid},leaf]));${nodeHolder(FIXTURE_LONG_LIFETIME_MS)};`;
+    const code = `const fs=require('node:fs'),child=require('node:child_process').fork('-e',[${JSON.stringify(middle)}],{execArgv:[],stdio:['ignore','inherit','inherit','ipc']});child.on('message',rows=>{fs.writeFileSync(${JSON.stringify(marker)}+'.part',JSON.stringify([{pid:process.pid,parent:process.ppid},...rows]));fs.renameSync(${JSON.stringify(marker)}+'.part',${JSON.stringify(marker)});});const stop=Date.now()+${FIXTURE_LONG_LIFETIME_MS};let written=0;setInterval(()=>{if(Date.now()>=stop||written>=${FIXTURE_WRITE_LIMIT_BYTES})process.exit(0);if(${JSON.stringify(kind)}==='output'&&fs.existsSync(${JSON.stringify(gate)})){const bytes='λ🚀'.repeat(65536);process.stdout.write(bytes);written+=Buffer.byteLength(bytes);process.stderr.write('original resource output');}},20);`;
     const before = (await inventory(root)).fingerprint,
       controller = new AbortController();
     let group: FixtureProcessGroup | undefined;

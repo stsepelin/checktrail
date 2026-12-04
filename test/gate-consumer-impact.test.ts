@@ -410,7 +410,7 @@ test("consumer-impact lifecycle acceptance", { timeout: 120000 }, async (t) => {
     await changeConsumerPolicy(root, "fixed");
     await writeFile(
       path.join(root, "app/value.test.js"),
-      `import{test}from'node:test';import fs from'node:fs';import{spawn}from'node:child_process';test('original owned consumer tree',async()=>{const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit'});fs.writeFileSync('.checktrail/started.json.pending',JSON.stringify({pid:process.pid,parent:process.ppid,child:child.pid}));fs.renameSync('.checktrail/started.json.pending','.checktrail/started.json');${mode === "output" ? "while(!fs.existsSync('.checktrail/release'))await new Promise(r=>setTimeout(r,10));process.stdout.write('x'.repeat(6*1024*1024));" : ""}await new Promise(r=>setTimeout(r,60000));});`,
+      `import{test}from'node:test';import fs from'node:fs';import{spawn}from'node:child_process';test('original owned consumer tree',async()=>{const child=spawn(process.execPath,['-e','setTimeout(()=>process.exit(0),120000)'],{stdio:'inherit'});fs.writeFileSync('.checktrail/started.json.pending',JSON.stringify({pid:process.pid,parent:process.ppid,child:child.pid}));fs.renameSync('.checktrail/started.json.pending','.checktrail/started.json');${mode === "output" ? "while(!fs.existsSync('.checktrail/release'))await new Promise(r=>setTimeout(r,10));process.stdout.write('x'.repeat(6*1024*1024));" : ""}await new Promise(r=>setTimeout(r,60000));});`,
     );
     const controller = new AbortController();
     const running = validate(root, {

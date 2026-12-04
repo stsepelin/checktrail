@@ -16,6 +16,12 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LIFETIME_MS,
+  killFixtureProcesses,
+  nodeBoundedWriter,
+  readFixturePid,
+} from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { setPrivateFixtureAccess } from "./windows-private-fixture.js";
@@ -533,9 +539,9 @@ async function terminatedCollector(
   t: TestContext,
   mode: "cancelled" | "timed-out" | "budget-exhausted",
 ) {
-  const child = `const fs=require('node:fs');${lifecyclePidPublication("javascript", "child")}setTimeout(()=>fs.writeFileSync('late-child-write','unexpected'),6000);setInterval(()=>{},100);`;
+  const child = `const fs=require('node:fs');${lifecyclePidPublication("javascript", "child")}setTimeout(()=>fs.writeFileSync('late-child-write','unexpected'),6000);setTimeout(()=>process.exit(0),${FIXTURE_LIFETIME_MS});`;
   const parent = `const fs=require('node:fs'),cp=require('node:child_process');cp.spawn(process.execPath,['--eval',${JSON.stringify(child)}],{stdio:'ignore'});
-const timer=setInterval(()=>{if(!fs.existsSync('child.ready'))return;clearInterval(timer);process.stdout.write('Original partial collector output');${lifecyclePidPublication("javascript", "parent")}${mode === "budget-exhausted" ? "setInterval(()=>process.stdout.write(Buffer.alloc(8192,120)),10);" : ""}},10);setInterval(()=>{},100);`;
+const timer=setInterval(()=>{if(!fs.existsSync('child.ready'))return;clearInterval(timer);process.stdout.write('Original partial collector output');${lifecyclePidPublication("javascript", "parent")}${mode === "budget-exhausted" ? nodeBoundedWriter({ stream: "stdout", chunk: "Buffer.alloc(8192,120)", release: "true", exhausted: "parent.exhausted", lifetimeMs: FIXTURE_LIFETIME_MS }) : ""}},10);setTimeout(()=>process.exit(0),${FIXTURE_LIFETIME_MS});`;
   const root = await fixture(t, {}),
     controller = new AbortController();
   // Warm the fixed process-ownership helper before starting a body deadline.
@@ -557,6 +563,10 @@ const timer=setInterval(()=>{if(!fs.existsSync('child.ready'))return;clearInterv
     },
   );
   t.after(async () => {
+    killFixtureProcesses([
+      await readFixturePid(path.join(root, "child.ready")),
+      await readFixturePid(path.join(root, "parent.ready")),
+    ]);
     controller.abort();
     await pending;
   });
@@ -616,6 +626,11 @@ const timer=setInterval(()=>{if(!fs.existsSync('child.ready'))return;clearInterv
   await assert.rejects(readFile(path.join(root, "late-child-write")), {
     code: "ENOENT",
   });
+  await assert.rejects(
+    readFile(path.join(root, "parent.exhausted")),
+    { code: "ENOENT" },
+    "The product must stop the collector before its own bound ends it",
+  );
   assert.equal(result.capturedOutput.stderr.bytes, 0);
   assert.ok(result.capturedOutput.stdout.bytes > 0);
   assert.ok(result.capturedOutput.stdout.bytes <= 512);

@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import { killFixtureProcesses, readFixturePid } from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { reportSchema } from "../src/schemas.js";
@@ -524,6 +525,12 @@ test(
           );
         }
         await assert.rejects(access(ids.temporary));
+        await assert.rejects(
+          access(marker + ".exhausted"),
+          (error: unknown) =>
+            (error as NodeJS.ErrnoException).code === "ENOENT",
+          "The product must stop the child before the child's own bound ends it",
+        );
         assert.deepEqual(
           (await readdir("/tmp"))
             .filter((n) => n.startsWith("checktrail-command-"))
@@ -536,6 +543,11 @@ test(
         );
         await assert.rejects(access(f.marker));
       } finally {
+        killFixtureProcesses([
+          ids?.child,
+          ids?.parent,
+          await readFixturePid(marker + ".child"),
+        ]);
         abort.abort();
         await pending;
       }

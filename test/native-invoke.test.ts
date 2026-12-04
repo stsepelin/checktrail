@@ -173,7 +173,7 @@ test("native invocation distinguishes journal exhaustion from a smaller caller o
         process.execPath,
         [
           "-e",
-          "process.stdout.write(Buffer.from([0,1,2,3,4,5,6,255]));setInterval(()=>{},1000)",
+          "process.stdout.write(Buffer.from([0,1,2,3,4,5,6,255]));setTimeout(()=>process.exit(0),360000)",
         ],
         options(writer, callerCap),
       );
@@ -208,7 +208,7 @@ test("native invocation retains reached child bytes and identities across actual
         process.execPath,
         [
           "-e",
-          "process.stdout.write(Buffer.from([0,255,1]));setInterval(()=>{},1000)",
+          "process.stdout.write(Buffer.from([0,255,1]));setTimeout(()=>process.exit(0),360000)",
         ],
         {
           ...options(writer),
@@ -257,7 +257,7 @@ test(
       const identityModule = pathToFileURL(
         path.resolve(import.meta.dirname, "../src/process-tree.js"),
       ).href;
-      const script = `const {spawn}=require('node:child_process');(async()=>{const {processSnapshot}=await import(${JSON.stringify(identityModule)});const child=spawn(process.execPath,['-e', 'setInterval(()=>{},1000)'],{stdio:['ignore','inherit','inherit']});const identity=(await processSnapshot()).find(row=>row.pid===child.pid);if(!identity)throw Error('missing native child identity');require('node:fs').writeFileSync(${JSON.stringify(witness)},JSON.stringify(identity));child.unref();})();`;
+      const script = `const {spawn}=require('node:child_process');(async()=>{const {processSnapshot}=await import(${JSON.stringify(identityModule)});const child=spawn(process.execPath,['-e', 'setTimeout(()=>process.exit(0),360000)'],{stdio:['ignore','inherit','inherit']});const identity=(await processSnapshot()).find(row=>row.pid===child.pid);if(!identity)throw Error('missing native child identity');require('node:fs').writeFileSync(${JSON.stringify(witness)},JSON.stringify(identity));child.unref();})();`;
       const r = await invokeNative(
         process.execPath,
         ["-e", script],
@@ -416,7 +416,7 @@ test("native invocation retains mirror failures before and after native exit and
         process.execPath,
         [
           "-e",
-          `process.stdout.write(String(process.pid));${mode === "live-error" || mode === "sync-error" || mode === "late-error" ? "setInterval(()=>{},1000)" : ""}`,
+          `process.stdout.write(String(process.pid));${mode === "live-error" || mode === "sync-error" || mode === "late-error" ? "setTimeout(()=>process.exit(0),360000)" : ""}`,
         ],
         {
           ...options(writer),
@@ -548,7 +548,7 @@ test("native invocation journal retains the reached physical prefix after its ac
   const storageModule = pathToFileURL(
     path.resolve(import.meta.dirname, "../src/native-attempt-storage.js"),
   ).href;
-  const script = `import {invokeNative} from ${JSON.stringify(invocationModule)};import {NativeAttemptWriter} from ${JSON.stringify(storageModule)};import{writeFileSync,existsSync}from'node:fs';const writer=new NativeAttemptWriter(JSON.parse(process.argv[1]));let published=false;await invokeNative(process.execPath,['-e','process.stdout.write(Buffer.from([0,255,7]));setInterval(()=>{},1000)'],{journal:writer,maxOutputBytes:1024,timeoutMs:110000,observe:()=>{if(published)return;published=true;writeFileSync(process.argv[2],'');while(!existsSync(process.argv[2]+'.release'))Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);writeFileSync(process.argv[2],'ready')}});writer.close();`;
+  const script = `import {invokeNative} from ${JSON.stringify(invocationModule)};import {NativeAttemptWriter} from ${JSON.stringify(storageModule)};import{writeFileSync,existsSync}from'node:fs';const writer=new NativeAttemptWriter(JSON.parse(process.argv[1]));let published=false;await invokeNative(process.execPath,['-e','process.stdout.write(Buffer.from([0,255,7]));setTimeout(()=>process.exit(0),360000)'],{journal:writer,maxOutputBytes:1024,timeoutMs:110000,observe:()=>{if(published)return;published=true;writeFileSync(process.argv[2],'');while(!existsSync(process.argv[2]+'.release'))Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);writeFileSync(process.argv[2],'ready')}});writer.close();`;
   const pending = runProcess(
     root,
     {
@@ -696,8 +696,8 @@ test("native wrapper output adapter rejects invalid modes before admission and k
         [
           "-e",
           kind === "output"
-            ? "process.stdout.write(Buffer.from([0,255,1,2,3,4]));setInterval(()=>{},1000)"
-            : "process.stdout.write(Buffer.from([0,255,1]));setInterval(()=>{},1000)",
+            ? "process.stdout.write(Buffer.from([0,255,1,2,3,4]));setTimeout(()=>process.exit(0),360000)"
+            : "process.stdout.write(Buffer.from([0,255,1]));setTimeout(()=>process.exit(0),360000)",
         ],
         {
           journal: writer,

@@ -626,7 +626,7 @@ test("native cancelled outer wrappers retain reached raw prefixes without invent
     abort = new AbortController();
   let running: ReturnType<typeof runProcess> | undefined;
   try {
-    const code = `import {invokeNative} from ${JSON.stringify(invokeUrl)};await invokeNative(process.execPath,['-e','console.log("original reached prefix "+process.pid);setInterval(()=>{},1000)'],{maxOutputBytes:2048,timeoutMs:10000});`;
+    const code = `import {invokeNative} from ${JSON.stringify(invokeUrl)};await invokeNative(process.execPath,['-e','console.log("original reached prefix "+process.pid);setTimeout(()=>process.exit(0),120000)'],{maxOutputBytes:2048,timeoutMs:10000});`;
     running = runProcess(
       root,
       {

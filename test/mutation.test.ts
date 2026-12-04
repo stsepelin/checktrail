@@ -6,6 +6,7 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import { FIXTURE_LIFETIME_MS } from "./fixture-bounds.js";
 import { inventory } from "../src/inventory.js";
 import {
   runMutations,
@@ -296,7 +297,8 @@ test("original-source changes invalidate otherwise classified experiments", asyn
 
 test("a hanging mutant exhausts the shared budget without being classified as killed", async (t) => {
   const { root, recipe } = await example(t);
-  recipe.mutations[0]!.replacement = "(()=>{while(true){}})()";
+  // Busy far past the 2 s budget, yet bounded if the trial is ever orphaned.
+  recipe.mutations[0]!.replacement = `(()=>{const end=Date.now()+${FIXTURE_LIFETIME_MS};while(Date.now()<end){}})()`;
   const report = await runMutations(root, recipe, {
     trusted: true,
     timeoutMs: 2000,

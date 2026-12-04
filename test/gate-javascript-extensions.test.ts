@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import { killFixtureProcesses, readFixturePid } from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createPlan, validate } from "../src/engine.js";
@@ -461,8 +462,8 @@ test(
           signal: abort.signal,
         });
         void pending.catch(() => {});
+        let ids: { token: string; parent: number; child: number } | undefined;
         try {
-          let ids: { token: string; parent: number; child: number } | undefined;
           for (let i = 0; i < 300; i++) {
             try {
               ids = JSON.parse(
@@ -509,7 +510,18 @@ test(
                 errorCode: processResult.errorCode ?? null,
               }),
             );
+          await assert.rejects(
+            access(path.join(root, "child.exhausted")),
+            (error: unknown) =>
+              (error as NodeJS.ErrnoException).code === "ENOENT",
+            "The product must stop the child before the child's own bound ends it",
+          );
         } finally {
+          killFixtureProcesses([
+            ids?.child,
+            ids?.parent,
+            await readFixturePid(path.join(root, "child.ready")),
+          ]);
           abort.abort();
           await pending.catch(() => {});
         }

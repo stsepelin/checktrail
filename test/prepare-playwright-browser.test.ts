@@ -639,7 +639,7 @@ test(
       const path=require('node:path');
       const child=fork(path.join(process.cwd(),'browser-child.cjs'),[],{stdio:['ignore','inherit','inherit','ipc']});
       child.on('message',m=>{if(m.ready)fs.writeFileSync(path.join(process.cwd(),'tree.ready'),JSON.stringify({root:process.pid,child:child.pid,leaf:m.leaf}));});
-      setInterval(()=>{},1000);
+      setTimeout(()=>process.exit(0),120000);
     `);
     await writeFile(
       path.join(f.root, "browser-child.cjs"),
@@ -648,12 +648,12 @@ test(
       const path=require('node:path');
       const leaf=fork(path.join(process.cwd(),'browser-leaf.cjs'),[],{stdio:['ignore','inherit','inherit','ipc']});
       leaf.on('message',m=>{if(m.ready)process.send({ready:true,leaf:leaf.pid});});
-      setInterval(()=>{},1000);
+      setTimeout(()=>process.exit(0),120000);
     `,
     );
     await writeFile(
       path.join(f.root, "browser-leaf.cjs"),
-      "process.send({ready:true}); setInterval(()=>{},1000);\n",
+      "process.send({ready:true}); setTimeout(()=>process.exit(0),120000);\n",
     );
     const abort = new AbortController(),
       watch = new AbortController();
@@ -809,7 +809,7 @@ test(
   },
   async () => {
     const f = await profile(
-      "process.stdout.write('x'.repeat(4096)); setInterval(() => {}, 1000);\n",
+      "process.stdout.write('x'.repeat(4096)); setTimeout(()=>process.exit(0),120000);\n",
     );
     try {
       const result = await browser.preparePlaywrightBrowser(f.root, {

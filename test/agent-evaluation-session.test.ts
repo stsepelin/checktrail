@@ -128,7 +128,7 @@ test("meter rejects unsupported work and schema variants instead of silently omi
       {type:'stream_event',event:{type:'content_block_delta',delta:{type:'new_action'}}}
     ])assert.ok(analyze([event,{type:'result',subtype:'success',is_error:false,usage:{input_tokens:0,output_tokens:0}}],'claude').violations.some(v=>v.startsWith('unsupported-')));
     assert.deepEqual(analyze([{type:'system',subtype:'init'},{type:'system',subtype:'thinking_tokens'},{type:'rate_limit_event'},{type:'user',message:{content:[{type:'tool_result',content:'synthetic result'}]}},{type:'result',subtype:'success',is_error:false,usage:{input_tokens:0,output_tokens:0}}],'claude').violations,[]);
-    const stopped=await run('console.log(JSON.stringify({type:"tool_call",name:"exec_command"}));setInterval(()=>{},1000)');
+    const stopped=await run('console.log(JSON.stringify({type:"tool_call",name:"exec_command"}));setTimeout(()=>process.exit(0),120000)');
     assert.equal(stopped.complete,false);assert.equal(stopped.stoppedReason,'unsupported-event-type');
   `);
 });
@@ -158,7 +158,7 @@ test("supervisor terminates on live tools and terminal token overruns, including
       ['malformed',[],'malformed-jsonl']
     ]) {
       const text=name==='malformed'?'broken\n':encode(events);
-      const result=await run('process.stdout.write('+JSON.stringify(text)+');setInterval(()=>{},1000);',{outputDirectory:path.join(temporary,name)});
+      const result=await run('process.stdout.write('+JSON.stringify(text)+');setTimeout(()=>process.exit(0),120000);',{outputDirectory:path.join(temporary,name)});
       assert.equal(result.complete,false);assert.equal(result.stoppedReason,expected);assert.ok(result.elapsedMs<2000);
     }
   `);
@@ -167,8 +167,8 @@ test("supervisor terminates on live tools and terminal token overruns, including
 test("supervisor enforces byte limits, missing terminal usage, nonzero exits and pre-cancellation", () => {
   exercise(String.raw`
     for(const [name,code,extra,reason] of [
-      ['events','process.stdout.write("x".repeat(10000));setInterval(()=>{},1000)',{maxEventsBytes:100},'events-overflow'],
-      ['stderr','process.stderr.write("x".repeat(10000));setInterval(()=>{},1000)',{maxStderrBytes:100},'stderr-overflow'],
+      ['events','process.stdout.write("x".repeat(10000));setTimeout(()=>process.exit(0),120000)',{maxEventsBytes:100},'events-overflow'],
+      ['stderr','process.stderr.write("x".repeat(10000));setTimeout(()=>process.exit(0),120000)',{maxStderrBytes:100},'stderr-overflow'],
       ['empty','process.exit(0)',{},'missing-terminal'],
       ['usage','console.log(JSON.stringify({type:"turn.completed"}))',{},'missing-terminal-usage'],
       ['cancel','require("fs").writeFileSync("should-not-exist","bad")',{signal:AbortSignal.abort()},'cancelled'],
@@ -190,8 +190,8 @@ test("wall and explicit cancellation kill a SIGTERM-resistant child process grou
     for(const cancel of [false,true]){
       const name=cancel?'cancel':'wall';
       const controller=new AbortController();
-      const childCode='process.on("SIGTERM",()=>{});require("fs").writeFileSync("'+name+'.pid",String(process.pid));setInterval(()=>{},1000)';
-      const parentCode='process.on("SIGTERM",()=>{});require("child_process").spawn(process.execPath,["-e",'+JSON.stringify(childCode)+'],{stdio:"inherit"});setInterval(()=>{},1000)';
+      const childCode='process.on("SIGTERM",()=>{});require("fs").writeFileSync("'+name+'.pid",String(process.pid));setTimeout(()=>process.exit(0),120000)';
+      const parentCode='process.on("SIGTERM",()=>{});require("child_process").spawn(process.execPath,["-e",'+JSON.stringify(childCode)+'],{stdio:"inherit"});setTimeout(()=>process.exit(0),120000)';
       const started=run(parentCode,{outputDirectory:path.join(temporary,name),budget:{...budget,wallSeconds:cancel?3:1},signal:controller.signal});
       try {
         if(cancel){
@@ -242,7 +242,7 @@ test("successful parent exit grants bounded graceful cleanup to children before 
   exercise(String.raw`
     for (const resistant of [false,true]) {
       const name=resistant?'resistant':'graceful';
-      const childCode='const fs=require("fs");let closing=false;process.on("SIGTERM",()=>{'+(resistant?'':'if(closing)return;closing=true;setTimeout(()=>{fs.writeFileSync("'+name+'.finished","clean");process.exit(0)},60);')+'});fs.writeFileSync("'+name+'.ready",String(process.pid));setInterval(()=>{},1000)';
+      const childCode='const fs=require("fs");let closing=false;process.on("SIGTERM",()=>{'+(resistant?'':'if(closing)return;closing=true;setTimeout(()=>{fs.writeFileSync("'+name+'.finished","clean");process.exit(0)},60);')+'});fs.writeFileSync("'+name+'.ready",String(process.pid));setTimeout(()=>process.exit(0),120000)';
       const parentCode='const fs=require("fs");const child=require("child_process").spawn(process.execPath,["-e",'+JSON.stringify(childCode)+'],{stdio:"ignore"});child.unref();const timer=setInterval(()=>{if(!fs.existsSync("'+name+'.ready"))return;clearInterval(timer);process.stdout.write('+JSON.stringify(encode([terminal]))+');process.exit(0)},5)';
       const result=await run(parentCode,{outputDirectory:path.join(temporary,name),killGraceMs:200});
       assert.equal(result.complete,!resistant,JSON.stringify(result));

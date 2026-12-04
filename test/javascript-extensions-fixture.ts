@@ -1,3 +1,4 @@
+import { FIXTURE_LIFETIME_MS, nodeBoundedWriter } from "./fixture-bounds.js";
 import { realpath } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -94,5 +95,13 @@ export async function project(
 }
 
 export function javascriptLifecycleWorker(mode: string): string {
-  return `const fs=require('node:fs');${lifecyclePidPublication("javascript", "child")}setInterval(()=>{if(fs.existsSync('worker.release')&&'${mode}'==='output')process.stdout.write('original'.repeat(4096));},10);`;
+  return `const fs=require('node:fs');${lifecyclePidPublication("javascript", "child")}${nodeBoundedWriter(
+    {
+      stream: "stdout",
+      chunk: "'original'.repeat(4096)",
+      release: `fs.existsSync('worker.release')&&'${mode}'==='output'`,
+      exhausted: "child.exhausted",
+      lifetimeMs: FIXTURE_LIFETIME_MS,
+    },
+  )}`;
 }

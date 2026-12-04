@@ -1412,7 +1412,7 @@ test("provenance fresh stage preserves actual child failures timeouts malformed 
     ["process.exit(17)", "nonzero"],
     ["process.stdout.write('{')", "malformed"],
     [
-      "import{writeFileSync}from'node:fs';writeFileSync(new URL('../pid.json',import.meta.url),JSON.stringify(process.pid));setInterval(()=>{},1000)",
+      "import{writeFileSync}from'node:fs';writeFileSync(new URL('../pid.json',import.meta.url),JSON.stringify(process.pid));setTimeout(()=>process.exit(0),120000)",
       "timeout",
     ],
   ]) {
@@ -1522,11 +1522,11 @@ for (const [mode, name] of provenanceOwnerControlNames.entries())
       await fixture(t, {
         "scripts/verify-native-provenance-runtime-package.mjs": `import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';
 writeFileSync(new URL('../package.json.pid',import.meta.url),JSON.stringify({pid:process.pid,keeper:process.ppid}));
-spawn(process.execPath,[new URL('../fresh.mjs',import.meta.url).pathname],{detached:false,stdio:'ignore'});setInterval(()=>{},1000);`,
+spawn(process.execPath,[new URL('../fresh.mjs',import.meta.url).pathname],{detached:false,stdio:'ignore'});setTimeout(()=>process.exit(0),120000);`,
         "fresh.mjs": `import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';import{fileURLToPath}from'node:url';
 writeFileSync(new URL('./fresh.json.pid',import.meta.url),JSON.stringify({pid:process.pid}));
-spawn(process.execPath,[fileURLToPath(new URL('./file.mjs',import.meta.url))],{detached:process.platform!=='win32',stdio:'ignore'});setInterval(()=>{},1000);`,
-        "file.mjs": `import{writeFileSync}from'node:fs';writeFileSync(new URL('./file.json.pid',import.meta.url),JSON.stringify({pid:process.pid}));setInterval(()=>{},1000);`,
+spawn(process.execPath,[fileURLToPath(new URL('./file.mjs',import.meta.url))],{detached:process.platform!=='win32',stdio:'ignore'});setTimeout(()=>process.exit(0),120000);`,
+        "file.mjs": `import{writeFileSync}from'node:fs';writeFileSync(new URL('./file.json.pid',import.meta.url),JSON.stringify({pid:process.pid}));setTimeout(()=>process.exit(0),120000);`,
       }),
     );
     // Use fileURLToPath for the synthetic Windows package-to-fresh argv too.
@@ -1548,7 +1548,7 @@ spawn(process.execPath,[fileURLToPath(new URL('./file.mjs',import.meta.url))],{d
     );
     const sibling = spawn(
       process.execPath,
-      ["-e", "setInterval(()=>{},1000)"],
+      ["-e", "setTimeout(()=>process.exit(0),120000)"],
       { stdio: "ignore", detached: false },
     );
     t.after(async () => {

@@ -15,6 +15,12 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+  killFixtureProcesses,
+  readFixturePid,
+} from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createPlan, validate } from "../src/engine.js";
@@ -529,11 +535,15 @@ test(
         });
         const token = kind + mode;
         const worker =
-          "import os,time,pathlib\n" +
+          "import os,time,pathlib\nend=time.monotonic()+" +
+          FIXTURE_LIFETIME_MS / 1000 +
+          "\n" +
           lifecyclePidPublication("python", "child") +
-          "\nwhile True:\n    if pathlib.Path('worker.release').exists():os.write(1,b'original'*4096)\n    time.sleep(0.01)\n";
+          "\nwritten=0\nreason='bound'\ntry:\n    while time.monotonic()<end and written<" +
+          FIXTURE_WRITE_LIMIT_BYTES +
+          ":\n        if pathlib.Path('worker.release').exists():written+=os.write(1,b'original'*4096)\n        time.sleep(0.01)\nexcept OSError:\n    reason='stream-closed'\npathlib.Path('child.exhausted').write_text(reason+' '+str(written))\n";
         await writeFile(path.join(root, "child_worker.py"), worker);
-        const waiting = `import os,sys,time,json,subprocess,pathlib\nchild=subprocess.Popen([sys.executable,'-I','-B','child_worker.py'],start_new_session=True)\nwhile not pathlib.Path('child.ready').exists():time.sleep(0.01)\npathlib.Path('parent.pending').write_text(json.dumps({'token':'${token}','parent':os.getpid(),'child':int(pathlib.Path('child.ready').read_text()),'temporary':os.environ['CHECKTRAIL_TEMP']}))\npathlib.Path('parent.pending').replace('parent.ready')\nwhile True:time.sleep(0.01)\n`;
+        const waiting = `import os,sys,time,json,subprocess,pathlib\nchild=subprocess.Popen([sys.executable,'-I','-B','child_worker.py'],start_new_session=True)\nend=time.monotonic()+${FIXTURE_LIFETIME_MS / 1000}\nwhile not pathlib.Path('child.ready').exists() and time.monotonic()<end:time.sleep(0.01)\npathlib.Path('parent.pending').write_text(json.dumps({'token':'${token}','parent':os.getpid(),'child':int(pathlib.Path('child.ready').read_text()),'temporary':os.environ['CHECKTRAIL_TEMP']}))\npathlib.Path('parent.pending').replace('parent.ready')\nwhile time.monotonic()<end:time.sleep(0.01)\n`;
         const file =
           kind === "pytest"
             ? "plugins/case_plugin.py"
@@ -554,15 +564,15 @@ test(
           signal: abort.signal,
         });
         void pending.catch(() => {});
+        let ids:
+          | {
+              token: string;
+              parent: number;
+              child: number;
+              temporary: string;
+            }
+          | undefined;
         try {
-          let ids:
-            | {
-                token: string;
-                parent: number;
-                child: number;
-                temporary: string;
-              }
-            | undefined;
           for (let n = 0; n < 400; n++) {
             try {
               ids = JSON.parse(
@@ -597,10 +607,20 @@ test(
           );
           assert.throws(() => process.kill(ids!.parent, 0));
           assert.throws(() => process.kill(ids!.child, 0));
+          await assert.rejects(
+            access(path.join(root, "child.exhausted")),
+            (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT",
+            "The product must stop the child before the child's own bound ends it",
+          );
           assert.ok(path.isAbsolute(ids.temporary));
           assert.match(path.basename(ids.temporary), /^checktrail-command-/);
           await assert.rejects(access(ids.temporary));
         } finally {
+          killFixtureProcesses([
+            ids?.child,
+            ids?.parent,
+            await readFixturePid(path.join(root, "child.ready")),
+          ]);
           abort.abort();
           await pending.catch(() => {});
         }
