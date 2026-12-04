@@ -39,6 +39,7 @@ export const evaluationRuntimeHarnessFiles = Object.freeze([
   "dist/test/review-evaluation-protocol-fixture.js",
   "dist/test/windows-private-fixture.js",
   "dist/test/helpers.js",
+  "dist/test/fixture-bounds.js",
   "dist/test/tool-fixture.js",
 ]);
 export function selectEvaluationRuntimeRequirements(profiles, scope) {

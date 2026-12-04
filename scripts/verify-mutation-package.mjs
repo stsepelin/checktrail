@@ -27,6 +27,7 @@ const inputs = [
   "mutation-native-fixture.js",
   "mutation-native-lifecycle-fixture.js",
   "helpers.js",
+  "fixture-bounds.js",
   "tool-fixture.js",
 ];
 // Resolve all harness inputs before packing or copying any of them.

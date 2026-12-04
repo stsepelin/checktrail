@@ -8,6 +8,7 @@ export const resourceReleaseHarnessFiles = Object.freeze([
   "dist/test/gate-resource-release-readiness.test.js",
   "dist/test/resource-release-fixture.js",
   "dist/test/helpers.js",
+  "dist/test/fixture-bounds.js",
   "scripts/resource-release-evidence.mjs",
   "scripts/verify-resource-release-readiness.mjs",
   "scripts/verify-resource-release-arm64.mjs",
