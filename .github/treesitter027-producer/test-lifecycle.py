@@ -59,12 +59,12 @@ class LifecycleTests(unittest.TestCase):
   # to EACH before any test payload can arm the production cleanup guard.
   parent_ready=self.root/'parent-caps.json';child_ready=self.root/'child-caps.json'
   report="import json,os,resource,signal,sys,time\ndef report(path):\n value={'pid':os.getpid(),'uid':os.getuid(),'pgid':os.getpgid(0),'sid':os.getsid(0),'caps':{name:list(resource.getrlimit(getattr(resource,name))) for name in ('RLIMIT_NPROC','RLIMIT_NOFILE','RLIMIT_FSIZE','RLIMIT_CPU')}}\n with open(path+'.next','x') as f:\n  json.dump(value,f)\n  f.flush()\n  os.fchmod(f.fileno(),0o400)\n  os.fsync(f.fileno())\n os.replace(path+'.next',path)\n"
-  child_code=report+"report(sys.argv[1])\ntime.sleep(5)\n"
+  child_code=report+"report(sys.argv[1])\ntime.sleep(5)\n";token=self.fixture_token()
   original_limits=N.child_limits
   def delayed_fixture_limits():
    child=os.fork()
    if child==0:
-    original_limits();os.execve(sys.executable,[sys.executable,'-I','-c',child_code,str(child_ready)],{'PATH':'/usr/bin:/bin'})
+    original_limits();os.execve(sys.executable,[sys.executable,'-I','-c',child_code,str(child_ready),token],{'PATH':'/usr/bin:/bin'})
    original_limits()
   parent_code=report+"report("+repr(str(parent_ready))+")\nuntil=time.monotonic()+2\nwhile not os.path.exists("+repr(str(child_ready))+"):\n if time.monotonic()>=until:raise RuntimeError('Synthetic second actor did not report caps')\n time.sleep(.005)\nwith open("+repr(str(child_ready))+") as f:child_pid=json.load(f)['pid']\ndef stop(*args):\n try:os.kill(child_pid,signal.SIGTERM)\n except ProcessLookupError:pass\n try:os.waitpid(child_pid,0)\n except ChildProcessError:pass\n sys.exit(0)\nsignal.signal(signal.SIGTERM,stop)\nos.write(1,b'x'*1000)\nos.waitpid(child_pid,0)\n"
   with mock.patch.object(N,'child_limits',delayed_fixture_limits):r=self.native(parent_code,'log ceiling')
@@ -114,7 +114,7 @@ class LifecycleTests(unittest.TestCase):
   parent_ready=self.root/'query-parent-ready.json';child_ready=self.root/'query-child-ready.json'
   report="import json,os,resource,signal,subprocess,sys,time\ndef report(path):\n value={'pid':os.getpid(),'ppid':os.getppid(),'uid':os.getuid(),'pgid':os.getpgid(0),'sid':os.getsid(0),'caps':{name:list(resource.getrlimit(getattr(resource,name))) for name in ('RLIMIT_FSIZE','RLIMIT_CPU')}}\n with open(path+'.next','x') as f:\n  json.dump(value,f);f.flush();os.fchmod(f.fileno(),0o400);os.fsync(f.fileno())\n os.replace(path+'.next',path)\n"
   child_code=report+"report("+repr(str(child_ready))+")\ntime.sleep(5)\n"
-  code=report+"child=None\ndef stop(*args):\n if child is not None:\n  try:child.terminate()\n  except ProcessLookupError:pass\n  child.wait(timeout=2)\n sys.exit(0)\nsignal.signal(signal.SIGTERM,stop)\nreport("+repr(str(parent_ready))+")\ntime.sleep(.2)\nchild=subprocess.Popen([sys.executable,'-I','-c',"+repr(child_code)+"])\nos.write(1,b'synthetic\\n')\nchild.wait()\n"
+  code=report+"child=None\ndef stop(*args):\n if child is not None:\n  try:child.terminate()\n  except ProcessLookupError:pass\n  child.wait(timeout=2)\n sys.exit(0)\nsignal.signal(signal.SIGTERM,stop)\nreport("+repr(str(parent_ready))+")\ntime.sleep(.2)\nchild=subprocess.Popen([sys.executable,'-I','-c',"+repr(child_code)+","+repr(self.fixture_token())+"])\nos.write(1,b'synthetic\\n')\nchild.wait()\n"
   expected_argv=firstparty(code);original_popen=subprocess.Popen;ready={};setup_seconds=2
   def synchronized_popen(argv,*args,**kwargs):
    process=original_popen(argv,*args,**kwargs)
@@ -250,8 +250,11 @@ class LifecycleTests(unittest.TestCase):
  def assert_gone(self,pid):
   deadline=time.monotonic()+5
   while time.monotonic()<deadline:
-   state=subprocess.run(['/bin/ps','-o','stat=','-p',str(pid)],capture_output=True,text=True,timeout=5).stdout.strip()
-   if not state or state.startswith('Z'):return
+   # ps answers 1 with no output for a PID it cannot find; any other failure is not proof of absence.
+   query=subprocess.run(['/bin/ps','-o','stat=','-p',str(pid)],capture_output=True,text=True,timeout=5);state=query.stdout.strip()
+   if query.returncode==1 and not state and not query.stderr.strip():return
+   if query.returncode!=0:raise RuntimeError('Process query failed: '+query.stderr.strip()[:200])
+   if state.startswith('Z'):return
    time.sleep(0.05)
   self.fail('Group member %d survived fixture cleanup'%pid)
  def test_fixture_cleanup_kills_a_surviving_group(self):
@@ -261,7 +264,11 @@ class LifecycleTests(unittest.TestCase):
    member=int(holder.stdout.readline())
    self.assertIn((holder.pid,holder.pid),self.fixture_groups());self.kill_fixtures();self.assertEqual(-signal.SIGKILL,holder.wait(timeout=5));self.assert_gone(member)
   finally:
-   if holder.poll() is None:holder.kill();holder.wait(timeout=5)
+   # Signal the group while the unreaped holder still reserves its ID; its child carries no token.
+   if holder.returncode is None:
+    try:os.killpg(holder.pid,signal.SIGKILL)
+    except (ProcessLookupError,PermissionError):pass
+    holder.wait(timeout=5)
    holder.stdout.close()
 
 if __name__=='__main__':unittest.main(verbosity=2)

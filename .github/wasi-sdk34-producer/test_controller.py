@@ -134,8 +134,14 @@ class Phases(unittest.TestCase):
     def assert_gone(self, pid):
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
-            state = subprocess.run(['/bin/ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True, timeout=5).stdout.strip()
-            if not state or state.startswith('Z'):
+            # ps answers 1 with no output for a PID it cannot find; any other failure is not proof of absence.
+            query = subprocess.run(['/bin/ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True, timeout=5)
+            state = query.stdout.strip()
+            if query.returncode == 1 and not state and not query.stderr.strip():
+                return
+            if query.returncode != 0:
+                raise RuntimeError('Process query failed: ' + query.stderr.strip()[:200])
+            if state.startswith('Z'):
                 return
             time.sleep(0.05)
         self.fail('Group member %d survived fixture cleanup' % pid)
@@ -151,8 +157,12 @@ class Phases(unittest.TestCase):
             self.assertEqual(holder.wait(timeout=5), -signal.SIGKILL)
             self.assert_gone(member)
         finally:
-            if holder.poll() is None:
-                holder.kill()
+            # Signal the group while the unreaped holder still reserves its ID; its child carries no token.
+            if holder.returncode is None:
+                try:
+                    os.killpg(holder.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
                 holder.wait(timeout=5)
             holder.stdout.close()
 
@@ -232,7 +242,7 @@ class Phases(unittest.TestCase):
         deadline = time.time() + 1.0
         C.P.owned_group_frame = flaky
         try:
-            record = C.run_phase(self.capture, 'unknown-state', self.sh('sleep 0.2; sleep 8; :'), {'PATH': '/usr/bin:/bin'},
+            record = C.run_phase(self.capture, 'unknown-state', self.sh('sleep 0.2; exec ' + sys.executable + ' -I -S -c "import time; time.sleep(8)" ' + self.token), {'PATH': '/usr/bin:/bin'},
                                  self.capture, deadline, poll=0.2, limits=limits_without_process_cap)
         except C.Refusal:
             record = json.loads((self.capture / 'unknown-state.json').read_text())
@@ -257,7 +267,7 @@ class Phases(unittest.TestCase):
 
     def test_a_phase_is_not_started_once_its_window_has_expired(self):
         with self.assertRaisesRegex(C.Refusal, 'Window expired'):
-            C.run_phase(self.capture, 'late', self.sh('exit 0'), {'PATH': '/usr/bin:/bin'}, self.capture, time.time() - 1,
+            C.run_phase(self.capture, 'late', ['/bin/sh', '-c', 'exit 0'], {'PATH': '/usr/bin:/bin'}, self.capture, time.time() - 1,
                         limits=limits_without_process_cap)
         self.assertFalse((self.capture / 'late.log').exists())
 

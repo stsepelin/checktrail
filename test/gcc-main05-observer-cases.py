@@ -125,8 +125,11 @@ class Observations(unittest.TestCase):
  def assert_gone(self,pid):
   deadline=time.monotonic()+5
   while time.monotonic()<deadline:
-   state=subprocess.run(['/bin/ps','-o','stat=','-p',str(pid)],capture_output=True,text=True,timeout=5).stdout.strip()
-   if not state or state.startswith('Z'):return
+   # ps answers 1 with no output for a PID it cannot find; any other failure is not proof of absence.
+   query=subprocess.run(['/bin/ps','-o','stat=','-p',str(pid)],capture_output=True,text=True,timeout=5);state=query.stdout.strip()
+   if query.returncode==1 and not state and not query.stderr.strip():return
+   if query.returncode!=0:raise RuntimeError('Process query failed: '+query.stderr.strip()[:200])
+   if state.startswith('Z'):return
    time.sleep(0.05)
   self.fail('Group member %d survived fixture cleanup'%pid)
  def test_fixture_cleanup_kills_a_surviving_group(self):
@@ -136,7 +139,11 @@ class Observations(unittest.TestCase):
    member=int(holder.stdout.readline())
    self.assertIn((holder.pid,holder.pid),self.fixture_groups());self.kill_fixtures();self.assertEqual(-signal.SIGKILL,holder.wait(timeout=5));self.assert_gone(member)
   finally:
-   if holder.poll() is None:holder.kill();holder.wait(timeout=5)
+   # Signal the group while the unreaped holder still reserves its ID; its child carries no token.
+   if holder.returncode is None:
+    try:os.killpg(holder.pid,signal.SIGKILL)
+    except (ProcessLookupError,PermissionError):pass
+    holder.wait(timeout=5)
    holder.stdout.close()
 
  def execute(self,mode,*,maximum=10,log_bound=None,rebind=None,transient=False,startup_delay=0,clock_jump=0):

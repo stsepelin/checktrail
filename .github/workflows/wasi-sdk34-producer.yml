@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" /usr/bin/python3 -I -S -B - <<'PY_INSTALL'
           import hashlib,json,os,pathlib,re,stat
-          COHORT_SHA256='a8aa436e11cd6f5188dc51e59df214ced0a565079d58c13232e48e3175cc6d66'
+          COHORT_SHA256='b638a9daaac6eb6643b80c389bbf5cdcc87391d771465c270bcfc00c2a8ea480'
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];head=os.environ['GITHUB_SHA']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[a-f0-9]{40}',head)
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/wasi-sdk34-producer'
@@ -107,7 +107,7 @@ jobs:
           fi
           sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" /usr/bin/python3 -I -S -B - <<'PY_CLEAN'
           import json,os,pathlib,re,shutil
-          COHORT_SHA256='a8aa436e11cd6f5188dc51e59df214ced0a565079d58c13232e48e3175cc6d66'
+          COHORT_SHA256='b638a9daaac6eb6643b80c389bbf5cdcc87391d771465c270bcfc00c2a8ea480'
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt)
           root=pathlib.Path('/private/tmp')/('checktrail-wasi34-controller-'+run+'-'+attempt)
           if os.path.lexists(root):
