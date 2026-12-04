@@ -191,7 +191,7 @@ class NativeBoundary(unittest.TestCase):
                 holder.wait(timeout=5)
             holder.stdout.close()
 
-    def invoke(self,script,expect_error=None,stdout_limit=None,seconds=2,*,prestarted=False,signal_failure=False,eof_skew=None):
+    def invoke(self,script,expect_error=None,stdout_limit=None,seconds=2,*,prestarted=False,signal_failure=False,eof_skew=None,operation_seconds=3):
         self.wait_timeouts=[]
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name).resolve();records=root/'commands'
         real_popen=subprocess.Popen;children=[]
@@ -245,9 +245,9 @@ class NativeBoundary(unittest.TestCase):
                 patches.enter_context(patch)
             patches.enter_context(mock.patch.object(m.os,'killpg',side_effect=PermissionError(1,'Synthetic denied group signal') if signal_failure else m.os.killpg))
             if expect_error:
-                with self.assertRaisesRegex(ValueError,expect_error):m.run(['/usr/bin/fc-list','synthetic-test'],'synthetic',records,time.monotonic()+3)
+                with self.assertRaisesRegex(ValueError,expect_error):m.run(['/usr/bin/fc-list','synthetic-test'],'synthetic',records,time.monotonic()+operation_seconds)
                 value=None
-            else:value=m.run(['/usr/bin/fc-list','synthetic-test'],'synthetic',records,time.monotonic()+3)
+            else:value=m.run(['/usr/bin/fc-list','synthetic-test'],'synthetic',records,time.monotonic()+operation_seconds)
         rows=[json.loads(line) for line in records.read_bytes().splitlines()]
         self.assertEqual(len(rows),2);self.assertEqual(rows[0]['state'],'requested');self.assertEqual(rows[1]['state'],'terminal')
         self.assertTrue(rows[1]['terminalObserved']);self.assertGreater(rows[1]['elapsedSeconds'],0)
@@ -309,16 +309,17 @@ class NativeBoundary(unittest.TestCase):
     def test_pipe_eof_does_not_reset_the_remaining_process_or_whole_operation_budget(self):
         # The marker is published atomically only after both pipe ends are closed,
         # so its presence proves the measured run starts from an already-EOF pipe
-        # held by a live leader. With 0.7s of a 1s command budget charged at EOF,
-        # the wait may receive only the 0.3s remainder; a fresh command budget
-        # would be 1s and the whole-operation remainder about 2.3s.
+        # held by a live leader. With 2s of a 3s command budget charged at EOF,
+        # the wait may receive at most the 1s remainder, which leaves the
+        # journal fsync and pipe setup a full second of real time. A fresh
+        # command budget would be 3s and the whole-operation remainder about 6s.
         script="import os,time;os.close(1);os.close(2);open('eof-marker.tmp','w').write('Synthetic closed pipe');os.replace('eof-marker.tmp','eof-marker');time.sleep(8)"
-        root,_,row,_=self.invoke(script,'timeout',seconds=1,prestarted=lambda root:(root/'eof-marker').exists(),eof_skew=0.7)
+        root,_,row,_=self.invoke(script,'timeout',seconds=3,prestarted=lambda root:(root/'eof-marker').exists(),eof_skew=2.0,operation_seconds=8)
         self.assertEqual((root/'eof-marker').read_text(),'Synthetic closed pipe')
         granted=self.wait_timeouts[0]
-        self.assertGreater(granted,0);self.assertLessEqual(granted,0.3+1e-9)
+        self.assertGreater(granted,0);self.assertLessEqual(granted,1.0+1e-9)
         self.assertFalse(row['stdoutComplete']);self.assertEqual(row['signal'],signal.SIGKILL)
-        self.assertIsNone(row['exitCode']);self.assertGreaterEqual(row['elapsedSeconds'],0.7);self.assertLess(row['elapsedSeconds'],2)
+        self.assertIsNone(row['exitCode']);self.assertGreaterEqual(row['elapsedSeconds'],2.0);self.assertLess(row['elapsedSeconds'],3.5)
 
     def test_zero_exited_wrapper_descendant_holding_pipe_is_killed_not_mistaken_for_success(self):
         # The descendant marks a natural end, so a cutoff that missed it cannot pass as one that stopped it.
