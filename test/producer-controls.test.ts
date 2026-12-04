@@ -418,7 +418,7 @@ test("WASI SDK 34 producer synthetic controls", posix, () => {
 test(
   "WASI SDK 34 producer controls pass from a read-only install",
   posix,
-  () => {
+  (t) => {
     const source = path.join(repository, ".github/wasi-sdk34-producer");
     const cohort: { file: string }[] = JSON.parse(
       readFileSync(path.join(source, "PUBLIC-COHORT.json"), "utf8"),
@@ -440,6 +440,24 @@ test(
         statSync(path.join(installed, "controller.py")).mode & 0o777,
         0o444,
       );
+      // A privileged runner can write 0444 files, and then this control could
+      // not fail; it reports itself unavailable instead of passing.
+      const probe = spawnSync(
+        "python3",
+        [
+          "-I",
+          "-S",
+          "-c",
+          "import sys\ntry:\n open(sys.argv[1], 'ab').close()\nexcept PermissionError:\n sys.exit(0)\nsys.exit(3)",
+          path.join(installed, "controller.py"),
+        ],
+        { encoding: "utf8" },
+      );
+      if (probe.status === 3) {
+        t.skip("Write denial on the read-only install is not in effect");
+        return;
+      }
+      assert.equal(probe.status, 0, probe.stderr);
       const result = spawnSync(
         "python3",
         ["-I", "-S", "-B", path.join(installed, "test_controller.py")],
