@@ -533,8 +533,11 @@ def classify(result):
  sequence=result['sequence'];failure=sequence.get('failure') or {};quiet=result['quiescence'].get('quiescent') is True
  dist=[r for r in result['phases'] if r['phase']=='original-dist']
  if sequence.get('originalCommandsComplete') is True and result.get('distComplete') is True and quiet and result['finishedBeforeWindowEnd']:return 'source-built'
- # Measurement credit needs the dist command itself stopped at the window end and nothing left running.
- if failure.get('type')=='BudgetWindowExhausted' and dist and dist[-1].get('stoppedBy')=='window' and dist[-1]['stop'].get('ownedQuiescent') is True and quiet:return 'budget-exhausted'
+ # Measurement credit needs the dist command itself stopped at the window end, its exit recorded
+ # (a dist that outlived both waits proves no stop, even if it ends before the final check), and
+ # nothing left running.
+ if (failure.get('type')=='BudgetWindowExhausted' and dist and dist[-1].get('stoppedBy')=='window' and dist[-1].get('exitCode') is not None
+     and dist[-1]['stop'].get('ownedQuiescent') is True and quiet):return 'budget-exhausted'
  if failure.get('type')=='ValueError' and failure.get('reason') in COMMAND_FAILURES:return 'original-command-failed'
  return 'controller-or-infrastructure-defect'
 

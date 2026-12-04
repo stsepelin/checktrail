@@ -127,6 +127,14 @@ class Classification(unittest.TestCase):
   self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
   r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',-15)],WINDOW,stops={'original-dist':('window',True)});r['quiescence'].update(quiescent=False,ownedQuiescent=True,unattributed=[{'pid':41077}])
   self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
+ def test_exhaustion_needs_the_stopped_dist_exit_recorded(self):
+  # dist outlived both waits after the window stop (exit code null), then ended before the final check.
+  r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',None)],WINDOW,stops={'original-dist':('window',True)})
+  self.assertEqual(C.classify(r),'controller-or-infrastructure-defect')
+ def test_a_stopped_dist_with_a_recorded_signalled_exit_is_exhaustion(self):
+  # A recorded signalled exit with the same quiescence is the measured exhaustion.
+  r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',-9)],WINDOW,stops={'original-dist':('window',True)})
+  self.assertEqual(C.classify(r),'budget-exhausted')
  def test_the_terminal_command_failure_decides_command_failed(self):
   r=sequence_result([('configure',0),('prepare-attempt-1',0),('original-dist',1)],{'type':'ValueError','reason':'Original full default dist failed'})
   self.assertEqual(C.classify(r),'original-command-failed')
