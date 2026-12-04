@@ -46,6 +46,7 @@ export const provenanceRuntimeHarnessFiles = Object.freeze([
   "docs/gate-a-profiles.v1.json",
   "dist/test/gate-native-license-provenance.test.js",
   "dist/test/native-license-provenance-fixture.js",
+  "dist/test/fixture-bounds.js",
   "dist/test/helpers.js",
   "dist/test/tool-fixture.js",
   "scripts/verify-native-provenance-runtime.mjs",
