@@ -144,26 +144,45 @@ class NativeBoundary(unittest.TestCase):
     token; cleanup kills the process group of any process still carrying it,
     including after a test error and for a descendant whose leader was reaped."""
     def setUp(self):
-        self.token='sdk-derived-run-fixture-'+uuid.uuid4().hex;self.addCleanup(self.kill_fixtures)
+        self.token='sdk-derived-run-fixture-'+uuid.uuid4().hex
 
+    def fixture_argv(self,code):return [sys.executable,'-I','-B','-c',code,self.fixture_token()]
+    def fixture_token(self):
+        # Registered at the first launch, so a case that starts no process never scans the host.
+        if not getattr(self,'fixtures_armed',False):self.fixtures_armed=True;self.addCleanup(self.kill_fixtures)
+        return self.token
     def fixture_groups(self):
-        rows=subprocess.run(['/bin/ps','-axww','-o','pid=,pgid=,command='],capture_output=True,text=True,timeout=10).stdout
-        return {(int(f[0]),int(f[1])) for f in (line.split(None,2) for line in rows.splitlines()) if len(f)==3 and self.token in f[2]}
-
+        scan=subprocess.run(['/bin/ps','-axww','-o','pid=,pgid=,command='],capture_output=True,text=True,timeout=10)
+        if scan.returncode!=0:raise RuntimeError('Fixture process scan failed: '+scan.stderr.strip()[:200])
+        return {(int(f[0]),int(f[1])) for f in (line.split(None,2) for line in scan.stdout.splitlines()) if len(f)==3 and self.token in f[2]}
     def kill_fixtures(self):
-        own=os.getpgid(0)
+        own=os.getpgid(0);denied=[]
         for pid,group in self.fixture_groups():
             try:
                 if group==own:os.kill(pid,signal.SIGKILL)
                 else:os.killpg(group,signal.SIGKILL)
-            except (ProcessLookupError,PermissionError):pass
-
+            except ProcessLookupError:pass
+            except PermissionError as error:denied.append([pid,group,error.errno])
+        # A killed process leaves the scan once it exits; one still listed survived cleanup.
+        deadline=time.monotonic()+5;left=self.fixture_groups()
+        while left and time.monotonic()<deadline:time.sleep(0.05);left=self.fixture_groups()
+        if left:raise RuntimeError('Fixture processes survived cleanup: '+repr(sorted(left))+' denied '+repr(denied))
+    def assert_gone(self,pid):
+        deadline=time.monotonic()+5
+        while time.monotonic()<deadline:
+            state=subprocess.run(['/bin/ps','-o','stat=','-p',str(pid)],capture_output=True,text=True,timeout=5).stdout.strip()
+            if not state or state.startswith('Z'):return
+            time.sleep(0.05)
+        self.fail('Group member %d survived fixture cleanup'%pid)
     def test_fixture_cleanup_kills_a_surviving_group(self):
-        holder=subprocess.Popen([sys.executable,'-I','-B','-c','import time;time.sleep(8)',self.token],stdin=subprocess.DEVNULL,start_new_session=True)
+        # The holder's own child carries no token, so only a kill of the whole group reaches it.
+        holder=subprocess.Popen(self.fixture_argv("import subprocess,time\nchild=subprocess.Popen(['/bin/sleep','8'])\nprint(child.pid,flush=True)\ntime.sleep(8)\n"),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,start_new_session=True)
         try:
-            self.assertIn((holder.pid,holder.pid),self.fixture_groups());self.kill_fixtures();self.assertEqual(holder.wait(timeout=5),-signal.SIGKILL)
+            member=int(holder.stdout.readline())
+            self.assertIn((holder.pid,holder.pid),self.fixture_groups());self.kill_fixtures();self.assertEqual(-signal.SIGKILL,holder.wait(timeout=5));self.assert_gone(member)
         finally:
             if holder.poll() is None:holder.kill();holder.wait(timeout=5)
+            holder.stdout.close()
 
     def invoke(self,script,expect_error=None,stdout_limit=None,seconds=2,*,prestarted=False,signal_failure=False,eof_skew=None):
         self.wait_timeouts=[]
@@ -181,7 +200,7 @@ class NativeBoundary(unittest.TestCase):
             # so a slow interpreter start cannot spend the budget being measured.
             # True means an exited but unreaped leader whose descendant still holds
             # stdout; a callable is a custom readiness predicate over the work root.
-            child=real_popen([sys.executable,'-I','-B','-c',script,self.token],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
+            child=real_popen(self.fixture_argv(script),cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
             children.append(child);real_wait=child.wait
             def recorded_wait(*args,**kwargs):
                 self.wait_timeouts.append(kwargs.get('timeout',args[0] if args else None));return real_wait(*args,**kwargs)
@@ -198,7 +217,7 @@ class NativeBoundary(unittest.TestCase):
             # Executes this test's own synthetic Python program, never the named SDK command.
             self.assertEqual(command,['/usr/bin/fc-list','synthetic-test'])
             if prestarted:return children[0]
-            child=real_popen([sys.executable,'-I','-B','-c',script,self.token],cwd=root,stdout=kwargs['stdout'],stderr=kwargs['stderr'],start_new_session=True)
+            child=real_popen(self.fixture_argv(script),cwd=root,stdout=kwargs['stdout'],stderr=kwargs['stderr'],start_new_session=True)
             children.append(child);return child
         stream=types.SimpleNamespace(buffer=io.BytesIO())
         with contextlib.ExitStack() as patches:

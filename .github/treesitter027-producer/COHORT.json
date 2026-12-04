@@ -50,9 +50,9 @@
     "sha256": "c8e398ac9b626f3767d478d7ca8d348c7a8098f6785f854e8b98c3785242464a"
   },
   {
-    "bytes": 30089,
+    "bytes": 31526,
     "file": "test-native-controller.py",
-    "sha256": "71f53a08e2b6c7a91f407dd8f41b07800bd1202d9787ff41c58a39c29b18c180"
+    "sha256": "321bfa6e0a0654bb0b828c4c160549c86098431c49129509738203982cc77f23"
   },
   {
     "bytes": 8724,
@@ -105,9 +105,9 @@
     "sha256": "c094d68619bfbdf0566b4957eb9724ffcc220607210f6f516ed7371a787542cc"
   },
   {
-    "bytes": 26288,
+    "bytes": 27723,
     "file": "test-lifecycle.py",
-    "sha256": "bfcd9179fb4b0f79d64ce167208e0784c31587a9b890e31d153b0f6d786b60c5"
+    "sha256": "402c1260c77c3fc9ea1cb64523d2cf9e3468911c212fdc0b0666f9fb0b003d5e"
   },
   {
     "bytes": 7786,

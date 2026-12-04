@@ -86,7 +86,6 @@ class Phases(unittest.TestCase):
 
     def setUp(self):
         self.token = 'wasi34-fixture-' + uuid.uuid4().hex
-        self.addCleanup(self.kill_fixtures)
         self.temporary = tempfile.TemporaryDirectory()
         self.capture = Path(self.temporary.name)
 
@@ -94,39 +93,88 @@ class Phases(unittest.TestCase):
         self.temporary.cleanup()
 
     def sh(self, body):
-        return ['/bin/sh', '-c', ': ' + self.token + '; ' + body]
+        """A trailing `:` after a sleep keeps the shell running it from exec'ing that
+        sleep, so a token-carrying shell stays in the group as long as the sleep does."""
+        return ['/bin/sh', '-c', ': ' + self.fixture_token() + '; ' + body]
+
+    def fixture_token(self):
+        # Registered at the first launch, so a case that starts no process never scans the host.
+        if not getattr(self, 'fixtures_armed', False):
+            self.fixtures_armed = True
+            self.addCleanup(self.kill_fixtures)
+        return self.token
 
     def fixture_groups(self):
-        rows = subprocess.run(['/bin/ps', '-axww', '-o', 'pid=,pgid=,command='], capture_output=True, text=True, timeout=10).stdout
-        fields = (line.split(None, 2) for line in rows.splitlines())
+        scan = subprocess.run(['/bin/ps', '-axww', '-o', 'pid=,pgid=,command='], capture_output=True, text=True, timeout=10)
+        if scan.returncode != 0:
+            raise RuntimeError('Fixture process scan failed: ' + scan.stderr.strip()[:200])
+        fields = (line.split(None, 2) for line in scan.stdout.splitlines())
         return {(int(row[0]), int(row[1])) for row in fields if len(row) == 3 and self.token in row[2]}
 
     def kill_fixtures(self):
-        own = os.getpgid(0)
+        own, denied = os.getpgid(0), []
         for pid, group in self.fixture_groups():
             try:
                 if group == own:
                     os.kill(pid, signal.SIGKILL)
                 else:
                     os.killpg(group, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
+            except ProcessLookupError:
                 pass
+            except PermissionError as error:
+                denied.append([pid, group, error.errno])
+        # A killed process leaves the scan once it exits; one still listed survived cleanup.
+        deadline, left = time.monotonic() + 5, self.fixture_groups()
+        while left and time.monotonic() < deadline:
+            time.sleep(0.05)
+            left = self.fixture_groups()
+        if left:
+            raise RuntimeError('Fixture processes survived cleanup: ' + repr(sorted(left)) + ' denied ' + repr(denied))
+
+    def assert_gone(self, pid):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            state = subprocess.run(['/bin/ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True, timeout=5).stdout.strip()
+            if not state or state.startswith('Z'):
+                return
+            time.sleep(0.05)
+        self.fail('Group member %d survived fixture cleanup' % pid)
 
     def test_fixture_cleanup_kills_a_surviving_group(self):
-        holder = subprocess.Popen(self.sh('sleep 8; exit 0'), stdin=subprocess.DEVNULL, start_new_session=True)
+        # The holder's own child carries no token, so only a kill of the whole group reaches it.
+        holder = subprocess.Popen(self.sh('sleep 8 & echo $!; wait; :'), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  start_new_session=True)
         try:
+            member = int(holder.stdout.readline())
             self.assertIn((holder.pid, holder.pid), self.fixture_groups())
             self.kill_fixtures()
             self.assertEqual(holder.wait(timeout=5), -signal.SIGKILL)
+            self.assert_gone(member)
         finally:
             if holder.poll() is None:
                 holder.kill()
                 holder.wait(timeout=5)
+            holder.stdout.close()
+
+    def test_fixture_cleanup_finds_a_descendant_after_its_leader_exits(self):
+        holder = subprocess.Popen(self.sh('(sleep 8; :) & echo $!; exit 0'), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  start_new_session=True)
+        try:
+            member = int(holder.stdout.readline())
+            self.assertEqual(holder.wait(timeout=5), 0)
+            self.assertIn((member, holder.pid), self.fixture_groups())
+            self.kill_fixtures()
+            self.assert_gone(member)
+        finally:
+            if holder.poll() is None:
+                holder.kill()
+                holder.wait(timeout=5)
+            holder.stdout.close()
 
     def test_a_command_running_at_the_deadline_is_stopped_with_its_group(self):
         marker = self.capture / 'grandchild-survived'
         # Each member outlives the 1.5 s deadline by seconds; the marker is written only by one the cutoff missed.
-        script = 'sleep 8 & (sleep 3; touch ' + str(marker) + ') & sleep 8'
+        script = '{ sleep 8; :; } & (sleep 3; touch ' + str(marker) + ') & sleep 8; :'
         started = time.time()
         record = C.run_phase(self.capture, 'window-cutoff', self.sh(script), {'PATH': '/usr/bin:/bin'}, self.capture,
                              time.time() + 1.5, poll=0.2, limits=limits_without_process_cap)
@@ -158,13 +206,13 @@ class Phases(unittest.TestCase):
         return json.loads((self.capture / (name + '.json')).read_text()), phases
 
     def test_a_leader_that_exited_before_the_deadline_is_not_a_cutoff(self):
-        record, phases = self.held('held-output', '(sleep 3) & exit 37', time.time() + 1.5, 30)
+        record, phases = self.held('held-output', '(sleep 3; :) & exit 37', time.time() + 1.5, 30)
         self.assertEqual((record['outcome'], record['exitCode']), ('exited-nonzero', 37))
         self.assertEqual(C.classify({'original-build': phases['held-output']}), 'original-command-failed')
 
     def test_output_held_after_the_leader_exits_ends_the_phase_after_grace(self):
         started = time.time()
-        record, _ = self.held('grace', '(sleep 3) & exit 0', time.time() + 60, 0.6)
+        record, _ = self.held('grace', '(sleep 3; :) & exit 0', time.time() + 60, 0.6)
         self.assertEqual((record['outcome'], record['exitCode'], record.get('outputHeldAfterLeaderExit')), ('exited-zero', 0, True))
         self.assertLess(time.time() - started, 30)
 
@@ -184,7 +232,7 @@ class Phases(unittest.TestCase):
         deadline = time.time() + 1.0
         C.P.owned_group_frame = flaky
         try:
-            record = C.run_phase(self.capture, 'unknown-state', self.sh('sleep 0.2; sleep 8'), {'PATH': '/usr/bin:/bin'},
+            record = C.run_phase(self.capture, 'unknown-state', self.sh('sleep 0.2; sleep 8; :'), {'PATH': '/usr/bin:/bin'},
                                  self.capture, deadline, poll=0.2, limits=limits_without_process_cap)
         except C.Refusal:
             record = json.loads((self.capture / 'unknown-state.json').read_text())

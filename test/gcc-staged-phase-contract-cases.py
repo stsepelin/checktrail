@@ -2,8 +2,6 @@
 import copy
 import importlib.util
 import json
-import os
-import signal
 import subprocess
 import sys
 import time
@@ -192,10 +190,8 @@ class PhaseContract(unittest.TestCase):
    claimed=copy.deepcopy(after);claimed['attempts'][-1]['quiescenceObserved']=True
    with self.assertRaisesRegex(ValueError,'Terminal-incomplete'):m.planner.validate_ledger(claimed,config)
   finally:
-   # The child leads its own session, so the whole group goes with it.
-   try:os.killpg(background.pid,signal.SIGKILL)
-   except (ProcessLookupError,PermissionError):pass
-   background.wait(timeout=5)
+   # The child never forks; kill() signals only while Popen has not reaped it.
+   background.kill();background.wait(timeout=5)
 
  def test_every_unconfirmed_failure_family_is_charged_and_cannot_resume(self):
   for kind in ['zero','nonzero','unknown']:
