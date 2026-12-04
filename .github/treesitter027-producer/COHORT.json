@@ -1,13 +1,13 @@
 [
   {
-    "bytes": 23289,
+    "bytes": 25497,
     "file": "native-controller.py",
-    "sha256": "463ae0c80299434286c337ee554524627db3ba1bfe3546d476ac7c8bb138b403"
+    "sha256": "9b116d3cee2623e1132d1426921de1323016cc8fa874dc114384e30e4b774209"
   },
   {
-    "bytes": 8157,
+    "bytes": 9275,
     "file": "original-stage-driver.py",
-    "sha256": "56719c9c9eb0495398f1f80591c9f5dcf673bf7560fec54d00deaf180a78962c"
+    "sha256": "029c83c2aa0ede180cf6caa3554874b9318eac611127f2e5f134ac5f5a3c6b5d"
   },
   {
     "bytes": 8691,
@@ -30,9 +30,9 @@
     "sha256": "33d1e7d6d36f7c17b00e78fa89cbc15d106a2b4120fa825c100c9b53167faadd"
   },
   {
-    "bytes": 21071,
+    "bytes": 21684,
     "file": "admit.py",
-    "sha256": "06bb9d23fc305375f8e7498caab3fb40cbe65e4e37f01d60ef6333c54c3fa49c"
+    "sha256": "8b963676d1dbb4793fef3ee08eb73a13e36ba36821227f46e73f99d2bb9a474b"
   },
   {
     "bytes": 2637,
@@ -45,14 +45,14 @@
     "sha256": "13e5c329bcf4d31c226e9ce606c369d0fcb015302fef729d195ccace8d013231"
   },
   {
-    "bytes": 6920,
+    "bytes": 7946,
     "file": "validate-capture.py",
-    "sha256": "c8e398ac9b626f3767d478d7ca8d348c7a8098f6785f854e8b98c3785242464a"
+    "sha256": "c71e56341129e7600d756368397eafad4a544b8defe0847b36bc0faf9c6bd4c1"
   },
   {
-    "bytes": 31993,
+    "bytes": 57323,
     "file": "test-native-controller.py",
-    "sha256": "6bfd028583bdf9301893d30364006f094c48a71326324d90937e4589d31efe79"
+    "sha256": "5478b147aff83b1832cba9f8a00006084c653df2f451e9b974ce456279b34c50"
   },
   {
     "bytes": 8724,
@@ -60,9 +60,9 @@
     "sha256": "28bac28bdf6d69f3840fd2a84d620441104a7a95ae1ce2f98c1bb5ff1850e5e1"
   },
   {
-    "bytes": 50467,
+    "bytes": 51945,
     "file": "reused-native-v5/controller.py",
-    "sha256": "972a0ebede42ebefa5cf6b643957360756ab8e1184798c6fb31fc723b0b69f55"
+    "sha256": "a1d84c42e85cecc9eb2c1a166fb9754e8d3556ca55bc3e1589b9b6252a1bf3e0"
   },
   {
     "bytes": 14580,
@@ -70,9 +70,9 @@
     "sha256": "d12ce716bfd076de740769a4db1e67a38bee55a38a93751b15ececf108b7b283"
   },
   {
-    "bytes": 18142,
+    "bytes": 19424,
     "file": "reused-sdk-crypto/common.py",
-    "sha256": "7a4074c025b59cfec4bc9af590db385fe6a742aeb1f618e927ac89933ca26a6e"
+    "sha256": "970796a2a6268b398f2e3e52444ff225d16e07eaf5f11387920887eb8f24ca4e"
   },
   {
     "bytes": 1908,
@@ -80,29 +80,29 @@
     "sha256": "39bba5b8b24e96f3c7982d0d9af1869f12e0990fcea5932831d33e5438f350ce"
   },
   {
-    "bytes": 9905,
+    "bytes": 10130,
     "file": "reused-sdk-crypto/envelope.mjs",
-    "sha256": "ef5234172c894d8df88fbe58ae1507cb222facae95d3823bc3bbfee941ee26ef"
+    "sha256": "c05a9e90c27b58e48163d44b7a6a85ce0c635eea2e93ea6290b2661b22837fe9"
   },
   {
-    "bytes": 10905,
+    "bytes": 11582,
     "file": "encrypted-capture.py",
-    "sha256": "6054f45c18fffd5a6af2e7e5b2fe096a15206ff39c8f6b78016225c1884dca04"
+    "sha256": "558e24bb1e385991520e5a8a9c153a35c8bb2606ca9cad7d25097a80df1ddea6"
   },
   {
-    "bytes": 9325,
+    "bytes": 25194,
     "file": "test-encrypted-capture.py",
-    "sha256": "76d8d4e613f50267ff09bd5a8259d255b625f78f4ed704c8f6b5829608f53fdf"
+    "sha256": "17007f1e78778212c5748dba3458effff0d068c1eb49324ec8108f6d8ca735a5"
   },
   {
     "bytes": 544,
     "file": "recipient-public.json",
-    "sha256": "36893bdc2cc7d24aabe526023533fa0f4c6ae39cbf4ab32ad3e275653fdc9863"
+    "sha256": "cc3a7fa083f93ae03b390e24a5dc5da24b6eeb0be59bef7ce9729643f4e6e92b"
   },
   {
-    "bytes": 3664,
+    "bytes": 8251,
     "file": "recover-private-capture.py",
-    "sha256": "c094d68619bfbdf0566b4957eb9724ffcc220607210f6f516ed7371a787542cc"
+    "sha256": "d9c489e67ec9692249251567c9c329dde30ca13dc4aa03cfdc4b099d03d5f506"
   },
   {
     "bytes": 28254,
@@ -110,9 +110,9 @@
     "sha256": "f1515e40043c17feebe35d17c79c0bb73ec60d9781d7867c033d6f9be2bb172c"
   },
   {
-    "bytes": 7786,
+    "bytes": 13629,
     "file": "test-common-lifecycle.py",
-    "sha256": "4ea57e34e8310f3b0cf98582d4ec126e7e8fc3d05927b45e3a5aeb09309bbc06"
+    "sha256": "70418f43ca1c2c9c0c1c363eff85f3d4a0b4962a686964f657cf1b6e799e2a62"
   },
   {
     "bytes": 2416,

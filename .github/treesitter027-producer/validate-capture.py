@@ -6,7 +6,7 @@ spec=importlib.util.spec_from_file_location('tree_capture_controller',HERE/'nati
 def need(c,m):
  if not c:raise ValueError(m)
 def physical(root,relative):
- need(isinstance(relative,str) and relative and not relative.startswith('/') and all(p not in ('','.','..') for p in relative.split('/')),'Capture path unsafe');path=root/relative;s=path.lstat();need(path==path.resolve(strict=True) and stat.S_ISREG(s.st_mode) and s.st_nlink==1,'Physical regular capture required');return path
+ need(isinstance(relative,str) and relative and not relative.startswith('/') and all(p not in ('','.','..') for p in relative.split('/')),'Capture path unsafe');path=root/relative;need(os.path.lexists(path),'Required capture file missing: '+relative);s=path.lstat();need(path==path.resolve(strict=True) and stat.S_ISREG(s.st_mode) and s.st_nlink==1,'Physical regular capture required');return path
 def lifecycle_settled(phase):
  """A null survivor list means observation failed; it is unavailable, not empty."""
  cleanup=phase.get('ownedProcessCleanup')
@@ -22,9 +22,17 @@ def validate(root,manifest,run,attempt,head):
  expected_names=['input-permissions','input-permissions-counterfactual','sdk-runtime-rustc','sdk-runtime-cargo','sdk-runtime-node','sdk-runtime-npm','sdk-npm-cache','original-emsdk-install','original-emsdk-activate','activated-sdk-permissions','activated-sdk-permissions-counterfactual','sdk-runtime-emsdk-node','sdk-runtime-emsdk-python']+[p['id'] for p in C.D.profiles(Path('/source'),Path('/emsdk'))][2:]
  need(names==expected_names and all(p['success'] is True and p['exitCode']==0 for p in phases),'Original stage completion/order differs')
  need(all(lifecycle_settled(p) for p in phases),'Original stage owned-process lifecycle evidence missing or incomplete')
+ # RESULT.json repeats the phase journal; each phase log must be the captured, indexed bytes it recorded.
+ journal=json.loads(physical(root,'PHASES.json').read_bytes());need(journal==phases,'Phase journal differs from RESULT.json phases')
+ indexed={r['relativePath']:r for r in index['files']};work='/private/tmp/checktrail-tree027-'+run+'-'+attempt+'/capture/'
+ for phase in phases:
+  log=phase.get('log');name=phase['phase']+'.log';row=indexed.get(name)
+  need(type(log) is dict and log.get('path')==work+name and row is not None and log.get('bytes')==row['bytes'] and log.get('sha256')==row['sha256'],'Phase log is not its indexed captured bytes: '+phase['phase'])
  for name in ['input-permissions','activated-sdk-permissions']:
   v=json.loads(physical(root,name+'.json').read_bytes());need(v['metadataEndpointMatched'] is True and v['observed']['allSelectedEntriesReadableExecutableAndProtected'] is True and v['observed']['failureCount']==0,'Input permission observation refused')
- ready=json.loads(physical(root,'host-readiness/admission.json').read_bytes());need(ready['allDeclaredHostChecksObserved'] is True and len(ready['checks'])==14 and all(v is True for v in ready['checks'].values()),'Original host readiness refused')
+ ready=json.loads(physical(root,'host-readiness/admission.json').read_bytes());checks=ready.get('checks');context=ready.get('runContext')
+ need(ready.get('allDeclaredHostChecksObserved') is True and type(checks) is dict and set(checks)==set(C.A.HOST_CHECKS) and all(checks[k] is True for k in C.A.HOST_CHECKS),'Original host readiness refused')
+ need(type(context) is dict and context.get('GITHUB_RUN_ID')==run and context.get('GITHUB_RUN_ATTEMPT')==attempt and context.get('GITHUB_SHA')==head,'Host readiness belongs to another run')
  original=json.loads(physical(root,'ORIGINAL-SOURCE-TREES.json').read_bytes());need({r['id']:r['observedTree'] for r in original}=={r['id']:r['materialization']['sourceGitTree'] for r in manifest['primary'] if r['materialization'].get('sourceGitTree')} and all(r['complete'] is True for r in original),'Source root proof differs')
  npm=json.loads(physical(root,'NPM-CACHE.json').read_bytes());need(npm['lockedPaths']==253 and npm['uniqueArchives']==npm['offlineReads']==npm['restoredReads']==245 and npm['corruptPayloadRejected'] is True,'Npm cache scope differs');curated=json.loads(physical(root,'CURATOR-RESULT.json').read_bytes());need(curated['complete'] is True and len(curated['records'])==543,'Custody partition differs')
  pins={r['id']:r for r in C.I.validate(manifest)};need({r['id'] for r in curated['records']}==set(pins) and all(r['sha256']==pins[r['id']]['sha256'] and r['bytes']==pins[r['id']]['bytes'] for r in curated['records']),'Observed input pins differ')

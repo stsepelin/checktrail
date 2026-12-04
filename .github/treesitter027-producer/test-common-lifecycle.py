@@ -1,9 +1,11 @@
 """Tree-copy first-party common.process family: synthetic children only."""
 from pathlib import Path
-import importlib.util,json,os,subprocess,sys,tempfile,time,unittest
+import contextlib,importlib.util,json,os,signal,subprocess,sys,tempfile,threading,time,unittest
 from unittest import mock
 HERE=Path(__file__).resolve().parent;spec=importlib.util.spec_from_file_location('common_candidate',HERE/'reused-sdk-crypto/common.py');C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
+spec=importlib.util.spec_from_file_location('common_guard_controller',HERE/'native-controller.py');NC=importlib.util.module_from_spec(spec);spec.loader.exec_module(NC)
 OBSERVATIONS=[]
+FAMILY="import subprocess,sys,time\nsubprocess.Popen([sys.executable,'-I','-c','import time;time.sleep(30)'])\ntime.sleep(30)\n"
 def command(code):return [sys.executable,'-I','-B','-c',code]
 class CommonLifecycle(unittest.TestCase):
  def setUp(self):self.tmp=tempfile.TemporaryDirectory(prefix='checktrail-common-fixed-');self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve();self.out=self.root/'one'
@@ -62,4 +64,86 @@ class CommonLifecycle(unittest.TestCase):
   with mock.patch.object(C.subprocess,'Popen',side_effect=AssertionError('no child before admission')):
    with self.assertRaisesRegex(C.Refusal,'expired before start'):C.process(command('pass'),self.out,time.monotonic()-1)
   row=self.receipt();self.assertFalse(row['ownedChildStarted']);self.assertIsNone(row['exitCode'])
+class CommonTermination(unittest.TestCase):
+ """Real first-party families and a real runner SIGTERM to this process, guarded on common's own teardown marker."""
+ def setUp(self):self.tmp=tempfile.TemporaryDirectory(prefix='checktrail-common-stop-');self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve();self.out=self.root/'node';self.spawned=[];self.original=C.subprocess.Popen
+ def spawn(self,*a,**k):
+  p=self.original(*a,**k)
+  if k.get('start_new_session'):self.spawned.append(p)
+  return p
+ def guarded(self,deadline,patches=(),code=FAMILY):
+  error=None;guard=None;previous=signal.signal(signal.SIGTERM,lambda *_:None)
+  try:
+   with contextlib.ExitStack() as stack:
+    stack.enter_context(mock.patch.object(C.subprocess,'Popen',side_effect=self.spawn))
+    for target,name,value in patches:stack.enter_context(mock.patch.object(target,name,value))
+    try:
+     with NC.termination_unwinds(C.TEARDOWN) as guard:C.process(command(code),self.out,time.monotonic()+deadline)
+    except BaseException as caught:error=caught
+   gone=None
+   if self.spawned:
+    try:os.killpg(self.spawned[0].pid,0);gone=False
+    except ProcessLookupError:gone=True
+  finally:
+   signal.signal(signal.SIGTERM,previous)
+   for p in self.spawned:
+    # An unreaped child still reserves its group ID; a reaped one proves nothing about that number.
+    if p.returncode is None:
+     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+     p.wait(timeout=5)
+  self.assertEqual(1,len(self.spawned));self.assertEqual([signal.SIGTERM],guard.received)
+  return error,gone,json.loads(self.out.with_suffix('.receipt.json').read_bytes())
+ def assert_settled(self,row,gone):
+  cleanup=row['ownedProcessCleanup'];self.assertTrue(gone,'the utility session must be gone when the stop surfaces');self.assertTrue(cleanup['complete']);self.assertTrue(cleanup['groupAbsent']);self.assertFalse(cleanup['ownershipUnknown']);self.assertEqual(-signal.SIGTERM,self.spawned[0].returncode)
+ def test_stop_during_the_spawn_handoff_still_owns_and_reaps_the_utility(self):
+  def spawn(*a,**k):
+   p=self.spawn(*a,**k)
+   if k.get('start_new_session'):os.kill(os.getpid(),signal.SIGTERM)
+   return p
+  error=None;guard=None;previous=signal.signal(signal.SIGTERM,lambda *_:None)
+  try:
+   with mock.patch.object(C.subprocess,'Popen',side_effect=spawn):
+    try:
+     with NC.termination_unwinds(C.TEARDOWN) as guard:C.process(command(FAMILY),self.out,time.monotonic()+20)
+    except BaseException as caught:error=caught
+   try:os.killpg(self.spawned[0].pid,0);gone=False
+   except ProcessLookupError:gone=True
+  finally:
+   signal.signal(signal.SIGTERM,previous)
+   for p in self.spawned:
+    # An unreaped child still reserves its group ID; a reaped one proves nothing about that number.
+    if p.returncode is None:
+     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(p.pid,signal.SIGKILL)
+     p.wait(timeout=5)
+  self.assertEqual(1,len(self.spawned));self.assertEqual([signal.SIGTERM],guard.received);self.assertIsInstance(error,C.Refusal)
+  row=json.loads(self.out.with_suffix('.receipt.json').read_bytes());self.assert_settled(row,gone)
+  self.assertEqual('RunnerTermination',row['spawnDeferredTermination']['type']);self.assertEqual('RunnerTermination',row['startOrSupervisionErrorType']);self.assertTrue(row['ownedChildStarted']);self.assertEqual(self.spawned[0].pid,row['ownedPID'])
+ def test_first_stop_during_owned_cleanup_is_raised_after_the_receipt(self):
+  real=C.owned_group_frame;seen=[]
+  def frame(pid,timeout=1):
+   seen.append(pid)
+   if len(seen)==1:os.kill(os.getpid(),signal.SIGTERM)
+   return real(pid,timeout=timeout)
+  error,gone,row=self.guarded(.5,[(C,'owned_group_frame',frame)])
+  self.assertIsInstance(error,NC.RunnerTermination);self.assert_settled(row,gone);self.assertGreaterEqual(len(seen),2)
+  self.assertEqual('owned command deadline',row['primaryFailure']['reason']);self.assertEqual('RunnerTermination',row['deferredTermination']['type']);self.assertEqual('owned command deadline',row['reason'])
+ def test_first_stop_during_the_receipt_write_revokes_completion_credit(self):
+  real=C.deadline_receipt;writes=[]
+  def receipt(*a,**k):
+   writes.append(1)
+   if len(writes)==1:os.kill(os.getpid(),signal.SIGTERM)
+   return real(*a,**k)
+  error=None;guard=None;previous=signal.signal(signal.SIGTERM,lambda *_:None)
+  try:
+   with mock.patch.object(C,'deadline_receipt',receipt):
+    try:
+     with NC.termination_unwinds(C.TEARDOWN) as guard:C.process(command('print(137)'),self.out,time.monotonic()+20)
+    except BaseException as caught:error=caught
+  finally:signal.signal(signal.SIGTERM,previous)
+  self.assertIsInstance(error,NC.RunnerTermination);self.assertEqual([signal.SIGTERM],guard.received)
+  row=json.loads(self.out.with_suffix('.receipt.json').read_bytes());self.assertEqual(0,row['exitCode']);self.assertEqual('owned command stopped by runner termination',row['reason']);self.assertEqual('RunnerTermination',row['deferredTermination']['type']);self.assertTrue(row['ownedProcessCleanup']['complete'])
+ def test_stop_while_the_utility_runs_unwinds_through_cleanup(self):
+  threading.Timer(.5,os.kill,(os.getpid(),signal.SIGTERM)).start();started=time.monotonic()
+  error,gone,row=self.guarded(20)
+  self.assertIsInstance(error,C.Refusal);self.assertLess(time.monotonic()-started,8);self.assert_settled(row,gone);self.assertEqual('RunnerTermination',row['startOrSupervisionErrorType']);self.assertNotIn('deferredTermination',row)
 if __name__=='__main__':unittest.main()
