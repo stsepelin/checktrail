@@ -28,3 +28,6 @@ scripts/producer-sdk10/test_crypto.mjs
 # Preserve generated WASI SDK 34 carrier pins checked by generate-pins.py --check.
 .github/wasi-sdk34-producer/inputs.json
 .github/wasi-sdk34-producer/cargo-resolution.json
+
+# Preserve byte-pinned consumer trace observations bound by the GCC 12 attestation record.
+docs/measurements/consumer-trace-*/observation.json
