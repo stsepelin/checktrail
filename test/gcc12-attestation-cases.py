@@ -1405,11 +1405,19 @@ class CommittedRecord(unittest.TestCase):
     def package(self, name):
         return next(row for row in self.record['packages'] if row['package'] == name)
 
+    def traced_only(self, trace):
+        """A traced, not executed file no entry point reaches, in a package with another
+        such file, so dropping it changes no entry point, execution or package role."""
+        reached = set()
+        for row in self.record['consumers']:
+            for entry in row['executedEntryPoints']:
+                reached.add(entry['resolvedPath'])
+                reached.update(library['path'] for library in entry['loadedLibraries'])
+        loose = [item for item in trace['tracedFiles'] if item['physicalPath'] not in reached and not item['exec']]
+        return next(item for item in loose if sum(1 for other in loose if other['package'] == item['package']) > 1)
+
     def test_traced_file_must_stay_a_consumed_file(self):
-        # A package with another consumed file keeps its role, so only the reconciliation can refuse.
-        trace = self.traced()
-        item = next(item for item in trace['tracedFiles']
-                    if sum(1 for other in trace['tracedFiles'] if other['package'] == item['package']) > 1)
+        item = self.traced_only(self.traced())
         row = self.package(item['package'])
         row['consumedFiles'] = [entry for entry in row['consumedFiles'] if entry['physicalPath'] != item['physicalPath']]
         self.refused(self.record, 'Consumed gcc-12 files differ from the consumer entry points that reach them')
@@ -1442,15 +1450,19 @@ class CommittedRecord(unittest.TestCase):
         self.refused(self.record, 'Traced exclusion evidence differs from the traces for ' + re.escape(row['package']))
 
     def test_traced_consumption_must_follow_its_observation(self):
+        # A consistent removal passes every data-only check; only deriving the
+        # consumption again from the bound observation notices it.
         trace = self.traced()
-        dropped = trace['tracedFiles'].pop()
+        dropped = self.traced_only(trace)
+        trace['tracedFiles'].remove(dropped)
         row = self.package(dropped['package'])
         for entry in row['consumedFiles']:
             if entry['physicalPath'] == dropped['physicalPath']:
                 entry['consumers'].remove(trace['consumer'])
         row['consumedFiles'] = [entry for entry in row['consumedFiles'] if entry['consumers']]
-        with self.assertRaises(m.Refused):
-            self.outcome(self.record)
+        row['consumerEdges'] = sorted({consumer for entry in row['consumedFiles'] for consumer in entry['consumers']})
+        m.check_record(self.record)
+        self.refused(self.record, 'Traced consumption of %s differs from its observation' % re.escape(trace['consumer']))
 
     def test_changed_observation_is_refused(self):
         trace = self.traced()
