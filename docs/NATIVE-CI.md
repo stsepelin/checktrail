@@ -313,7 +313,8 @@ native acceptance.
 
 A reviewed documentary measurement keeps the shared controls only while no
 first-party code reads it. The GCC 12 attestation verifier reads the GLIBC u13
-producer record, so that record is not documentary and selects full
+producer record, and the Temurin publisher-signature verifier reads the Temurin
+25 producer record, so neither is documentary and both select full
 verification; a routing test fails when code starts naming another one.
 
 A measurement record that a change adds takes the Markdown route when nothing
@@ -343,7 +344,11 @@ Markdown, locks and generated path inventories, are a reviewed, counted set in
 so a new site or an edited reader fails that always-selected test until it is
 reviewed. The scan reads tracked blobs from Git, so a symlink is read as its link
 text. The patterns are matched per line: a directory listing call whose `docs`
-argument sits on a later line than the call is not recognized. The
+argument sits on a later line than the call is not recognized. The A02 identity
+guard (`scripts/gate-a-a02-identities.mjs`) takes its directories, `docs/` ones
+included, from its map rather than from code, so the scan cannot see it; its
+test is a shared control of every affected plan, admitted records included, and
+a routing test fails if it stops being one. The
 admission is a lexical boundary over this repository's own files, not a proof
 about arbitrary code. Declared native owners of an admitted record are still
 selected. Like Markdown, an admitted record does not run the package/mutation

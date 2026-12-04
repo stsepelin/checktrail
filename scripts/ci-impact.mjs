@@ -24,7 +24,6 @@ const retainedArtifactDirectory =
 // are not among the shared controls.
 const documentaryMeasurementFiles = new Set([
   "docs/measurements/sdk4-fork-original-notice-preservation-2026-11-17.json",
-  "docs/measurements/temurin25-original-producer-2026-11-17.json",
 ]);
 // Reviewed shared helper/preparation controls run as complete test files.
 // Derive their native consumers from the exact declared inputs; do not

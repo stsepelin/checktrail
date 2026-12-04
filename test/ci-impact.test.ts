@@ -1205,8 +1205,16 @@ test("CI retained artifact data requires whole shared audits without unrelated n
 });
 const documentaryMeasurements = [
   "docs/measurements/sdk4-fork-original-notice-preservation-2026-11-17.json",
-  "docs/measurements/temurin25-original-producer-2026-11-17.json",
 ] as const;
+// Records that first-party code reads, so they route to full verification.
+const readMeasurements: Record<string, string> = {
+  // The GCC 12 attestation verifier.
+  "docs/measurements/glibc-u13-original-producer-2026-11-17.json":
+    "scripts/producer-qualification/gcc12-attestation.py",
+  // The Temurin publisher-signature verifier binds the J8 source-build record.
+  "docs/measurements/temurin25-original-producer-2026-11-17.json":
+    "scripts/producer-qualification/temurin-attestation.py",
+};
 test("CI reviewed documentary measurements retain complete shared controls and exact native consumers", () => {
   for (const file of documentaryMeasurements) {
     const result = plan([file]);
@@ -1292,7 +1300,7 @@ test("CI documentary measurements are named by no first-party code outside the r
   ]);
   for (const file of [
     ...documentaryMeasurements,
-    "docs/measurements/glibc-u13-original-producer-2026-11-17.json",
+    ...Object.keys(readMeasurements),
   ]) {
     const holders = execFileSync(
       "git",
@@ -1302,12 +1310,10 @@ test("CI documentary measurements are named by no first-party code outside the r
       .split("\0")
       .filter(Boolean)
       .filter((holder) => !holder.endsWith(".md") && !routing.has(holder));
-    if (file.includes("glibc-u13")) {
-      // Read by the GCC 12 attestation verifier, so it routes to full.
-      assert.ok(
-        holders.includes("scripts/producer-qualification/gcc12-attestation.py"),
-      );
-      assert.equal(plan([file]).mode, "full");
+    const reader = readMeasurements[file];
+    if (reader) {
+      assert.ok(holders.includes(reader), file);
+      assert.equal(plan([file]).mode, "full", file);
     } else assert.deepEqual(holders, [], file);
   }
 });
@@ -1799,10 +1805,12 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
     "scripts/audit-context-grammars.mjs": 1,
     "scripts/ci-impact.mjs": 3,
     "test/context-runtime-proof-ci.test.ts": 3,
-    "test/ci-impact.test.ts": 20,
+    "test/ci-impact.test.ts": 22,
     // Attributes for existing directories; a new record joins none of them.
-    ".gitattributes": 5,
-    ".prettierignore": 1,
+    ".gitattributes": 7,
+    // Formatter exclusions, one a glob for future consumer-trace directories.
+    // They skip formatting a matching record and read none.
+    ".prettierignore": 2,
     // Node producer bundle archives under the bundle's own docs/ directory.
     "scripts/acquire-node-original-inputs.mjs": 1,
     "scripts/producer-qualification/node-original-profile.mjs": 3,
@@ -1814,6 +1822,11 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
     "test/external-evaluation.test.ts": 1,
     "test/external-ruff.test.ts": 1,
     "test/impact.test.ts": 1,
+    // These check that a path stored in a record lies under docs/measurements/:
+    // the Binaryen notice record's bodies and the A04 record's consumer traces.
+    // Naming a new record there is a non-Markdown holder, so it is not admitted.
+    ".github/binaryen-producer/notice_record.py": 1,
+    "scripts/producer-qualification/gcc12-attestation.py": 2,
   };
   // That reason holds for the reviewed bytes only: any edit to one of these
   // readers needs a fresh review of which names it can reach.
@@ -1824,6 +1837,10 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
       "a93b13fdf6409c745aa804e7af5f979fad884f97",
     "test/external-ruff.test.ts": "90ad1694b001ce8b43ef48b323f7077f4aacdeeb",
     "test/impact.test.ts": "7c90cf66238d20f985bd71e84e76f5f667cd1661",
+    ".github/binaryen-producer/notice_record.py":
+      "1bdffe9c21fcad9434efa576341ca737d30f360e",
+    "scripts/producer-qualification/gcc12-attestation.py":
+      "f42e1c3d7fd28df6a97cffae9ce5f5116553182a",
   };
   // Prose, retained data, locks and generated path inventories are not read
   // as code; every other tracked file is, including root configuration.
@@ -1858,6 +1875,31 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
       ).trim(),
       blob,
       file,
+    );
+  }
+});
+test("CI admitted records keep the A02 identity guard, which reads docs/ directories its map names", async () => {
+  // The scan above finds names written in code. The A02 guard instead
+  // enumerates the directories its map lists, docs/ ones included, so it can
+  // reach a record that no file names. It stays covered only because its test
+  // is a shared control of every affected plan, which admission keeps.
+  const a02 = await import(
+    new URL("scripts/gate-a-a02-identities.mjs", root).href
+  );
+  const map = JSON.parse(await readFile(new URL(a02.MAP_PATH, root), "utf8"));
+  assert.ok(
+    map.sources.some((source: { directory: string }) =>
+      source.directory.startsWith("docs/"),
+    ),
+  );
+  for (const record of [addedRecord, addedDirectory + "observation.json"]) {
+    const admitted = plan([record], { addedMeasurementRecords: [record] });
+    assert.equal(admitted.mode, "affected", record);
+    assert.ok(
+      admitted.sharedTestFiles.includes(
+        "dist/test/gate-a-a02-identities.test.js",
+      ),
+      record,
     );
   }
 });
