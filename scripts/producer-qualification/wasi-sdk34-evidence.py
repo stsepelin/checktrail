@@ -1,21 +1,38 @@
 """Verify a WASI SDK 34 producer evidence artifact and derive its public record.
 
 Every outcome is derived from the raw receipts and the carrier's pins at the
-run's head: phase outcomes from exit codes and observed leader exits, cleanup
-from the reused supervisor's own observations, the window from the pinned
-budget and the job clock, completeness from the member inventories. The
-controller's own flags and summaries are treated as claims and must agree
-with the derivation. Nothing in the artifact is executed, every read stays
-inside the artifact, and the record holds aggregates only.
+run's head:
+- phase outcomes from exit codes and observed leader exits, bound to the
+  commands the carrier runs;
+- cleanup from the reused supervisor's own observations;
+- the window and the order of phases from the pinned budget and the GitHub
+  job's clock, conclusion and steps;
+- completeness from the member inventories;
+- test, crate and download facts from the build log, when it was kept whole.
+
+The controller's flags and summaries are claims that must agree with the
+derivation. Nothing in the artifact is executed, every read stays inside the
+artifact, and the record holds aggregates only. Its `derived` value is what
+this script prints.
 """
-import argparse, hashlib, json, os, re, stat, sys
+import argparse, calendar, hashlib, json, os, re, stat, sys, time
 from pathlib import Path, PurePosixPath
 
 PHASE = re.compile(r'^[a-z][a-z0-9-]{0,63}$')
-PREPARATION_PHASES = ('git-clone', 'git-checkout', 'git-fetch-tags', 'git-submodules', 'cargo-resolution-control')
-ORIGINAL_PHASES = ('original-build', 'original-finalize')
+PREPARATION = ('git-clone', 'git-checkout', 'git-fetch-tags', 'git-submodules', 'cargo-resolution-control')
+ORIGINAL = ('original-build', 'original-finalize')
 CLEANUP_SECONDS = 10
-GITHUB_TIME = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
+CLOCK_SLACK = 2
+CONTROLLER_STEP = 'Run the original build and finalize sequentially in this one job'
+CLEANUP_STEP = 'Remove the owned build tree and record when, before the evidence is retained'
+UPLOAD_STEP = 'Run actions/upload-artifact@'
+WORK_ENTRIES = {'cargo-home', 'ccache', 'finalize-bin', 'home', 'hostbin', 'notice-inputs', 'source', 'tmp', 'tools', 'vendor'}
+CTEST = re.compile(rb'\n([0-9]+)% tests passed, ([0-9]+) tests failed out of ([0-9]+)\n')
+NOT_RUN = re.compile(rb'\nThe following tests did not run:\n((?:\t[^\n]*\n)*)')
+COMPILING = re.compile(rb'Compiling ([A-Za-z0-9_-]+) v([0-9][^ \r\n]*)')
+SKIPPED_DOWNLOAD = b'-- File already exists and hash match (skip download):'
+RECIPE_DOWNLOAD = re.compile(rb"-- Using src='(https://[^']+)'")
+SHA = re.compile(r'^[0-9a-f]{64}$')
 
 
 class Refusal(ValueError):
@@ -35,11 +52,10 @@ class Artifact:
         need(self.root.is_dir(), 'Artifact directory required')
 
     def path(self, relative):
-        parts = PurePosixPath(relative).parts
-        need(relative and not PurePosixPath(relative).is_absolute() and all(p not in ('', '.', '..') for p in parts),
-             'Artifact path escapes: ' + str(relative))
+        pure = PurePosixPath(relative)
+        need(relative and not pure.is_absolute() and all(p not in ('', '.', '..') for p in pure.parts), 'Artifact path escapes: ' + str(relative))
         current = self.root
-        for part in parts:
+        for part in pure.parts:
             current = current / part
             need(not current.is_symlink(), 'Artifact path through a link: ' + str(relative))
         return current
@@ -49,12 +65,24 @@ class Artifact:
 
     def bytes(self, relative):
         path = self.path(relative)
-        info = path.lstat()
-        need(stat.S_ISREG(info.st_mode), 'Not a regular artifact file: ' + str(relative))
+        need(path.exists() or path.is_symlink(), 'Evidence file missing: ' + str(relative))
+        need(stat.S_ISREG(path.lstat().st_mode), 'Not a regular artifact file: ' + str(relative))
         return path.read_bytes()
 
     def json(self, relative):
         return json.loads(self.bytes(relative))
+
+    def files_under(self, relative):
+        base = self.path(relative)
+        if not base.exists():
+            return set()
+        found = set()
+        for folder, dirs, files in os.walk(base, followlinks=False):
+            for name in dirs + files:
+                need(not (Path(folder) / name).is_symlink(), 'Link inside the artifact: ' + name)
+            for name in files:
+                found.add((Path(folder) / name).relative_to(base).as_posix())
+        return found
 
 
 def sha256(data):
@@ -62,9 +90,20 @@ def sha256(data):
 
 
 def epoch(text):
-    need(isinstance(text, str) and GITHUB_TIME.match(text), 'GitHub timestamp shape')
-    import calendar, time
+    need(isinstance(text, str) and re.match(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$', text), 'GitHub timestamp shape')
     return calendar.timegm(time.strptime(text, '%Y-%m-%dT%H:%M:%SZ'))
+
+
+def lock_packages(lock):
+    packages, current = [], None
+    for line in lock.decode().splitlines():
+        if line == '[[package]]':
+            current = {}
+            packages.append(current)
+        elif current is not None and ' = "' in line and not line.startswith(' '):
+            key, value = line.split(' = ', 1)
+            current[key] = json.loads(value)
+    return packages
 
 
 def cleanup_complete(observed):
@@ -73,34 +112,74 @@ def cleanup_complete(observed):
             and observed.get('ownershipUnknown') is False and observed.get('elapsedSeconds', CLEANUP_SECONDS) < CLEANUP_SECONDS)
 
 
-def derive_phase(artifact, name, deadline_bound):
+def expected_command(name, work, inputs):
+    source = work + '/source'
+    u = inputs['upstream']
+    commands = {
+        'git-clone': (['git', 'clone', '--no-checkout', u['repository'], source], work + '/tmp'),
+        'git-checkout': (['git', '-C', source, 'checkout', '--detach', u['commit']], work),
+        'git-fetch-tags': (['git', '-C', source, 'fetch', '--tags', '--force'], work),
+        'git-submodules': (['git', '-C', source, 'submodule', 'update', '--init', '--depth', '64', '--jobs', '3'], work),
+        'cargo-resolution-control': (['cargo', 'generate-lockfile', '--offline'], work + '/tmp/resolution-control'),
+        'original-build': (['/bin/bash', './ci/build.sh'], source),
+        'original-finalize': (['/bin/sh', './ci/merge-artifacts.sh'], source),
+    }
+    base = name.split('-retry-')[0]
+    need(base in commands and (name == base or base in ('git-clone', 'git-submodules')), 'Unknown phase: ' + name)
+    return commands[base]
+
+
+def derive_phase(artifact, name, deadline, work, inputs):
     need(PHASE.match(name), 'Phase name grammar: ' + name)
     receipt = artifact.json(name + '.json')
     need(receipt.get('phase') == name, 'Phase receipt names another phase: ' + name)
+    argv, cwd = expected_command(name, work, inputs)
+    need(receipt.get('argv') == argv and receipt.get('cwd') == cwd, 'Phase command differs from the carrier: ' + name)
     log = artifact.bytes(name + '.log')
     need(len(log) == receipt['log']['bytes'] == receipt['logBytesRetained'] and sha256(log) == receipt['log']['sha256'],
          'Phase log differs from its receipt: ' + name)
     need(receipt['logBytesObserved'] >= receipt['logBytesRetained'], 'Phase log accounting: ' + name)
-    started, ended, deadline = receipt['startedEpoch'], receipt['endedEpoch'], receipt['deadlineEpoch']
+    started, ended = receipt['startedEpoch'], receipt['endedEpoch']
     need(started <= ended and abs((ended - started) - receipt['elapsedSeconds']) < 1, 'Phase timing: ' + name)
-    need(deadline == deadline_bound(name), 'Phase deadline differs from the verified bound: ' + name)
+    need(receipt['deadlineEpoch'] == deadline, 'Phase deadline differs from the verified bound: ' + name)
     cleanup = receipt['ownedProcessCleanup']
-    survivors = receipt.get('sessionSurvivors')
-    clean = cleanup_complete(cleanup) and survivors == []
+    clean = cleanup_complete(cleanup) and receipt.get('sessionSurvivors') == []
     exit_code = cleanup.get('leaderExitCode')
     need(exit_code == receipt['exitCode'], 'Phase exit code differs from the supervisor: ' + name)
-    observed_exit = receipt.get('leaderExitObservedEpoch')
-    if observed_exit is not None and observed_exit <= deadline and exit_code is not None:
+    observed = receipt.get('leaderExitObservedEpoch')
+    state = receipt.get('leaderStateAtDeadline')
+    need(observed is None or started <= observed <= ended, 'Leader exit observed outside its phase: ' + name)
+    if receipt['outcome'] == 'interrupted':
+        need(isinstance(receipt.get('interruption'), str), 'Interruption without its cause: ' + name)
+        outcome = 'interrupted'
+    elif observed is not None and observed <= deadline and exit_code is not None:
         outcome = 'exited-zero' if exit_code == 0 else 'exited-nonzero'
-    elif started < deadline:
+    elif ended >= deadline and state in ('running', 'exited-after', 'unknown'):
         outcome = 'deadline-reached-while-running'
     else:
-        outcome = 'not-started'
+        outcome = 'unobserved'
     need(outcome == receipt['outcome'], 'Phase outcome differs from its derivation: ' + name)
-    return {'outcome': outcome, 'exitCode': exit_code, 'startedEpoch': started, 'endedEpoch': ended,
-            'elapsedSeconds': ended - started, 'deadlineEpoch': deadline, 'leaderExitObservedEpoch': observed_exit,
-            'leaderStateAtDeadline': receipt.get('leaderStateAtDeadline'), 'cleanupComplete': clean,
-            'log': {'bytes': len(log), 'sha256': sha256(log)}, 'logBytesObserved': receipt['logBytesObserved']}
+    return {'outcome': outcome, 'exitCode': exit_code, 'startedEpoch': started, 'endedEpoch': ended, 'elapsedSeconds': ended - started,
+            'deadlineEpoch': deadline, 'leaderExitObservedEpoch': observed, 'leaderStateAtDeadline': state, 'cleanupComplete': clean,
+            'logComplete': receipt['logBytesObserved'] == receipt['logBytesRetained'],
+            'log': {'bytes': len(log), 'sha256': sha256(log), 'observedBytes': receipt['logBytesObserved']}}
+
+
+def derive_job(jobs, run, attempt, head):
+    rows = [j for j in jobs['jobs'] if j['name'] == 'producer']
+    need(len(rows) == 1, 'One producer job expected')
+    gh = rows[0]
+    need(str(gh['run_id']) == run and str(gh['run_attempt']) == attempt and gh['head_sha'] == head, 'Job identity differs')
+    need(gh['status'] == 'completed' and gh['labels'] == ['macos-15'], 'Job status or runner label differs')
+    steps = {}
+    for step in gh['steps']:
+        for key, prefix in (('controller', CONTROLLER_STEP), ('cleanup', CLEANUP_STEP), ('upload', UPLOAD_STEP)):
+            if step['name'].startswith(prefix):
+                need(key not in steps, 'Duplicate job step: ' + key)
+                steps[key] = {'conclusion': step['conclusion'], 'startedEpoch': epoch(step['started_at']), 'completedEpoch': epoch(step['completed_at'])}
+    need(set(steps) == {'controller', 'cleanup', 'upload'}, 'Producer job steps missing')
+    return {'id': gh['id'], 'startedEpoch': epoch(gh['started_at']), 'completedEpoch': epoch(gh['completed_at']), 'conclusion': gh['conclusion'],
+            'runner': gh['runner_name'], 'labels': gh['labels'], 'steps': steps}
 
 
 def derive_window(window, budget, job):
@@ -108,8 +187,8 @@ def derive_window(window, budget, job):
     need(reserve == budget['finalizationReserveSeconds'] and window['reserveSeconds'] == budget['reserveSeconds'], 'Reserve differs from the pin')
     need(window['setupAllowanceSeconds'] == budget['setupAllowanceSeconds'], 'Setup allowance differs from the pin')
     start = window['jobStartEpoch']
-    # The clock is taken by the first step, after GitHub's job start and inside the setup allowance.
-    need(job['startedEpoch'] <= start <= job['startedEpoch'] + budget['setupAllowanceSeconds'], 'Job clock outside the GitHub job start')
+    # The first step takes the clock after GitHub's job start, inside the setup allowance.
+    need(job['startedEpoch'] - CLOCK_SLACK <= start <= job['startedEpoch'] + budget['setupAllowanceSeconds'], 'Job clock outside the GitHub job start')
     deadline = start - budget['setupAllowanceSeconds'] + budget['jobMinutes'] * 60
     end = deadline - reserve
     opened = window['windowStartEpoch']
@@ -135,7 +214,7 @@ def usable(member, by_path, root):
     return target.get('type') == 'file' and target.get('bytes', 0) > 0 and bool(target['mode'] & 0o111)
 
 
-def derive_outputs(artifact, inputs):
+def derive_outputs(artifact, inputs, result):
     selected = inputs['selectedArtifact']
     publisher = artifact.json('PUBLISHER-MEMBERS.json')
     built = artifact.json('BUILT-MEMBERS.json')
@@ -143,76 +222,68 @@ def derive_outputs(artifact, inputs):
     b = {r['path']: r for r in built}
     need(len(a) == len(publisher) == selected['members'] and len(b) == len(built), 'Member inventory duplicates or count')
     common = set(a) & set(b)
-    identical = sum(1 for p in common if a[p] == b[p])
-    differing = sorted(p for p in common if a[p] != b[p])
+    identical_entries = sum(1 for p in common if a[p] == b[p])
+    files = [p for p in common if a[p]['type'] == b[p]['type'] == 'file']
+    equal_bodies = sum(1 for p in files if (a[p]['bytes'], a[p]['sha256']) == (b[p]['bytes'], b[p]['sha256']))
+    categories = {}
+    for path in sorted(p for p in common if a[p] != b[p]):
+        x, y = a[path], b[path]
+        kind = 'content' if (x.get('sha256'), x.get('target'), x['type']) != (y.get('sha256'), y.get('target'), y['type']) else 'mode-only'
+        key = kind + ':' + '/'.join(path.split('/')[1:3])
+        categories[key] = categories.get(key, 0) + 1
     root = selected['root']
     missing = [m['path'] for m in selected['requiredMembers'] if not usable(m, b, root)]
-    version = b.get(root + '/VERSION', {})
-    version_matches = version.get('sha256') == sha256(selected['version'].encode())
-    publisher_version = a.get(root + '/VERSION', {}).get('sha256') == sha256(selected['version'].encode())
-    need(publisher_version and not [m for m in selected['requiredMembers'] if not usable(m, a, root)],
-         'Publisher inventory does not satisfy its own pins')
-    categories = {}
-    for path in differing:
-        x, y = a[path], b[path]
-        kind = 'content' if x.get('sha256') != y.get('sha256') or x.get('target') != y.get('target') else 'mode-only'
-        area = '/'.join(path.split('/')[1:3])
-        key = kind + ':' + area
-        categories[key] = categories.get(key, 0) + 1
-    derived = {'publisherMembers': len(a), 'builtMembers': len(b), 'samePathSet': set(a) == set(b),
-               'identicalMembers': identical, 'differingMembers': len(differing), 'differingByKindAndArea': categories,
-               'requiredMembers': len(selected['requiredMembers']), 'requiredMissing': missing, 'versionMatches': version_matches,
-               'complete': not missing and version_matches}
+    version_matches = b.get(root + '/VERSION', {}).get('sha256') == sha256(selected['version'].encode())
+    need(a.get(root + '/VERSION', {}).get('sha256') == sha256(selected['version'].encode())
+         and all(usable(m, a, root) for m in selected['requiredMembers']), 'Publisher inventory does not satisfy its own pins')
     claimed = artifact.json('OUTPUTS.json')
-    need(claimed['comparison']['identicalMembers'] == identical and claimed['comparison']['samePathSet'] == derived['samePathSet'],
+    need(result.get('outputs') == claimed, 'Result outputs differ from OUTPUTS.json')
+    need(claimed['comparison']['identicalMembers'] == identical_entries and claimed['comparison']['samePathSet'] == (set(a) == set(b)),
          'Claimed member comparison differs from the inventories')
-    need(claimed['completeness']['complete'] == derived['complete'], 'Claimed completeness differs from the inventories')
+    need(claimed['completeness']['complete'] == (not missing and version_matches), 'Claimed completeness differs from the inventories')
     need(claimed['embeddedCrates'] == sorted(inputs['cargo']['embeddedInPublisherBinary']), 'Rebuilt linker crate set differs from the pin')
+    archive = claimed['archive']
+    need(archive['name'] == selected['root'] + '.tar.gz' and archive['bytes'] > 0 and SHA.match(archive['sha256'])
+         and claimed['publisherArchiveSHA256'] == selected['sha256'] and claimed['dist'] == [archive['name']], 'Selected archive identity')
     linker = b.get(root + '/bin/wasm-component-ld', {})
-    derived['archive'] = {'name': claimed['archive']['name'], 'bytes': claimed['archive']['bytes'], 'sha256': claimed['archive']['sha256'],
-                          'retainedInArtifact': False}
-    derived['componentLinker'] = {'bytes': linker.get('bytes'), 'sha256': linker.get('sha256'), 'embeddedCratesEqualPin': True,
-                                  'byteEqualToPublisher': linker == a.get(root + '/bin/wasm-component-ld')}
-    return derived, claimed
+    return {'publisherMembers': len(a), 'builtMembers': len(b), 'samePathSet': set(a) == set(b),
+            'identicalInventoryEntries': identical_entries, 'regularFilesCompared': len(files), 'identicalFileBodies': equal_bodies,
+            'differingEntriesByKindAndArea': categories, 'requiredMembers': len(selected['requiredMembers']), 'requiredMissing': missing,
+            'versionMatches': version_matches, 'complete': not missing and version_matches,
+            'archive': {'name': archive['name'], 'bytes': archive['bytes'], 'sha256': archive['sha256'], 'digestSource': 'producer-reported',
+                        'retainedInArtifact': False},
+            'componentLinker': {'bytes': linker.get('bytes'), 'sha256': linker.get('sha256'),
+                                'bodyEqualToPublisher': linker.get('sha256') == a.get(root + '/bin/wasm-component-ld', {}).get('sha256')}}
 
 
-CTEST = re.compile(rb'\n100% tests passed, 0 tests failed out of ([0-9]+)\n|\n([0-9]+)% tests passed, ([0-9]+) tests failed out of ([0-9]+)\n')
-COMPILING = re.compile(rb'Compiling ([A-Za-z0-9_-]+) v([0-9][^ \r\n]*)')
-SKIPPED_DOWNLOAD = b'-- File already exists and hash match (skip download):'
-RECIPE_DOWNLOAD = re.compile(rb"-- Using src='(https://[^']+)'")
-
-
-def lock_packages(lock):
-    packages, current = [], None
-    for line in lock.decode().splitlines():
-        if line == '[[package]]':
-            current = {}
-            packages.append(current)
-        elif current is not None and ' = "' in line and not line.startswith(' '):
-            key, value = line.split(' = ', 1)
-            current[key] = json.loads(value)
-    return packages
-
-
-def derive_build_log(artifact, inputs, lock):
-    """Facts the original command printed itself: its own test summary, the
-    crates Cargo compiled, and every archive the recipe fetched or reused."""
+def derive_build_log(artifact, phase, inputs, lock, succeeded):
+    """Facts the original command printed itself. A truncated log keeps only
+    what its retained prefix proves; a failed command keeps no success facts."""
     log = artifact.bytes('original-build.log')
-    totals = CTEST.findall(log)
-    need(len(totals) == 1, 'One ctest summary expected in the build log')
-    passed_all, percent, failed, total = totals[0]
-    tests = {'total': int(passed_all or total), 'failed': 0 if passed_all else int(failed)}
+    value = {'logComplete': phase['logComplete'], 'retainedBytes': phase['log']['bytes'], 'observedBytes': phase['log']['observedBytes']}
     compiled = sorted(set((n.decode(), v.decode()) for n, v in COMPILING.findall(log)))
     locked = {(p['name'], p['version']) for p in lock_packages(lock)}
-    root = inputs['cargo']['root']
-    need(compiled and set(compiled) <= locked, 'Cargo compiled a crate outside the reconstructed lock')
-    need(b'Installed package `' + root['name'].encode() + b' v' + root['version'].encode() + b'`' in log, 'Component linker install not observed')
+    need(set(compiled) <= locked, 'Cargo compiled a crate outside the reconstructed lock')
+    value['cargoCompiledCrates'] = len(compiled)
+    value['cargoLockPackages'] = len(locked)
     fetched = sorted(set(u.decode() for u in RECIPE_DOWNLOAD.findall(log)))
-    pinned_urls = {r['url'] for r in inputs['externalProjectArchives']}
-    return {'ctest': tests, 'cargoCompiledCrates': len(compiled), 'cargoLockPackages': len(locked),
-            'seededArchivesReused': log.count(SKIPPED_DOWNLOAD), 'seededArchivesPinned': len(pinned_urls),
-            'recipeDownloads': [{'url': u, 'times': log.count(b"-- Using src='" + u.encode() + b"'"), 'pinnedByCarrier': u in pinned_urls,
-                                 'recipeHashVerified': False} for u in fetched]}
+    pinned = {r['url'] for r in inputs['externalProjectArchives']}
+    value['seededArchivesReused'] = log.count(SKIPPED_DOWNLOAD)
+    value['recipeDownloads'] = [{'url': u, 'times': log.count(b"-- Using src='" + u.encode() + b"'"), 'pinnedByCarrier': u in pinned,
+                                 'recipeHashVerified': False} for u in fetched]
+    value['ctest'] = None
+    if succeeded and phase['logComplete']:
+        totals = CTEST.findall(log)
+        need(len(totals) == 1, 'One ctest summary expected after a successful build')
+        percent, failed, total = (int(x) for x in totals[0])
+        not_run = NOT_RUN.findall(log)
+        skipped = sum(len([l for l in block.split(b'\n') if l.strip()]) for block in not_run)
+        need(total > 0 and failed == 0 and skipped == 0, 'Build exited zero without every test executed and passing')
+        root = inputs['cargo']['root']
+        need(compiled and b'Installed package `' + root['name'].encode() + b' v' + root['version'].encode() + b'`' in log,
+             'Component linker install not observed')
+        value['ctest'] = {'total': total, 'failed': failed, 'notRun': skipped}
+    return value
 
 
 def derive_notices(artifact, inputs):
@@ -229,18 +300,19 @@ def derive_notices(artifact, inputs):
             equal += 1
         else:
             need(row['observedInThisBuild'] is False, 'Non-A08 notice claimed as observed: ' + pin['file'])
-    discovered = 0
+    listed = [(r['root'], r['member']) for r in claimed['discovered']]
+    need(len(listed) == len(set(listed)), 'Duplicate discovered notice row')
     roots = {}
     for row in claimed['discovered']:
         body = artifact.bytes('notices/' + row['root'] + '/' + row['member'])
         need(len(body) == row['bytes'] and sha256(body) == row['sha256'], 'Discovered notice body differs: ' + row['member'])
-        discovered += 1
         roots[row['root']] = roots.get(row['root'], 0) + 1
+    need({r + '/' + m for r, m in listed} == artifact.files_under('notices'), 'Discovered notice rows and retained bodies differ')
     return {'retained': len(rows), 'a08BodiesEqualToInputs': equal, 'binaryenHeldByHash': len(rows) - equal,
-            'discoveredBodies': discovered, 'discoveredByRoot': roots}
+            'discoveredBodies': len(listed), 'discoveredByRoot': roots}
 
 
-def derive_acquisition(artifact, inputs):
+def derive_preparation(artifact, inputs):
     rows = artifact.json('ACQUISITION.json')
     ids = [r['id'] for r in rows]
     need(len(ids) == len(set(ids)), 'Duplicate acquisition receipt')
@@ -248,21 +320,27 @@ def derive_acquisition(artifact, inputs):
     pins['publisher-artifact'] = (inputs['selectedArtifact']['bytes'], inputs['selectedArtifact']['sha256'])
     pins.update({'crate:' + c['name'] + '@' + c['version']: (c['bytes'], c['checksum']) for c in inputs['cargo']['crates']})
     need({r['id']: (r['bytes'], r['sha256']) for r in rows} == pins, 'Acquired inputs differ from the pins')
-    return {'inputs': len(rows), 'retries': sum(r['attempts'] - 1 for r in rows)}
+    source, u = artifact.json('SOURCE.json'), inputs['upstream']
+    need((source['head'], source['tree'], source['tagObject'], source['describe']) == (u['commit'], u['tree'], u['tagObject'], u['describe']),
+         'Checkout identity differs')
+    for row in inputs['submodules']:
+        sub = source['submodules'][row['path']]
+        need(sub['head'] == row['commit'] and sub.get('tree') == row.get('tree'), 'Submodule differs: ' + row['path'])
+    cargo = artifact.json('CARGO-RESOLUTION.json')
+    reproduced = cargo['observedLockSHA256'] == inputs['cargo']['lockSHA256']
+    need(cargo['matchesReconstruction'] is reproduced and reproduced, 'Cargo resolution did not reproduce the reconstruction')
+    need(cargo['packagedLockUsed'] is False, 'The packaged Cargo lock was used')
+    return {'acquiredInputs': len(rows), 'acquisitionRetries': sum(r['attempts'] - 1 for r in rows),
+            'checkout': 'pinned commit, tree, annotated tag, describe and submodules',
+            'cargoResolution': {'observedLockSHA256': cargo['observedLockSHA256'], 'packagedLockUsed': False},
+            'notices': derive_notices(artifact, inputs)}
 
 
 def verify(artifact, inputs, inputs_bytes, workflow_text, jobs, run, attempt, head, lock):
-    pinned = re.findall(r'--sha256 ([0-9a-f]{64})', workflow_text)
-    need(pinned == [sha256(inputs_bytes)], 'Inputs differ from the workflow pin at the head')
+    need(re.findall(r'--sha256 ([0-9a-f]{64})', workflow_text) == [sha256(inputs_bytes)], 'Inputs differ from the workflow pin at the head')
     need(sha256(lock) == inputs['cargo']['lockSHA256'], 'Lock differs from its pin')
-    job_rows = [j for j in jobs['jobs'] if j['name'] == 'producer']
-    need(len(job_rows) == 1, 'One producer job expected')
-    gh = job_rows[0]
-    need(str(gh['run_id']) == run and str(gh['run_attempt']) == attempt and gh['head_sha'] == head, 'Job identity differs')
-    need(gh['status'] == 'completed', 'Job not completed')
-    job = {'id': gh['id'], 'startedEpoch': epoch(gh['started_at']), 'completedEpoch': epoch(gh['completed_at']), 'conclusion': gh['conclusion'],
-           'runner': gh['runner_name'], 'labels': gh['labels']}
-
+    job = derive_job(jobs, run, attempt, head)
+    work = '/private/tmp/checktrail-wasi34-' + run + '-' + attempt
     result = artifact.json('RESULT.json')
     need((result['run'], result['attempt'], result['head']) == (run, attempt, head), 'Result identity differs')
     need(result['selection'] == inputs['selection'] and result['sourceBuildClaimed'] is False, 'Result selection or claim')
@@ -275,106 +353,103 @@ def verify(artifact, inputs, inputs_bytes, workflow_text, jobs, run, attempt, he
 
     receipts = sorted(p.name[:-5] for p in artifact.root.iterdir() if p.name.endswith('.json') and PHASE.match(p.name[:-5]))
     need(sorted(result['phases']) == receipts, 'Phase receipts and result phases differ')
-    # Preparation phases share one deadline: the controller's start plus the
-    # pinned ceiling, which cannot lie past the GitHub job start plus that
-    # ceiling and the setup allowance.
-    prep = {artifact.json(n + '.json')['deadlineEpoch'] for n in result['phases'] if n not in ORIGINAL_PHASES}
+    prep = {artifact.json(n + '.json')['deadlineEpoch'] for n in result['phases'] if n not in ORIGINAL}
     need(len(prep) <= 1, 'Preparation phases disagree on their deadline')
     prep_deadline = next(iter(prep), None)
-    need(prep_deadline is None or prep_deadline <= job['startedEpoch'] + inputs['budget']['preparationCeilingSeconds'] + inputs['budget']['setupAllowanceSeconds'],
-         'Preparation deadline past its ceiling')
-
-    def bound(name):
-        if name in ORIGINAL_PHASES:
-            need(window is not None, 'Original phase without a window')
-            return window['windowEndEpoch']
-        need(name.split('-retry-')[0] in PREPARATION_PHASES, 'Unknown phase: ' + name)
-        return prep_deadline
+    if prep_deadline is not None:
+        # The controller fixes this deadline when it starts, inside the controller step.
+        origin = prep_deadline - inputs['budget']['preparationCeilingSeconds']
+        need(job['steps']['controller']['startedEpoch'] - CLOCK_SLACK <= origin <= job['steps']['controller']['startedEpoch'] + 60,
+             'Preparation deadline is not anchored to the controller step')
 
     phases = {}
     for name in result['phases']:
-        phases[name] = derive_phase(artifact, name, bound)
+        need(name not in ORIGINAL or window is not None, 'Original phase without a window')
+        bound = window['windowEndEpoch'] if name in ORIGINAL else prep_deadline
+        phases[name] = derive_phase(artifact, name, bound, work, inputs)
         claim = result['phases'][name]
         for key in ('outcome', 'exitCode', 'startedEpoch', 'endedEpoch', 'deadlineEpoch', 'leaderStateAtDeadline', 'cleanupComplete'):
             need(claim.get(key) == phases[name][key], 'Result phase summary differs from its receipt: ' + name + '.' + key)
-    if window is not None:
-        need('original-build' in phases and abs(phases['original-build']['startedEpoch'] - window['windowStartEpoch']) < 5,
-             'Original build did not start when the window opened')
 
-    record = {'run': int(run), 'attempt': int(attempt), 'head': head, 'job': job, 'window': window,
+    # Order: preparation, then the window and the build, then finalize, then cleanup, all inside the job.
+    preparation = [p for n, p in phases.items() if n not in ORIGINAL]
+    if window is not None:
+        need(all(p['outcome'] == 'exited-zero' for n, p in phases.items() if n in PREPARATION)
+             and {n.split('-retry-')[0] for n in phases if n not in ORIGINAL} == set(PREPARATION),
+             'Window opened without every preparation phase succeeding')
+        need(all(p['endedEpoch'] <= window['windowStartEpoch'] for p in preparation), 'Preparation overlaps the window')
+        build = phases.get('original-build')
+        need(build is not None and 0 <= build['startedEpoch'] - window['windowStartEpoch'] < 5, 'Original build did not start when the window opened')
+        if 'original-finalize' in phases:
+            need(phases['original-finalize']['startedEpoch'] >= build['endedEpoch'], 'Finalize overlaps the build')
+    last = max([p['endedEpoch'] for p in phases.values()] or [job['startedEpoch']])
+    need(last <= job['steps']['controller']['completedEpoch'] + CLOCK_SLACK, 'Phase ended after the controller step')
+
+    record = {'run': int(run), 'attempt': int(attempt), 'head': head,
+              'job': {k: job[k] for k in ('id', 'startedEpoch', 'completedEpoch', 'conclusion', 'runner', 'labels')}, 'window': window,
               'phases': {k: {x: v[x] for x in ('outcome', 'exitCode', 'elapsedSeconds', 'cleanupComplete', 'log')} for k, v in phases.items()},
-              'host': None, 'checks': {}}
+              'host': None, 'preparation': None, 'outputs': None, 'buildLog': None}
     if result.get('host'):
         host = result['host']
         need(host['arch'] == 'arm64' and host['tools']['gtar']['version'] == inputs['hostToolVersions']['gtar'], 'Host admission differs from the pins')
         record['host'] = {'cpus': host['cpus'], 'macos': host['macos'], 'imageVersion': host['imageVersion'],
                           'tools': {k: v['version'] for k, v in host['tools'].items()}}
-    if artifact.exists('ACQUISITION.json'):
-        record['checks']['acquisition'] = derive_acquisition(artifact, inputs)
-    if artifact.exists('SOURCE.json'):
-        source, u = artifact.json('SOURCE.json'), inputs['upstream']
-        need((source['head'], source['tree'], source['tagObject'], source['describe']) == (u['commit'], u['tree'], u['tagObject'], u['describe']),
-             'Checkout identity differs')
-        for row in inputs['submodules']:
-            sub = source['submodules'][row['path']]
-            need(sub['head'] == row['commit'] and sub.get('tree') == row.get('tree'), 'Submodule differs: ' + row['path'])
-        record['checks']['checkout'] = 'pinned commit, tree, annotated tag, describe and submodules'
-    if artifact.exists('CARGO-RESOLUTION.json'):
-        cargo = artifact.json('CARGO-RESOLUTION.json')
-        reproduced = cargo['observedLockSHA256'] == inputs['cargo']['lockSHA256']
-        need(cargo['matchesReconstruction'] == reproduced and phases['cargo-resolution-control']['outcome'] == 'exited-zero', 'Cargo control claim')
-        need(reproduced, 'Cargo resolution did not reproduce the reconstruction')
-        record['checks']['cargoResolution'] = {'observedLockSHA256': cargo['observedLockSHA256'], 'packagedLockUsed': cargo['packagedLockUsed']}
-    if artifact.exists('NOTICES.json'):
-        record['checks']['notices'] = derive_notices(artifact, inputs)
+    if window is not None:
+        record['preparation'] = derive_preparation(artifact, inputs)
 
-    build = phases.get('original-build', {}).get('outcome')
-    merge = phases.get('original-finalize', {}).get('outcome')
-    outputs = None
-    if build == 'exited-zero' and merge == 'exited-zero':
-        outputs, claimed_outputs = derive_outputs(artifact, inputs)
-        need(result.get('outputs') == claimed_outputs, 'Result outputs differ from OUTPUTS.json')
-        version = inputs['selectedArtifact']['version'].split('\n', 1)[0]
-        own = {'wasi-toolchain-' + version + '-arm64-macos.tar.gz', 'wasi-sysroot-' + version + '.tar.gz', 'libclang_rt-' + version + '.tar.gz'}
-        need(sorted(result.get('finalizeInputs') or []) == sorted(own), 'Finalize inputs are not exactly this job\'s own three artifacts')
+    outcomes = [phases.get(n, {}).get('outcome') for n in ORIGINAL]
+    if 'interrupted' in outcomes or result['outcome'] == 'interrupted':
+        outcome = 'interrupted'
+    elif outcomes == ['exited-zero', 'exited-zero']:
         outcome = 'completed'
-    elif 'deadline-reached-while-running' in (build, merge):
+    elif 'deadline-reached-while-running' in outcomes:
         outcome = 'window-exhausted'
-    elif 'exited-nonzero' in (build, merge):
+    elif 'exited-nonzero' in outcomes:
         outcome = 'original-command-failed'
     else:
         outcome = 'preparation-refused' if window is None else 'controller-error'
-    need(result['outcome'] == outcome or (result['outcome'] == 'controller-error' and window is not None), 'Result outcome differs from its derivation')
-    record['outcome'] = outcome if result['outcome'] != 'controller-error' else 'controller-error'
-    record['outputs'] = outputs
-    if build in ('exited-zero', 'exited-nonzero') or outcome == 'completed':
-        record['buildLog'] = derive_build_log(artifact, inputs, lock)
-        need(build != 'exited-zero' or record['buildLog']['ctest']['failed'] == 0, 'Build exited zero with failed tests')
-
-    cleanup = artifact.json('CLEANUP.json') if artifact.exists('CLEANUP.json') else None
-    cleanup_ok = False
-    if cleanup is not None and window is not None:
-        limit = window['jobDeadlineEpoch'] - inputs['budget']['reserveSeconds']['upload'] - inputs['budget']['reserveSeconds']['jobCompletion']
-        last = max(p['endedEpoch'] for p in phases.values())
-        expected = {'cargo-home', 'ccache', 'finalize-bin', 'home', 'hostbin', 'notice-inputs', 'source', 'tmp', 'tools', 'vendor'}
-        cleanup_ok = (cleanup['workTreeRemoved'] is True and set(cleanup['removed']) == expected and cleanup['startedEpoch'] >= last
-                      and cleanup['endedEpoch'] <= limit and cleanup['cleanupDeadlineEpoch'] == limit)
-        need(cleanup['withinCleanupReserve'] == (cleanup['endedEpoch'] <= limit), 'Cleanup reserve claim differs from its derivation')
-        need(job['completedEpoch'] <= window['jobDeadlineEpoch'], 'Job completed after its budget deadline')
-        record['cleanup'] = {'seconds': cleanup['endedEpoch'] - cleanup['startedEpoch'], 'endedBeforeLimitBySeconds': limit - cleanup['endedEpoch'],
-                             'workTreeRemoved': cleanup['workTreeRemoved']}
-    original_clean = all(phases[n]['cleanupComplete'] for n in ORIGINAL_PHASES if n in phases)
+    # A controller failure after the window opened (staging, cleanup, capture) voids the run.
+    need(result['outcome'] in (outcome, 'controller-error') and (result['outcome'] != 'controller-error' or window is not None),
+         'Result outcome differs from its derivation')
+    record['outcome'] = result['outcome'] if result['outcome'] == 'controller-error' else outcome
+    if 'original-build' in phases and phases['original-build']['outcome'] in ('exited-zero', 'exited-nonzero'):
+        record['buildLog'] = derive_build_log(artifact, phases['original-build'], inputs, lock, phases['original-build']['outcome'] == 'exited-zero')
     if record['outcome'] == 'completed':
-        provisional = original_clean and outputs['complete']
-        kind = 'source-build-completed-in-window'
+        record['outputs'] = derive_outputs(artifact, inputs, result)
+        version = inputs['selectedArtifact']['version'].split('\n', 1)[0]
+        own = {'wasi-toolchain-' + version + '-arm64-macos.tar.gz', 'wasi-sysroot-' + version + '.tar.gz', 'libclang_rt-' + version + '.tar.gz'}
+        need(sorted(result.get('finalizeInputs') or []) == sorted(own), 'Finalize inputs are not exactly this job\'s own three artifacts')
+
+    cleanup_ok = False
+    if artifact.exists('CLEANUP.json') and window is not None:
+        cleanup = artifact.json('CLEANUP.json')
+        limit = window['jobDeadlineEpoch'] - inputs['budget']['reserveSeconds']['upload'] - inputs['budget']['reserveSeconds']['jobCompletion']
+        step = job['steps']['cleanup']
+        need(cleanup['startedEpoch'] >= last and step['startedEpoch'] - CLOCK_SLACK <= cleanup['startedEpoch']
+             and cleanup['endedEpoch'] <= step['completedEpoch'] + CLOCK_SLACK, 'Cleanup outside its job step')
+        need(cleanup['withinCleanupReserve'] == (cleanup['endedEpoch'] <= limit) and cleanup['cleanupDeadlineEpoch'] == limit, 'Cleanup reserve claim')
+        cleanup_ok = (cleanup['workTreeRemoved'] is True and set(cleanup['removed']) == WORK_ENTRIES and cleanup['endedEpoch'] <= limit
+                      and step['conclusion'] == 'success' and job['steps']['upload']['conclusion'] == 'success'
+                      and job['completedEpoch'] <= window['jobDeadlineEpoch'])
+        record['cleanup'] = {'seconds': cleanup['endedEpoch'] - cleanup['startedEpoch'], 'secondsBeforeLimit': limit - cleanup['endedEpoch'],
+                             'workTreeRemoved': cleanup['workTreeRemoved']}
+
+    original_clean = all(phases[n]['cleanupComplete'] for n in ORIGINAL if n in phases)
+    if record['outcome'] == 'completed':
+        provisional = original_clean and record['outputs']['complete']
+        kind, controller_step = 'source-build-completed-in-window', 'success'
     elif record['outcome'] == 'window-exhausted':
-        provisional = original_clean and all(p.get('leaderStateAtDeadline') != 'unknown' for p in phases.values())
-        kind = 'budget-exhaustion'
+        provisional = original_clean and all(phases[n]['leaderStateAtDeadline'] in ('running', 'exited-after') for n in ORIGINAL
+                                             if n in phases and phases[n]['outcome'] == 'deadline-reached-while-running')
+        kind, controller_step = 'budget-exhaustion', 'failure'
     else:
-        provisional, kind = False, record['outcome']
-    # The controller's claim is made before cleanup; it must equal that part of the derivation.
+        provisional, kind, controller_step = False, record['outcome'], None
+    # The controller claims before cleanup; that claim must equal this part of the derivation.
     need(result['measurement']['counts'] is provisional, 'Measurement claim differs from its derivation')
-    record['measurement'] = {'counts': provisional and cleanup_ok, 'kind': kind, 'cleanupConfirmed': cleanup_ok}
+    step_ok = controller_step is not None and job['steps']['controller']['conclusion'] == controller_step
+    need(not provisional or step_ok, 'Controller step conclusion differs from the derived outcome')
+    need(not (provisional and cleanup_ok) or job['conclusion'] == controller_step, 'Job conclusion differs from the derived outcome')
+    record['measurement'] = {'counts': provisional and cleanup_ok and step_ok, 'kind': kind, 'cleanupConfirmed': cleanup_ok}
     progress = result.get('ninjaProgress') or []
     record['ninjaProgress'] = {'logs': len(progress), 'entries': sum(r['entries'] for r in progress)}
     record['failureCategory'] = None if result['failure'] is None else result['failure']['type']
@@ -384,10 +459,10 @@ def verify(artifact, inputs, inputs_bytes, workflow_text, jobs, run, attempt, he
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('artifact', type=Path)
-    parser.add_argument('--inputs', required=True, type=Path)
-    parser.add_argument('--workflow', required=True, type=Path)
-    parser.add_argument('--jobs', required=True, type=Path, help='GitHub jobs API response for the run')
+    parser.add_argument('--inputs', required=True, type=Path, help='The carrier inputs.json at the head')
+    parser.add_argument('--workflow', required=True, type=Path, help='The producer workflow at the head')
     parser.add_argument('--lock', required=True, type=Path, help='The carrier lock at the head')
+    parser.add_argument('--jobs', required=True, type=Path, help='GitHub jobs API response for the run')
     parser.add_argument('--run', required=True)
     parser.add_argument('--attempt', required=True)
     parser.add_argument('--head', required=True)

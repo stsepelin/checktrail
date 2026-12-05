@@ -84,9 +84,17 @@
   },
   "verifier": {
     "script": "scripts/producer-qualification/wasi-sdk34-evidence.py",
-    "sha256": "db551378bcf1b24774480512c843ab8eccd82d4ee75ae172805bf1fc103a47f2",
+    "sha256": "805de9348ece4a72d5dcb9c2ee77f09aafac18d0c918e2e0fe599267300791fb",
     "inputs": "the carrier inputs.json, workflow and lock at the run head, and the GitHub jobs response",
-    "method": "every outcome derived from receipts, inventories, pins and the GitHub job clock; controller flags compared as claims"
+    "method": "every outcome derived from receipts, inventories, pins and the GitHub job clock; controller flags compared as claims",
+    "reproduces": "the derived field only: run the verifier on the retained artifact with the carrier inputs, workflow and lock at the head and the GitHub jobs response",
+    "separatelyCollected": [
+      "stages",
+      "artifact",
+      "classification",
+      "newEdges",
+      "privateEvidence"
+    ]
   },
   "derived": {
     "attempt": 1,
@@ -95,8 +103,11 @@
       "cargoLockPackages": 63,
       "ctest": {
         "failed": 0,
+        "notRun": 0,
         "total": 348
       },
+      "logComplete": true,
+      "observedBytes": 13769733,
       "recipeDownloads": [
         {
           "pinnedByCarrier": false,
@@ -105,34 +116,12 @@
           "url": "https://github.com/bytecodealliance/wasm-tools/releases/download/v1.257.0/wasm-tools-1.257.0-aarch64-macos.tar.gz"
         }
       ],
-      "seededArchivesPinned": 2,
+      "retainedBytes": 13769733,
       "seededArchivesReused": 2
     },
-    "checks": {
-      "acquisition": {
-        "inputs": 75,
-        "retries": 0
-      },
-      "cargoResolution": {
-        "observedLockSHA256": "00e5c92cbabc815991fc46535df32cac055b6c59e5b8a20259eeb472c0aabfa8",
-        "packagedLockUsed": false
-      },
-      "checkout": "pinned commit, tree, annotated tag, describe and submodules",
-      "notices": {
-        "a08BodiesEqualToInputs": 7,
-        "binaryenHeldByHash": 4,
-        "discoveredBodies": 136,
-        "discoveredByRoot": {
-          "libedit": 1,
-          "libxml2": 1,
-          "vendor": 134
-        },
-        "retained": 11
-      }
-    },
     "cleanup": {
-      "endedBeforeLimitBySeconds": 10581.755206823349,
       "seconds": 51.25451612472534,
+      "secondsBeforeLimit": 10581.755206823349,
       "workTreeRemoved": true
     },
     "failureCategory": null,
@@ -169,6 +158,7 @@
     "outputs": {
       "archive": {
         "bytes": 176850612,
+        "digestSource": "producer-reported",
         "name": "wasi-sdk-34.0-arm64-macos.tar.gz",
         "retainedInArtifact": false,
         "sha256": "e6d942b59605511b2222898046a8b0eb8de4bf27bc7ec45cc91d6a0371bd0a21"
@@ -176,12 +166,11 @@
       "builtMembers": 18244,
       "complete": true,
       "componentLinker": {
-        "byteEqualToPublisher": false,
+        "bodyEqualToPublisher": false,
         "bytes": 7337552,
-        "embeddedCratesEqualPin": true,
         "sha256": "3f98f7d0016bf71058823639583372b80e0a0360aad0f20d8e26384793917cdc"
       },
-      "differingByKindAndArea": {
+      "differingEntriesByKindAndArea": {
         "content:bin/clang-23": 1,
         "content:bin/clang-apply-replacements": 1,
         "content:bin/clang-format": 1,
@@ -251,9 +240,10 @@
         "mode-only:lib/libxml2.dylib": 1,
         "mode-only:share/man": 40
       },
-      "differingMembers": 212,
-      "identicalMembers": 18032,
+      "identicalFileBodies": 17059,
+      "identicalInventoryEntries": 18032,
       "publisherMembers": 18244,
+      "regularFilesCompared": 17195,
       "requiredMembers": 20,
       "requiredMissing": [],
       "samePathSet": true,
@@ -266,6 +256,7 @@
         "exitCode": 0,
         "log": {
           "bytes": 122,
+          "observedBytes": 122,
           "sha256": "49e951d7161e4d3cb52dc76a4f7ea8bce4e276c2bc96357ab3e6d9aa4d85b5ea"
         },
         "outcome": "exited-zero"
@@ -276,6 +267,7 @@
         "exitCode": 0,
         "log": {
           "bytes": 66,
+          "observedBytes": 66,
           "sha256": "e07969c328cacd6fd6df5b698f1048b6bb8660d30c1fe7da6c8191b667680ecb"
         },
         "outcome": "exited-zero"
@@ -286,6 +278,7 @@
         "exitCode": 0,
         "log": {
           "bytes": 70,
+          "observedBytes": 70,
           "sha256": "0e924556bac93f1ab956988ed3cb4c768b2eba9c8e8479a24d69a8a3f925da68"
         },
         "outcome": "exited-zero"
@@ -296,6 +289,7 @@
         "exitCode": 0,
         "log": {
           "bytes": 0,
+          "observedBytes": 0,
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         "outcome": "exited-zero"
@@ -306,6 +300,7 @@
         "exitCode": 0,
         "log": {
           "bytes": 1026,
+          "observedBytes": 1026,
           "sha256": "6da54d04447a43bdadfa670ff70f4b81e8a31cc289a64c0f66439af405407085"
         },
         "outcome": "exited-zero"
@@ -316,6 +311,7 @@
         "exitCode": 0,
         "log": {
           "bytes": 13769733,
+          "observedBytes": 13769733,
           "sha256": "c009d53ad35c5104e88d2fd2515d512775e38869591c2e06cfbce289e01ca2f3"
         },
         "outcome": "exited-zero"
@@ -326,9 +322,30 @@
         "exitCode": 0,
         "log": {
           "bytes": 1665,
+          "observedBytes": 1665,
           "sha256": "cf44f8d00b3b37823f2065b83e40edf769afd91eb0f42e2190940833fc181efa"
         },
         "outcome": "exited-zero"
+      }
+    },
+    "preparation": {
+      "acquiredInputs": 75,
+      "acquisitionRetries": 0,
+      "cargoResolution": {
+        "observedLockSHA256": "00e5c92cbabc815991fc46535df32cac055b6c59e5b8a20259eeb472c0aabfa8",
+        "packagedLockUsed": false
+      },
+      "checkout": "pinned commit, tree, annotated tag, describe and submodules",
+      "notices": {
+        "a08BodiesEqualToInputs": 7,
+        "binaryenHeldByHash": 4,
+        "discoveredBodies": 136,
+        "discoveredByRoot": {
+          "libedit": 1,
+          "libxml2": 1,
+          "vendor": 134
+        },
+        "retained": 11
       }
     },
     "run": 47463490759,
@@ -351,7 +368,7 @@
       "Cargo offline against the reconstructed 2026-08-24 crate set",
       "finalize with GNU tar 1.35 in the same job"
     ],
-    "outputFacet": "same 18,244 member paths as the publisher archive; 18,032 members byte-identical; historical byte equality not claimed",
+    "outputFacet": "same 18244 member paths as the publisher archive; 17059 of 17195 regular files byte-identical; 18032 of 18244 inventory entries identical including modes and link targets; historical byte equality not claimed",
     "notJoined": [
       "Wasmtime 48.0.1 C API producer facet",
       "complete notice closure (A12)",

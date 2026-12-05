@@ -31,8 +31,12 @@ def stamp(epoch):
     return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(epoch))
 
 
+WORK = '/private/tmp/checktrail-wasi34-' + RUN + '-' + ATTEMPT
+
+
 def phase(name, log, started, ended, deadline, exit_code=0, observed=True, survivors=()):
-    return {'phase': name, 'log': {'path': '/private/tmp/w/capture/' + name + '.log', 'bytes': len(log), 'sha256': sha(log)},
+    argv, cwd = V.expected_command(name, WORK, INPUTS)
+    return {'phase': name, 'argv': argv, 'cwd': cwd, 'log': {'path': '/private/tmp/w/capture/' + name + '.log', 'bytes': len(log), 'sha256': sha(log)},
             'logBytesObserved': len(log), 'logBytesRetained': len(log), 'startedEpoch': started, 'endedEpoch': ended,
             'elapsedSeconds': ended - started, 'deadlineEpoch': deadline, 'exitCode': exit_code,
             'leaderExitObservedEpoch': ended - 0.05 if observed else None,
@@ -80,7 +84,7 @@ def completed():
     window = {'jobStartEpoch': job_start, 'setupAllowanceSeconds': B['setupAllowanceSeconds'], 'jobDeadlineEpoch': deadline,
               'finalizationReserveSeconds': B['finalizationReserveSeconds'], 'reserveSeconds': B['reserveSeconds'],
               'preparationSeconds': opened - job_start, 'windowStartEpoch': opened, 'windowEndEpoch': end, 'windowSeconds': end - opened}
-    prep_deadline = job_start + 3.5 + B['preparationCeilingSeconds']
+    prep_deadline = job_start + 23.5 + B['preparationCeilingSeconds']
     phases = {}
     clock = job_start + 50
     for name in ('git-clone', 'git-checkout', 'git-fetch-tags', 'git-submodules', 'cargo-resolution-control'):
@@ -102,6 +106,7 @@ def completed():
     built = copy.deepcopy(publisher)
     built[-1]['sha256'] = '0' * 64
     outputs = {'archive': {'name': 'wasi-sdk-34.0-arm64-macos.tar.gz', 'bytes': 176850612, 'sha256': '6' * 64},
+               'dist': ['wasi-sdk-34.0-arm64-macos.tar.gz'], 'publisherArchiveSHA256': INPUTS['selectedArtifact']['sha256'],
                'comparison': {'identicalMembers': len(publisher) - 1, 'samePathSet': True},
                'completeness': {'complete': True}, 'embeddedCrates': sorted(INPUTS['cargo']['embeddedInPublisherBinary'])}
     acquisition = [{'id': r['id'], 'bytes': r['bytes'], 'sha256': r['sha256'], 'attempts': 1}
@@ -136,10 +141,26 @@ def completed():
                   'CARGO-RESOLUTION.json': {'matchesReconstruction': True, 'observedLockSHA256': INPUTS['cargo']['lockSHA256'], 'packagedLockUsed': False},
                   'NOTICES.json': {'retained': retained, 'discovered': [{'root': 'vendor', 'member': 'anyhow-1.0.104/LICENSE-MIT', 'bytes': len(notice), 'sha256': sha(notice)}]},
                   'PUBLISHER-MEMBERS.json': publisher, 'BUILT-MEMBERS.json': built, 'CLEANUP.json': cleanup})
+    steps = [{'name': V.CONTROLLER_STEP, 'conclusion': 'success', 'started_at': stamp(T0 + 23), 'completed_at': stamp(int(last) + 2)},
+             {'name': V.CLEANUP_STEP, 'conclusion': 'success', 'started_at': stamp(int(last) + 3), 'completed_at': stamp(int(last) + 60)},
+             {'name': V.UPLOAD_STEP + 'cf430e030ddbb5b0abf93d22962f4752f3646cd9', 'conclusion': 'success', 'started_at': stamp(int(last) + 60),
+              'completed_at': stamp(int(last) + 63)}]
     jobs = {'jobs': [{'name': 'producer', 'id': 145494472280, 'run_id': int(RUN), 'run_attempt': int(ATTEMPT), 'head_sha': HEAD, 'status': 'completed',
-                      'conclusion': 'success', 'started_at': stamp(T0), 'completed_at': stamp(T0 + 6650), 'runner_name': 'GitHub Actions 1',
-                      'labels': ['macos-15']}]}
+                      'conclusion': 'success', 'started_at': stamp(T0), 'completed_at': stamp(int(last) + 70), 'runner_name': 'GitHub Actions 1',
+                      'labels': ['macos-15'], 'steps': steps}]}
     return files, jobs
+
+
+def retime(files, jobs):
+    """Place the GitHub steps around the receipts, as a run with these receipts would have them."""
+    last = max(files[n + '.json']['endedEpoch'] for n in files['RESULT.json']['phases'])
+    cleanup = files.get('CLEANUP.json')
+    start, end = (cleanup['startedEpoch'], cleanup['endedEpoch']) if cleanup else (last + 3, last + 4)
+    steps = jobs['jobs'][0]['steps']
+    steps[0]['completed_at'] = stamp(int(last) + 2)
+    steps[1].update(started_at=stamp(int(start) - 1), completed_at=stamp(int(end) + 2))
+    steps[2].update(started_at=stamp(int(end) + 2), completed_at=stamp(int(end) + 5))
+    jobs['jobs'][0]['completed_at'] = stamp(int(end) + 12)
 
 
 def resync(files):
@@ -175,10 +196,10 @@ class Evidence(unittest.TestCase):
     def test_a_completed_run_is_derived_from_its_receipts(self):
         record = self.verify(*completed())
         self.assertEqual((record['outcome'], record['measurement']), ('completed', {'counts': True, 'kind': 'source-build-completed-in-window', 'cleanupConfirmed': True}))
-        self.assertEqual(record['outputs']['identicalMembers'], INPUTS['selectedArtifact']['members'] - 1)
-        self.assertEqual(record['buildLog']['ctest'], {'total': 348, 'failed': 0})
+        self.assertEqual((record['outputs']['identicalInventoryEntries'], record['outputs']['identicalFileBodies']), (INPUTS['selectedArtifact']['members'] - 1, record['outputs']['regularFilesCompared'] - 1))
+        self.assertEqual(record['buildLog']['ctest'], {'total': 348, 'failed': 0, 'notRun': 0})
         self.assertEqual(record['buildLog']['recipeDownloads'][0]['pinnedByCarrier'], False)
-        self.assertEqual(record['checks']['notices']['a08BodiesEqualToInputs'], 7)
+        self.assertEqual(record['preparation']['notices']['a08BodiesEqualToInputs'], 7)
         self.assertEqual(record['ninjaProgress'], {'logs': 1, 'entries': 4127})
 
     def test_a_clean_cutoff_counts_as_budget_exhaustion(self):
@@ -195,6 +216,9 @@ class Evidence(unittest.TestCase):
         result.update(outcome='window-exhausted', outputs=None, finalizeInputs=None)
         resync(files)
         files['CLEANUP.json'].update(startedEpoch=build['endedEpoch'] + 5, endedEpoch=build['endedEpoch'] + 60)
+        retime(files, jobs)
+        jobs['jobs'][0]['steps'][0]['conclusion'] = 'failure'
+        jobs['jobs'][0]['conclusion'] = 'failure'
         record = self.verify(files, jobs)
         self.assertEqual((record['outcome'], record['measurement']['counts'], record['measurement']['kind']), ('window-exhausted', True, 'budget-exhaustion'))
 
@@ -202,7 +226,7 @@ class Evidence(unittest.TestCase):
         files, jobs = completed()
         limit = files['CLEANUP.json']['cleanupDeadlineEpoch']
         files['CLEANUP.json'].update(endedEpoch=limit + 1, withinCleanupReserve=False)
-        jobs['jobs'][0]['completed_at'] = stamp(int(limit) + 30)
+        retime(files, jobs)
         record = self.verify(files, jobs)
         self.assertEqual(record['measurement']['counts'], False)
 
@@ -230,7 +254,14 @@ class Evidence(unittest.TestCase):
     def test_refuses_an_exit_observed_after_the_deadline_claimed_as_in_window(self):
         def change(f, j):
             build = f['original-build.json']
-            build['leaderExitObservedEpoch'] = build['deadlineEpoch'] + 0.3
+            build.update(endedEpoch=build['deadlineEpoch'] + 0.5, leaderExitObservedEpoch=build['deadlineEpoch'] + 0.3)
+            build['elapsedSeconds'] = build['endedEpoch'] - build['startedEpoch']
+            for name in ('original-finalize.json', 'original-finalize.log'):
+                f.pop(name)
+            f['RESULT.json']['phases'].pop('original-finalize')
+            resync(f)
+            f['CLEANUP.json'].update(startedEpoch=build['endedEpoch'] + 5, endedEpoch=build['endedEpoch'] + 60)
+            retime(f, j)
         self.refuses('Phase outcome differs', change)
 
     def test_refuses_a_claimed_cleanup_the_observations_do_not_prove(self):
@@ -297,7 +328,7 @@ class Evidence(unittest.TestCase):
             f['original-build.log'] = log
             f['original-build.json']['log'].update(bytes=len(log), sha256=sha(log))
             f['original-build.json'].update(logBytesObserved=len(log), logBytesRetained=len(log))
-        self.refuses('failed tests', change)
+        self.refuses('without every test executed and passing', change)
 
     def test_refuses_a_compiled_crate_outside_the_lock(self):
         def change(f, j):
@@ -328,6 +359,109 @@ class Evidence(unittest.TestCase):
         files['RESULT.json'].update(outcome='controller-error', measurement={'counts': False}, failure={'type': 'Refusal', 'reason': 'x'})
         record = self.verify(files, jobs)
         self.assertEqual((record['outcome'], record['measurement']['counts']), ('controller-error', False))
+
+
+    # Round of checks binding receipts to the carrier and the GitHub job.
+    def test_refuses_a_build_receipt_for_another_command(self):
+        self.refuses('Phase command differs', lambda f, j: f['original-build.json'].update(argv=['/bin/true']))
+
+    def test_refuses_a_cutoff_that_ended_before_its_deadline(self):
+        def change(f, j):
+            build = f['original-build.json']
+            build.update(exitCode=-15, leaderExitObservedEpoch=None, leaderStateAtDeadline=None, outcome='deadline-reached-while-running')
+            build['ownedProcessCleanup']['leaderExitCode'] = -15
+        self.refuses('Phase outcome differs', change)
+
+    def test_refuses_a_finalize_inside_the_build(self):
+        def change(f, j):
+            final, build = f['original-finalize.json'], f['original-build.json']
+            final.update(startedEpoch=build['endedEpoch'] - 100, endedEpoch=build['endedEpoch'] - 60, leaderExitObservedEpoch=build['endedEpoch'] - 61)
+            final['elapsedSeconds'] = 40
+            resync(f)
+        self.refuses('Finalize overlaps', change)
+
+    def test_refuses_a_counted_build_in_a_cancelled_job(self):
+        self.refuses('Job conclusion differs', lambda f, j: j['jobs'][0].update(conclusion='cancelled'))
+
+    def test_refuses_another_runner_label(self):
+        self.refuses('runner label', lambda f, j: j['jobs'][0].update(labels=['macos-26']))
+
+    def test_refuses_cleanup_after_its_job_step(self):
+        self.refuses('Cleanup outside its job step', lambda f, j: j['jobs'][0]['steps'][1].update(completed_at=stamp(T0 + 30)))
+
+    def test_refuses_the_packaged_cargo_lock(self):
+        self.refuses('packaged Cargo lock', lambda f, j: f['CARGO-RESOLUTION.json'].update(packagedLockUsed=True))
+
+    def test_refuses_missing_preparation_evidence(self):
+        self.refuses('Evidence file missing: ACQUISITION.json', lambda f, j: f.pop('ACQUISITION.json'))
+
+    def test_refuses_an_empty_test_run(self):
+        def change(f, j):
+            log = f['original-build.log'].replace(b'0 tests failed out of 348', b'0 tests failed out of 0')
+            f['original-build.log'] = log
+            f['original-build.json']['log'].update(bytes=len(log), sha256=sha(log))
+            f['original-build.json'].update(logBytesObserved=len(log), logBytesRetained=len(log))
+        self.refuses('without every test executed and passing', change)
+
+    def test_refuses_another_archive_identity(self):
+        def change(f, j):
+            f['OUTPUTS.json']['archive'].update(name='other.tar.gz')
+            f['RESULT.json']['outputs'] = f['OUTPUTS.json']
+        self.refuses('Selected archive identity', change)
+
+    def test_refuses_a_duplicate_discovered_notice_row(self):
+        self.refuses('Duplicate discovered', lambda f, j: f['NOTICES.json']['discovered'].append(f['NOTICES.json']['discovered'][0]))
+
+    def test_refuses_an_unlisted_retained_notice_body(self):
+        self.refuses('rows and retained bodies differ', lambda f, j: f.update({'notices/vendor/extra/LICENSE': b'unlisted'}))
+
+    # Genuine non-counting records still verify.
+    def test_a_failure_before_ctest_verifies_as_a_failed_command(self):
+        files, jobs = completed()
+        build = files['original-build.json']
+        log = b'   Compiling anyhow v1.0.104\nninja: build stopped: subcommand failed.\n'
+        files['original-build.log'] = log
+        build.update(exitCode=2, outcome='exited-nonzero', log=dict(build['log'], bytes=len(log), sha256=sha(log)), logBytesObserved=len(log), logBytesRetained=len(log))
+        build['ownedProcessCleanup']['leaderExitCode'] = 2
+        for name in ('original-finalize.json', 'original-finalize.log', 'OUTPUTS.json', 'BUILT-MEMBERS.json'):
+            files.pop(name)
+        result = files['RESULT.json']
+        result['phases'].pop('original-finalize')
+        result.update(outcome='original-command-failed', outputs=None, measurement={'counts': False})
+        resync(files)
+        retime(files, jobs)
+        jobs['jobs'][0]['conclusion'] = 'failure'
+        record = self.verify(files, jobs)
+        self.assertEqual((record['outcome'], record['measurement']['counts'], record['buildLog']['ctest']), ('original-command-failed', False, None))
+
+    def test_a_capture_failure_verifies_as_a_controller_error(self):
+        files, jobs = completed()
+        for name in ('OUTPUTS.json', 'BUILT-MEMBERS.json'):
+            files.pop(name)
+        files['RESULT.json'].update(outcome='controller-error', outputs=None, measurement={'counts': False}, failure={'type': 'Refusal', 'reason': 'x'})
+        record = self.verify(files, jobs)
+        self.assertEqual((record['outcome'], record['measurement']['counts'], record['outputs']), ('controller-error', False, None))
+
+    def test_an_interrupted_build_verifies_and_does_not_count(self):
+        files, jobs = completed()
+        build = files['original-build.json']
+        build.update(outcome='interrupted', interruption='Stop', exitCode=-15, leaderExitObservedEpoch=None)
+        build['ownedProcessCleanup']['leaderExitCode'] = -15
+        for name in ('original-finalize.json', 'original-finalize.log', 'OUTPUTS.json', 'BUILT-MEMBERS.json'):
+            files.pop(name)
+        result = files['RESULT.json']
+        result['phases'].pop('original-finalize')
+        result.update(outcome='interrupted', outputs=None, measurement={'counts': False})
+        resync(files)
+        retime(files, jobs)
+        record = self.verify(files, jobs)
+        self.assertEqual((record['outcome'], record['measurement']['counts']), ('interrupted', False))
+
+    def test_a_truncated_build_log_withholds_its_test_conclusions(self):
+        files, jobs = completed()
+        files['original-build.json']['logBytesObserved'] += 4127
+        record = self.verify(files, jobs)
+        self.assertEqual((record['buildLog']['logComplete'], record['buildLog']['ctest'], record['measurement']['counts']), (False, None, True))
 
 
 if __name__ == '__main__':

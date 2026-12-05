@@ -540,10 +540,13 @@ These resolve R-WA5 and R-WA6 and correct W5. The carrier is
   with all 348 of its tests passing, and `ci/merge-artifacts.sh` exited 0 after
   35 s. Both ran inside the 4 h 29 min window, and cleanup finished inside its
   reserve. The built archive has the publisher's 18,244 member paths, and
-  18,032 members are byte-identical; historical byte equality is not claimed.
+  17,059 of its 17,195 regular files are byte-identical; historical byte
+  equality is not claimed.
   `scripts/producer-qualification/wasi-sdk34-evidence.py` derives every outcome
-  from the run's receipts, inventories, pins and the GitHub job clock. Its
-  output is the [record](measurements/wasi-sdk34-producer-2026-12-05.json).
+  from the run's receipts, inventories, pins and the GitHub job's clock and
+  steps. Run on the retained artifact, it reproduces the `derived` field of the
+  [record](measurements/wasi-sdk34-producer-2026-12-05.json); the record's other
+  fields were collected separately.
   The run found a new edge: the wasi-libc recipe fetches the prebuilt
   `wasm-tools` 1.257.0 without a hash check to build the wasip2 and wasip3
   `crt1-command.o`. Those members match the publisher's. A08 stays open for the
