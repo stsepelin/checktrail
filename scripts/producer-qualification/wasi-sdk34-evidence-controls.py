@@ -36,13 +36,13 @@ WORK = '/private/tmp/checktrail-wasi34-' + RUN + '-' + ATTEMPT
 
 def phase(name, log, started, ended, deadline, exit_code=0, observed=True, survivors=()):
     argv, cwd = V.expected_command(name, WORK, INPUTS)
-    return {'phase': name, 'argv': argv, 'cwd': cwd, 'log': {'path': '/private/tmp/w/capture/' + name + '.log', 'bytes': len(log), 'sha256': sha(log)},
+    return {'phase': name, 'argv': argv, 'cwd': cwd, 'account': 'runner', 'log': {'path': '/private/tmp/w/capture/' + name + '.log', 'bytes': len(log), 'sha256': sha(log)},
             'logBytesObserved': len(log), 'logBytesRetained': len(log), 'startedEpoch': started, 'endedEpoch': ended,
             'elapsedSeconds': ended - started, 'deadlineEpoch': deadline, 'exitCode': exit_code,
             'leaderExitObservedEpoch': ended - 0.05 if observed else None,
             'leaderStateAtDeadline': None if observed else 'running',
             'outcome': ('exited-zero' if exit_code == 0 else 'exited-nonzero') if observed else 'deadline-reached-while-running',
-            'ownedProcessCleanup': {'leaderReaped': True, 'groupAbsent': True, 'ownershipUnknown': False, 'elapsedSeconds': 0.031,
+            'ownedProcessCleanup': {'leaderReaped': True, 'groupAbsent': True, 'ownershipUnknown': False, 'elapsedSeconds': 0.031, 'allowedGroupUIDs': [0, 501],
                                     'leaderExitCode': exit_code, 'complete': True},
             'sessionSurvivors': list(survivors)}
 
@@ -125,6 +125,8 @@ def completed():
         retained.append(row)
     notice = b'MIT License 4127\n'
     files['notices/vendor/anyhow-1.0.104/LICENSE-MIT'] = notice
+    copying = (REPOSITORY / 'docs/measurements/artifact-identities-2026-10-21/wasm-tool-notices/libedit-COPYING.txt').read_bytes()
+    files['notices/libedit/COPYING'] = copying
     limit = deadline - B['reserveSeconds']['upload'] - B['reserveSeconds']['jobCompletion']
     last = opened + 6380.9
     cleanup = {'removed': ['cargo-home', 'ccache', 'finalize-bin', 'home', 'hostbin', 'notice-inputs', 'source', 'tmp', 'tools', 'vendor'],
@@ -134,12 +136,13 @@ def completed():
               'measurement': {'counts': True, 'kind': 'original-commands-completed-in-window'}, 'sourceBuildClaimed': False,
               'historicalPublisherByteEqualityClaimed': False, 'finalizeInputs': ['libclang_rt-34.0.tar.gz', 'wasi-sysroot-34.0.tar.gz',
               'wasi-toolchain-34.0-arm64-macos.tar.gz'], 'outputs': outputs, 'ninjaProgress': [{'path': 'toolchain/.ninja_log', 'entries': 4127}],
-              'host': {'arch': 'arm64', 'cpus': 3, 'macos': '15.8.2', 'imageVersion': '20261130.0572.1',
-                       'tools': {'gtar': {'version': INPUTS['hostToolVersions']['gtar']}, 'git': {'version': 'git version 2.56.1'}}}}
+              'host': {'arch': 'arm64', 'cpus': 3, 'macos': '15.8.2', 'imageVersion': '20261130.0572.1', 'freeBytes': 45 * 1024 ** 3,
+                       'tools': {name: {'version': INPUTS['hostToolVersions'].get(name, name + ' 4127')} for name in INPUTS['hostTools']}}}
     files.update({n + '.json': r for n, r in phases.items()})
     files.update({'RESULT.json': result, 'WINDOW.json': window, 'OUTPUTS.json': outputs, 'ACQUISITION.json': acquisition, 'SOURCE.json': source,
                   'CARGO-RESOLUTION.json': {'matchesReconstruction': True, 'observedLockSHA256': INPUTS['cargo']['lockSHA256'], 'packagedLockUsed': False},
-                  'NOTICES.json': {'retained': retained, 'discovered': [{'root': 'vendor', 'member': 'anyhow-1.0.104/LICENSE-MIT', 'bytes': len(notice), 'sha256': sha(notice)}]},
+                  'NOTICES.json': {'retained': retained, 'discovered': [{'root': 'vendor', 'member': 'anyhow-1.0.104/LICENSE-MIT', 'bytes': len(notice), 'sha256': sha(notice)},
+                                                                        {'root': 'libedit', 'member': 'COPYING', 'bytes': len(copying), 'sha256': sha(copying)}]},
                   'PUBLISHER-MEMBERS.json': publisher, 'BUILT-MEMBERS.json': built, 'CLEANUP.json': cleanup})
     steps = [{'name': V.CONTROLLER_STEP, 'conclusion': 'success', 'started_at': stamp(T0 + 23), 'completed_at': stamp(int(last) + 2)},
              {'name': V.CLEANUP_STEP, 'conclusion': 'success', 'started_at': stamp(int(last) + 3), 'completed_at': stamp(int(last) + 60)},
@@ -197,8 +200,8 @@ class Evidence(unittest.TestCase):
         record = self.verify(*completed())
         self.assertEqual((record['outcome'], record['measurement']), ('completed', {'counts': True, 'kind': 'source-build-completed-in-window', 'cleanupConfirmed': True}))
         self.assertEqual((record['outputs']['identicalInventoryEntries'], record['outputs']['identicalFileBodies']), (INPUTS['selectedArtifact']['members'] - 1, record['outputs']['regularFilesCompared'] - 1))
-        self.assertEqual(record['buildLog']['ctest'], {'total': 348, 'failed': 0, 'notRun': 0})
-        self.assertEqual(record['buildLog']['recipeDownloads'][0]['pinnedByCarrier'], False)
+        self.assertEqual(record['buildLog']['ctest'], {'total': 348, 'failed': 0, 'notRun': 0, 'allExecutedAndPassed': True})
+        self.assertEqual((record['buildLog']['recipeDownloads'][0]['pinnedByCarrier'], record['buildLog']['recipeDownloads'][0]['hashVerificationFromLog']), (False, 'unknown'))
         self.assertEqual(record['preparation']['notices']['a08BodiesEqualToInputs'], 7)
         self.assertEqual(record['ninjaProgress'], {'logs': 1, 'entries': 4127})
 
@@ -322,13 +325,16 @@ class Evidence(unittest.TestCase):
     def test_refuses_another_jobs_finalize_input(self):
         self.refuses('own three artifacts', lambda f, j: f['RESULT.json']['finalizeInputs'].__setitem__(2, 'wasi-toolchain-34.0-x86_64-linux.tar.gz'))
 
-    def test_refuses_failed_tests_under_a_zero_exit(self):
+    def test_failed_tests_are_reported_not_hidden(self):
         def change(f, j):
             log = f['original-build.log'].replace(b'100% tests passed, 0 tests failed out of 348', b'99% tests passed, 2 tests failed out of 348')
             f['original-build.log'] = log
             f['original-build.json']['log'].update(bytes=len(log), sha256=sha(log))
             f['original-build.json'].update(logBytesObserved=len(log), logBytesRetained=len(log))
-        self.refuses('without every test executed and passing', change)
+        files, jobs = completed()
+        change(files, jobs)
+        record = self.verify(files, jobs)
+        self.assertEqual(record['buildLog']['ctest'], {'total': 348, 'failed': 2, 'notRun': 0, 'allExecutedAndPassed': False})
 
     def test_refuses_a_compiled_crate_outside_the_lock(self):
         def change(f, j):
@@ -395,13 +401,14 @@ class Evidence(unittest.TestCase):
     def test_refuses_missing_preparation_evidence(self):
         self.refuses('Evidence file missing: ACQUISITION.json', lambda f, j: f.pop('ACQUISITION.json'))
 
-    def test_refuses_an_empty_test_run(self):
-        def change(f, j):
-            log = f['original-build.log'].replace(b'0 tests failed out of 348', b'0 tests failed out of 0')
-            f['original-build.log'] = log
-            f['original-build.json']['log'].update(bytes=len(log), sha256=sha(log))
-            f['original-build.json'].update(logBytesObserved=len(log), logBytesRetained=len(log))
-        self.refuses('without every test executed and passing', change)
+    def test_an_empty_test_run_is_reported_as_not_executed(self):
+        files, jobs = completed()
+        log = files['original-build.log'].replace(b'0 tests failed out of 348', b'0 tests failed out of 0')
+        files['original-build.log'] = log
+        files['original-build.json']['log'].update(bytes=len(log), sha256=sha(log))
+        files['original-build.json'].update(logBytesObserved=len(log), logBytesRetained=len(log))
+        record = self.verify(files, jobs)
+        self.assertEqual(record['buildLog']['ctest']['allExecutedAndPassed'], False)
 
     def test_refuses_another_archive_identity(self):
         def change(f, j):
@@ -463,6 +470,103 @@ class Evidence(unittest.TestCase):
         record = self.verify(files, jobs)
         self.assertEqual((record['buildLog']['logComplete'], record['buildLog']['ctest'], record['measurement']['counts']), (False, None, True))
 
+
+    # Second-round bindings.
+    def test_refuses_cleanup_that_ends_before_it_starts(self):
+        self.refuses('Cleanup outside its job step', lambda f, j: f['CLEANUP.json'].update(endedEpoch=f['CLEANUP.json']['startedEpoch'] - 1))
+
+    def test_refuses_an_opened_window_without_host_admission(self):
+        self.refuses('without host admission', lambda f, j: f['RESULT.json'].update(host=None))
+
+    def test_refuses_an_opened_window_after_unclean_preparation(self):
+        def change(f, j):
+            f['git-clone.json']['sessionSurvivors'] = [4127]
+            resync(f)
+        self.refuses('unproved preparation cleanup', change)
+
+    def test_refuses_a_finalize_after_a_failed_build(self):
+        def change(f, j):
+            build = f['original-build.json']
+            build.update(exitCode=2, outcome='exited-nonzero')
+            build['ownedProcessCleanup']['leaderExitCode'] = 2
+            resync(f)
+        self.refuses('does not follow a successful build', change)
+
+    def test_refuses_preparation_before_the_controller_step(self):
+        def change(f, j):
+            clone = f['git-clone.json']
+            clone.update(startedEpoch=T0 - 1000, endedEpoch=T0 - 998, leaderExitObservedEpoch=T0 - 998.05)
+            resync(f)
+        self.refuses('before the controller step', change)
+
+    def test_refuses_an_interruption_claim_without_evidence(self):
+        self.refuses('Interruption without its evidence', lambda f, j: f['RESULT.json'].update(outcome='interrupted', measurement={'counts': False}))
+
+    def test_refuses_a_controller_error_without_its_failure(self):
+        self.refuses('Controller error without its failure', lambda f, j: f['RESULT.json'].update(outcome='controller-error', measurement={'counts': False}))
+
+    def test_refuses_a_copied_notice_that_differs_from_its_pin(self):
+        def change(f, j):
+            body = f['notices/libedit/COPYING'] + b'x'
+            f['notices/libedit/COPYING'] = body
+            f['NOTICES.json']['discovered'][1].update(bytes=len(body), sha256=sha(body))
+        self.refuses('Copied body differs from its retained pin', change)
+
+    def test_refuses_a_phase_run_as_root(self):
+        self.refuses('non-root runner account', lambda f, j: f['original-build.json'].update(account='root'))
+
+    def test_a_recovered_clone_retry_verifies(self):
+        files, jobs = completed()
+        clone = files['git-clone.json']
+        failed = phase('git-clone', b'fatal: 502\n', clone['startedEpoch'], clone['startedEpoch'] + 0.5, clone['deadlineEpoch'], exit_code=128)
+        retry = phase('git-clone-retry-1', files['git-clone.log'], clone['startedEpoch'] + 0.6, clone['startedEpoch'] + 0.9, clone['deadlineEpoch'])
+        files.update({'git-clone.json': failed, 'git-clone.log': b'fatal: 502\n', 'git-clone-retry-1.json': retry, 'git-clone-retry-1.log': files['git-clone.log']})
+        files['RESULT.json']['phases']['git-clone-retry-1'] = {}
+        resync(files)
+        record = self.verify(files, jobs)
+        self.assertEqual((record['outcome'], record['phases']['git-clone']['outcome'], record['measurement']['counts']), ('completed', 'exited-nonzero', True))
+
+    def test_refuses_a_retry_after_a_successful_attempt(self):
+        def change(f, j):
+            clone = f['git-clone.json']
+            retry = phase('git-clone-retry-1', f['git-clone.log'], clone['endedEpoch'] + 0.1, clone['endedEpoch'] + 0.4, clone['deadlineEpoch'])
+            f.update({'git-clone-retry-1.json': retry, 'git-clone-retry-1.log': f['git-clone.log']})
+            f['RESULT.json']['phases']['git-clone-retry-1'] = {}
+            resync(f)
+        self.refuses('retry after a success', change)
+
+    def test_exhausted_clone_retries_verify_as_a_preparation_refusal(self):
+        files, jobs = completed()
+        clone = files['git-clone.json']
+        keep = {}
+        for index, name in enumerate(['git-clone', 'git-clone-retry-1', 'git-clone-retry-2']):
+            start = clone['startedEpoch'] + index
+            keep[name + '.json'] = phase(name, b'fatal: 502\n', start, start + 0.5, clone['deadlineEpoch'], exit_code=128)
+            keep[name + '.log'] = b'fatal: 502\n'
+        result = files['RESULT.json']
+        result.update(outcome='preparation-refused', window=None, outputs=None, host=None, measurement={'counts': False},
+                      failure={'type': 'Refusal', 'reason': 'Source materialization failed: git-clone'},
+                      phases={n[:-5]: {} for n in keep if n.endswith('.json')})
+        files = dict(keep, **{'RESULT.json': result, 'CLEANUP.json': files['CLEANUP.json']})
+        resync(files)
+        record = self.verify(files, jobs)
+        self.assertEqual((record['outcome'], record['measurement']['counts']), ('preparation-refused', False))
+
+    def test_a_window_without_a_build_receipt_verifies_as_a_controller_error(self):
+        files, jobs = completed()
+        for name in ('original-build.json', 'original-build.log', 'original-finalize.json', 'original-finalize.log', 'OUTPUTS.json', 'BUILT-MEMBERS.json'):
+            files.pop(name)
+        result = files['RESULT.json']
+        for name in ORIGINAL_NAMES:
+            result['phases'].pop(name)
+        result.update(outcome='controller-error', outputs=None, measurement={'counts': False}, failure={'type': 'OSError', 'reason': 'x'})
+        files['CLEANUP.json'].update(startedEpoch=files['WINDOW.json']['windowStartEpoch'] + 2, endedEpoch=files['WINDOW.json']['windowStartEpoch'] + 50)
+        retime(files, jobs)
+        record = self.verify(files, jobs)
+        self.assertEqual((record['outcome'], record['measurement']['counts']), ('controller-error', False))
+
+
+ORIGINAL_NAMES = ('original-build', 'original-finalize')
 
 if __name__ == '__main__':
     unittest.main()

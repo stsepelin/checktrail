@@ -24,7 +24,7 @@ test(
     assert.equal(result.error, undefined, tail);
     assert.equal(result.status, 0, tail);
     const ran = /\nRan ([0-9]+) tests? in /u.exec(result.stderr);
-    assert.ok(ran && Number(ran[1]) >= 40, tail);
+    assert.ok(ran && Number(ran[1]) >= 53, tail);
     assert.match(result.stderr, /\nOK\n?$/u);
     assert.doesNotMatch(result.stderr, /skipped|expected failures/u);
   },

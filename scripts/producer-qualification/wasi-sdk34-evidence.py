@@ -135,6 +135,10 @@ def derive_phase(artifact, name, deadline, work, inputs):
     need(receipt.get('phase') == name, 'Phase receipt names another phase: ' + name)
     argv, cwd = expected_command(name, work, inputs)
     need(receipt.get('argv') == argv and receipt.get('cwd') == cwd, 'Phase command differs from the carrier: ' + name)
+    # The carrier runs every phase as the runner account, never as root.
+    allowed = receipt['ownedProcessCleanup'].get('allowedGroupUIDs')
+    need(isinstance(receipt.get('account'), str) and receipt['account'] not in ('', 'root') and isinstance(allowed, list)
+         and len(allowed) == 2 and allowed[0] == 0 and allowed[1] > 0, 'Phase not run as the non-root runner account: ' + name)
     log = artifact.bytes(name + '.log')
     need(len(log) == receipt['log']['bytes'] == receipt['logBytesRetained'] and sha256(log) == receipt['log']['sha256'],
          'Phase log differs from its receipt: ' + name)
@@ -269,20 +273,24 @@ def derive_build_log(artifact, phase, inputs, lock, succeeded):
     fetched = sorted(set(u.decode() for u in RECIPE_DOWNLOAD.findall(log)))
     pinned = {r['url'] for r in inputs['externalProjectArchives']}
     value['seededArchivesReused'] = log.count(SKIPPED_DOWNLOAD)
+    # The log shows which URL was used, not whether the recipe checked its hash.
     value['recipeDownloads'] = [{'url': u, 'times': log.count(b"-- Using src='" + u.encode() + b"'"), 'pinnedByCarrier': u in pinned,
-                                 'recipeHashVerified': False} for u in fetched]
+                                 'hashVerificationFromLog': 'unknown'} for u in fetched]
     value['ctest'] = None
-    if succeeded and phase['logComplete']:
+    if phase['logComplete']:
         totals = CTEST.findall(log)
-        need(len(totals) == 1, 'One ctest summary expected after a successful build')
-        percent, failed, total = (int(x) for x in totals[0])
-        not_run = NOT_RUN.findall(log)
-        skipped = sum(len([l for l in block.split(b'\n') if l.strip()]) for block in not_run)
-        need(total > 0 and failed == 0 and skipped == 0, 'Build exited zero without every test executed and passing')
-        root = inputs['cargo']['root']
-        need(compiled and b'Installed package `' + root['name'].encode() + b' v' + root['version'].encode() + b'`' in log,
-             'Component linker install not observed')
-        value['ctest'] = {'total': total, 'failed': failed, 'notRun': skipped}
+        need(len(totals) <= 1, 'More than one ctest summary in the build log')
+        if totals:
+            percent, failed, total = (int(x) for x in totals[0])
+            need(failed <= total and percent == (100 if total == 0 else ((total - failed) * 100) // total), 'ctest summary arithmetic')
+            skipped = sum(len([l for l in block.split(b'\n') if l.strip()]) for block in NOT_RUN.findall(log))
+            value['ctest'] = {'total': total, 'failed': failed, 'notRun': skipped,
+                              'allExecutedAndPassed': total > 0 and failed == 0 and skipped == 0}
+        if succeeded:
+            root = inputs['cargo']['root']
+            need(totals, 'A successful build without its ctest summary')
+            need(compiled and b'Installed package `' + root['name'].encode() + b' v' + root['version'].encode() + b'`' in log,
+                 'Component linker install not observed')
     return value
 
 
@@ -308,6 +316,12 @@ def derive_notices(artifact, inputs):
         need(len(body) == row['bytes'] and sha256(body) == row['sha256'], 'Discovered notice body differs: ' + row['member'])
         roots[row['root']] = roots.get(row['root'], 0) + 1
     need({r + '/' + m for r, m in listed} == artifact.files_under('notices'), 'Discovered notice rows and retained bodies differ')
+    # A retained pin inside a discovery root must also be among the copied bodies, byte for byte.
+    discover = {d['root']: d['glob'] for d in inputs['notices']['discoverIn']}
+    for pin in inputs['notices']['retained']:
+        if pin['owner'] == 'A08' and discover.get(pin['root']) == '.' and '/' not in pin['member']:
+            body = artifact.bytes('notices/' + pin['root'] + '/' + pin['member'])
+            need(len(body) == pin['bytes'] and sha256(body) == pin['sha256'], 'Copied body differs from its retained pin: ' + pin['file'])
     return {'retained': len(rows), 'a08BodiesEqualToInputs': equal, 'binaryenHeldByHash': len(rows) - equal,
             'discoveredBodies': len(listed), 'discoveredByRoot': roots}
 
@@ -371,17 +385,35 @@ def verify(artifact, inputs, inputs_bytes, workflow_text, jobs, run, attempt, he
         for key in ('outcome', 'exitCode', 'startedEpoch', 'endedEpoch', 'deadlineEpoch', 'leaderStateAtDeadline', 'cleanupComplete'):
             need(claim.get(key) == phases[name][key], 'Result phase summary differs from its receipt: ' + name + '.' + key)
 
-    # Order: preparation, then the window and the build, then finalize, then cleanup, all inside the job.
-    preparation = [p for n, p in phases.items() if n not in ORIGINAL]
+    # Order: preparation inside the controller step, one command after another;
+    # then the window and the build; then finalize; then cleanup.
+    sequence = sorted((p['startedEpoch'], n) for n, p in phases.items() if n not in ORIGINAL)
+    controller = job['steps']['controller']
+    for index, (started, name) in enumerate(sequence):
+        need(started >= controller['startedEpoch'] - CLOCK_SLACK, 'Preparation started before the controller step: ' + name)
+        if index:
+            need(started >= phases[sequence[index - 1][1]]['endedEpoch'], 'Preparation phases overlap: ' + name)
+    attempts = {}
+    for _, name in sequence:
+        attempts.setdefault(name.split('-retry-')[0], []).append(name)
+    for base, names in attempts.items():
+        need(names == [base] + [base + '-retry-' + str(i) for i in range(1, len(names))], 'Preparation attempts out of order: ' + base)
+        need(all(phases[n]['outcome'] == 'exited-nonzero' for n in names[:-1]), 'A preparation retry after a success: ' + base)
     if window is not None:
-        need(all(p['outcome'] == 'exited-zero' for n, p in phases.items() if n in PREPARATION)
-             and {n.split('-retry-')[0] for n in phases if n not in ORIGINAL} == set(PREPARATION),
-             'Window opened without every preparation phase succeeding')
-        need(all(p['endedEpoch'] <= window['windowStartEpoch'] for p in preparation), 'Preparation overlaps the window')
+        need(list(attempts) and all(phases[names[-1]]['outcome'] == 'exited-zero' for names in attempts.values())
+             and set(attempts) == set(PREPARATION), 'Window opened without every preparation command succeeding')
+        need(all(phases[n]['cleanupComplete'] for _, n in sequence), 'Window opened after an unproved preparation cleanup')
+        need(all(phases[n]['endedEpoch'] <= window['windowStartEpoch'] for _, n in sequence), 'Preparation overlaps the window')
         build = phases.get('original-build')
-        need(build is not None and 0 <= build['startedEpoch'] - window['windowStartEpoch'] < 5, 'Original build did not start when the window opened')
+        need(build is None or 0 <= build['startedEpoch'] - window['windowStartEpoch'] < 5, 'Original build did not start when the window opened')
         if 'original-finalize' in phases:
-            need(phases['original-finalize']['startedEpoch'] >= build['endedEpoch'], 'Finalize overlaps the build')
+            final = phases['original-finalize']
+            # The carrier launches finalize only after a successful build, with only its own three artifacts.
+            need(build is not None and build['outcome'] == 'exited-zero' and final['startedEpoch'] >= build['endedEpoch']
+                 and final['startedEpoch'] < window['windowEndEpoch'], 'Finalize overlaps or does not follow a successful build')
+            version = inputs['selectedArtifact']['version'].split('\n', 1)[0]
+            own = {'wasi-toolchain-' + version + '-arm64-macos.tar.gz', 'wasi-sysroot-' + version + '.tar.gz', 'libclang_rt-' + version + '.tar.gz'}
+            need(sorted(result.get('finalizeInputs') or []) == sorted(own), 'Finalize inputs are not exactly this job\'s own three artifacts')
     last = max([p['endedEpoch'] for p in phases.values()] or [job['startedEpoch']])
     need(last <= job['steps']['controller']['completedEpoch'] + CLOCK_SLACK, 'Phase ended after the controller step')
 
@@ -389,9 +421,11 @@ def verify(artifact, inputs, inputs_bytes, workflow_text, jobs, run, attempt, he
               'job': {k: job[k] for k in ('id', 'startedEpoch', 'completedEpoch', 'conclusion', 'runner', 'labels')}, 'window': window,
               'phases': {k: {x: v[x] for x in ('outcome', 'exitCode', 'elapsedSeconds', 'cleanupComplete', 'log')} for k, v in phases.items()},
               'host': None, 'preparation': None, 'outputs': None, 'buildLog': None}
+    need(window is None or result.get('host'), 'Window opened without host admission evidence')
     if result.get('host'):
         host = result['host']
-        need(host['arch'] == 'arm64' and host['tools']['gtar']['version'] == inputs['hostToolVersions']['gtar'], 'Host admission differs from the pins')
+        need(host['arch'] == 'arm64' and host['freeBytes'] >= inputs['host']['minimumFreeBytes'] and sorted(host['tools']) == sorted(inputs['hostTools'])
+             and all(host['tools'][k]['version'] == v for k, v in inputs['hostToolVersions'].items()), 'Host admission differs from the pins')
         record['host'] = {'cpus': host['cpus'], 'macos': host['macos'], 'imageVersion': host['imageVersion'],
                           'tools': {k: v['version'] for k, v in host['tools'].items()}}
     if window is not None:
@@ -399,6 +433,8 @@ def verify(artifact, inputs, inputs_bytes, workflow_text, jobs, run, attempt, he
 
     outcomes = [phases.get(n, {}).get('outcome') for n in ORIGINAL]
     if 'interrupted' in outcomes or result['outcome'] == 'interrupted':
+        # An interruption outside a phase is recorded as the controller's Stop failure.
+        need('interrupted' in outcomes or (result['failure'] or {}).get('type') == 'Stop', 'Interruption without its evidence')
         outcome = 'interrupted'
     elif outcomes == ['exited-zero', 'exited-zero']:
         outcome = 'completed'
@@ -411,21 +447,19 @@ def verify(artifact, inputs, inputs_bytes, workflow_text, jobs, run, attempt, he
     # A controller failure after the window opened (staging, cleanup, capture) voids the run.
     need(result['outcome'] in (outcome, 'controller-error') and (result['outcome'] != 'controller-error' or window is not None),
          'Result outcome differs from its derivation')
+    need(result['outcome'] != 'controller-error' or isinstance((result['failure'] or {}).get('type'), str), 'Controller error without its failure')
     record['outcome'] = result['outcome'] if result['outcome'] == 'controller-error' else outcome
     if 'original-build' in phases and phases['original-build']['outcome'] in ('exited-zero', 'exited-nonzero'):
         record['buildLog'] = derive_build_log(artifact, phases['original-build'], inputs, lock, phases['original-build']['outcome'] == 'exited-zero')
     if record['outcome'] == 'completed':
         record['outputs'] = derive_outputs(artifact, inputs, result)
-        version = inputs['selectedArtifact']['version'].split('\n', 1)[0]
-        own = {'wasi-toolchain-' + version + '-arm64-macos.tar.gz', 'wasi-sysroot-' + version + '.tar.gz', 'libclang_rt-' + version + '.tar.gz'}
-        need(sorted(result.get('finalizeInputs') or []) == sorted(own), 'Finalize inputs are not exactly this job\'s own three artifacts')
 
     cleanup_ok = False
     if artifact.exists('CLEANUP.json') and window is not None:
         cleanup = artifact.json('CLEANUP.json')
         limit = window['jobDeadlineEpoch'] - inputs['budget']['reserveSeconds']['upload'] - inputs['budget']['reserveSeconds']['jobCompletion']
         step = job['steps']['cleanup']
-        need(cleanup['startedEpoch'] >= last and step['startedEpoch'] - CLOCK_SLACK <= cleanup['startedEpoch']
+        need(cleanup['startedEpoch'] >= last and step['startedEpoch'] - CLOCK_SLACK <= cleanup['startedEpoch'] <= cleanup['endedEpoch']
              and cleanup['endedEpoch'] <= step['completedEpoch'] + CLOCK_SLACK, 'Cleanup outside its job step')
         need(cleanup['withinCleanupReserve'] == (cleanup['endedEpoch'] <= limit) and cleanup['cleanupDeadlineEpoch'] == limit, 'Cleanup reserve claim')
         cleanup_ok = (cleanup['workTreeRemoved'] is True and set(cleanup['removed']) == WORK_ENTRIES and cleanup['endedEpoch'] <= limit

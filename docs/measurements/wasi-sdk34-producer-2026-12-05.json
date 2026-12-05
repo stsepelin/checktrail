@@ -84,7 +84,7 @@
   },
   "verifier": {
     "script": "scripts/producer-qualification/wasi-sdk34-evidence.py",
-    "sha256": "805de9348ece4a72d5dcb9c2ee77f09aafac18d0c918e2e0fe599267300791fb",
+    "sha256": "2599dbdbd0830aab9849f208611718d5a4c35f8751b171cc66712455a4e2b6f3",
     "inputs": "the carrier inputs.json, workflow and lock at the run head, and the GitHub jobs response",
     "method": "every outcome derived from receipts, inventories, pins and the GitHub job clock; controller flags compared as claims",
     "reproduces": "the derived field only: run the verifier on the retained artifact with the carrier inputs, workflow and lock at the head and the GitHub jobs response",
@@ -102,6 +102,7 @@
       "cargoCompiledCrates": 55,
       "cargoLockPackages": 63,
       "ctest": {
+        "allExecutedAndPassed": true,
         "failed": 0,
         "notRun": 0,
         "total": 348
@@ -110,8 +111,8 @@
       "observedBytes": 13769733,
       "recipeDownloads": [
         {
+          "hashVerificationFromLog": "unknown",
           "pinnedByCarrier": false,
-          "recipeHashVerified": false,
           "times": 5,
           "url": "https://github.com/bytecodealliance/wasm-tools/releases/download/v1.257.0/wasm-tools-1.257.0-aarch64-macos.tar.gz"
         }
@@ -381,12 +382,12 @@
       "via": "wasi-libc cmake/wasm-tools.cmake and ba-download.cmake at 2e6fb9d8",
       "use": "component embed of crt1-command.o for the wasip2 and wasip3 sysroots",
       "fetchedTimes": 5,
-      "recipeHashVerified": false,
       "pinnedByCarrier": false,
       "currentAssetDigest": "sha256:f0a585f21ad3b1e8dedec2226fb5decebc2f0be20569b5372c7ce7ee30be23d5",
       "assetUpdatedAt": "2026-08-19T16:32:47Z",
       "consumedBytesRetained": false,
-      "outputsEqualToPublisher": "all five crt1-command.o members byte-identical"
+      "outputsEqualToPublisher": "all five crt1-command.o members byte-identical",
+      "hashVerification": "none: wasi-libc ba-download.cmake declares the URL without URL_HASH (separately read from the pinned source, not from the log)"
     },
     {
       "input": "wit-bindgen 0.60.0 and wkg 0.15.0",
