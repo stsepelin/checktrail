@@ -207,7 +207,7 @@ test("task store recovers after a real owner SIGKILL and never resumes or passes
     const active = store.create(${JSON.stringify(fingerprint)});
     const cancelling = store.create(${JSON.stringify(fingerprint)}); store.requestCancellation(cancelling.taskId);
     const cancelled = store.create(${JSON.stringify(fingerprint)}); store.requestCancellation(cancelled.taskId); store.finishCancellation(cancelled.taskId);
-    process.send({completed, active, cancelling, cancelled}); setInterval(() => {}, 1000);`;
+    process.send({completed, active, cancelling, cancelled}); setTimeout(()=>process.exit(0),120000);`;
   const worker = await child(t, source);
   const ids = worker.message as Record<string, { taskId: string }>;
   await assert.rejects(openTaskStore(opt), /locked/);
@@ -248,7 +248,7 @@ test("SQLite rolls back an interrupted write before task-store recovery", async 
     const before = statSync(filename).size;
     db.exec("PRAGMA cache_size = 1; PRAGMA cache_spill = ON; BEGIN IMMEDIATE; DELETE FROM tasks; CREATE TABLE spill (value BLOB)");
     for (let n = 0; n < 16; n++) db.exec("INSERT INTO spill VALUES (zeroblob(65536))");
-    process.send({before,after:statSync(filename).size}); setInterval(() => {}, 1000);`,
+    process.send({before,after:statSync(filename).size}); setTimeout(()=>process.exit(0),120000);`,
   );
   const sizes = worker.message as { before: number; after: number };
   assert.ok(

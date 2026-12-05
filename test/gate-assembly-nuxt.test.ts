@@ -14,6 +14,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LONG_LIFETIME_MS,
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+  nodeBoundedWriter,
+} from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createPlan, validate } from "../src/engine.js";
@@ -456,7 +463,15 @@ test(
   async (t) => {
     for (const mode of ["cancel", "timeout", "output"]) {
       const childSource =
-        "import{writeFileSync,renameSync,existsSync}from'node:fs';process.on('SIGTERM',()=>{});writeFileSync('child.pending',String(process.pid));renameSync('child.pending','child.ready');const timer=setInterval(()=>{if(existsSync('worker.release')&&process.argv[2]==='output')process.stderr.write('x'.repeat(4095)+'\\n');},1);void timer;\n";
+        "import{writeFileSync,renameSync,existsSync}from'node:fs';process.on('SIGTERM',()=>{});writeFileSync('child.pending',String(process.pid));renameSync('child.pending','child.ready');" +
+        nodeBoundedWriter({
+          stream: "stderr",
+          chunk: "'x'.repeat(4095)+'\\n'",
+          release: "existsSync('worker.release')&&process.argv[2]==='output'",
+          exhausted: "child.exhausted",
+          lifetimeMs: FIXTURE_LONG_LIFETIME_MS,
+        }) +
+        "\n";
       const middleware = `import{spawn}from'node:child_process';import{writeFileSync,renameSync,existsSync}from'node:fs';import{setTimeout as delay}from'node:timers/promises';export default defineEventHandler(async event=>{if(event.path!=='/api/items')return;process.on('SIGTERM',()=>{});const child=spawn(process.execPath,['lifecycle-child.mjs','${mode}'],{detached:true,stdio:['ignore','ignore','inherit']});while(!existsSync('child.ready'))await delay(10);writeFileSync('parent.pending',JSON.stringify({parent:process.pid,child:child.pid,temp:process.env.CHECKTRAIL_TEMP}));renameSync('parent.pending','parent.ready');await new Promise(()=>{});});\n`;
       const root = await project(t, {
           ...source,
@@ -469,6 +484,7 @@ test(
         timeoutMs: mode === "timeout" ? 45000 : 60000,
         signal: abort.signal,
       });
+      let fixtures: FixtureProcess[] = [];
       let ids: { parent: number; child: number; temp: string } | undefined;
       try {
         // Startup remains inside the execution budget, with time left after reach.
@@ -495,6 +511,7 @@ test(
         );
         process.kill(ids.parent, 0);
         process.kill(ids.child, 0);
+        fixtures = captureFixtureProcesses([ids.parent, ids.child]);
         await writeFile(path.join(root, "worker.release"), "go");
         if (mode === "cancel") abort.abort();
         const report = await pending,
@@ -527,10 +544,16 @@ test(
           );
         }
         await assert.rejects(
+          access(path.join(root, "child.exhausted")),
+          (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT",
+          "The product must stop the child before the child's own bound ends it",
+        );
+        await assert.rejects(
           access(ids.temp),
           (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT",
         );
       } finally {
+        killFixtureProcesses(fixtures);
         abort.abort();
         await pending.catch(() => {});
         for (const file of [

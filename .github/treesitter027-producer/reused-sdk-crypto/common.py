@@ -162,35 +162,59 @@ def cleanup_owned(process,allowed_uids,seconds=5,observer=None):
  record['complete']=record['leaderReaped'] and record['groupAbsent'] and not record['ownershipUnknown'] and record['elapsedSeconds']<seconds
  return record
 
+# A cooperating termination handler stores a stop that arrives while process()
+# owns a child instead of raising it at whatever instruction is running. process()
+# holds this marker from before its spawn until its receipt is written and raises
+# a stored stop only at checkpoints inside the try that owns the child, or after
+# the child's group is gone and its receipt is kept.
+TEARDOWN={'depth':0}
+def take_deferred():
+ # One pop call: a handler cannot store a stop between reading and clearing it.
+ return TEARDOWN.pop('deferred',None)
+def stop_record(stop):return {'type':type(stop).__name__,'reason':str(stop)[:1024]}
+
 def process(argv,out,deadline,cap=2*1024**2,environment=None):
  """Own, bound and reap one first-party command; never prints error bodies."""
- out=pathlib.Path(out);stdout=out.with_suffix('.stdout');stderr=out.with_suffix('.stderr');start=time.monotonic();reason=None;p=None;start_error=None;primary=None;cleanup=None;before_cleanup=None
+ out=pathlib.Path(out);stdout=out.with_suffix('.stdout');stderr=out.with_suffix('.stderr');start=time.monotonic();reason=None;p=None;start_error=None;primary=None;cleanup=None;before_cleanup=None;spawn_stop=None;stop=None
  # A budget is an admission condition, not permission to spawn then kill.
  if start>=deadline:
   row={'argv':argv,'exitCode':None,'reason':'owned command deadline expired before start','elapsedSeconds':0,'ownedPID':None,'ownedChildStarted':False,'ownedChildReaped':False}
   freeze(out.with_suffix('.receipt.json'),encoded(row));raise Refusal(row['reason'])
- with stdout.open('xb') as so,stderr.open('xb') as se:
-  env=dict(os.environ) if environment is None else dict(environment);env.pop('GH_DEBUG',None);env.pop('DEBUG',None)
-  try:
-   need(time.monotonic()<deadline,'owned command deadline expired before start')
-   p=subprocess.Popen(argv,stdout=so,stderr=se,start_new_session=True,env=env)
-   while p.poll() is None:
-    if time.monotonic()>=deadline:reason='owned command deadline';break
-    if stdout.stat().st_size>cap or stderr.stat().st_size>65536:reason='owned command output bound';break
-    time.sleep(.1)
-   if reason:primary={'type':'BoundRefusal','reason':reason}
-  except BaseException as e:
-   start_error=type(e).__name__;reason='owned command start or supervision incomplete';primary={'type':type(e).__name__,'reason':reason}
-  finally:
-   if p is not None:
-    before_cleanup=p.returncode
-    # Current UID only: this Tree copy runs first-party Node/Actions utilities,
-    # never a sudo/project/SDK producer. No authority follows a consumed wait.
-    cleanup=cleanup_owned(p,{os.getuid()},seconds=5)
- n,h=hash_file(stdout);en,eh=hash_file(stderr)
- if n>cap or en>65536:reason='terminal command output bound'
- if p is not None and not cleanup['complete'] and reason is None:reason='owned command cleanup incomplete'
- row={'argv':argv,'exitCode':p.returncode if p else None,'reason':reason,'elapsedSeconds':time.monotonic()-start,'ownedPID':p.pid if p else None,'ownedChildStarted':p is not None,'ownedChildReaped':p is not None and p.returncode is not None,'stdoutBytes':n,'stdoutSHA256':h,'stderrBytes':en,'stderrSHA256':eh,'startOrSupervisionErrorType':start_error,'originalExitCodeBeforeCleanup':before_cleanup,'primaryFailure':primary,'ownedProcessCleanup':cleanup};stderr.unlink();row=deadline_receipt(out.with_suffix('.receipt.json'),row,deadline,{'reason':reason or 'owned command deadline exhausted before completion credit'},start)
+ TEARDOWN['depth']+=1
+ try:
+  with stdout.open('xb') as so,stderr.open('xb') as se:
+   env=dict(os.environ) if environment is None else dict(environment);env.pop('GH_DEBUG',None);env.pop('DEBUG',None)
+   try:
+    need(time.monotonic()<deadline,'owned command deadline expired before start')
+    p=subprocess.Popen(argv,stdout=so,stderr=se,start_new_session=True,env=env)
+    handoff=take_deferred()
+    if handoff is not None:spawn_stop=stop_record(handoff);raise handoff
+    while p.poll() is None:
+     handoff=take_deferred()
+     if handoff is not None:raise handoff
+     if time.monotonic()>=deadline:reason='owned command deadline';break
+     if stdout.stat().st_size>cap or stderr.stat().st_size>65536:reason='owned command output bound';break
+     time.sleep(.1)
+    if reason:primary={'type':'BoundRefusal','reason':reason}
+   except BaseException as e:
+    start_error=type(e).__name__;reason='owned command start or supervision incomplete';primary={'type':type(e).__name__,'reason':reason}
+   finally:
+    if p is not None:
+     before_cleanup=p.returncode
+     # Current UID only: this Tree copy runs first-party Node/Actions utilities,
+     # never a sudo/project/SDK producer. No authority follows a consumed wait.
+     cleanup=cleanup_owned(p,{os.getuid()},seconds=5)
+  n,h=hash_file(stdout);en,eh=hash_file(stderr)
+  if n>cap or en>65536:reason='terminal command output bound'
+  if p is not None and not cleanup['complete'] and reason is None:reason='owned command cleanup incomplete'
+  row={'argv':argv,'exitCode':p.returncode if p else None,'reason':reason,'elapsedSeconds':time.monotonic()-start,'ownedPID':p.pid if p else None,'ownedChildStarted':p is not None,'ownedChildReaped':p is not None and p.returncode is not None,'stdoutBytes':n,'stdoutSHA256':h,'stderrBytes':en,'stderrSHA256':eh,'startOrSupervisionErrorType':start_error,'originalExitCodeBeforeCleanup':before_cleanup,'primaryFailure':primary,'ownedProcessCleanup':cleanup,'spawnDeferredTermination':spawn_stop};stderr.unlink();row=deadline_receipt(out.with_suffix('.receipt.json'),row,deadline,{'reason':reason or 'owned command deadline exhausted before completion credit'},start)
+  stop=take_deferred()
+  if stop is not None:
+   # A stop deferred during cleanup or the receipt write revokes any completion credit.
+   row.update(deferredTermination=stop_record(stop),reason=row['reason'] or 'owned command stopped by runner termination')
+   replace_json(out.with_suffix('.receipt.json'),row)
+ finally:TEARDOWN['depth']-=1
+ if stop is not None:raise stop
  need(start_error is None and n<=cap and en<=65536,'owned command incomplete; receipt retained')
  need(p is not None and cleanup['complete'],'owned command cleanup incomplete; receipt retained')
  return row,stdout

@@ -4,6 +4,7 @@ import { access, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { FIXTURE_LIFETIME_MS } from "./fixture-bounds.js";
 import {
   fixture,
   lifecyclePidPublication,
@@ -42,34 +43,35 @@ async function pausedPublication(
     : lifecyclePidPublication(language, name);
   let args: string[];
   if (language === "javascript") {
-    const instrumentation = `const publicationFS=require('node:fs');const originalWrite=publicationFS.writeFileSync;publicationFS.writeFileSync=function(file,...args){if(file==='${name}.pending'||file==='${name}.ready'){originalWrite.call(this,file,'');originalWrite.call(this,'publication.entered.pending',String(process.pid));publicationFS.renameSync('publication.entered.pending','publication.entered');while(!publicationFS.existsSync('publication.release'))Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);}return originalWrite.call(this,file,...args);};`;
+    const instrumentation = `const publicationEnd=Date.now()+${FIXTURE_LIFETIME_MS};const publicationFS=require('node:fs');const originalWrite=publicationFS.writeFileSync;publicationFS.writeFileSync=function(file,...args){if(file==='${name}.pending'||file==='${name}.ready'){originalWrite.call(this,file,'');originalWrite.call(this,'publication.entered.pending',String(process.pid));publicationFS.renameSync('publication.entered.pending','publication.entered');while(!publicationFS.existsSync('publication.release')&&Date.now()<publicationEnd)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);}return originalWrite.call(this,file,...args);};`;
     args = [
       "--eval",
       instrumentation +
         (actualWorker ??
-          `const fs=require('node:fs');${publication}setInterval(()=>{},100);`),
+          `const fs=require('node:fs');${publication}setTimeout(()=>process.exit(0),${FIXTURE_LIFETIME_MS});`),
     ];
   } else if (language === "python") {
     args = [
       "-c",
       `import os,time,pathlib
+end=time.monotonic()+${FIXTURE_LIFETIME_MS / 1000}
 original_write=pathlib.Path.write_text
 def paused_write(self,data,*args,**kwargs):
     if str(self) in ('${name}.pending','${name}.ready'):
         original_write(self,'')
         original_write(pathlib.Path('publication.entered.pending'),str(os.getpid()))
         os.replace('publication.entered.pending','publication.entered')
-        while not pathlib.Path('publication.release').exists():time.sleep(.01)
+        while not pathlib.Path('publication.release').exists() and time.monotonic()<end:time.sleep(.01)
     return original_write(self,data,*args,**kwargs)
 pathlib.Path.write_text=paused_write
 ${publication}
-while True:time.sleep(.1)
+while time.monotonic()<end:time.sleep(.1)
 `,
     ];
   } else {
     args = [
       "-r",
-      `namespace ChecktrailFixture;function file_put_contents($file,$data,...$rest){if($file==='${name}.pending'||$file==='${name}.ready'){\\file_put_contents($file,'');\\file_put_contents('publication.entered.pending',(string)getmypid());\\rename('publication.entered.pending','publication.entered');while(!\\file_exists('publication.release')){\\clearstatcache(true,'publication.release');\\usleep(10000);}}return \\file_put_contents($file,$data,...$rest);}${publication}while(true)usleep(10000);`,
+      `namespace ChecktrailFixture;const END=${Date.now() / 1000 + FIXTURE_LIFETIME_MS / 1000};function file_put_contents($file,$data,...$rest){if($file==='${name}.pending'||$file==='${name}.ready'){\\file_put_contents($file,'');\\file_put_contents('publication.entered.pending',(string)getmypid());\\rename('publication.entered.pending','publication.entered');while(!\\file_exists('publication.release')&&\\microtime(true)<END){\\clearstatcache(true,'publication.release');\\usleep(10000);}}return \\file_put_contents($file,$data,...$rest);}${publication}while(\\microtime(true)<END)\\usleep(10000);`,
     ];
   }
   const child = spawn(commands[language], args, { cwd: root, stdio: "ignore" });

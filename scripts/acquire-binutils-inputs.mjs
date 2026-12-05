@@ -19,6 +19,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, URL } from "node:url";
 import { setInterval, clearInterval } from "node:timers";
+import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import {
   loadAcquisitionPlan,
@@ -47,6 +48,22 @@ const absent = async (file) =>
     "Destination already exists",
   );
 
+/**
+ * A local filesystem failure while keeping downloaded bytes. Its cause can
+ * carry a socket-like code (ETIMEDOUT on a network mount), so it is marked
+ * here, where it happens, and never classified as interrupted transport.
+ */
+export class StorageFailure extends Error {
+  constructor(cause) {
+    super("Download storage failed", { cause });
+    this.name = "StorageFailure";
+  }
+}
+const stored = (operation) =>
+  operation.catch((error) => {
+    throw new StorageFailure(error);
+  });
+
 /** Consume one response into an exclusive private partial file; never publish bad bytes. */
 export async function retainDownload(response, target, pin, signal) {
   bytePin(pin);
@@ -71,13 +88,15 @@ export async function retainDownload(response, target, pin, signal) {
     "Encoded response refused",
   );
   const partial = target + ".part";
-  const file = await open(
-    partial,
-    constants.O_WRONLY |
-      constants.O_CREAT |
-      constants.O_EXCL |
-      constants.O_NOFOLLOW,
-    0o600,
+  const file = await stored(
+    open(
+      partial,
+      constants.O_WRONLY |
+        constants.O_CREAT |
+        constants.O_EXCL |
+        constants.O_NOFOLLOW,
+      0o600,
+    ),
   );
   const digest = createHash("sha256");
   let bytes = 0;
@@ -89,7 +108,9 @@ export async function retainDownload(response, target, pin, signal) {
       digest.update(chunk);
       let offset = 0;
       while (offset < chunk.length) {
-        const written = await file.write(chunk, offset, chunk.length - offset);
+        const written = await stored(
+          file.write(chunk, offset, chunk.length - offset),
+        );
         assert.ok(
           written.bytesWritten > 0,
           "Download storage made no progress",
@@ -104,24 +125,143 @@ export async function retainDownload(response, target, pin, signal) {
       pin.sha256,
       "Download SHA256 differs from frozen pin",
     );
-    await file.sync();
+    await stored(file.sync());
   } finally {
-    await file.close();
+    await stored(file.close());
   }
   assert.deepEqual(await identifyFile(partial, pin.bytes), {
     bytes: pin.bytes,
     sha256: pin.sha256,
   });
   // link is exclusive, unlike a rename which can overwrite an intervening file.
-  await link(partial, target);
-  await unlink(partial);
+  await stored(link(partial, target));
+  await stored(unlink(partial));
   return { bytes, sha256: pin.sha256 };
 }
 
-export async function downloadOriginal(row, target, signal) {
-  pinnedSnapshot(row.url);
-  const response = await globalThis.fetch(row.url, {
-    redirect: "error",
+/**
+ * Interrupted transport is retried per file; a refusal of the bytes is not.
+ * Every attempt keeps the same pinned address, size and SHA-256.
+ */
+export const downloadRetryPolicy = Object.freeze({
+  attempts: 4,
+  baseDelayMs: 2000,
+  multiplier: 3,
+  maximumDelayMs: 30000,
+  maximumRetryAfterMs: 60000,
+});
+
+const transientTransportCodes = new Set([
+  "ECONNRESET",
+  "ECONNABORTED",
+  "EPIPE",
+  "ETIMEDOUT",
+  "EAI_AGAIN",
+  "UND_ERR_SOCKET",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+]);
+
+/** An HTTP 429 or 5xx answer: the server declined this attempt, not these bytes. */
+export class TransientHttpStatus extends Error {
+  constructor(status, retryAfterMs) {
+    super(`Transient HTTP ${status} response`);
+    this.name = "TransientHttpStatus";
+    this.status = status;
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+/**
+ * Retry-After as milliseconds: delta-seconds or an IMF-fixdate; null when
+ * absent or in any other form, which Date.parse alone would accept too widely.
+ */
+export function retryAfterMs(value, now = Date.now()) {
+  if (value === null || value === undefined) return null;
+  const text = value.trim();
+  // Any length of digits: an over-long value becomes Infinity and exceeds the bound.
+  if (/^\d+$/u.test(text)) return Number(text) * 1000;
+  if (
+    !/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/u.test(
+      text,
+    )
+  )
+    return null;
+  const date = Date.parse(text);
+  return Number.isNaN(date) ? null : Math.max(0, date - now);
+}
+
+/**
+ * True only for a reset, cut or timed-out connection and for HTTP 429/5xx.
+ * Undici wraps every failed body stream as "TypeError: terminated", a failed
+ * decoder too, so only the socket-level code in its cause chain counts.
+ * Assertion failures (status, encoding, length, size, SHA-256), aborts,
+ * deadlines and filesystem errors are terminal.
+ */
+export function transientDownloadFailure(error) {
+  let cause = error;
+  for (let depth = 0; depth < 4 && cause instanceof Error; depth++) {
+    if (
+      cause instanceof assert.AssertionError ||
+      cause instanceof StorageFailure
+    )
+      return false;
+    if (cause instanceof TransientHttpStatus) return true;
+    if (transientTransportCodes.has(cause.code)) return true;
+    cause = cause.cause;
+  }
+  return false;
+}
+
+// The cause chain is recorded because "TypeError: terminated" alone does not
+// say whether the socket closed or something else failed.
+function describeFailure(error) {
+  const parts = [];
+  let cause = error;
+  for (let depth = 0; depth < 4 && cause !== undefined; depth++) {
+    const code = cause?.code === undefined ? "" : ` [${cause.code}]`;
+    parts.push(String(cause) + code);
+    cause = cause instanceof Error ? cause.cause : undefined;
+  }
+  return parts.join(" <- ").slice(0, 2048);
+}
+
+/** The wait before the next attempt, or null when the failure is final. */
+export function retryDelay(error, attempt, policy) {
+  if (!transientDownloadFailure(error) || attempt >= policy.attempts)
+    return null;
+  const backoff = Math.min(
+    policy.maximumDelayMs,
+    policy.baseDelayMs * policy.multiplier ** (attempt - 1),
+  );
+  const requested =
+    error instanceof TransientHttpStatus ? error.retryAfterMs : null;
+  if (requested === null) return backoff;
+  if (requested > policy.maximumRetryAfterMs) return null;
+  return Math.max(backoff, requested);
+}
+
+function retryPolicy(policy) {
+  const bounded = (value, low, high) =>
+    Number.isSafeInteger(value) && value >= low && value <= high;
+  assert.ok(
+    bounded(policy.attempts, 1, 6) &&
+      bounded(policy.baseDelayMs, 0, 60000) &&
+      bounded(policy.multiplier, 1, 4) &&
+      bounded(policy.maximumDelayMs, policy.baseDelayMs, 120000) &&
+      bounded(policy.maximumRetryAfterMs, 0, 120000),
+    "Unsafe download retry policy",
+  );
+  return { ...policy };
+}
+
+/** One request for a pinned row at an address the caller has already admitted. */
+export async function requestPinned(address, row, target, signal) {
+  const response = await globalThis.fetch(address, {
+    // A redirect is answered, not followed, so its status is recorded and
+    // the refusal below is reached without contacting another address.
+    redirect: "manual",
     signal,
     headers: {
       "accept-encoding": "identity",
@@ -129,17 +269,47 @@ export async function downloadOriginal(row, target, signal) {
     },
   });
   try {
-    assert.equal(response.url, row.url, "Response origin changed");
+    assert.equal(response.url, address, "Response origin changed");
+    if (
+      response.status === 429 ||
+      (response.status >= 500 && response.status <= 599)
+    )
+      throw new TransientHttpStatus(
+        response.status,
+        retryAfterMs(response.headers.get("retry-after")),
+      );
     return await retainDownload(response, target, row, signal);
+  } catch (error) {
+    if (error instanceof Error) error.httpStatus ??= response.status;
+    throw error;
   } finally {
-    if (!response.bodyUsed) await response.body?.cancel();
+    // A body that cannot be cancelled cleanly must not hide why it was refused.
+    if (!response.bodyUsed) await response.body?.cancel().catch(() => {});
   }
+}
+
+export async function downloadOriginal(row, target, signal) {
+  return requestPinned(pinnedSnapshot(row.url), row, target, signal);
+}
+
+// A failed attempt's private partial stays as diagnostic evidence under an
+// attempt-numbered name; link is exclusive, so an existing name is never replaced.
+async function setAsideAttempt(target, attempt) {
+  const partial = target + ".part";
+  try {
+    await link(partial, `${target}.attempt-${attempt}.part`);
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+  await unlink(partial);
+  return true;
 }
 
 export async function parallelDownloads(
   rows,
   root,
-  { workers, perFileMs },
+  { workers, perFileMs, retry = downloadRetryPolicy },
   signal,
   request = downloadOriginal,
 ) {
@@ -147,14 +317,25 @@ export async function parallelDownloads(
   assert.ok(
     Number.isSafeInteger(perFileMs) && perFileMs > 0 && perFileMs <= 180000,
   );
+  const policy = retryPolicy(retry);
   assert.ok(rows.length > 0 && rows.length <= 348);
   const names = new Set();
   for (const row of rows) {
     safeRelative(row.id);
     pinnedSnapshot(row.url);
     bytePin(row);
-    assert.ok(!names.has(row.id), "Duplicate download target");
-    names.add(row.id);
+    // Final, partial and set-aside names share one namespace in the batch.
+    for (const name of [
+      row.id,
+      row.id + ".part",
+      ...Array.from(
+        { length: policy.attempts - 1 },
+        (_, index) => `${row.id}.attempt-${index + 1}.part`,
+      ),
+    ]) {
+      assert.ok(!names.has(name), "Duplicate download target");
+      names.add(name);
+    }
   }
   // Admit every target before starting any request.
   await physicalPath(root, true);
@@ -164,48 +345,123 @@ export async function parallelDownloads(
     await physicalPath(path.dirname(target), true);
     await absent(target);
     await absent(target + ".part");
+    for (let attempt = 1; attempt < policy.attempts; attempt++)
+      await absent(`${target}.attempt-${attempt}.part`);
   }
+  // Only a final failure stops the batch. A file waiting to retry holds its
+  // worker, and its siblings keep transferring.
   const stop = new globalThis.AbortController();
   const joined = globalThis.AbortSignal.any([signal, stop.signal]);
   let next = 0;
   const results = new Array(rows.length);
   let failed = false;
+  const now = () => new Date().toISOString();
   await Promise.all(
     Array.from({ length: Math.min(workers, rows.length) }, async () => {
       while (!joined.aborted) {
         const index = next++;
         if (index >= rows.length) return;
         const row = rows[index],
-          startedAt = new Date().toISOString();
-        try {
-          const timeout = globalThis.AbortSignal.timeout(perFileMs);
-          const result = await request(
-            row,
-            path.join(root, row.id),
-            globalThis.AbortSignal.any([joined, timeout]),
-          );
-          assert.deepEqual(
-            result,
-            { bytes: row.bytes, sha256: row.sha256 },
-            "Downloader result differs from frozen pin",
-          );
+          target = path.join(root, row.id),
+          startedAt = now(),
+          attempts = [];
+        const finish = (fields) => {
           results[index] = {
             id: row.id,
-            state: "matched",
+            ...fields,
             startedAt,
-            finishedAt: new Date().toISOString(),
-            ...result,
+            finishedAt: now(),
+            attempts,
           };
-        } catch (error) {
-          results[index] = {
-            id: row.id,
-            state: "failed",
-            startedAt,
-            finishedAt: new Date().toISOString(),
-            error: String(error).slice(0, 2048),
-          };
-          failed = true;
-          stop.abort("download-failed");
+        };
+        for (let attempt = 1; ; attempt++) {
+          const attemptStartedAt = now(),
+            timeout = globalThis.AbortSignal.timeout(perFileMs);
+          try {
+            const result = await request(
+              row,
+              target,
+              globalThis.AbortSignal.any([joined, timeout]),
+            );
+            assert.deepEqual(
+              result,
+              { bytes: row.bytes, sha256: row.sha256 },
+              "Downloader result differs from frozen pin",
+            );
+            attempts.push({
+              attempt,
+              startedAt: attemptStartedAt,
+              finishedAt: now(),
+              outcome: "matched",
+            });
+            finish({ state: "matched", ...result });
+            break;
+          } catch (error) {
+            const observed = {
+              attempt,
+              startedAt: attemptStartedAt,
+              finishedAt: now(),
+              error: describeFailure(error),
+              ...(Number.isSafeInteger(error?.httpStatus)
+                ? { httpStatus: error.httpStatus }
+                : {}),
+            };
+            // A refusal of this file's bytes or its own deadline is its own
+            // failure even when a sibling stopped the batch meanwhile.
+            const own =
+              error instanceof assert.AssertionError || timeout.aborted;
+            if (joined.aborted && !own) {
+              attempts.push({ ...observed, outcome: "cancelled" });
+              finish({
+                state: "cancelled",
+                reason: String(joined.reason).slice(0, 256),
+              });
+              break;
+            }
+            const delay = own ? null : retryDelay(error, attempt, policy);
+            if (delay === null) {
+              const reason = !transientDownloadFailure(error)
+                ? ""
+                : timeout.aborted
+                  ? "Attempt deadline expired: "
+                  : attempt >= policy.attempts
+                    ? `Transient failure persisted after ${attempt} attempts: `
+                    : "Retry-After exceeds the retry bound: ";
+              attempts.push({ ...observed, outcome: "failed" });
+              finish({
+                state: "failed",
+                error: reason + describeFailure(error),
+              });
+              failed = true;
+              stop.abort("download-failed");
+              break;
+            }
+            attempts.push({
+              ...observed,
+              outcome: "retrying",
+              retryDelayMs: delay,
+            });
+            try {
+              if (await setAsideAttempt(target, attempt))
+                attempts.at(-1).partial = `${row.id}.attempt-${attempt}.part`;
+              await sleep(delay, undefined, { signal: joined });
+            } catch (interruption) {
+              if (!joined.aborted) {
+                attempts.at(-1).outcome = "failed";
+                finish({
+                  state: "failed",
+                  error: describeFailure(interruption),
+                });
+                failed = true;
+                stop.abort("download-failed");
+              } else
+                finish({
+                  state: "cancelled",
+                  reason: String(joined.reason).slice(0, 256),
+                });
+              break;
+            }
+          }
         }
       }
     }),
@@ -217,6 +473,8 @@ export async function parallelDownloads(
       !failed &&
       !signal.aborted &&
       results.every((row) => row.state === "matched"),
+    retryPolicy: policy,
+    retriedFiles: results.filter((row) => row.attempts?.length > 1).length,
     results,
   };
 }

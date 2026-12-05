@@ -15,6 +15,7 @@ import time
 import types
 import unittest
 from unittest import mock
+import uuid
 
 ROOT=Path(__file__).resolve().parent.parent
 
@@ -139,7 +140,58 @@ class Metadata(unittest.TestCase):
 
 
 class NativeBoundary(unittest.TestCase):
-    def invoke(self,script,expect_error=None,stdout_limit=None,seconds=2,*,prestarted=False,signal_failure=False,eof_skew=None):
+    """Every synthetic child ends on its own within seconds and carries a per-test
+    token; cleanup kills the process group of any process still carrying it,
+    including after a test error and for a descendant whose leader was reaped."""
+    def setUp(self):
+        self.token='sdk-derived-run-fixture-'+uuid.uuid4().hex
+
+    def fixture_argv(self,code):return [sys.executable,'-I','-B','-c',code,self.fixture_token()]
+    def fixture_token(self):
+        # Registered at the first launch, so a case that starts no process never scans the host.
+        if not getattr(self,'fixtures_armed',False):self.fixtures_armed=True;self.addCleanup(self.kill_fixtures)
+        return self.token
+    def fixture_groups(self):
+        scan=subprocess.run(['/bin/ps','-axww','-o','pid=,pgid=,command='],capture_output=True,text=True,timeout=10)
+        if scan.returncode!=0:raise RuntimeError('Fixture process scan failed: '+scan.stderr.strip()[:200])
+        return {(int(f[0]),int(f[1])) for f in (line.split(None,2) for line in scan.stdout.splitlines()) if len(f)==3 and self.token in f[2]}
+    def kill_fixtures(self):
+        own=os.getpgid(0);denied=[]
+        for pid,group in self.fixture_groups():
+            try:
+                if group==own:os.kill(pid,signal.SIGKILL)
+                else:os.killpg(group,signal.SIGKILL)
+            except ProcessLookupError:pass
+            except PermissionError as error:denied.append([pid,group,error.errno])
+        # A killed process leaves the scan once it exits; one still listed survived cleanup.
+        deadline=time.monotonic()+5;left=self.fixture_groups()
+        while left and time.monotonic()<deadline:time.sleep(0.05);left=self.fixture_groups()
+        if left:raise RuntimeError('Fixture processes survived cleanup: '+repr(sorted(left))+' denied '+repr(denied))
+    def assert_gone(self,pid):
+        deadline=time.monotonic()+5
+        while time.monotonic()<deadline:
+            # ps answers 1 with no output for a PID it cannot find; any other failure is not proof of absence.
+            query=subprocess.run(['/bin/ps','-o','stat=','-p',str(pid)],capture_output=True,text=True,timeout=5);state=query.stdout.strip()
+            if query.returncode==1 and not state and not query.stderr.strip():return
+            if query.returncode!=0:raise RuntimeError('Process query failed: '+query.stderr.strip()[:200])
+            if state.startswith('Z'):return
+            time.sleep(0.05)
+        self.fail('Group member %d survived fixture cleanup'%pid)
+    def test_fixture_cleanup_kills_a_surviving_group(self):
+        # The holder's own child carries no token, so only a kill of the whole group reaches it.
+        holder=subprocess.Popen(self.fixture_argv("import subprocess,time\nchild=subprocess.Popen(['/bin/sleep','8'])\nprint(child.pid,flush=True)\ntime.sleep(8)\n"),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,start_new_session=True)
+        try:
+            member=int(holder.stdout.readline())
+            self.assertIn((holder.pid,holder.pid),self.fixture_groups());self.kill_fixtures();self.assertEqual(-signal.SIGKILL,holder.wait(timeout=5));self.assert_gone(member)
+        finally:
+            # Signal the group while the unreaped holder still reserves its ID; its child carries no token.
+            if holder.returncode is None:
+                try:os.killpg(holder.pid,signal.SIGKILL)
+                except (ProcessLookupError,PermissionError):pass
+                holder.wait(timeout=5)
+            holder.stdout.close()
+
+    def invoke(self,script,expect_error=None,stdout_limit=None,seconds=2,*,prestarted=False,signal_failure=False,eof_skew=None,operation_seconds=3):
         self.wait_timeouts=[]
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name).resolve();records=root/'commands'
         real_popen=subprocess.Popen;children=[]
@@ -155,7 +207,7 @@ class NativeBoundary(unittest.TestCase):
             # so a slow interpreter start cannot spend the budget being measured.
             # True means an exited but unreaped leader whose descendant still holds
             # stdout; a callable is a custom readiness predicate over the work root.
-            child=real_popen([sys.executable,'-I','-B','-c',script],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
+            child=real_popen(self.fixture_argv(script),cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
             children.append(child);real_wait=child.wait
             def recorded_wait(*args,**kwargs):
                 self.wait_timeouts.append(kwargs.get('timeout',args[0] if args else None));return real_wait(*args,**kwargs)
@@ -172,7 +224,7 @@ class NativeBoundary(unittest.TestCase):
             # Executes this test's own synthetic Python program, never the named SDK command.
             self.assertEqual(command,['/usr/bin/fc-list','synthetic-test'])
             if prestarted:return children[0]
-            child=real_popen([sys.executable,'-I','-B','-c',script],cwd=root,stdout=kwargs['stdout'],stderr=kwargs['stderr'],start_new_session=True)
+            child=real_popen(self.fixture_argv(script),cwd=root,stdout=kwargs['stdout'],stderr=kwargs['stderr'],start_new_session=True)
             children.append(child);return child
         stream=types.SimpleNamespace(buffer=io.BytesIO())
         with contextlib.ExitStack() as patches:
@@ -193,9 +245,9 @@ class NativeBoundary(unittest.TestCase):
                 patches.enter_context(patch)
             patches.enter_context(mock.patch.object(m.os,'killpg',side_effect=PermissionError(1,'Synthetic denied group signal') if signal_failure else m.os.killpg))
             if expect_error:
-                with self.assertRaisesRegex(ValueError,expect_error):m.run(['/usr/bin/fc-list','synthetic-test'],'synthetic',records,time.monotonic()+3)
+                with self.assertRaisesRegex(ValueError,expect_error):m.run(['/usr/bin/fc-list','synthetic-test'],'synthetic',records,time.monotonic()+operation_seconds)
                 value=None
-            else:value=m.run(['/usr/bin/fc-list','synthetic-test'],'synthetic',records,time.monotonic()+3)
+            else:value=m.run(['/usr/bin/fc-list','synthetic-test'],'synthetic',records,time.monotonic()+operation_seconds)
         rows=[json.loads(line) for line in records.read_bytes().splitlines()]
         self.assertEqual(len(rows),2);self.assertEqual(rows[0]['state'],'requested');self.assertEqual(rows[1]['state'],'terminal')
         self.assertTrue(rows[1]['terminalObserved']);self.assertGreater(rows[1]['elapsedSeconds'],0)
@@ -212,7 +264,7 @@ class NativeBoundary(unittest.TestCase):
     def test_stdout_overflow_and_timeout_are_charged_no_success(self):
         _,_,row,_=self.invoke("print('Synthetic overflowing output')",'stdout retention bound',stdout_limit=3)
         self.assertFalse(row['stdoutComplete']);self.assertIn('retention bound',row['error'])
-        _,_,row,_=self.invoke('import time;time.sleep(10)','timeout',seconds=0.05)
+        _,_,row,_=self.invoke('import time;time.sleep(8)','timeout',seconds=0.05)
         self.assertFalse(row['stdoutComplete']);self.assertEqual(row['signal'],signal.SIGKILL);self.assertIsNone(row['exitCode'])
 
     def test_signal_denial_keeps_original_overflow_and_genuine_terminal_in_receipt(self):
@@ -257,20 +309,23 @@ class NativeBoundary(unittest.TestCase):
     def test_pipe_eof_does_not_reset_the_remaining_process_or_whole_operation_budget(self):
         # The marker is published atomically only after both pipe ends are closed,
         # so its presence proves the measured run starts from an already-EOF pipe
-        # held by a live leader. With 0.7s of a 1s command budget charged at EOF,
-        # the wait may receive only the 0.3s remainder; a fresh command budget
-        # would be 1s and the whole-operation remainder about 2.3s.
-        script="import os,time;os.close(1);os.close(2);open('eof-marker.tmp','w').write('Synthetic closed pipe');os.replace('eof-marker.tmp','eof-marker');time.sleep(30)"
-        root,_,row,_=self.invoke(script,'timeout',seconds=1,prestarted=lambda root:(root/'eof-marker').exists(),eof_skew=0.7)
+        # held by a live leader. With 2s of a 3s command budget charged at EOF,
+        # the wait may receive at most the 1s remainder, which leaves the
+        # journal fsync and pipe setup a full second of real time. A fresh
+        # command budget would be 3s and the whole-operation remainder about 6s.
+        script="import os,time;os.close(1);os.close(2);open('eof-marker.tmp','w').write('Synthetic closed pipe');os.replace('eof-marker.tmp','eof-marker');time.sleep(8)"
+        root,_,row,_=self.invoke(script,'timeout',seconds=3,prestarted=lambda root:(root/'eof-marker').exists(),eof_skew=2.0,operation_seconds=8)
         self.assertEqual((root/'eof-marker').read_text(),'Synthetic closed pipe')
         granted=self.wait_timeouts[0]
-        self.assertGreater(granted,0);self.assertLessEqual(granted,0.3+1e-9)
+        self.assertGreater(granted,0);self.assertLessEqual(granted,1.0+1e-9)
         self.assertFalse(row['stdoutComplete']);self.assertEqual(row['signal'],signal.SIGKILL)
-        self.assertIsNone(row['exitCode']);self.assertGreaterEqual(row['elapsedSeconds'],0.7);self.assertLess(row['elapsedSeconds'],2)
+        self.assertIsNone(row['exitCode']);self.assertGreaterEqual(row['elapsedSeconds'],2.0);self.assertLess(row['elapsedSeconds'],3.5)
 
     def test_zero_exited_wrapper_descendant_holding_pipe_is_killed_not_mistaken_for_success(self):
-        script="import subprocess,sys;child=subprocess.Popen([sys.executable,'-c','import time;time.sleep(20)']);print(child.pid,flush=True)"
-        _,_,row,raw=self.invoke(script,'timeout',seconds=0.1,prestarted=True)
+        # The descendant marks a natural end, so a cutoff that missed it cannot pass as one that stopped it.
+        descendant="import time;time.sleep(10);open('descendant-slept-through','w').write('slept')"
+        script="import subprocess,sys;child=subprocess.Popen([sys.executable,'-c',"+repr(descendant)+",sys.argv[1]]);print(child.pid,flush=True)"
+        root,_,row,raw=self.invoke(script,'timeout',seconds=0.1,prestarted=True)
         self.assertEqual(row['exitCode'],0);self.assertFalse(row['stdoutComplete']);pid=int(raw.strip())
         deadline=time.monotonic()+2
         while time.monotonic()<deadline:
@@ -278,6 +333,7 @@ class NativeBoundary(unittest.TestCase):
             if not result.stdout.strip() or result.stdout.strip().startswith('Z'):break
             time.sleep(0.02)
         self.assertTrue(not result.stdout.strip() or result.stdout.strip().startswith('Z'),'Owned synthetic descendant remains running')
+        self.assertFalse((root/'descendant-slept-through').exists(),'Owned synthetic descendant ended on its own')
 
     def test_expired_whole_operation_budget_refuses_before_process_or_receipt(self):
         with tempfile.TemporaryDirectory() as name:

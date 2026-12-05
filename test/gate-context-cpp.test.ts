@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+} from "./fixture-bounds.js";
 import { spawnSync } from "node:child_process";
 import {
   access,
@@ -776,7 +783,15 @@ test("context-cpp lifecycle acceptance", native, async (t) => {
   const root = await fixture(t, {});
   const worker = await compile(
     root,
-    '#define _POSIX_C_SOURCE 200809L\n#include <unistd.h>\n#include <sys/wait.h>\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\nstatic void sleep_short(void){struct timespec ts={0,10000000};nanosleep(&ts,0);}\nint main(int argc,char **argv){if(argc!=2)return 2;pid_t child=fork();if(child<0)return 3;if(child==0){FILE *f=fopen("child.pending","w");if(!f)return 4;fprintf(f,"%ld\\n",(long)getpid());fclose(f);if(rename("child.pending","child.ready"))return 5;while(access("worker.release",F_OK))sleep_short();if(!strcmp(argv[1],"output")){char bytes[4096];memset(bytes,\'x\',sizeof bytes);for(;;){if(write(STDOUT_FILENO,bytes,sizeof bytes)<0)return 0;}}for(;;)pause();}signal(SIGTERM,SIG_IGN);while(access("child.ready",F_OK))sleep_short();FILE *f=fopen("parent.pending","w");if(!f)return 6;fprintf(f,"{\\"parent\\":%ld,\\"child\\":%ld}",(long)getpid(),(long)child);fclose(f);if(rename("parent.pending","parent.ready"))return 7;int status=0;while(waitpid(child,&status,0)<0)sleep_short();return 0;}\n',
+    '#define _POSIX_C_SOURCE 200809L\n#include <unistd.h>\n#include <sys/wait.h>\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\n#include <fcntl.h>\nstatic void sleep_short(void){struct timespec ts={0,10000000};nanosleep(&ts,0);}\nstatic void expire(int s){(void)s;int fd=open("child.exhausted",O_WRONLY|O_CREAT|O_TRUNC,0600);if(fd>=0){write(fd,"alarm",5);close(fd);}_exit(0);}\nint main(int argc,char **argv){if(argc!=2)return 2;pid_t child=fork();if(child<0)return 3;if(child==0){FILE *f=fopen("child.pending","w");if(!f)return 4;fprintf(f,"%ld\\n",(long)getpid());fclose(f);if(rename("child.pending","child.ready"))return 5;signal(SIGPIPE,SIG_IGN);signal(SIGALRM,expire);alarm(' +
+      (FIXTURE_LIFETIME_MS / 1000 + 5) +
+      ");time_t end=time(0)+" +
+      FIXTURE_LIFETIME_MS / 1000 +
+      ';long written=0;const char *reason="bound";while(access("worker.release",F_OK)&&time(0)<end)sleep_short();if(!strcmp(argv[1],"output")){char bytes[4096];memset(bytes,\'x\',sizeof bytes);while(time(0)<end&&written<' +
+      FIXTURE_WRITE_LIMIT_BYTES +
+      'L){if(write(STDOUT_FILENO,bytes,sizeof bytes)<0){reason="stream-closed";break;}written+=sizeof bytes;}}else while(time(0)<end)sleep_short();FILE *e=fopen("child.exhausted","w");if(e){fprintf(e,"%s %ld",reason,written);fclose(e);}return 0;}signal(SIGTERM,SIG_IGN);time_t ready_end=time(0)+' +
+      FIXTURE_LIFETIME_MS / 1000 +
+      ';while(access("child.ready",F_OK)&&time(0)<ready_end)sleep_short();FILE *f=fopen("parent.pending","w");if(!f)return 6;fprintf(f,"{\\"parent\\":%ld,\\"child\\":%ld}",(long)getpid(),(long)child);fclose(f);if(rename("parent.pending","parent.ready"))return 7;int status=0;while(waitpid(child,&status,0)<0)sleep_short();return 0;}\n',
     "worker",
   );
   const ready = path.join(root, "parent.ready");
@@ -827,6 +842,7 @@ test("context-cpp lifecycle acceptance", native, async (t) => {
     "child.ready",
     "parent.pending",
     "child.pending",
+    "child.exhausted",
   ];
   try {
     for (const mode of ["cancel", "timeout", "output"]) {
@@ -840,8 +856,11 @@ test("context-cpp lifecycle acceptance", native, async (t) => {
             signal: abort.signal,
           },
         );
+      let fixtures: FixtureProcess[] = [];
+      let ids: { parent: number; child: number } | undefined;
       try {
-        const ids = await reached();
+        ids = await reached();
+        fixtures = captureFixtureProcesses([ids.parent, ids.child]);
         await writeFile(path.join(root, "worker.release"), "go");
         if (mode === "cancel") abort.abort();
         const result = await pending;
@@ -852,7 +871,14 @@ test("context-cpp lifecycle acceptance", native, async (t) => {
         if (mode === "output")
           assert.equal(Buffer.byteLength(result.stdout), 1024);
         await absent(ids);
+        await assert.rejects(
+          access(path.join(root, "child.exhausted")),
+          (error: unknown) =>
+            (error as NodeJS.ErrnoException).code === "ENOENT",
+          "The product must stop the child before the child's own bound ends it",
+        );
       } finally {
+        killFixtureProcesses(fixtures);
         abort.abort();
         await pending;
       }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { access, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { FIXTURE_LONG_LIFETIME_MS } from "./fixture-bounds.js";
 import type { TestContext } from "node:test";
 import { validate } from "../src/engine.js";
 import { processSnapshot, type ProcessIdentity } from "../src/process-tree.js";
@@ -69,11 +70,11 @@ export async function lifecycleProject(
       "quota.js": implementation,
       [file]: `import{test}from'node:test';import assert from'node:assert/strict';import{spawn}from'node:child_process';import{readFile,writeFile,rename,appendFile}from'node:fs/promises';import{setTimeout as delay}from'node:timers/promises';import{visible}from'./quota.js';
 test('original two enabled and one disabled quota',async()=>{
-const control=${JSON.stringify(control)},marker=${JSON.stringify(marker)},release=${JSON.stringify(release)};
+const control=${JSON.stringify(control)},marker=${JSON.stringify(marker)},release=${JSON.stringify(release)},end=Date.now()+${FIXTURE_LONG_LIFETIME_MS};
 const children=[0,1].map(i=>spawn(process.execPath,['-e',${JSON.stringify(lifecycleChildBody)},control+'/child-'+i],{stdio:'ignore'}));
-for(let i=0;i<children.length;i++){for(;;){try{assert.equal(Number(await readFile(control+'/child-'+i,'utf8')),children[i].pid);break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}children[i].unref();}
+for(let i=0;i<children.length;i++){for(;;){if(Date.now()>=end)throw Error('Fixture lifetime ended before its children published');try{assert.equal(Number(await readFile(control+'/child-'+i,'utf8')),children[i].pid);break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}children[i].unref();}
 await writeFile(marker+'.partial',JSON.stringify({body:process.pid,driver:process.ppid,children:children.map(child=>child.pid)}));await rename(marker+'.partial',marker);
-for(;;){try{await readFile(release);break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}
+for(;;){if(Date.now()>=end)throw Error('Fixture lifetime ended before release');try{await readFile(release);break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}
 ${options.stale ? "await appendFile(new URL('./quota.js',import.meta.url),'// Original source changed during execution.\\n');" : ""}
 assert.equal(process.env.CHECKTRAIL_LIFECYCLE_SYNTHETIC_SECRET,undefined,'Unlisted operator environment reached the original project');
 assert.equal(visible([{enabled:true},{enabled:true},{enabled:false}]),2,${JSON.stringify(lifecycleCanary)});

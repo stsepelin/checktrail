@@ -12,6 +12,9 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { performance } from "node:perf_hooks";
 import { test } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -21,6 +24,12 @@ const {
   parallelDownloads,
   retainedTreeBytes,
   verifyExactBundle,
+  requestPinned,
+  retryAfterMs,
+  transientDownloadFailure,
+  TransientHttpStatus,
+  downloadRetryPolicy,
+  StorageFailure,
 } = await import(
   pathToFileURL(path.join(repository, "scripts/acquire-binutils-inputs.mjs"))
     .href
@@ -117,7 +126,8 @@ test("partial-file admission collision preserves the prior bytes", async () =>
         pin("abc"),
         new AbortController().signal,
       ),
-      { code: "EEXIST" },
+      (error: Error & { cause?: { code?: string } }) =>
+        error.name === "StorageFailure" && error.cause?.code === "EEXIST",
     );
     assert.equal(await readFile(target + ".part", "utf8"), "prior attempt");
     await assert.rejects(stat(target), { code: "ENOENT" });
@@ -388,3 +398,592 @@ test("missing or contradictory downloader results cannot complete a batch", asyn
     });
   }
 });
+
+// Real undici transport against a loopback server. Each path follows its own
+// script of responses, one per request, and repeats the last one.
+type Reply =
+  | { kind: "full"; body: Buffer }
+  | { kind: "cut"; body: Buffer; after: number }
+  | { kind: "slow"; body: Buffer; chunks: number; everyMs: number }
+  | { kind: "short"; body: Buffer; send: number }
+  | {
+      kind: "status";
+      status: number;
+      headers?: Record<string, string>;
+    }
+  | { kind: "headers"; body: Buffer; headers: Record<string, string> };
+const loopback = async (
+  scripts: Record<string, Reply[]>,
+  run: (
+    address: (id: string) => string,
+    requests: Record<string, number[]>,
+  ) => Promise<void>,
+) => {
+  const requests: Record<string, number[]> = {};
+  const server = createServer((request, response) => {
+    const id = decodeURIComponent((request.url ?? "/").slice(1));
+    const seen = (requests[id] ??= []);
+    seen.push(performance.now());
+    const script = scripts[id] ?? [];
+    const reply = script[Math.min(seen.length, script.length) - 1];
+    if (!reply) {
+      response.writeHead(404).end();
+      return;
+    }
+    if (reply.kind === "full") {
+      response.writeHead(200, { "content-length": reply.body.length });
+      response.end(reply.body);
+    } else if (reply.kind === "cut") {
+      response.writeHead(200, { "content-length": reply.body.length });
+      response.write(reply.body.subarray(0, reply.after));
+      // Let the prefix reach the client before the connection is cut.
+      globalThis.setTimeout(() => response.socket?.destroy(), 30);
+    } else if (reply.kind === "slow") {
+      response.writeHead(200, { "content-length": reply.body.length });
+      const size = Math.ceil(reply.body.length / reply.chunks);
+      let sent = 0;
+      const timer = globalThis.setInterval(() => {
+        response.write(reply.body.subarray(sent, sent + size));
+        sent += size;
+        if (sent >= reply.body.length) {
+          globalThis.clearInterval(timer);
+          response.end();
+        }
+      }, reply.everyMs);
+      response.on("close", () => globalThis.clearInterval(timer));
+    } else if (reply.kind === "short") {
+      // No Content-Length: a clean end with fewer bytes is a size mismatch.
+      response.writeHead(200);
+      response.end(reply.body.subarray(0, reply.send));
+    } else if (reply.kind === "status") {
+      response.writeHead(reply.status, reply.headers ?? {});
+      response.end("synthetic refusal");
+    } else {
+      response.writeHead(200, reply.headers);
+      response.end(reply.body);
+    }
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(0, "127.0.0.1", () => resolve()),
+  );
+  const { port } = server.address() as AddressInfo;
+  try {
+    await run(
+      (id) => `http://127.0.0.1:${port}/${encodeURIComponent(id)}`,
+      requests,
+    );
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+};
+// Distinctive bytes, so a prefix or a wrong body cannot pass for the pinned one.
+const synthetic = (label: string, size: number) =>
+  Buffer.from(
+    `checktrail-${label}-137.75;`.repeat(Math.ceil(size / 20)).slice(0, size),
+  );
+const bytesRow = (index: number, body: Buffer) => ({
+  id: `data/${index}`,
+  url:
+    "https://snapshot.debian.org/file/" + index.toString(16).padStart(40, "0"),
+  bytes: body.length,
+  sha256: createHash("sha256").update(body).digest("hex"),
+});
+const testRetry = {
+  attempts: 3,
+  baseDelayMs: 25,
+  multiplier: 2,
+  maximumDelayMs: 100,
+  maximumRetryAfterMs: 2000,
+};
+type Attempt = {
+  attempt: number;
+  outcome: string;
+  error?: string;
+  retryDelayMs?: number;
+  httpStatus?: number;
+  partial?: string;
+  finishedAt: string;
+};
+type Result = {
+  id: string;
+  state: string;
+  error?: string;
+  reason?: string;
+  finishedAt: string;
+  attempts: Attempt[];
+};
+const viaLoopback =
+  (address: (id: string) => string) =>
+  (selected: { id: string }, target: string, signal: AbortSignal) =>
+    requestPinned(address(selected.id), selected, target, signal);
+
+test("a body cut mid-transfer is retried and the retried bytes are verified and published", async () =>
+  context(async (root) => {
+    const body = synthetic("cut-then-whole", 96 * 1024);
+    const selected = bytesRow(1, body);
+    await loopback(
+      {
+        [selected.id]: [
+          { kind: "cut", body, after: 40000 },
+          { kind: "full", body },
+        ],
+      },
+      async (address, requests) => {
+        const batch = await parallelDownloads(
+          [selected],
+          root,
+          { workers: 1, perFileMs: 5000, retry: testRetry },
+          new AbortController().signal,
+          viaLoopback(address),
+        );
+        assert.equal(requests[selected.id]?.length, 2);
+        assert.equal(batch.complete, true);
+        assert.equal(batch.retriedFiles, 1);
+        assert.deepEqual(batch.retryPolicy, testRetry);
+        const [result] = batch.results as Result[];
+        assert.equal(result?.state, "matched");
+        assert.deepEqual(
+          result?.attempts.map((row) => [row.attempt, row.outcome]),
+          [
+            [1, "retrying"],
+            [2, "matched"],
+          ],
+        );
+        const first = result?.attempts[0];
+        assert.match(
+          first?.error ?? "",
+          /^TypeError: terminated <- .*\[(UND_ERR_SOCKET|ECONNRESET)\]/,
+        );
+        assert.equal(first?.retryDelayMs, 25);
+        assert.equal(first?.httpStatus, 200);
+        assert.equal(first?.partial, `${selected.id}.attempt-1.part`);
+        const target = path.join(root, selected.id);
+        assert.ok((await readFile(target)).equals(body));
+        // The cut attempt's bytes stay aside as a strict prefix of the pin.
+        const partial = await readFile(target + ".attempt-1.part");
+        assert.ok(partial.length > 0 && partial.length < body.length);
+        assert.ok(partial.equals(body.subarray(0, partial.length)));
+        await assert.rejects(stat(target + ".part"), { code: "ENOENT" });
+      },
+    );
+  }));
+
+test("a connection cut on every attempt fails after the bounded number of attempts", async () =>
+  context(async (root) => {
+    const body = synthetic("always-cut", 64 * 1024);
+    const selected = bytesRow(2, body);
+    await loopback(
+      { [selected.id]: [{ kind: "cut", body, after: 1000 }] },
+      async (address, requests) => {
+        const batch = await parallelDownloads(
+          [selected],
+          root,
+          { workers: 1, perFileMs: 5000, retry: testRetry },
+          new AbortController().signal,
+          viaLoopback(address),
+        );
+        assert.equal(requests[selected.id]?.length, 3);
+        assert.equal(batch.complete, false);
+        const [result] = batch.results as Result[];
+        assert.equal(result?.state, "failed");
+        assert.match(
+          result?.error ?? "",
+          /^Transient failure persisted after 3 attempts: TypeError: terminated/,
+        );
+        assert.deepEqual(
+          result?.attempts.map((row) => [row.outcome, row.retryDelayMs]),
+          [
+            ["retrying", 25],
+            ["retrying", 50],
+            ["failed", undefined],
+          ],
+        );
+        await assert.rejects(stat(path.join(root, selected.id)), {
+          code: "ENOENT",
+        });
+      },
+    );
+  }));
+
+test("refused bytes, sizes, encodings and statuses are never retried", async () => {
+  const body = synthetic("refusal", 8 * 1024);
+  const wrong = Buffer.from(body);
+  wrong[4097] = wrong[4097]! ^ 0x01;
+  const cases: [string, Reply, RegExp][] = [
+    ["hash", { kind: "full", body: wrong }, /SHA256 differs/],
+    ["short", { kind: "short", body, send: 5000 }, /ended before/],
+    [
+      "oversized",
+      { kind: "full", body: Buffer.concat([body, body]) },
+      /Content-Length/,
+    ],
+    ["not-found", { kind: "status", status: 404 }, /HTTP200/],
+    [
+      "redirect",
+      {
+        kind: "status",
+        status: 302,
+        headers: { location: "/elsewhere-137" },
+      },
+      /HTTP200/,
+    ],
+    [
+      "encoded",
+      { kind: "headers", body, headers: { "content-encoding": "br" } },
+      /Encoded/,
+    ],
+    [
+      "retry-after-too-long",
+      { kind: "status", status: 503, headers: { "retry-after": "3" } },
+      /Transient HTTP 503/,
+    ],
+    [
+      "retry-after-ten-digits",
+      { kind: "status", status: 429, headers: { "retry-after": "1000000000" } },
+      /^Retry-After exceeds the retry bound: TransientHttpStatus: Transient HTTP 429/,
+    ],
+  ];
+  for (const [name, reply, message] of cases)
+    await context(async (root) => {
+      const selected = bytesRow(3, body);
+      await loopback({ [selected.id]: [reply] }, async (address, requests) => {
+        const batch = await parallelDownloads(
+          [selected],
+          root,
+          { workers: 1, perFileMs: 5000, retry: testRetry },
+          new AbortController().signal,
+          viaLoopback(address),
+        );
+        assert.equal(requests[selected.id]?.length, 1, name);
+        assert.equal(requests["elsewhere-137"], undefined, name);
+        assert.equal(batch.complete, false, name);
+        const [result] = batch.results as Result[];
+        assert.equal(result?.state, "failed", name);
+        assert.match(result?.error ?? "", message, name);
+        assert.doesNotMatch(result?.error ?? "", /persisted/, name);
+        assert.equal(
+          result?.attempts[0]?.httpStatus,
+          reply.kind === "status" ? reply.status : 200,
+          name,
+        );
+        assert.deepEqual(
+          result?.attempts.map((row) => row.outcome),
+          ["failed"],
+          name,
+        );
+        await assert.rejects(stat(path.join(root, selected.id)), {
+          code: "ENOENT",
+        });
+      });
+    });
+});
+
+test("a sibling's cut connection and retry leave a healthy transfer running to completion", async () =>
+  context(async (root) => {
+    const healthy = synthetic("healthy-sibling", 48 * 1024),
+      flaky = synthetic("flaky-sibling", 32 * 1024);
+    const steady = bytesRow(4, healthy),
+      cut = bytesRow(5, flaky);
+    await loopback(
+      {
+        [steady.id]: [{ kind: "slow", body: healthy, chunks: 12, everyMs: 30 }],
+        [cut.id]: [
+          { kind: "cut", body: flaky, after: 2000 },
+          { kind: "full", body: flaky },
+        ],
+      },
+      async (address, requests) => {
+        const batch = await parallelDownloads(
+          [steady, cut],
+          root,
+          { workers: 2, perFileMs: 5000, retry: testRetry },
+          new AbortController().signal,
+          viaLoopback(address),
+        );
+        const [first, second] = batch.results as Result[];
+        assert.equal(batch.complete, true);
+        assert.equal(first?.state, "matched");
+        assert.deepEqual(
+          first?.attempts.map((row) => row.outcome),
+          ["matched"],
+        );
+        assert.equal(requests[steady.id]?.length, 1);
+        assert.deepEqual(
+          second?.attempts.map((row) => row.outcome),
+          ["retrying", "matched"],
+        );
+        // The cut happened while the healthy transfer was still in flight.
+        assert.ok(
+          Date.parse(second!.attempts[0]!.finishedAt) <
+            Date.parse(first!.finishedAt),
+        );
+        assert.ok((await readFile(path.join(root, steady.id))).equals(healthy));
+        assert.ok((await readFile(path.join(root, cut.id))).equals(flaky));
+      },
+    );
+  }));
+
+test("HTTP 503 waits for Retry-After and HTTP 429 without one uses the backoff", async () =>
+  context(async (root) => {
+    const busy = synthetic("busy", 4096),
+      limited = synthetic("limited", 4096);
+    const first = bytesRow(6, busy),
+      second = bytesRow(7, limited);
+    await loopback(
+      {
+        [first.id]: [
+          { kind: "status", status: 503, headers: { "retry-after": "1" } },
+          { kind: "full", body: busy },
+        ],
+        [second.id]: [
+          { kind: "status", status: 429 },
+          { kind: "full", body: limited },
+        ],
+      },
+      async (address, requests) => {
+        const batch = await parallelDownloads(
+          [first, second],
+          root,
+          { workers: 2, perFileMs: 5000, retry: testRetry },
+          new AbortController().signal,
+          viaLoopback(address),
+        );
+        assert.equal(batch.complete, true);
+        const [waited, backedOff] = batch.results as Result[];
+        assert.deepEqual(
+          waited?.attempts.map((row) => [
+            row.outcome,
+            row.httpStatus,
+            row.retryDelayMs,
+          ]),
+          [
+            ["retrying", 503, 1000],
+            ["matched", undefined, undefined],
+          ],
+        );
+        assert.deepEqual(
+          backedOff?.attempts.map((row) => [row.httpStatus, row.retryDelayMs]),
+          [
+            [429, 25],
+            [undefined, undefined],
+          ],
+        );
+        const [sent, resent] = requests[first.id]!;
+        assert.ok(resent! - sent! >= 950, `waited ${resent! - sent!} ms`);
+      },
+    );
+  }));
+
+test("a caller abort during the backoff starts no further attempt", async () =>
+  context(async (root) => {
+    const body = synthetic("abort-in-backoff", 16 * 1024);
+    const selected = bytesRow(8, body);
+    const controller = new AbortController();
+    await loopback(
+      { [selected.id]: [{ kind: "cut", body, after: 500 }] },
+      async (address, requests) => {
+        const pending = parallelDownloads(
+          [selected],
+          root,
+          {
+            workers: 1,
+            perFileMs: 5000,
+            retry: { ...testRetry, baseDelayMs: 1500, maximumDelayMs: 1500 },
+          },
+          controller.signal,
+          viaLoopback(address),
+        );
+        // The set-aside partial exists only once the worker is in its backoff.
+        const aside = path.join(root, selected.id + ".attempt-1.part");
+        const settled = pending.then(() => "settled");
+        const deadline = performance.now() + 3000;
+        for (;;) {
+          const state = await Promise.race([
+            settled,
+            stat(aside).then(
+              () => "backing-off",
+              () => "waiting",
+            ),
+          ]);
+          assert.notEqual(state, "settled", "Batch ended before its backoff");
+          if (state === "backing-off") break;
+          assert.ok(performance.now() < deadline, "No backoff began");
+          await setTimeout(5);
+        }
+        const aborted = performance.now();
+        controller.abort("operator-interrupt-137");
+        const batch = await pending;
+        // The 1.5 s backoff is interrupted rather than slept through.
+        assert.ok(performance.now() - aborted < 1000);
+        assert.equal(requests[selected.id]?.length, 1);
+        assert.equal(batch.complete, false);
+        const [result] = batch.results as Result[];
+        assert.equal(result?.state, "cancelled");
+        assert.equal(result?.reason, "operator-interrupt-137");
+        // A scheduled retry that never started is not a retried file.
+        assert.equal(batch.retriedFiles, 0);
+      },
+    );
+  }));
+
+test("only interrupted transport and HTTP 429/5xx classify as transient", () => {
+  const coded = (code: string) =>
+    new TypeError("fetch failed", {
+      cause: Object.assign(new Error("socket"), { code }),
+    });
+  const terminated = (cause: unknown) => new TypeError("terminated", { cause });
+  for (const error of [
+    terminated(
+      Object.assign(new Error("other side closed"), { code: "UND_ERR_SOCKET" }),
+    ),
+    coded("ECONNRESET"),
+    coded("ETIMEDOUT"),
+    coded("UND_ERR_SOCKET"),
+    new TransientHttpStatus(502, null),
+    new TransientHttpStatus(429, 2000),
+  ])
+    assert.equal(transientDownloadFailure(error), true, String(error));
+  for (const error of [
+    new assert.AssertionError({ message: "Download SHA256 differs" }),
+    new TypeError("fetch failed"),
+    // Undici also reports a failed decoder as a terminated body.
+    terminated(
+      Object.assign(new Error("Decompression failed"), {
+        code: "ERR__ERROR_FORMAT_PADDING_1",
+      }),
+    ),
+    new TypeError("terminated"),
+    coded("ENOSPC"),
+    coded("EEXIST"),
+    // A storage timeout on a network mount shares the socket errno.
+    new StorageFailure(
+      Object.assign(new Error("write"), { code: "ETIMEDOUT" }),
+    ),
+    new DOMException("deadline", "TimeoutError"),
+    new DOMException("stopped", "AbortError"),
+    "download-failed",
+    undefined,
+  ])
+    assert.equal(transientDownloadFailure(error), false, String(error));
+  assert.equal(retryAfterMs("17"), 17000);
+  assert.equal(retryAfterMs("0000000060"), 60000);
+  assert.equal(retryAfterMs("1000000000"), 1e12);
+  assert.equal(retryAfterMs("9".repeat(400)), Infinity);
+  assert.equal(retryAfterMs(null), null);
+  assert.equal(retryAfterMs("soon"), null);
+  assert.equal(retryAfterMs("-3"), null);
+  const now = Date.parse("2026-12-04T08:30:47Z");
+  assert.equal(retryAfterMs("Fri, 04 Dec 2026 08:31:00 GMT", now), 13000);
+  assert.equal(retryAfterMs("Fri, 04 Dec 2026 08:30:00 GMT", now), 0);
+});
+
+test("the production retry policy is bounded and unsafe policies fail before requests", async () => {
+  assert.deepEqual(downloadRetryPolicy, {
+    attempts: 4,
+    baseDelayMs: 2000,
+    multiplier: 3,
+    maximumDelayMs: 30000,
+    maximumRetryAfterMs: 60000,
+  });
+  assert.ok(Object.isFrozen(downloadRetryPolicy));
+  for (const retry of [
+    { ...testRetry, attempts: 0 },
+    { ...testRetry, attempts: 7 },
+    { ...testRetry, attempts: 2.5 },
+    { ...testRetry, baseDelayMs: -1 },
+    { ...testRetry, multiplier: 5 },
+    { ...testRetry, maximumDelayMs: 10 },
+    { ...testRetry, maximumRetryAfterMs: 120001 },
+  ])
+    await context(async (root) => {
+      let requests = 0;
+      await assert.rejects(
+        parallelDownloads(
+          [row(1)],
+          root,
+          { workers: 1, perFileMs: 1000, retry },
+          new AbortController().signal,
+          async () => {
+            requests++;
+          },
+        ),
+        /Unsafe download retry policy/,
+      );
+      assert.equal(requests, 0);
+    });
+});
+
+test("a transient error that arrives after the attempt deadline is final", async () =>
+  context(async (root) => {
+    let requests = 0;
+    const batch = await parallelDownloads(
+      [row(9)],
+      root,
+      { workers: 1, perFileMs: 20, retry: testRetry },
+      new AbortController().signal,
+      async (_row: unknown, _target: string, signal: AbortSignal) => {
+        requests++;
+        while (!signal.aborted) await setTimeout(5);
+        throw new TypeError("fetch failed", {
+          cause: Object.assign(new Error("reset"), { code: "ECONNRESET" }),
+        });
+      },
+    );
+    assert.equal(requests, 1);
+    assert.equal(batch.complete, false);
+    assert.equal(batch.retriedFiles, 0);
+    const [result] = batch.results as Result[];
+    assert.equal(result?.state, "failed");
+    assert.match(
+      result?.error ?? "",
+      /^Attempt deadline expired: TypeError: fetch failed/,
+    );
+  }));
+
+test("an existing attempt-numbered partial name stops the batch before any request", async () =>
+  context(async (root) => {
+    const rows = [row(10), row(11)];
+    await mkdir(path.join(root, "data"));
+    await writeFile(path.join(root, rows[1]!.id + ".attempt-2.part"), "prior");
+    let requests = 0;
+    await assert.rejects(
+      parallelDownloads(
+        rows,
+        root,
+        { workers: 2, perFileMs: 1000, retry: testRetry },
+        new AbortController().signal,
+        async () => {
+          requests++;
+        },
+      ),
+      /Destination already exists/,
+    );
+    assert.equal(requests, 0);
+    assert.equal(
+      await readFile(path.join(root, rows[1]!.id + ".attempt-2.part"), "utf8"),
+      "prior",
+    );
+  }));
+
+test("a row named like another row's partial or set-aside name is refused before requests", async () =>
+  context(async (root) => {
+    for (const suffix of [".part", ".attempt-1.part", ".attempt-2.part"]) {
+      let requests = 0;
+      const first = row(12);
+      await assert.rejects(
+        parallelDownloads(
+          [first, { ...row(13), id: first.id + suffix }],
+          root,
+          { workers: 2, perFileMs: 1000, retry: testRetry },
+          new AbortController().signal,
+          async () => {
+            requests++;
+          },
+        ),
+        /Duplicate download target/,
+        suffix,
+      );
+      assert.equal(requests, 0, suffix);
+    }
+  }));

@@ -14,6 +14,11 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+} from "./fixture-bounds.js";
 import { test, type TestContext } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -426,6 +431,7 @@ test("jvm-analyzer-extensions lifecycle acceptance", options, async (t) => {
         environment: { CHECKTRAIL_JVM_WAITING: marker },
       });
     void pending.catch(() => {});
+    let fixtures: FixtureProcess[] = [];
     let ids:
       | { parent: number; child: number; temporary: string; token: string }
       | undefined;
@@ -448,6 +454,7 @@ test("jvm-analyzer-extensions lifecycle acceptance", options, async (t) => {
       assert.notEqual(ids.parent, ids.child);
       process.kill(ids.parent, 0);
       process.kill(ids.child, 0);
+      fixtures = captureFixtureProcesses([ids.parent, ids.child]);
       await access(ids.temporary);
       if (mode === "cancel") abort.abort();
       else if (mode === "output")
@@ -460,6 +467,11 @@ test("jvm-analyzer-extensions lifecycle acceptance", options, async (t) => {
       assert.equal(result.truncated, mode === "output");
       for (const pid of [ids.parent, ids.child]) await gone(pid);
       await assert.rejects(access(ids.temporary));
+      await assert.rejects(
+        access(marker + ".exhausted"),
+        (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT",
+        "The product must stop the child before the child's own bound ends it",
+      );
       assert.deepEqual(
         (await readdir(tmpdir()))
           .filter((n) => n.startsWith("checktrail-command-"))
@@ -467,6 +479,7 @@ test("jvm-analyzer-extensions lifecycle acceptance", options, async (t) => {
         before,
       );
     } finally {
+      killFixtureProcesses(fixtures);
       abort.abort();
       await pending;
       await rm(f.root, { recursive: true, force: true });

@@ -49,7 +49,16 @@ The nine exact `native-license-provenance` callbacks live in
 `CHECKTRAIL_NATIVE_LICENSE_COMPOSITION_NATIVE=1`; unselected callbacks are skipped,
 not passing qualification. Their fixtures contain fictional package/component
 material. The lifecycle-only inspection command emits no metadata and proves only
-that cancellation/deadline reaches and cleans an owned child. The installed case
+that cancellation/deadline reaches and cleans an owned child. The control waits
+for the audit child's bootstrap and the inspection for as long as the run is
+still going, not for a fixed time: on hosted Windows runners both supervised
+starts before the bootstrap took 4.0-8.1 seconds, against 1.1-2.0 seconds on
+Linux and macOS. The deadline control's audit deadline is armed before the
+supervisor creates the audit child, so it covers that start too: 2 seconds on
+POSIX and 5 seconds on Windows, where the largest observed start to the
+inspection was 951 ms
+([measurements](measurements/native-provenance-lifecycle-audit-start-2026-12-04.json)).
+The installed case
 uses coordinator and engine modules from a fresh offline production install,
 with the operator bundle outside it. No review or field trial is involved.
 

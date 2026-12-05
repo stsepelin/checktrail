@@ -161,8 +161,19 @@ const guards = [
     source: "process-tree.js",
     replacements: [
       [
-        "const deadline = io.now() + 2000;",
-        "const deadline = io.now() + 100000;",
+        "let deadline = io.now() + budgetMs;",
+        "let deadline = io.now() + 100000;",
+      ],
+    ],
+  },
+  {
+    id: "granted-budget-read-allowance",
+    name: "cleanup keeps retrying timed-out host reads within a caller-granted budget and never beyond it",
+    source: "process-tree.js",
+    replacements: [
+      [
+        "const attempts = Math.max(2, Math.ceil(budgetMs / 1000));",
+        "const attempts = 2;",
       ],
     ],
   },

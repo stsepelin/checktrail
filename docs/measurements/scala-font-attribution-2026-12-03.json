@@ -1,0 +1,3303 @@
+{
+  "acquisition": {
+    "bytes": 3126,
+    "entries": [
+      {
+        "bytes": 81980,
+        "sha256": "8165616cb4ff92ed4ca4912e6b473b3e59807673cafb2ed225391f6711cb2932",
+        "url": "https://fonts.gstatic.com/s/lato/v11/v0SdcGFAl2aezM9Vq_aFTQ.ttf"
+      },
+      {
+        "bytes": 76144,
+        "sha256": "3a97d59e47833db84bbaf57e15d82130eda8dc5ab44b8def5300d0c5cb397a0a",
+        "url": "https://fonts.gstatic.com/s/lato/v11/zJY4gsxBiSo5L7tNutxFNg.ttf"
+      },
+      {
+        "bytes": 34156,
+        "sha256": "24b337181983cb1cff33d2bacf608a0568be59b83e505e26c8597cea5d2171c4",
+        "url": "https://fonts.gstatic.com/s/opensans/v13/cJZKeOuBrn4kERxqtaUH3aCWcynf_cDxXwCLxiixG1c.ttf"
+      },
+      {
+        "bytes": 15336,
+        "sha256": "e92a503bb36625e59f1885b430fc766a581115e888c9ad59690f950d3dffd920",
+        "url": "https://fonts.gstatic.com/s/sourcecodepro/v6/leqv3v-yTsJNC7nFznSMqVkQc6VGVFSmCnC_l7QZG60.woff"
+      },
+      {
+        "bytes": 27916,
+        "sha256": "9e64f607d7af1a484dedab1cc460f518f94b024860aaa395ae395e559c94a782",
+        "url": "https://fonts.gstatic.com/s/sourcecodepro/v6/mrl8jkM18OlOQN8JLgasD9zbP97U9sKh0jjxbPbfOKg.ttf"
+      },
+      {
+        "bytes": 18233,
+        "sha256": "f9fce0f46bc48827860c25afa8f3e1a0b51663adb79520e4fbdc65bde0e8db00",
+        "url": "https://fonts.gstatic.com/s/opensans/v13/cJZKeOuBrn4kERxqtaUH3fY6323mHUZFJMgTvxaG2iE.eot"
+      },
+      {
+        "bytes": 20248,
+        "sha256": "819747b05df4938922997e60e199603ecb04f4d987331ba5c3f7db30a835c3bd",
+        "url": "https://fonts.gstatic.com/s/opensans/v13/cJZKeOuBrn4kERxqtaUH3T8E0i7KZn-EPnyo3HZu7kw.woff"
+      },
+      {
+        "bytes": 15636,
+        "sha256": "d6248549c76287aeb3fa46c5cb443912bc5912e4c8ad035710b28bf27628dd97",
+        "url": "https://fonts.gstatic.com/s/sourcecodepro/v6/mrl8jkM18OlOQN8JLgasDxM0YzuT7MdOe03otPbuUS0.woff"
+      },
+      {
+        "bytes": 212760,
+        "sha256": "6cb918a707a06c4f98221d09344af4b98c9cb6184b13309a579caf0418d5eb74",
+        "url": "https://raw.githubusercontent.com/google/fonts/4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67/apache/opensans/OpenSans-Italic.ttf"
+      },
+      {
+        "bytes": 224452,
+        "sha256": "1b43de2449d39b65ff6f63315d4afda585f72fbbec2e3d9a56f59de6c75149d3",
+        "url": "https://raw.githubusercontent.com/google/fonts/4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67/apache/opensans/OpenSans-Bold.ttf"
+      },
+      {
+        "bytes": 213168,
+        "sha256": "3575d2afaaad69970380237a5d6357b6db241f53b77607482eaf9f299b8c07ec",
+        "url": "https://raw.githubusercontent.com/google/fonts/4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67/apache/opensans/OpenSans-BoldItalic.ttf"
+      },
+      {
+        "bytes": 11560,
+        "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+        "url": "https://raw.githubusercontent.com/google/fonts/4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67/apache/opensans/LICENSE.txt"
+      },
+      {
+        "bytes": 4407,
+        "sha256": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e",
+        "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/ofl/lato/OFL.txt"
+      },
+      {
+        "bytes": 4622,
+        "sha256": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae",
+        "url": "https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/ofl/sourcecodepro/OFL.txt"
+      }
+    ],
+    "receipt": "ACQUIRED.json",
+    "sha256": "33ff6ec65a89b53905233989798c4f5d96184d3f6c4ec9385a29ee387d7f5815"
+  },
+  "compiler": {
+    "artifact": "scala-compiler-2.13.18.jar",
+    "bytes": 12343847,
+    "sha256": "2f15891fcae7aad30a3892194fb2abb6224cf7ce5d2bd90fba7f1c48682fca21",
+    "url": "https://repo1.maven.org/maven2/org/scala-lang/scala-compiler/2.13.18/scala-compiler-2.13.18.jar"
+  },
+  "completeFontAttributionVerified": true,
+  "completeNoticeClosureVerified": false,
+  "conversionOrSubsettingReproduced": false,
+  "extends": {
+    "material": "docs/measurements/artifact-identities-2026-10-21/scala-material-font-bindings.json",
+    "primary": "docs/measurements/artifact-identities-2026-10-21/scala-primary-font-payload-bindings.json"
+  },
+  "fieldEvaluationExecuted": false,
+  "fontGenerationReproduced": false,
+  "gateAComplete": false,
+  "inferenceInvoked": false,
+  "members": [
+    {
+      "binding": {
+        "commit": "f63ad8dc9604d9ccd4ca846febbd00a5054ce466",
+        "gitBlobSha1": "bf67d48bdb064080ae9506557f15705a34fe8e04",
+        "path": "iconfont/MaterialIcons-Regular.eot",
+        "record": "docs/measurements/artifact-identities-2026-10-21/scala-material-font-bindings.json",
+        "repository": "https://github.com/google/material-design-icons",
+        "sha256": "b15db5db832205c97a25ec5a3a933abf8ce3ec734ba960b4deffc582d4590543",
+        "source": "earlier-record"
+      },
+      "bytes": 137002,
+      "embeddedNames": {
+        "copyright": ["Copyright 2015 Google, Inc. All Rights Reserved."],
+        "family": ["Material Icons"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.008 "]
+      },
+      "eot": {
+        "familyName": "Material Icons",
+        "flags": "0x00000000",
+        "fontDataBytes": 136804,
+        "fullName": "Material Icons",
+        "mtxCompressed": false,
+        "styleName": "Regular",
+        "subsetFlag": false,
+        "version": "0x00020001",
+        "versionName": "Version 1.008 ",
+        "xorObfuscated": false
+      },
+      "format": "eot",
+      "gitBlobSha1": "bf67d48bdb064080ae9506557f15705a34fe8e04",
+      "member": "scala/tools/nsc/doc/html/resource/lib/MaterialIcons-Regular.eot",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": [],
+        "embeddedReferenceMatchesNotice": null,
+        "family": "Material Icons",
+        "retainedNotice": null
+      },
+      "sfntTablesSHA256": "0f8645cfe3dca9f149dc57020cc8d47db1dc8f460ca32f88de50700fa5b262e6",
+      "sha256": "b15db5db832205c97a25ec5a3a933abf8ce3ec734ba960b4deffc582d4590543",
+      "state": "bound-exact-source",
+      "tableDigests": {
+        "FFTM": [
+          28,
+          "c4cb34af32c920302b605b3b05da84017a945ce4b6fced958f5f1ab5c3b302b9"
+        ],
+        "GDEF": [
+          36,
+          "109fcf0564978b683575db0090c929613c1b20d7d9455e6a996ebafaa46b14f5"
+        ],
+        "GPOS": [
+          54,
+          "390428f21eb1de8bc3d8897c19798fd5edf3e2d2f5c208a66168118446c67c0f"
+        ],
+        "GSUB": [
+          25704,
+          "92972689861204840c53fca92a935ac61db8204718e82bddb890df824aa9f307"
+        ],
+        "OS/2": [
+          96,
+          "b1f6c01e59729495b4f704883e4547564ba778e4bed705b65eec944a3952adbe"
+        ],
+        "cmap": [
+          1438,
+          "89f30a0205d7be1e57d77343ad928ac2161453294435bc0e6ed45c448f91b706"
+        ],
+        "cvt ": [
+          4,
+          "f60c1199902a72882a4dc16854d52956bcb8101c358a8f08cfe3decebd0739e8"
+        ],
+        "gasp": [
+          8,
+          "a3f7aaf1f242e236375cc386f877aa6222ae0d21dd34152fde72a61faed5ddea"
+        ],
+        "glyf": [
+          91660,
+          "58f0ce7c10c3c955241795aeea36c564eed157b8aaa04d3c1ec9387cab6aa4d8"
+        ],
+        "head": [
+          54,
+          "52a8c7f9f8c8a0a93f6050d81bb317dcc1fc281011a3811a9f5106b66217cdb9"
+        ],
+        "hhea": [
+          36,
+          "17ed75af1ee58d6271bb3ea0dcfd0e74ec3e977c924a58284f20174812ae2c8d"
+        ],
+        "hmtx": [
+          1872,
+          "cb353845f86c0e86400fe3e083e791e63a5253d23454b672ec3c1f7d857c8c96"
+        ],
+        "loca": [
+          1866,
+          "3804e68f468ca42d08443d2e8a44d4ef6ebefd0f9a8c722fcb972a60268a5fa6"
+        ],
+        "maxp": [
+          32,
+          "6f57c3138ef5a8f949c1fb04a9c545bddb961fd68387e6db9aef16e5a579c9f3"
+        ],
+        "name": [
+          678,
+          "c087d6f3a53cd7007801ad61ea8bcf2687c76bb0f401c726fe0ad12aca2f53ad"
+        ],
+        "post": [
+          12957,
+          "fc82efefe8a3e4fa03e5ba4d35ddbc7dfc29da592ef4a4f528abe97fbd4f4aa6"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "commit": "f63ad8dc9604d9ccd4ca846febbd00a5054ce466",
+        "gitBlobSha1": "683dcd05ac96df15b00df6db60e17d4943072656",
+        "path": "iconfont/MaterialIcons-Regular.ttf",
+        "record": "docs/measurements/artifact-identities-2026-10-21/scala-material-font-bindings.json",
+        "repository": "https://github.com/google/material-design-icons",
+        "sha256": "d4dce8e9d683ae7b7d9cc1c86544a6cd8d2f855fddb02d4328a04815aa704c5d",
+        "source": "earlier-record"
+      },
+      "bytes": 122640,
+      "embeddedNames": {
+        "copyright": ["Copyright 2015 Google, Inc. All Rights Reserved."],
+        "family": ["Material Icons"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.008"]
+      },
+      "format": "ttf",
+      "gitBlobSha1": "683dcd05ac96df15b00df6db60e17d4943072656",
+      "member": "scala/tools/nsc/doc/html/resource/lib/MaterialIcons-Regular.ttf",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": [],
+        "embeddedReferenceMatchesNotice": null,
+        "family": "Material Icons",
+        "retainedNotice": null
+      },
+      "sfntTablesSHA256": "30d43ac6562ecc2c385685b7257438047df8d37a550d4ea08d2890a11c6d637f",
+      "sha256": "d4dce8e9d683ae7b7d9cc1c86544a6cd8d2f855fddb02d4328a04815aa704c5d",
+      "state": "bound-exact-source",
+      "tableDigests": {
+        "GDEF": [
+          36,
+          "e7e6f7a0cd56e0f74d3421b378e22f8d22c3107f7c985ac5901d805bb1a571e5"
+        ],
+        "GPOS": [
+          54,
+          "390428f21eb1de8bc3d8897c19798fd5edf3e2d2f5c208a66168118446c67c0f"
+        ],
+        "GSUB": [
+          25704,
+          "92972689861204840c53fca92a935ac61db8204718e82bddb890df824aa9f307"
+        ],
+        "OS/2": [
+          96,
+          "e2df0363690759bbbf6a310ada7439ca8bf61d3d89f29be1773e0ab52d4c0c53"
+        ],
+        "cmap": [
+          1438,
+          "89f30a0205d7be1e57d77343ad928ac2161453294435bc0e6ed45c448f91b706"
+        ],
+        "cvt ": [
+          4,
+          "f60c1199902a72882a4dc16854d52956bcb8101c358a8f08cfe3decebd0739e8"
+        ],
+        "gasp": [
+          8,
+          "a3f7aaf1f242e236375cc386f877aa6222ae0d21dd34152fde72a61faed5ddea"
+        ],
+        "glyf": [
+          90762,
+          "1926eeac77bc12e4b6693ab17b656188bfa518edbf364fb4a6f8759a9e26b477"
+        ],
+        "head": [
+          54,
+          "e8064f37bee0ecc66ea687485fe4ad261f5784edab26c9303608b90310228ed0"
+        ],
+        "hhea": [
+          36,
+          "eff73ac3c47388ab06df0813f2a52cabc80f86cea24e82a46a84529355d1704f"
+        ],
+        "hmtx": [
+          1870,
+          "8b09b2c7f46caedee60b80c1a60183ca571634d2373567e61658328b1969bcbf"
+        ],
+        "loca": [
+          1866,
+          "463c4ae6648daec2e13eb2d9b1f8b07818ca4d5d0995d7606ee42ab408fa951e"
+        ],
+        "maxp": [
+          32,
+          "6f57c3138ef5a8f949c1fb04a9c545bddb961fd68387e6db9aef16e5a579c9f3"
+        ],
+        "name": [
+          382,
+          "ce188fd482742504f09acf57b2e574eaadf447903143bc6ee6ebe9243319d55f"
+        ],
+        "post": [
+          32,
+          "22dd499f08932214bde96943f3882f3619324478217095c049b68a57c6c10693"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "commit": "f63ad8dc9604d9ccd4ca846febbd00a5054ce466",
+        "gitBlobSha1": "ddd6be3e3df04d31ae1c79b5beb6fbf9bce56a4a",
+        "path": "iconfont/MaterialIcons-Regular.woff",
+        "record": "docs/measurements/artifact-identities-2026-10-21/scala-material-font-bindings.json",
+        "repository": "https://github.com/google/material-design-icons",
+        "sha256": "cf7881fd4d4c4c30e4a730b34cee417df72504228dd55ff767949579b0cc50e4",
+        "source": "earlier-record"
+      },
+      "bytes": 56792,
+      "embeddedNames": {
+        "copyright": ["Copyright 2015 Google, Inc. All Rights Reserved."],
+        "family": ["Material Icons"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.008"]
+      },
+      "format": "woff",
+      "gitBlobSha1": "ddd6be3e3df04d31ae1c79b5beb6fbf9bce56a4a",
+      "member": "scala/tools/nsc/doc/html/resource/lib/MaterialIcons-Regular.woff",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": [],
+        "embeddedReferenceMatchesNotice": null,
+        "family": "Material Icons",
+        "retainedNotice": null
+      },
+      "sfntTablesSHA256": "1e7ab0f359f2918671ce8c02adc7ebacad3a8cd3613514a5c5ddb78567255d1d",
+      "sha256": "cf7881fd4d4c4c30e4a730b34cee417df72504228dd55ff767949579b0cc50e4",
+      "state": "bound-exact-source",
+      "tableDigests": {
+        "GDEF": [
+          36,
+          "e7e6f7a0cd56e0f74d3421b378e22f8d22c3107f7c985ac5901d805bb1a571e5"
+        ],
+        "GPOS": [
+          54,
+          "390428f21eb1de8bc3d8897c19798fd5edf3e2d2f5c208a66168118446c67c0f"
+        ],
+        "GSUB": [
+          25704,
+          "92972689861204840c53fca92a935ac61db8204718e82bddb890df824aa9f307"
+        ],
+        "OS/2": [
+          96,
+          "e2df0363690759bbbf6a310ada7439ca8bf61d3d89f29be1773e0ab52d4c0c53"
+        ],
+        "cmap": [
+          1438,
+          "89f30a0205d7be1e57d77343ad928ac2161453294435bc0e6ed45c448f91b706"
+        ],
+        "cvt ": [
+          4,
+          "f60c1199902a72882a4dc16854d52956bcb8101c358a8f08cfe3decebd0739e8"
+        ],
+        "gasp": [
+          8,
+          "a3f7aaf1f242e236375cc386f877aa6222ae0d21dd34152fde72a61faed5ddea"
+        ],
+        "glyf": [
+          90762,
+          "1926eeac77bc12e4b6693ab17b656188bfa518edbf364fb4a6f8759a9e26b477"
+        ],
+        "head": [
+          54,
+          "48b3fd49ea08539135cc334020b04065131a81071b39b4370dc2fb97f10ba3ff"
+        ],
+        "hhea": [
+          36,
+          "eff73ac3c47388ab06df0813f2a52cabc80f86cea24e82a46a84529355d1704f"
+        ],
+        "hmtx": [
+          1870,
+          "8b09b2c7f46caedee60b80c1a60183ca571634d2373567e61658328b1969bcbf"
+        ],
+        "loca": [
+          1866,
+          "463c4ae6648daec2e13eb2d9b1f8b07818ca4d5d0995d7606ee42ab408fa951e"
+        ],
+        "maxp": [
+          32,
+          "6f57c3138ef5a8f949c1fb04a9c545bddb961fd68387e6db9aef16e5a579c9f3"
+        ],
+        "name": [
+          382,
+          "ce188fd482742504f09acf57b2e574eaadf447903143bc6ee6ebe9243319d55f"
+        ],
+        "post": [
+          32,
+          "22dd499f08932214bde96943f3882f3619324478217095c049b68a57c6c10693"
+        ]
+      },
+      "woffBlocks": {
+        "metadataBytes": 0,
+        "privateBytes": 0
+      }
+    },
+    {
+      "binding": {
+        "boundMember": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-100.ttf",
+        "comparedTables": [
+          "GPOS",
+          "GSUB",
+          "OS/2",
+          "cmap",
+          "fpgm",
+          "gasp",
+          "head",
+          "hhea",
+          "hmtx",
+          "kern",
+          "maxp",
+          "name",
+          "post",
+          "prep"
+        ],
+        "notComparedTables": ["cvt ", "glyf", "hdmx", "loca"],
+        "source": "mtx-block1-table-equality",
+        "transformedTablesClaimed": false
+      },
+      "bytes": 30159,
+      "embeddedNames": {
+        "family": ["Lato Hairline"],
+        "licenseURL": ["http://scripts.sil.org/OFL"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.104; Western+Polish opensource"]
+      },
+      "eot": {
+        "familyName": "Lato Hairline",
+        "flags": "0x00000004",
+        "fontDataBytes": 29893,
+        "fullName": "Lato-Hairline",
+        "mtx": {
+          "block1Bytes": 49000,
+          "copyLimit": 56168,
+          "mtxVersion": 3,
+          "transformedTableTags": ["cvt ", "glyf", "hdmx", "loca"],
+          "verbatimTableTags": [
+            "GPOS",
+            "GSUB",
+            "OS/2",
+            "cmap",
+            "fpgm",
+            "gasp",
+            "head",
+            "hhea",
+            "hmtx",
+            "kern",
+            "maxp",
+            "name",
+            "post",
+            "prep"
+          ]
+        },
+        "mtxCompressed": true,
+        "styleName": "Regular",
+        "subsetFlag": false,
+        "version": "0x00020002",
+        "versionName": "Version 1.104; Western+Polish opensource",
+        "xorObfuscated": false
+      },
+      "format": "eot",
+      "gitBlobSha1": "7437fd9805c35f4f3d20f21ff529760d46081230",
+      "member": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-100.eot",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://scripts.sil.org/OFL"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Lato",
+        "retainedNotice": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e.txt"
+      },
+      "sfntTablesSHA256": null,
+      "sha256": "58583a73cbb0a0217473c626eb7e34c023929a9bea70611241b039a106865614",
+      "state": "bound-derived-container",
+      "tableDigests": {
+        "GPOS": [
+          4682,
+          "f9824378d8ff79144b68faf51afe84c8be1b6919ce872203ecfd2e5c74eac1cd"
+        ],
+        "GSUB": [
+          112,
+          "5709834f9e6b602f17b3c5da571d7af20f3f242ee103475cdb287f2b91cc1850"
+        ],
+        "OS/2": [
+          96,
+          "f0052f5f86c271f53bf045ee57e5c2073d4e321569415ceee85154be504142cf"
+        ],
+        "cmap": [
+          180,
+          "fb9122cb52563a7cac09747a4dcef4d3504bfd0a2b70477cfae95da92664c192"
+        ],
+        "fpgm": [
+          371,
+          "ec0c6416886ad3d787f261b4f57a07c4e845c84dc46d647d208c86d7958d328c"
+        ],
+        "gasp": [
+          8,
+          "4ca731f86ad506ac0e320283dc9461926346de3c4d91d539ea7f6620d3826940"
+        ],
+        "head": [
+          54,
+          "6ca8e6dd5d1fa6c040a05f7cfe7d5b1936c5a74f84995dee01ae1e7a652c1834"
+        ],
+        "hhea": [
+          36,
+          "774337dc36c18929a7219793121367cde2aa41a7ab821e739da1ec63903a5a56"
+        ],
+        "hmtx": [
+          864,
+          "16b5fb8559a34ea6313ea8d0c94a1f0a0a209c4e594d34be47d05e4dd41eca26"
+        ],
+        "kern": [
+          22296,
+          "11df0b21f1d8511cff26e26e78728c981f986461befb2d72f54ee9ae41a71cbd"
+        ],
+        "maxp": [
+          32,
+          "d4d901898197d0d28dba634b08533d233d1a7e291d56302d582ffa23b6a11a77"
+        ],
+        "name": [
+          388,
+          "cf50c2820f0642e07d70ad44db84bdedaecc87619caef629ae5de2a85bddbba7"
+        ],
+        "post": [
+          492,
+          "7a03750f43bbb423943f309b4a3192821ca8b2052b45012586603c50b98b5b6a"
+        ],
+        "prep": [
+          114,
+          "52d43ade0becf70a6822fce9f1bf6536830931b807099aa69d7b21c0f71c2a5f"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "bytes": 76144,
+        "record": "docs/measurements/artifact-identities-2026-10-21/scala-primary-font-payload-bindings.json",
+        "sha256": "3a97d59e47833db84bbaf57e15d82130eda8dc5ab44b8def5300d0c5cb397a0a",
+        "source": "earlier-record",
+        "url": "https://fonts.gstatic.com/s/lato/v11/zJY4gsxBiSo5L7tNutxFNg.ttf"
+      },
+      "bytes": 76144,
+      "embeddedNames": {
+        "family": ["Lato Hairline"],
+        "licenseURL": ["http://scripts.sil.org/OFL"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.104; Western+Polish opensource"]
+      },
+      "format": "ttf",
+      "gitBlobSha1": "4e7128a48108b78cbf229cb52d301a3e4aaa73dd",
+      "member": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-100.ttf",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://scripts.sil.org/OFL"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Lato",
+        "retainedNotice": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e.txt"
+      },
+      "sfntTablesSHA256": "a08e040b3310c3434f302dd7194c7040d3e519d3158c60cd597e1b58f041a5bd",
+      "sha256": "3a97d59e47833db84bbaf57e15d82130eda8dc5ab44b8def5300d0c5cb397a0a",
+      "state": "bound-primary-payload",
+      "tableDigests": {
+        "GPOS": [
+          4682,
+          "f9824378d8ff79144b68faf51afe84c8be1b6919ce872203ecfd2e5c74eac1cd"
+        ],
+        "GSUB": [
+          112,
+          "5709834f9e6b602f17b3c5da571d7af20f3f242ee103475cdb287f2b91cc1850"
+        ],
+        "OS/2": [
+          96,
+          "f0052f5f86c271f53bf045ee57e5c2073d4e321569415ceee85154be504142cf"
+        ],
+        "cmap": [
+          180,
+          "fb9122cb52563a7cac09747a4dcef4d3504bfd0a2b70477cfae95da92664c192"
+        ],
+        "cvt ": [
+          26,
+          "cc359b01037f25f5471adcf9a12d61cc5faa2b10be95cf76bef4130e3ce1bc21"
+        ],
+        "fpgm": [
+          371,
+          "ec0c6416886ad3d787f261b4f57a07c4e845c84dc46d647d208c86d7958d328c"
+        ],
+        "gasp": [
+          8,
+          "4ca731f86ad506ac0e320283dc9461926346de3c4d91d539ea7f6620d3826940"
+        ],
+        "glyf": [
+          40580,
+          "edea5ea236c3a06a2459621c542382e50ca0757ce10b5beb19e2a5cbaf06d09b"
+        ],
+        "hdmx": [
+          5068,
+          "931aaf69988c53bac3e55bffc1ed47cc17bc553dc6f34532bc20c626124b5700"
+        ],
+        "head": [
+          54,
+          "6ca8e6dd5d1fa6c040a05f7cfe7d5b1936c5a74f84995dee01ae1e7a652c1834"
+        ],
+        "hhea": [
+          36,
+          "774337dc36c18929a7219793121367cde2aa41a7ab821e739da1ec63903a5a56"
+        ],
+        "hmtx": [
+          864,
+          "16b5fb8559a34ea6313ea8d0c94a1f0a0a209c4e594d34be47d05e4dd41eca26"
+        ],
+        "kern": [
+          22296,
+          "11df0b21f1d8511cff26e26e78728c981f986461befb2d72f54ee9ae41a71cbd"
+        ],
+        "loca": [
+          434,
+          "7d7ada37589d888912c051d64432d8a24fb07333e92f8eb2848947a200607d82"
+        ],
+        "maxp": [
+          32,
+          "d4d901898197d0d28dba634b08533d233d1a7e291d56302d582ffa23b6a11a77"
+        ],
+        "name": [
+          388,
+          "cf50c2820f0642e07d70ad44db84bdedaecc87619caef629ae5de2a85bddbba7"
+        ],
+        "post": [
+          492,
+          "7a03750f43bbb423943f309b4a3192821ca8b2052b45012586603c50b98b5b6a"
+        ],
+        "prep": [
+          114,
+          "52d43ade0becf70a6822fce9f1bf6536830931b807099aa69d7b21c0f71c2a5f"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "boundMember": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-100.ttf",
+        "sfntTablesSHA256": "a08e040b3310c3434f302dd7194c7040d3e519d3158c60cd597e1b58f041a5bd",
+        "source": "table-equality"
+      },
+      "bytes": 33288,
+      "embeddedNames": {
+        "family": ["Lato Hairline"],
+        "licenseURL": ["http://scripts.sil.org/OFL"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.104; Western+Polish opensource"]
+      },
+      "format": "woff",
+      "gitBlobSha1": "48915bb47692f9b9cdc2259b1af38fd97a81a371",
+      "member": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-100.woff",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://scripts.sil.org/OFL"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Lato",
+        "retainedNotice": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e.txt"
+      },
+      "sfntTablesSHA256": "a08e040b3310c3434f302dd7194c7040d3e519d3158c60cd597e1b58f041a5bd",
+      "sha256": "78174afd97f731ed3072b8f5967e7f3a1b0a15a6c1c1a972ac7bdb17a2206611",
+      "state": "bound-derived-container",
+      "tableDigests": {
+        "GPOS": [
+          4682,
+          "f9824378d8ff79144b68faf51afe84c8be1b6919ce872203ecfd2e5c74eac1cd"
+        ],
+        "GSUB": [
+          112,
+          "5709834f9e6b602f17b3c5da571d7af20f3f242ee103475cdb287f2b91cc1850"
+        ],
+        "OS/2": [
+          96,
+          "f0052f5f86c271f53bf045ee57e5c2073d4e321569415ceee85154be504142cf"
+        ],
+        "cmap": [
+          180,
+          "fb9122cb52563a7cac09747a4dcef4d3504bfd0a2b70477cfae95da92664c192"
+        ],
+        "cvt ": [
+          26,
+          "cc359b01037f25f5471adcf9a12d61cc5faa2b10be95cf76bef4130e3ce1bc21"
+        ],
+        "fpgm": [
+          371,
+          "ec0c6416886ad3d787f261b4f57a07c4e845c84dc46d647d208c86d7958d328c"
+        ],
+        "gasp": [
+          8,
+          "4ca731f86ad506ac0e320283dc9461926346de3c4d91d539ea7f6620d3826940"
+        ],
+        "glyf": [
+          40580,
+          "edea5ea236c3a06a2459621c542382e50ca0757ce10b5beb19e2a5cbaf06d09b"
+        ],
+        "hdmx": [
+          5068,
+          "931aaf69988c53bac3e55bffc1ed47cc17bc553dc6f34532bc20c626124b5700"
+        ],
+        "head": [
+          54,
+          "6ca8e6dd5d1fa6c040a05f7cfe7d5b1936c5a74f84995dee01ae1e7a652c1834"
+        ],
+        "hhea": [
+          36,
+          "774337dc36c18929a7219793121367cde2aa41a7ab821e739da1ec63903a5a56"
+        ],
+        "hmtx": [
+          864,
+          "16b5fb8559a34ea6313ea8d0c94a1f0a0a209c4e594d34be47d05e4dd41eca26"
+        ],
+        "kern": [
+          22296,
+          "11df0b21f1d8511cff26e26e78728c981f986461befb2d72f54ee9ae41a71cbd"
+        ],
+        "loca": [
+          434,
+          "7d7ada37589d888912c051d64432d8a24fb07333e92f8eb2848947a200607d82"
+        ],
+        "maxp": [
+          32,
+          "d4d901898197d0d28dba634b08533d233d1a7e291d56302d582ffa23b6a11a77"
+        ],
+        "name": [
+          388,
+          "cf50c2820f0642e07d70ad44db84bdedaecc87619caef629ae5de2a85bddbba7"
+        ],
+        "post": [
+          492,
+          "7a03750f43bbb423943f309b4a3192821ca8b2052b45012586603c50b98b5b6a"
+        ],
+        "prep": [
+          114,
+          "52d43ade0becf70a6822fce9f1bf6536830931b807099aa69d7b21c0f71c2a5f"
+        ]
+      },
+      "woffBlocks": {
+        "metadataBytes": 0,
+        "privateBytes": 0
+      }
+    },
+    {
+      "binding": {
+        "boundMember": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-regular.ttf",
+        "comparedTables": [
+          "GPOS",
+          "GSUB",
+          "OS/2",
+          "cmap",
+          "fpgm",
+          "gasp",
+          "head",
+          "hhea",
+          "hmtx",
+          "kern",
+          "maxp",
+          "name",
+          "post",
+          "prep"
+        ],
+        "notComparedTables": ["cvt ", "glyf", "loca"],
+        "source": "mtx-block1-table-equality",
+        "transformedTablesClaimed": false
+      },
+      "bytes": 34943,
+      "embeddedNames": {
+        "family": ["Lato"],
+        "licenseURL": ["http://scripts.sil.org/OFL"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.104; Western+Polish opensource"]
+      },
+      "eot": {
+        "familyName": "Lato",
+        "flags": "0x00000004",
+        "fontDataBytes": 34697,
+        "fullName": "Lato Regular",
+        "mtx": {
+          "block1Bytes": 48220,
+          "copyLimit": 55388,
+          "mtxVersion": 3,
+          "transformedTableTags": ["cvt ", "glyf", "loca"],
+          "verbatimTableTags": [
+            "GPOS",
+            "GSUB",
+            "OS/2",
+            "cmap",
+            "fpgm",
+            "gasp",
+            "head",
+            "hhea",
+            "hmtx",
+            "kern",
+            "maxp",
+            "name",
+            "post",
+            "prep"
+          ]
+        },
+        "mtxCompressed": true,
+        "styleName": "Regular",
+        "subsetFlag": false,
+        "version": "0x00020002",
+        "versionName": "Version 1.104; Western+Polish opensource",
+        "xorObfuscated": false
+      },
+      "format": "eot",
+      "gitBlobSha1": "28343da023e3e010ce54aabdac6da04570fe0c8a",
+      "member": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-regular.eot",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://scripts.sil.org/OFL"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Lato",
+        "retainedNotice": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e.txt"
+      },
+      "sfntTablesSHA256": null,
+      "sha256": "cb44192b4dd0b0e876258e5f517c7a7d24234ea4988096a204bd480f696c996a",
+      "state": "bound-derived-container",
+      "tableDigests": {
+        "GPOS": [
+          4682,
+          "03eb456c0f249e67443989f343975250a2f9538c8fbe296205ca5ca89491e68a"
+        ],
+        "GSUB": [
+          112,
+          "5709834f9e6b602f17b3c5da571d7af20f3f242ee103475cdb287f2b91cc1850"
+        ],
+        "OS/2": [
+          96,
+          "d7a4bf5a1c2637d00a9983e200bd9cfdcc722a66bfd06bc5aba38ac3b8e9c199"
+        ],
+        "cmap": [
+          180,
+          "fb9122cb52563a7cac09747a4dcef4d3504bfd0a2b70477cfae95da92664c192"
+        ],
+        "fpgm": [
+          1765,
+          "e7659e89c9d292959c367116775cd94e315a2d60d44e6c5a0157bc9cdbbc89e7"
+        ],
+        "gasp": [
+          12,
+          "f4bd12930065d0e76396059b88df43a009064e2a4df3a0d4a157fb35e16fb05e"
+        ],
+        "head": [
+          54,
+          "ec3ee5891c9f9f12e62ca4a84f18cd976063bcafd9fd2746e3c39882ac496c87"
+        ],
+        "hhea": [
+          36,
+          "a516ec1054e7750ce4acba5eda12b822195b70665f95feb9794d12a3ede24246"
+        ],
+        "hmtx": [
+          878,
+          "52849988dadf88b422ef241b9f1a54a43d048d913ae251b286ba375aef3b3861"
+        ],
+        "kern": [
+          22296,
+          "00a62f4a87a7393d8161fb72091d10b70324804fa8d403c0c33b44e189020a50"
+        ],
+        "maxp": [
+          32,
+          "8956964efbfb3ec310b8514f94ec025d4aaaa832e28264f272f44d2d82997ff9"
+        ],
+        "name": [
+          376,
+          "a4e5a2c8363577e4ccf4d219f2e2208a09e31565439498a632518829bf975f6e"
+        ],
+        "post": [
+          577,
+          "01e40b0f8c0530a962f54601c7b28281f6533487590e277101500ceb3b7adc86"
+        ],
+        "prep": [
+          75,
+          "8514de9431df1def83a7464650b261f83cdb96f9bbb9fe1c56825756bfdba4ac"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "bytes": 81980,
+        "record": "docs/measurements/artifact-identities-2026-10-21/scala-primary-font-payload-bindings.json",
+        "sha256": "8165616cb4ff92ed4ca4912e6b473b3e59807673cafb2ed225391f6711cb2932",
+        "source": "earlier-record",
+        "url": "https://fonts.gstatic.com/s/lato/v11/v0SdcGFAl2aezM9Vq_aFTQ.ttf"
+      },
+      "bytes": 81980,
+      "embeddedNames": {
+        "family": ["Lato"],
+        "licenseURL": ["http://scripts.sil.org/OFL"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.104; Western+Polish opensource"]
+      },
+      "format": "ttf",
+      "gitBlobSha1": "7608bc3e0fd03fc3cf3a41501ed9c1b49b773ac4",
+      "member": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-regular.ttf",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://scripts.sil.org/OFL"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Lato",
+        "retainedNotice": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e.txt"
+      },
+      "sfntTablesSHA256": "6678971b453bef0020073b5243cc48d9c69ae12767a611e3c17dbf996debcc26",
+      "sha256": "8165616cb4ff92ed4ca4912e6b473b3e59807673cafb2ed225391f6711cb2932",
+      "state": "bound-primary-payload",
+      "tableDigests": {
+        "GPOS": [
+          4682,
+          "03eb456c0f249e67443989f343975250a2f9538c8fbe296205ca5ca89491e68a"
+        ],
+        "GSUB": [
+          112,
+          "5709834f9e6b602f17b3c5da571d7af20f3f242ee103475cdb287f2b91cc1850"
+        ],
+        "OS/2": [
+          96,
+          "d7a4bf5a1c2637d00a9983e200bd9cfdcc722a66bfd06bc5aba38ac3b8e9c199"
+        ],
+        "cmap": [
+          180,
+          "fb9122cb52563a7cac09747a4dcef4d3504bfd0a2b70477cfae95da92664c192"
+        ],
+        "cvt ": [
+          46,
+          "53a9b3adcb4d43b9856493d07b81bd0a0c4a6d130d044d7ea87d641863d3f9b8"
+        ],
+        "fpgm": [
+          1765,
+          "e7659e89c9d292959c367116775cd94e315a2d60d44e6c5a0157bc9cdbbc89e7"
+        ],
+        "gasp": [
+          12,
+          "f4bd12930065d0e76396059b88df43a009064e2a4df3a0d4a157fb35e16fb05e"
+        ],
+        "glyf": [
+          50016,
+          "1bfc5c10338f964af6b82364238a069b10dbb00de13eee5d1498fcbbfb536fba"
+        ],
+        "head": [
+          54,
+          "ec3ee5891c9f9f12e62ca4a84f18cd976063bcafd9fd2746e3c39882ac496c87"
+        ],
+        "hhea": [
+          36,
+          "a516ec1054e7750ce4acba5eda12b822195b70665f95feb9794d12a3ede24246"
+        ],
+        "hmtx": [
+          878,
+          "52849988dadf88b422ef241b9f1a54a43d048d913ae251b286ba375aef3b3861"
+        ],
+        "kern": [
+          22296,
+          "00a62f4a87a7393d8161fb72091d10b70324804fa8d403c0c33b44e189020a50"
+        ],
+        "loca": [
+          446,
+          "fe8cfc513776cba624e7f7b6bf83c5e235e65b739713bff6eca309c5e42d2a43"
+        ],
+        "maxp": [
+          32,
+          "8956964efbfb3ec310b8514f94ec025d4aaaa832e28264f272f44d2d82997ff9"
+        ],
+        "name": [
+          376,
+          "a4e5a2c8363577e4ccf4d219f2e2208a09e31565439498a632518829bf975f6e"
+        ],
+        "post": [
+          577,
+          "01e40b0f8c0530a962f54601c7b28281f6533487590e277101500ceb3b7adc86"
+        ],
+        "prep": [
+          75,
+          "8514de9431df1def83a7464650b261f83cdb96f9bbb9fe1c56825756bfdba4ac"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "boundMember": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-regular.ttf",
+        "sfntTablesSHA256": "6678971b453bef0020073b5243cc48d9c69ae12767a611e3c17dbf996debcc26",
+        "source": "table-equality"
+      },
+      "bytes": 35700,
+      "embeddedNames": {
+        "family": ["Lato"],
+        "licenseURL": ["http://scripts.sil.org/OFL"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.104; Western+Polish opensource"]
+      },
+      "format": "woff",
+      "gitBlobSha1": "49e604471f4acaae02c5efc754ba331170fd9bae",
+      "member": "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-regular.woff",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://scripts.sil.org/OFL"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Lato",
+        "retainedNotice": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e.txt"
+      },
+      "sfntTablesSHA256": "6678971b453bef0020073b5243cc48d9c69ae12767a611e3c17dbf996debcc26",
+      "sha256": "b82e3c01c34620fb5a610244cc773ad46b4b7197be81116ba22ee869a600f6d4",
+      "state": "bound-derived-container",
+      "tableDigests": {
+        "GPOS": [
+          4682,
+          "03eb456c0f249e67443989f343975250a2f9538c8fbe296205ca5ca89491e68a"
+        ],
+        "GSUB": [
+          112,
+          "5709834f9e6b602f17b3c5da571d7af20f3f242ee103475cdb287f2b91cc1850"
+        ],
+        "OS/2": [
+          96,
+          "d7a4bf5a1c2637d00a9983e200bd9cfdcc722a66bfd06bc5aba38ac3b8e9c199"
+        ],
+        "cmap": [
+          180,
+          "fb9122cb52563a7cac09747a4dcef4d3504bfd0a2b70477cfae95da92664c192"
+        ],
+        "cvt ": [
+          46,
+          "53a9b3adcb4d43b9856493d07b81bd0a0c4a6d130d044d7ea87d641863d3f9b8"
+        ],
+        "fpgm": [
+          1765,
+          "e7659e89c9d292959c367116775cd94e315a2d60d44e6c5a0157bc9cdbbc89e7"
+        ],
+        "gasp": [
+          12,
+          "f4bd12930065d0e76396059b88df43a009064e2a4df3a0d4a157fb35e16fb05e"
+        ],
+        "glyf": [
+          50016,
+          "1bfc5c10338f964af6b82364238a069b10dbb00de13eee5d1498fcbbfb536fba"
+        ],
+        "head": [
+          54,
+          "ec3ee5891c9f9f12e62ca4a84f18cd976063bcafd9fd2746e3c39882ac496c87"
+        ],
+        "hhea": [
+          36,
+          "a516ec1054e7750ce4acba5eda12b822195b70665f95feb9794d12a3ede24246"
+        ],
+        "hmtx": [
+          878,
+          "52849988dadf88b422ef241b9f1a54a43d048d913ae251b286ba375aef3b3861"
+        ],
+        "kern": [
+          22296,
+          "00a62f4a87a7393d8161fb72091d10b70324804fa8d403c0c33b44e189020a50"
+        ],
+        "loca": [
+          446,
+          "fe8cfc513776cba624e7f7b6bf83c5e235e65b739713bff6eca309c5e42d2a43"
+        ],
+        "maxp": [
+          32,
+          "8956964efbfb3ec310b8514f94ec025d4aaaa832e28264f272f44d2d82997ff9"
+        ],
+        "name": [
+          376,
+          "a4e5a2c8363577e4ccf4d219f2e2208a09e31565439498a632518829bf975f6e"
+        ],
+        "post": [
+          577,
+          "01e40b0f8c0530a962f54601c7b28281f6533487590e277101500ceb3b7adc86"
+        ],
+        "prep": [
+          75,
+          "8514de9431df1def83a7464650b261f83cdb96f9bbb9fe1c56825756bfdba4ac"
+        ]
+      },
+      "woffBlocks": {
+        "metadataBytes": 0,
+        "privateBytes": 0
+      }
+    },
+    {
+      "attribution": {
+        "embeddedLicenseStrings": [
+          "Licensed under the Apache License, Version 2.0",
+          "http://www.apache.org/licenses/LICENSE-2.0"
+        ],
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "bytes": 23375,
+      "embeddedNames": {
+        "copyright": [
+          "Digitized data copyright © 2010-2011, Google Corporation."
+        ],
+        "family": ["Open Sans"],
+        "licenseDescription": [
+          "Licensed under the Apache License, Version 2.0"
+        ],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "manufacturer": ["Ascender Corporation"],
+        "subfamily": ["Italic"],
+        "trademark": [
+          "Open Sans is a trademark of Google and may be registered in certain jurisdictions."
+        ],
+        "version": ["Version 1.10"]
+      },
+      "eot": {
+        "familyName": "Open Sans",
+        "flags": "0x00000004",
+        "fontDataBytes": 23169,
+        "fullName": "Open Sans Italic",
+        "mtx": {
+          "block1Bytes": 23744,
+          "copyLimit": 30912,
+          "mtxVersion": 3,
+          "transformedTableTags": ["cvt ", "glyf", "loca"],
+          "verbatimTableTags": [
+            "FFTM",
+            "GDEF",
+            "GPOS",
+            "GSUB",
+            "OS/2",
+            "cmap",
+            "fpgm",
+            "gasp",
+            "head",
+            "hhea",
+            "hmtx",
+            "maxp",
+            "name",
+            "post",
+            "prep",
+            "webf"
+          ]
+        },
+        "mtxCompressed": true,
+        "styleName": "Italic",
+        "subsetFlag": false,
+        "version": "0x00020002",
+        "versionName": "Version 1.10",
+        "xorObfuscated": false
+      },
+      "format": "eot",
+      "gitBlobSha1": "81e597a21597287f35498aa483a0c5007de1349d",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-400i.eot",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": null,
+      "sha256": "c6e3e23c392a9349b4ce66c4c3dbe0346b76db9718b6a8dfdc7eed9c69baef51",
+      "state": "attributed-embedded-notice",
+      "tableDigests": {
+        "FFTM": [
+          28,
+          "cb65e4640447bd91b309073e2ab8bdae364d74487f5173385de40dee62ea4195"
+        ],
+        "GDEF": [
+          30,
+          "a23e5e96bc37630a0d25477cd8e1d62e1524226aaba943297110b9cd4b5389e0"
+        ],
+        "GPOS": [
+          2456,
+          "250fe5ede772de8b14549f90703965481c762f5894c8923db2eaf585be05377d"
+        ],
+        "GSUB": [
+          168,
+          "de8265f9cf453f305e4f66023f7fa26588b0f21e6acf72f034eeab2b3c51af2a"
+        ],
+        "OS/2": [
+          96,
+          "6e623b54ae6018631a936f28a2f76e337267b89fb8f734f35a94e31965366587"
+        ],
+        "cmap": [
+          474,
+          "ff30c2a9c2859dfb4aaf73091b41b27d1920effcd11a59f0b18531af4477253a"
+        ],
+        "fpgm": [
+          613,
+          "3eb038eba86a4b076c174622eb265ddb21881a3070eb094e3ddf4b980e489f55"
+        ],
+        "gasp": [
+          8,
+          "4ca731f86ad506ac0e320283dc9461926346de3c4d91d539ea7f6620d3826940"
+        ],
+        "head": [
+          54,
+          "68e027bbc511bcf59b1e0fd97389bf4090cf1020ab28fe223a00709c371bd630"
+        ],
+        "hhea": [
+          36,
+          "17547bfb4aeae05579d83cb17bdde892ad0e2b5cc50c2c701ff6646a6cbb938c"
+        ],
+        "hmtx": [
+          934,
+          "425292ccd4e242c7a558aab5a05e05b14c5e56447c96c9ce05ea73a447d2a0c9"
+        ],
+        "maxp": [
+          32,
+          "6558b2808e76a40041db9b728fd4fdd3674fa3ae06e91a2e4023c313e798ffc2"
+        ],
+        "name": [
+          1064,
+          "44c79e60d4a4b8a20e4691a9cc94bebc1d9bc7c17877299c99399fe3eb586acf"
+        ],
+        "post": [
+          733,
+          "b88a78fea6ce319fe54e244f75b1c32cb1e809389b95c43c4fde8b7423503013"
+        ],
+        "prep": [
+          329,
+          "3628ef16c056477d3e6b10e920f003d55713b6e65ff0415c254a9bc7dccec078"
+        ],
+        "webf": [
+          6,
+          "c6876cab97fd99df55ecd62ee938be0a3b86889cfbd49f42496d9e3641543285"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "commit": "4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67",
+        "gitBlobSha1": "e6c541417348e930324056bb998a4ec4da37650c",
+        "path": "apache/opensans/OpenSans-Italic.ttf",
+        "repository": "https://github.com/google/fonts",
+        "sha256": "6cb918a707a06c4f98221d09344af4b98c9cb6184b13309a579caf0418d5eb74",
+        "source": "this-record"
+      },
+      "bytes": 212760,
+      "embeddedNames": {
+        "copyright": [
+          "Digitized data copyright © 2010-2011, Google Corporation."
+        ],
+        "family": ["Open Sans"],
+        "licenseDescription": [
+          "Licensed under the Apache License, Version 2.0"
+        ],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "manufacturer": ["Ascender Corporation"],
+        "subfamily": ["Italic"],
+        "trademark": [
+          "Open Sans is a trademark of Google and may be registered in certain jurisdictions."
+        ],
+        "version": ["Version 1.10"]
+      },
+      "format": "ttf",
+      "gitBlobSha1": "e6c541417348e930324056bb998a4ec4da37650c",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-400i.ttf",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "9fc78533965ceac6f6ee1aa0bda519e5afb94828991673044f1410c1c11b7ad4",
+      "sha256": "6cb918a707a06c4f98221d09344af4b98c9cb6184b13309a579caf0418d5eb74",
+      "state": "bound-exact-source",
+      "tableDigests": {
+        "DSIG": [
+          5492,
+          "bb87c1383a2e394f787e962ddfbc07d8cfdc3f97a280b133bc1e93673bc9952a"
+        ],
+        "GDEF": [
+          30,
+          "c20bdfd6c20ccdf72af713b8938cd273f88cb12e685b2aef3992f15e959b1aa1"
+        ],
+        "GPOS": [
+          56,
+          "ac3ca850903a58c7adcf63e35fc5ad27935c68875945cfdb66ff56615e7c20c0"
+        ],
+        "GSUB": [
+          966,
+          "6f32f915f76818ca773e9dd9b85a1008c940e4169c8de2ecbe1643c6a3952c3f"
+        ],
+        "OS/2": [
+          96,
+          "ea64090b248e4838e927b7fb971481109402765991fb71d43126f4cc3fb02c2d"
+        ],
+        "cmap": [
+          904,
+          "3357a93deed5d595a6df91c6e185f62290d30ce9dd821dc7f3b6a0617d2c28dc"
+        ],
+        "cvt ": [
+          160,
+          "e712dff74b56e45447df1fb305354752e80c618c91f2a0bc87712d36fc320b88"
+        ],
+        "fpgm": [
+          1972,
+          "84187f628d2064cf07fee7d7b3570d091b19ad75727c8f191c5e6e82fab3b907"
+        ],
+        "gasp": [
+          16,
+          "986473487a16f97b3a0d57137aa09b2b2b3ca38bf2f5fae59afb9b0ae3475d03"
+        ],
+        "glyf": [
+          73246,
+          "78e31daa90fc30f3f7e7007d9c5493882cf5c629f012a87d6369b54ee789ca4c"
+        ],
+        "head": [
+          54,
+          "552bf5ebcecf8c7266f8e26f5ac84145c69d587dce674727259213dd92e7f58a"
+        ],
+        "hhea": [
+          36,
+          "885e8127e02be340bdae63735e8ce3250cb638f86857be4bbca7586f710d344f"
+        ],
+        "hmtx": [
+          3738,
+          "0ac0b80e9ecd268d2be5ea52001138740a7ba731975069c76239e329ab5496b1"
+        ],
+        "kern": [
+          112182,
+          "16c4f848d1e1e05f1b9f8295b30d143737bed10a8276fae52201cdfe0648f74c"
+        ],
+        "loca": [
+          1878,
+          "442262aa39f8fb0a5833fe8878deeac21c95c39b27edef945ef13656d2adcef9"
+        ],
+        "maxp": [
+          32,
+          "f8149e047c492d9b03b782247110aa8fdffe6c0bd557ad2b807e80f673e3b43e"
+        ],
+        "name": [
+          1530,
+          "638ce65b664c4358458ce9190a275e292138e10d60072d166984161eb95cb60a"
+        ],
+        "post": [
+          9771,
+          "55dbb2e7782e301ac76b616c72cfaef2405343a53309c4161e0d221dffc68882"
+        ],
+        "prep": [
+          265,
+          "17c50d821df8986e1b271d0e79129cc975885c7f8559fc1adb7530718d359a4b"
+        ]
+      }
+    },
+    {
+      "attribution": {
+        "embeddedLicenseStrings": [
+          "Licensed under the Apache License, Version 2.0",
+          "http://www.apache.org/licenses/LICENSE-2.0"
+        ],
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "bytes": 27252,
+      "embeddedNames": {
+        "copyright": [
+          "Digitized data copyright © 2010-2011, Google Corporation."
+        ],
+        "family": ["Open Sans"],
+        "licenseDescription": [
+          "Licensed under the Apache License, Version 2.0"
+        ],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "manufacturer": ["Ascender Corporation"],
+        "subfamily": ["Italic"],
+        "trademark": [
+          "Open Sans is a trademark of Google and may be registered in certain jurisdictions."
+        ],
+        "version": ["Version 1.10"]
+      },
+      "format": "woff",
+      "gitBlobSha1": "c13ef910066d78cce722587fc1db7ff458ca2b27",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-400i.woff",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "f40d50c84a2ac5fd64be75b55a57153f3bd2666cd40d6803e8b944eb33935350",
+      "sha256": "90810e9c549ab7b80ab85d35ca4e32f587f9fcc6e54ea23998282a22cbc218da",
+      "state": "attributed-embedded-notice",
+      "tableDigests": {
+        "FFTM": [
+          28,
+          "cb65e4640447bd91b309073e2ab8bdae364d74487f5173385de40dee62ea4195"
+        ],
+        "GDEF": [
+          30,
+          "a23e5e96bc37630a0d25477cd8e1d62e1524226aaba943297110b9cd4b5389e0"
+        ],
+        "GPOS": [
+          2456,
+          "250fe5ede772de8b14549f90703965481c762f5894c8923db2eaf585be05377d"
+        ],
+        "GSUB": [
+          168,
+          "de8265f9cf453f305e4f66023f7fa26588b0f21e6acf72f034eeab2b3c51af2a"
+        ],
+        "OS/2": [
+          96,
+          "6e623b54ae6018631a936f28a2f76e337267b89fb8f734f35a94e31965366587"
+        ],
+        "cmap": [
+          474,
+          "ff30c2a9c2859dfb4aaf73091b41b27d1920effcd11a59f0b18531af4477253a"
+        ],
+        "cvt ": [
+          76,
+          "1048af6016617be2987cacc65bbe01c66839a92af7918f04ad62fc911279a835"
+        ],
+        "fpgm": [
+          613,
+          "3eb038eba86a4b076c174622eb265ddb21881a3070eb094e3ddf4b980e489f55"
+        ],
+        "gasp": [
+          8,
+          "4ca731f86ad506ac0e320283dc9461926346de3c4d91d539ea7f6620d3826940"
+        ],
+        "glyf": [
+          43204,
+          "e50296cfa29480685b566fc88f44dc2f339a1d1ee37fded73f1b5f5e7b2eac07"
+        ],
+        "head": [
+          54,
+          "a0211bc2e34c7e6b86dfa5b2125c953c094b540accba681af2ddb58ec096d86a"
+        ],
+        "hhea": [
+          36,
+          "17547bfb4aeae05579d83cb17bdde892ad0e2b5cc50c2c701ff6646a6cbb938c"
+        ],
+        "hmtx": [
+          934,
+          "425292ccd4e242c7a558aab5a05e05b14c5e56447c96c9ce05ea73a447d2a0c9"
+        ],
+        "loca": [
+          470,
+          "baa439e056f181aeca04a67562722c3b32264fa38db09bd5bfd504f78b1f1521"
+        ],
+        "maxp": [
+          32,
+          "6558b2808e76a40041db9b728fd4fdd3674fa3ae06e91a2e4023c313e798ffc2"
+        ],
+        "name": [
+          1150,
+          "adcbe5bd012a8c5773a23ad852cd7018c8c59d61048d79ec564a5df615253006"
+        ],
+        "post": [
+          733,
+          "b88a78fea6ce319fe54e244f75b1c32cb1e809389b95c43c4fde8b7423503013"
+        ],
+        "prep": [
+          329,
+          "3628ef16c056477d3e6b10e920f003d55713b6e65ff0415c254a9bc7dccec078"
+        ],
+        "webf": [
+          6,
+          "c6876cab97fd99df55ecd62ee938be0a3b86889cfbd49f42496d9e3641543285"
+        ]
+      },
+      "woffBlocks": {
+        "metadataBytes": 0,
+        "privateBytes": 0
+      }
+    },
+    {
+      "attribution": {
+        "embeddedLicenseStrings": [
+          "Licensed under the Apache License, Version 2.0",
+          "http://www.apache.org/licenses/LICENSE-2.0"
+        ],
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "bytes": 47430,
+      "embeddedNames": {
+        "copyright": [
+          "Digitized data copyright © 2010-2011, Google Corporation."
+        ],
+        "family": ["Open Sans"],
+        "licenseDescription": [
+          "Licensed under the Apache License, Version 2.0"
+        ],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "manufacturer": ["Ascender Corporation"],
+        "subfamily": ["Bold"],
+        "trademark": [
+          "Open Sans is a trademark of Google and may be registered in certain jurisdictions."
+        ],
+        "version": ["Version 1.10"]
+      },
+      "eot": {
+        "familyName": "Open Sans",
+        "flags": "0x00000000",
+        "fontDataBytes": 47252,
+        "fullName": "Open Sans Bold",
+        "mtxCompressed": false,
+        "styleName": "Bold",
+        "subsetFlag": false,
+        "version": "0x00020001",
+        "versionName": "Version 1.10",
+        "xorObfuscated": false
+      },
+      "format": "eot",
+      "gitBlobSha1": "748774fecc72534e14122cd7e6e5e5d447753de0",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700.eot",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "84190ae417119182b48503a279f15572766d5769e2393a672a5cf2ec622ed04c",
+      "sha256": "534b58c1ca873aedae9efc057ea13c4873d4adb226b61e0a03f470bd8b8d14ad",
+      "state": "attributed-embedded-notice",
+      "tableDigests": {
+        "FFTM": [
+          28,
+          "813beddc79cea1932f8e36005435315d44c2f448a2cf14d9d4a376b3b133df18"
+        ],
+        "GDEF": [
+          30,
+          "a23e5e96bc37630a0d25477cd8e1d62e1524226aaba943297110b9cd4b5389e0"
+        ],
+        "GPOS": [
+          2456,
+          "250fe5ede772de8b14549f90703965481c762f5894c8923db2eaf585be05377d"
+        ],
+        "GSUB": [
+          168,
+          "de8265f9cf453f305e4f66023f7fa26588b0f21e6acf72f034eeab2b3c51af2a"
+        ],
+        "OS/2": [
+          96,
+          "65e85f6087b097e0cb3d8d52f5171100fa1ca34113edef387da6a0f4433b8e2e"
+        ],
+        "cmap": [
+          474,
+          "ff30c2a9c2859dfb4aaf73091b41b27d1920effcd11a59f0b18531af4477253a"
+        ],
+        "cvt ": [
+          48,
+          "3cfdc447a48da643777bc424a03bab079dbb2dd4b7d6fe71274940f9283795d7"
+        ],
+        "fpgm": [
+          613,
+          "3eb038eba86a4b076c174622eb265ddb21881a3070eb094e3ddf4b980e489f55"
+        ],
+        "gasp": [
+          8,
+          "4ca731f86ad506ac0e320283dc9461926346de3c4d91d539ea7f6620d3826940"
+        ],
+        "glyf": [
+          39048,
+          "8181e9a3bb395156e2b5a42d2ac9fb451ae98c49d42f5258c27d389da8c7eca4"
+        ],
+        "head": [
+          54,
+          "a4f5fbf13fab9d034998f443a26ec4c731764b6ef39c28f3cf3e8e343dbb3325"
+        ],
+        "hhea": [
+          36,
+          "94966744d902b6e3bd1af12596c02ef52451b29c4c62f32dcd332fe94bc77df5"
+        ],
+        "hmtx": [
+          934,
+          "fdc892fb7568a13f7b07f46c841666e04c10d24d5f89e45835396244cce20e81"
+        ],
+        "loca": [
+          470,
+          "188a0f019dfdd49e869f64254b69f99943577e83c5ab6d21175e061ff6d88397"
+        ],
+        "maxp": [
+          32,
+          "d65752be3a786dc5d308d5a651dc2287384ae3c65a428fabb323ad7d4ac549ef"
+        ],
+        "name": [
+          1545,
+          "67f1bc8786467c2ed53dcb5c377311d47759cce447812c2cabb5d19fbce95bff"
+        ],
+        "post": [
+          733,
+          "bd636cb948f4447ae36fba71501452323223af0dabfbd7ae32dac7ac8f6405fc"
+        ],
+        "prep": [
+          136,
+          "8975ffa70f5fa6faa6ca11cd68c2017253c757993408af426721d6fa481161ee"
+        ],
+        "webf": [
+          6,
+          "ebf57164f604657df8454f2d2c7595ef857e7b7a219f32c1c5ae3e956a1dac82"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "commit": "4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67",
+        "gitBlobSha1": "7b529456032abf9132194ddaac62d2d163247c38",
+        "path": "apache/opensans/OpenSans-Bold.ttf",
+        "repository": "https://github.com/google/fonts",
+        "sha256": "1b43de2449d39b65ff6f63315d4afda585f72fbbec2e3d9a56f59de6c75149d3",
+        "source": "this-record"
+      },
+      "bytes": 224452,
+      "embeddedNames": {
+        "copyright": [
+          "Digitized data copyright © 2010-2011, Google Corporation."
+        ],
+        "family": ["Open Sans"],
+        "licenseDescription": [
+          "Licensed under the Apache License, Version 2.0"
+        ],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "manufacturer": ["Ascender Corporation"],
+        "subfamily": ["Bold"],
+        "trademark": [
+          "Open Sans is a trademark of Google and may be registered in certain jurisdictions."
+        ],
+        "version": ["Version 1.10"]
+      },
+      "format": "ttf",
+      "gitBlobSha1": "7b529456032abf9132194ddaac62d2d163247c38",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700.ttf",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "d4e42a04b48bbbc196d29c2fc4d3f536f9cf9590ac92ca6068a30fccc250ca08",
+      "sha256": "1b43de2449d39b65ff6f63315d4afda585f72fbbec2e3d9a56f59de6c75149d3",
+      "state": "bound-exact-source",
+      "tableDigests": {
+        "DSIG": [
+          5492,
+          "2ec5674234c2eec75f681c5493f0d3ee7cf4af1ea738b61ca12c513f6b6d57f0"
+        ],
+        "GDEF": [
+          30,
+          "c20bdfd6c20ccdf72af713b8938cd273f88cb12e685b2aef3992f15e959b1aa1"
+        ],
+        "GPOS": [
+          56,
+          "ac3ca850903a58c7adcf63e35fc5ad27935c68875945cfdb66ff56615e7c20c0"
+        ],
+        "GSUB": [
+          966,
+          "6f32f915f76818ca773e9dd9b85a1008c940e4169c8de2ecbe1643c6a3952c3f"
+        ],
+        "OS/2": [
+          96,
+          "e7089cc43038a1c8937efe201d9d1973c1e50c59bc464e8a4256ad0d58b7ed7c"
+        ],
+        "cmap": [
+          904,
+          "3357a93deed5d595a6df91c6e185f62290d30ce9dd821dc7f3b6a0617d2c28dc"
+        ],
+        "cvt ": [
+          170,
+          "0286105e4c137e737206873d4d20ad84a1500b8be3715e4bb2f6f1e73541a034"
+        ],
+        "fpgm": [
+          2016,
+          "d18929d0cfd8bec5f56139ccd759db4ac16b8e8948ea43ad6729a73fac731baf"
+        ],
+        "gasp": [
+          12,
+          "bd0e02199835b71310e24be376f37e674364d5385eeaa8ee878930f6308a338c"
+        ],
+        "glyf": [
+          84932,
+          "e02e0f4a195b4445c454b50e1ad7ebb9f4d118b8a3b8f84c4b61c027253716d7"
+        ],
+        "head": [
+          54,
+          "30c3f3362527fe2c1b457ffa000029673433dfc3c3a905b9536a48ca673758aa"
+        ],
+        "hhea": [
+          36,
+          "9dfa6ac675bc173952c47ac1c08aa6bd15e5302805f866b388231facbbdd8126"
+        ],
+        "hmtx": [
+          3738,
+          "58625348b5e6f5ae9300097af6e8a0982aa27d22e60fc461953ae9d21096aac4"
+        ],
+        "kern": [
+          112182,
+          "16c4f848d1e1e05f1b9f8295b30d143737bed10a8276fae52201cdfe0648f74c"
+        ],
+        "loca": [
+          1878,
+          "303797164f5da7a2e9aea3fdada79ab466c37bc6885987cfa4e2c8cf75a35d60"
+        ],
+        "maxp": [
+          32,
+          "8e1928a81daf5c8e5ea53a2b07bbf6a43f214853169e8db0dea71078df3a4575"
+        ],
+        "name": [
+          1506,
+          "742632064cb019d068a37aa4ad29d01d5654be7c820967ac56ab8794d1324b41"
+        ],
+        "post": [
+          9771,
+          "b73e31e11a05b72fd08c8480278ea77a4efe4919a152f5db00a68ac0e22238ab"
+        ],
+        "prep": [
+          248,
+          "0285ef26e53329c2ff7d66b67570cdb5ffd9cabdd97bb95b24aada6e09f94cc2"
+        ]
+      }
+    },
+    {
+      "attribution": {
+        "embeddedLicenseStrings": [
+          "Licensed under the Apache License, Version 2.0",
+          "http://www.apache.org/licenses/LICENSE-2.0"
+        ],
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "bytes": 25940,
+      "embeddedNames": {
+        "copyright": [
+          "Digitized data copyright © 2010-2011, Google Corporation."
+        ],
+        "family": ["Open Sans"],
+        "licenseDescription": [
+          "Licensed under the Apache License, Version 2.0"
+        ],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "manufacturer": ["Ascender Corporation"],
+        "subfamily": ["Bold"],
+        "trademark": [
+          "Open Sans is a trademark of Google and may be registered in certain jurisdictions."
+        ],
+        "version": ["Version 1.10"]
+      },
+      "format": "woff",
+      "gitBlobSha1": "ec478e57a58f27fa5102bc650e428168cdadfa95",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700.woff",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "84190ae417119182b48503a279f15572766d5769e2393a672a5cf2ec622ed04c",
+      "sha256": "31f09f098a4e4203a3846b26246b95dd33ca059670f3afe6d2158006047deef5",
+      "state": "attributed-embedded-notice",
+      "tableDigests": {
+        "FFTM": [
+          28,
+          "813beddc79cea1932f8e36005435315d44c2f448a2cf14d9d4a376b3b133df18"
+        ],
+        "GDEF": [
+          30,
+          "a23e5e96bc37630a0d25477cd8e1d62e1524226aaba943297110b9cd4b5389e0"
+        ],
+        "GPOS": [
+          2456,
+          "250fe5ede772de8b14549f90703965481c762f5894c8923db2eaf585be05377d"
+        ],
+        "GSUB": [
+          168,
+          "de8265f9cf453f305e4f66023f7fa26588b0f21e6acf72f034eeab2b3c51af2a"
+        ],
+        "OS/2": [
+          96,
+          "65e85f6087b097e0cb3d8d52f5171100fa1ca34113edef387da6a0f4433b8e2e"
+        ],
+        "cmap": [
+          474,
+          "ff30c2a9c2859dfb4aaf73091b41b27d1920effcd11a59f0b18531af4477253a"
+        ],
+        "cvt ": [
+          48,
+          "3cfdc447a48da643777bc424a03bab079dbb2dd4b7d6fe71274940f9283795d7"
+        ],
+        "fpgm": [
+          613,
+          "3eb038eba86a4b076c174622eb265ddb21881a3070eb094e3ddf4b980e489f55"
+        ],
+        "gasp": [
+          8,
+          "4ca731f86ad506ac0e320283dc9461926346de3c4d91d539ea7f6620d3826940"
+        ],
+        "glyf": [
+          39048,
+          "8181e9a3bb395156e2b5a42d2ac9fb451ae98c49d42f5258c27d389da8c7eca4"
+        ],
+        "head": [
+          54,
+          "a4f5fbf13fab9d034998f443a26ec4c731764b6ef39c28f3cf3e8e343dbb3325"
+        ],
+        "hhea": [
+          36,
+          "94966744d902b6e3bd1af12596c02ef52451b29c4c62f32dcd332fe94bc77df5"
+        ],
+        "hmtx": [
+          934,
+          "fdc892fb7568a13f7b07f46c841666e04c10d24d5f89e45835396244cce20e81"
+        ],
+        "loca": [
+          470,
+          "188a0f019dfdd49e869f64254b69f99943577e83c5ab6d21175e061ff6d88397"
+        ],
+        "maxp": [
+          32,
+          "d65752be3a786dc5d308d5a651dc2287384ae3c65a428fabb323ad7d4ac549ef"
+        ],
+        "name": [
+          1545,
+          "67f1bc8786467c2ed53dcb5c377311d47759cce447812c2cabb5d19fbce95bff"
+        ],
+        "post": [
+          733,
+          "bd636cb948f4447ae36fba71501452323223af0dabfbd7ae32dac7ac8f6405fc"
+        ],
+        "prep": [
+          136,
+          "8975ffa70f5fa6faa6ca11cd68c2017253c757993408af426721d6fa481161ee"
+        ],
+        "webf": [
+          6,
+          "ebf57164f604657df8454f2d2c7595ef857e7b7a219f32c1c5ae3e956a1dac82"
+        ]
+      },
+      "woffBlocks": {
+        "metadataBytes": 0,
+        "privateBytes": 0
+      }
+    },
+    {
+      "attribution": {
+        "embeddedLicenseStrings": [
+          "Licensed under the Apache License, Version 2.0",
+          "http://www.apache.org/licenses/LICENSE-2.0"
+        ],
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "bytes": 50570,
+      "embeddedNames": {
+        "copyright": [
+          "Digitized data copyright © 2010-2011, Google Corporation."
+        ],
+        "family": ["Open Sans"],
+        "licenseDescription": [
+          "Licensed under the Apache License, Version 2.0"
+        ],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "manufacturer": ["Ascender Corporation"],
+        "subfamily": ["Bold Italic"],
+        "trademark": [
+          "Open Sans is a trademark of Google and may be registered in certain jurisdictions."
+        ],
+        "version": ["Version 1.10"]
+      },
+      "eot": {
+        "familyName": "Open Sans",
+        "flags": "0x00000000",
+        "fontDataBytes": 50364,
+        "fullName": "Open Sans Bold Italic",
+        "mtxCompressed": false,
+        "styleName": "Bold Italic",
+        "subsetFlag": false,
+        "version": "0x00020001",
+        "versionName": "Version 1.10",
+        "xorObfuscated": false
+      },
+      "format": "eot",
+      "gitBlobSha1": "5dbb39a55d3c739c0d7a82c2265ae4e306c6f876",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700i.eot",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "b44e04a225bd298f7a8ca6a3d39447e2c4eb4c7a94c3d8bfa4a726c32f4538c6",
+      "sha256": "e22579a775e7839ebc850b7f6dc07c1f4d29dd47061e546837736639c1eaf2e3",
+      "state": "attributed-embedded-notice",
+      "tableDigests": {
+        "FFTM": [
+          28,
+          "065241856ae4b3324e301003479b4a65d0c225d9f4c623e7cdab7b995a52fd72"
+        ],
+        "GDEF": [
+          30,
+          "a23e5e96bc37630a0d25477cd8e1d62e1524226aaba943297110b9cd4b5389e0"
+        ],
+        "GPOS": [
+          2456,
+          "250fe5ede772de8b14549f90703965481c762f5894c8923db2eaf585be05377d"
+        ],
+        "GSUB": [
+          168,
+          "de8265f9cf453f305e4f66023f7fa26588b0f21e6acf72f034eeab2b3c51af2a"
+        ],
+        "OS/2": [
+          96,
+          "438435da9637ecc500451d33a97192c9f5c4b4e7c813f01bc698797ac7fb5812"
+        ],
+        "cmap": [
+          474,
+          "ff30c2a9c2859dfb4aaf73091b41b27d1920effcd11a59f0b18531af4477253a"
+        ],
+        "cvt ": [
+          102,
+          "4e1390b3c5b6b94e6f1116e5375ea7ff7beed6a2bae64732fa39a9ecf915a2c6"
+        ],
+        "fpgm": [
+          613,
+          "3eb038eba86a4b076c174622eb265ddb21881a3070eb094e3ddf4b980e489f55"
+        ],
+        "gasp": [
+          8,
+          "4ca731f86ad506ac0e320283dc9461926346de3c4d91d539ea7f6620d3826940"
+        ],
+        "glyf": [
+          41900,
+          "5c77bf9c4e52a82fbcfe99ea96b297004f105824dc5e02d9ed73693122f5dfbb"
+        ],
+        "head": [
+          54,
+          "ab488887cd6684e039b8dcc4ce6b0fcd964f17c9e82d0903b150ccac471d1097"
+        ],
+        "hhea": [
+          36,
+          "f84a13f2fabbe4b848284abe6178f17b1d096e56bde70838ab67c3b68a0787e0"
+        ],
+        "hmtx": [
+          934,
+          "d7f874de355f1084432446f8d5a9c48fbe0a8df946a7c5bfba720f0071703d1f"
+        ],
+        "loca": [
+          470,
+          "6a8c65610d6dd673eb4e5cf684b449eb94713cd46f8f5ddf0137241734da75eb"
+        ],
+        "maxp": [
+          32,
+          "a608d25ac8e3f30b997bfdfc56ee16ef9767f45ccfde527d092831930a20e415"
+        ],
+        "name": [
+          1623,
+          "744ba631eb2454b092c2d745910da9d135da2452950237331b3e7759afe0ff5f"
+        ],
+        "post": [
+          733,
+          "b88a78fea6ce319fe54e244f75b1c32cb1e809389b95c43c4fde8b7423503013"
+        ],
+        "prep": [
+          264,
+          "ceab592d1844a714f9e48ebb806f46ce0588413fa78dc96614eac0fde8663dba"
+        ],
+        "webf": [
+          6,
+          "b2e972dfad3c7213328fe6a8897b5ee34fa532237c7f2cdd3486662945f90220"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "commit": "4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67",
+        "gitBlobSha1": "a670e14265a806cffbc66ea3be0083e14369fffa",
+        "path": "apache/opensans/OpenSans-BoldItalic.ttf",
+        "repository": "https://github.com/google/fonts",
+        "sha256": "3575d2afaaad69970380237a5d6357b6db241f53b77607482eaf9f299b8c07ec",
+        "source": "this-record"
+      },
+      "bytes": 213168,
+      "embeddedNames": {
+        "copyright": [
+          "Digitized data copyright © 2010-2011, Google Corporation."
+        ],
+        "family": ["Open Sans"],
+        "licenseDescription": [
+          "Licensed under the Apache License, Version 2.0"
+        ],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "manufacturer": ["Ascender Corporation"],
+        "subfamily": ["Bold Italic"],
+        "trademark": [
+          "Open Sans is a trademark of Google and may be registered in certain jurisdictions."
+        ],
+        "version": ["Version 1.10"]
+      },
+      "format": "ttf",
+      "gitBlobSha1": "a670e14265a806cffbc66ea3be0083e14369fffa",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700i.ttf",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "f208df295738b3fda139f26c80d77938ac3d71e8e6eb14779962de61e70bbfb2",
+      "sha256": "3575d2afaaad69970380237a5d6357b6db241f53b77607482eaf9f299b8c07ec",
+      "state": "bound-exact-source",
+      "tableDigests": {
+        "DSIG": [
+          5492,
+          "d0fa69a93b5733541abbc798a80abc7f70b7ef5a7cc9a83e77b917c810e132d3"
+        ],
+        "GDEF": [
+          30,
+          "c20bdfd6c20ccdf72af713b8938cd273f88cb12e685b2aef3992f15e959b1aa1"
+        ],
+        "GPOS": [
+          56,
+          "ac3ca850903a58c7adcf63e35fc5ad27935c68875945cfdb66ff56615e7c20c0"
+        ],
+        "GSUB": [
+          966,
+          "6f32f915f76818ca773e9dd9b85a1008c940e4169c8de2ecbe1643c6a3952c3f"
+        ],
+        "OS/2": [
+          96,
+          "971dca108083d7ad86c6fb37d57bce3cf6c16885b95ca2bb55dd9aacad59a341"
+        ],
+        "cmap": [
+          904,
+          "3357a93deed5d595a6df91c6e185f62290d30ce9dd821dc7f3b6a0617d2c28dc"
+        ],
+        "cvt ": [
+          172,
+          "004b9d478ac9238534a380dd9f325a377060549d5aaaae6b58b875f17c5ce1c2"
+        ],
+        "fpgm": [
+          2016,
+          "d18929d0cfd8bec5f56139ccd759db4ac16b8e8948ea43ad6729a73fac731baf"
+        ],
+        "gasp": [
+          12,
+          "bd0e02199835b71310e24be376f37e674364d5385eeaa8ee878930f6308a338c"
+        ],
+        "glyf": [
+          73560,
+          "aea71957f350066b28d1d1173360c5b717cd881c69df05a6229766f0c6b644dd"
+        ],
+        "head": [
+          54,
+          "48e309e5e43b7e9ec96251a9e3d20e8bc77e2da9de1c757ebf35d7d616e5c4c3"
+        ],
+        "hhea": [
+          36,
+          "2669423d16aed5af1b3359eb609a1a141edf21a11a150bf24dadcda13e5ca049"
+        ],
+        "hmtx": [
+          3738,
+          "bcdf257535913515a9c751f9f04e658e9f2ce18c88db1df947f232228e0ff816"
+        ],
+        "kern": [
+          112182,
+          "16c4f848d1e1e05f1b9f8295b30d143737bed10a8276fae52201cdfe0648f74c"
+        ],
+        "loca": [
+          1878,
+          "7399f35b7d24111c1d9d244a8d600adf17349aaf288e51c2df1f4c5826cc730c"
+        ],
+        "maxp": [
+          32,
+          "bf4635ca772b9046e50d5e5b0fdc59c78ec71236b7622647606f38f05ec2f48e"
+        ],
+        "name": [
+          1584,
+          "29acf899b59db5542cc84e5e8ac70101fa453259f15d520e2c25e81ea8d4c4b2"
+        ],
+        "post": [
+          9771,
+          "55dbb2e7782e301ac76b616c72cfaef2405343a53309c4161e0d221dffc68882"
+        ],
+        "prep": [
+          257,
+          "2c0bdbada053f4703c880c0b77f49efba3d3a42943cf55d8c1ecdabe01e1b1e9"
+        ]
+      }
+    },
+    {
+      "attribution": {
+        "embeddedLicenseStrings": [
+          "Licensed under the Apache License, Version 2.0",
+          "http://www.apache.org/licenses/LICENSE-2.0"
+        ],
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "bytes": 27380,
+      "embeddedNames": {
+        "copyright": [
+          "Digitized data copyright © 2010-2011, Google Corporation."
+        ],
+        "family": ["Open Sans"],
+        "licenseDescription": [
+          "Licensed under the Apache License, Version 2.0"
+        ],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "manufacturer": ["Ascender Corporation"],
+        "subfamily": ["Bold Italic"],
+        "trademark": [
+          "Open Sans is a trademark of Google and may be registered in certain jurisdictions."
+        ],
+        "version": ["Version 1.10"]
+      },
+      "format": "woff",
+      "gitBlobSha1": "808621a5e77066da28f0ef4dc163e688b341f777",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700i.woff",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "b44e04a225bd298f7a8ca6a3d39447e2c4eb4c7a94c3d8bfa4a726c32f4538c6",
+      "sha256": "e3af745c39f9d8d227b08d7881b3883a3d235b3661aa5a8be379115deccb8652",
+      "state": "attributed-embedded-notice",
+      "tableDigests": {
+        "FFTM": [
+          28,
+          "065241856ae4b3324e301003479b4a65d0c225d9f4c623e7cdab7b995a52fd72"
+        ],
+        "GDEF": [
+          30,
+          "a23e5e96bc37630a0d25477cd8e1d62e1524226aaba943297110b9cd4b5389e0"
+        ],
+        "GPOS": [
+          2456,
+          "250fe5ede772de8b14549f90703965481c762f5894c8923db2eaf585be05377d"
+        ],
+        "GSUB": [
+          168,
+          "de8265f9cf453f305e4f66023f7fa26588b0f21e6acf72f034eeab2b3c51af2a"
+        ],
+        "OS/2": [
+          96,
+          "438435da9637ecc500451d33a97192c9f5c4b4e7c813f01bc698797ac7fb5812"
+        ],
+        "cmap": [
+          474,
+          "ff30c2a9c2859dfb4aaf73091b41b27d1920effcd11a59f0b18531af4477253a"
+        ],
+        "cvt ": [
+          102,
+          "4e1390b3c5b6b94e6f1116e5375ea7ff7beed6a2bae64732fa39a9ecf915a2c6"
+        ],
+        "fpgm": [
+          613,
+          "3eb038eba86a4b076c174622eb265ddb21881a3070eb094e3ddf4b980e489f55"
+        ],
+        "gasp": [
+          8,
+          "4ca731f86ad506ac0e320283dc9461926346de3c4d91d539ea7f6620d3826940"
+        ],
+        "glyf": [
+          41900,
+          "5c77bf9c4e52a82fbcfe99ea96b297004f105824dc5e02d9ed73693122f5dfbb"
+        ],
+        "head": [
+          54,
+          "ab488887cd6684e039b8dcc4ce6b0fcd964f17c9e82d0903b150ccac471d1097"
+        ],
+        "hhea": [
+          36,
+          "f84a13f2fabbe4b848284abe6178f17b1d096e56bde70838ab67c3b68a0787e0"
+        ],
+        "hmtx": [
+          934,
+          "d7f874de355f1084432446f8d5a9c48fbe0a8df946a7c5bfba720f0071703d1f"
+        ],
+        "loca": [
+          470,
+          "6a8c65610d6dd673eb4e5cf684b449eb94713cd46f8f5ddf0137241734da75eb"
+        ],
+        "maxp": [
+          32,
+          "a608d25ac8e3f30b997bfdfc56ee16ef9767f45ccfde527d092831930a20e415"
+        ],
+        "name": [
+          1623,
+          "744ba631eb2454b092c2d745910da9d135da2452950237331b3e7759afe0ff5f"
+        ],
+        "post": [
+          733,
+          "b88a78fea6ce319fe54e244f75b1c32cb1e809389b95c43c4fde8b7423503013"
+        ],
+        "prep": [
+          264,
+          "ceab592d1844a714f9e48ebb806f46ce0588413fa78dc96614eac0fde8663dba"
+        ],
+        "webf": [
+          6,
+          "b2e972dfad3c7213328fe6a8897b5ee34fa532237c7f2cdd3486662945f90220"
+        ]
+      },
+      "woffBlocks": {
+        "metadataBytes": 0,
+        "privateBytes": 0
+      }
+    },
+    {
+      "binding": {
+        "bytes": 18233,
+        "sha256": "f9fce0f46bc48827860c25afa8f3e1a0b51663adb79520e4fbdc65bde0e8db00",
+        "source": "this-record",
+        "url": "https://fonts.gstatic.com/s/opensans/v13/cJZKeOuBrn4kERxqtaUH3fY6323mHUZFJMgTvxaG2iE.eot"
+      },
+      "bytes": 18233,
+      "embeddedNames": {
+        "family": ["Open Sans"],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.10"]
+      },
+      "eot": {
+        "familyName": "Open Sans",
+        "flags": "0x00000004",
+        "fontDataBytes": 18039,
+        "fullName": "Open Sans",
+        "mtx": {
+          "block1Bytes": 23600,
+          "copyLimit": 30768,
+          "mtxVersion": 3,
+          "transformedTableTags": ["cvt ", "glyf", "loca"],
+          "verbatimTableTags": [
+            "GDEF",
+            "GPOS",
+            "GSUB",
+            "OS/2",
+            "cmap",
+            "fpgm",
+            "gasp",
+            "head",
+            "hhea",
+            "hmtx",
+            "kern",
+            "maxp",
+            "name",
+            "post",
+            "prep"
+          ]
+        },
+        "mtxCompressed": true,
+        "styleName": "Regular",
+        "subsetFlag": false,
+        "version": "0x00020002",
+        "versionName": "Version 1.10",
+        "xorObfuscated": false
+      },
+      "format": "eot",
+      "gitBlobSha1": "1d98e6eab00e5a998373fa7a28468406072d6d3d",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-regular.eot",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": null,
+      "sha256": "f9fce0f46bc48827860c25afa8f3e1a0b51663adb79520e4fbdc65bde0e8db00",
+      "state": "bound-primary-payload",
+      "tableDigests": {
+        "GDEF": [
+          22,
+          "30c70535a61e43c500b0e9fa961497b9d07d382ef4852d337b14912db8341b2b"
+        ],
+        "GPOS": [
+          12,
+          "5a6e359c1698aa08aac7105e390344859a933470c2956514a0f0da6d4ac13f89"
+        ],
+        "GSUB": [
+          116,
+          "b24a4a829b711e2ba8c78aefd1887c4c7ee0b1a4be6c2702263a3e40b8e4a5b0"
+        ],
+        "OS/2": [
+          96,
+          "f7b91130645f55214280e41c399fe46369f806742ebd1309b123271577112f68"
+        ],
+        "cmap": [
+          204,
+          "2a69718c10f74591ea139a38c36ac41b5b5ff38ef5b60a8b8c8144d6cfa3b7bd"
+        ],
+        "fpgm": [
+          1972,
+          "84187f628d2064cf07fee7d7b3570d091b19ad75727c8f191c5e6e82fab3b907"
+        ],
+        "gasp": [
+          16,
+          "986473487a16f97b3a0d57137aa09b2b2b3ca38bf2f5fae59afb9b0ae3475d03"
+        ],
+        "head": [
+          54,
+          "0282d5ff223efc65edba5725833f69f3e123d6f5492e557e185bd9acbd24395f"
+        ],
+        "hhea": [
+          36,
+          "eb2afea00f4bf48351e8496bb3b3309a645affb38a6baa874c1bcc140da90cb7"
+        ],
+        "hmtx": [
+          876,
+          "d35417eac898a55b141eade9bcc50c44de7cf8148b6be05b6f20d684685f1df2"
+        ],
+        "kern": [
+          7824,
+          "1b9621be725c360bbba8826866d55f9aaa19d9ccec5c3f668ac9132536027781"
+        ],
+        "maxp": [
+          32,
+          "42f0ccb7a915c0ff37ec00ba653771bb91bea3839e1828488330b3a1d1add09f"
+        ],
+        "name": [
+          306,
+          "9543595fb5425c0abd6abecc3793a919b4dc5bfc239f8ba9554a755643478207"
+        ],
+        "post": [
+          552,
+          "dc6056a3583f90feb1156bfbc86237afd87817fbfa1b398b363aabc00c39e2cf"
+        ],
+        "prep": [
+          265,
+          "eb4fc8c3e3d351fd03ee71fe72b1831ff4559e37c919bd6592b3a12bbc393557"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "bytes": 34156,
+        "record": "docs/measurements/artifact-identities-2026-10-21/scala-primary-font-payload-bindings.json",
+        "sha256": "24b337181983cb1cff33d2bacf608a0568be59b83e505e26c8597cea5d2171c4",
+        "source": "earlier-record",
+        "url": "https://fonts.gstatic.com/s/opensans/v13/cJZKeOuBrn4kERxqtaUH3aCWcynf_cDxXwCLxiixG1c.ttf"
+      },
+      "bytes": 34156,
+      "embeddedNames": {
+        "family": ["Open Sans"],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.10"]
+      },
+      "format": "ttf",
+      "gitBlobSha1": "0dae9c3bbc0b52ccd98b060849e631661a9bebdc",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-regular.ttf",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "784206fceb797c832d1c50ca0fa8c2dfeca89ce3914858e39586ddee54e22cda",
+      "sha256": "24b337181983cb1cff33d2bacf608a0568be59b83e505e26c8597cea5d2171c4",
+      "state": "bound-primary-payload",
+      "tableDigests": {
+        "GDEF": [
+          22,
+          "30c70535a61e43c500b0e9fa961497b9d07d382ef4852d337b14912db8341b2b"
+        ],
+        "GPOS": [
+          12,
+          "5a6e359c1698aa08aac7105e390344859a933470c2956514a0f0da6d4ac13f89"
+        ],
+        "GSUB": [
+          116,
+          "b24a4a829b711e2ba8c78aefd1887c4c7ee0b1a4be6c2702263a3e40b8e4a5b0"
+        ],
+        "OS/2": [
+          96,
+          "f7b91130645f55214280e41c399fe46369f806742ebd1309b123271577112f68"
+        ],
+        "cmap": [
+          204,
+          "2a69718c10f74591ea139a38c36ac41b5b5ff38ef5b60a8b8c8144d6cfa3b7bd"
+        ],
+        "cvt ": [
+          162,
+          "1ba99c21a16f96a9f160505ca030cf907d875e6f178bcc26dc78f9464c561110"
+        ],
+        "fpgm": [
+          1972,
+          "84187f628d2064cf07fee7d7b3570d091b19ad75727c8f191c5e6e82fab3b907"
+        ],
+        "gasp": [
+          16,
+          "986473487a16f97b3a0d57137aa09b2b2b3ca38bf2f5fae59afb9b0ae3475d03"
+        ],
+        "glyf": [
+          20856,
+          "dad20ba7f640cf991f1f46e44b74981afd7235d6ff2af4736a9eb2a6959fbc0f"
+        ],
+        "head": [
+          54,
+          "0282d5ff223efc65edba5725833f69f3e123d6f5492e557e185bd9acbd24395f"
+        ],
+        "hhea": [
+          36,
+          "eb2afea00f4bf48351e8496bb3b3309a645affb38a6baa874c1bcc140da90cb7"
+        ],
+        "hmtx": [
+          876,
+          "d35417eac898a55b141eade9bcc50c44de7cf8148b6be05b6f20d684685f1df2"
+        ],
+        "kern": [
+          7824,
+          "1b9621be725c360bbba8826866d55f9aaa19d9ccec5c3f668ac9132536027781"
+        ],
+        "loca": [
+          444,
+          "dc18b3dbb73cb67d9f1eea2a1486c2dc867a0ba91d18a24a86f8e4d85da26625"
+        ],
+        "maxp": [
+          32,
+          "42f0ccb7a915c0ff37ec00ba653771bb91bea3839e1828488330b3a1d1add09f"
+        ],
+        "name": [
+          306,
+          "9543595fb5425c0abd6abecc3793a919b4dc5bfc239f8ba9554a755643478207"
+        ],
+        "post": [
+          552,
+          "dc6056a3583f90feb1156bfbc86237afd87817fbfa1b398b363aabc00c39e2cf"
+        ],
+        "prep": [
+          265,
+          "eb4fc8c3e3d351fd03ee71fe72b1831ff4559e37c919bd6592b3a12bbc393557"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "bytes": 20248,
+        "sha256": "819747b05df4938922997e60e199603ecb04f4d987331ba5c3f7db30a835c3bd",
+        "source": "this-record",
+        "url": "https://fonts.gstatic.com/s/opensans/v13/cJZKeOuBrn4kERxqtaUH3T8E0i7KZn-EPnyo3HZu7kw.woff"
+      },
+      "bytes": 20248,
+      "embeddedNames": {
+        "family": ["Open Sans"],
+        "licenseURL": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "subfamily": ["Regular"],
+        "version": ["Version 1.10"]
+      },
+      "format": "woff",
+      "gitBlobSha1": "e096d04f82aaa1efa56f7d38cbc977357ab90bc9",
+      "member": "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-regular.woff",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.apache.org/licenses/LICENSE-2.0"],
+        "embeddedReferenceMatchesNotice": true,
+        "family": "Open Sans",
+        "retainedNotice": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt"
+      },
+      "sfntTablesSHA256": "784206fceb797c832d1c50ca0fa8c2dfeca89ce3914858e39586ddee54e22cda",
+      "sha256": "819747b05df4938922997e60e199603ecb04f4d987331ba5c3f7db30a835c3bd",
+      "state": "bound-primary-payload",
+      "tableDigests": {
+        "GDEF": [
+          22,
+          "30c70535a61e43c500b0e9fa961497b9d07d382ef4852d337b14912db8341b2b"
+        ],
+        "GPOS": [
+          12,
+          "5a6e359c1698aa08aac7105e390344859a933470c2956514a0f0da6d4ac13f89"
+        ],
+        "GSUB": [
+          116,
+          "b24a4a829b711e2ba8c78aefd1887c4c7ee0b1a4be6c2702263a3e40b8e4a5b0"
+        ],
+        "OS/2": [
+          96,
+          "f7b91130645f55214280e41c399fe46369f806742ebd1309b123271577112f68"
+        ],
+        "cmap": [
+          204,
+          "2a69718c10f74591ea139a38c36ac41b5b5ff38ef5b60a8b8c8144d6cfa3b7bd"
+        ],
+        "cvt ": [
+          162,
+          "1ba99c21a16f96a9f160505ca030cf907d875e6f178bcc26dc78f9464c561110"
+        ],
+        "fpgm": [
+          1972,
+          "84187f628d2064cf07fee7d7b3570d091b19ad75727c8f191c5e6e82fab3b907"
+        ],
+        "gasp": [
+          16,
+          "986473487a16f97b3a0d57137aa09b2b2b3ca38bf2f5fae59afb9b0ae3475d03"
+        ],
+        "glyf": [
+          20856,
+          "dad20ba7f640cf991f1f46e44b74981afd7235d6ff2af4736a9eb2a6959fbc0f"
+        ],
+        "head": [
+          54,
+          "0282d5ff223efc65edba5725833f69f3e123d6f5492e557e185bd9acbd24395f"
+        ],
+        "hhea": [
+          36,
+          "eb2afea00f4bf48351e8496bb3b3309a645affb38a6baa874c1bcc140da90cb7"
+        ],
+        "hmtx": [
+          876,
+          "d35417eac898a55b141eade9bcc50c44de7cf8148b6be05b6f20d684685f1df2"
+        ],
+        "kern": [
+          7824,
+          "1b9621be725c360bbba8826866d55f9aaa19d9ccec5c3f668ac9132536027781"
+        ],
+        "loca": [
+          444,
+          "dc18b3dbb73cb67d9f1eea2a1486c2dc867a0ba91d18a24a86f8e4d85da26625"
+        ],
+        "maxp": [
+          32,
+          "42f0ccb7a915c0ff37ec00ba653771bb91bea3839e1828488330b3a1d1add09f"
+        ],
+        "name": [
+          306,
+          "9543595fb5425c0abd6abecc3793a919b4dc5bfc239f8ba9554a755643478207"
+        ],
+        "post": [
+          552,
+          "dc6056a3583f90feb1156bfbc86237afd87817fbfa1b398b363aabc00c39e2cf"
+        ],
+        "prep": [
+          265,
+          "eb4fc8c3e3d351fd03ee71fe72b1831ff4559e37c919bd6592b3a12bbc393557"
+        ]
+      },
+      "woffBlocks": {
+        "metadataBytes": 0,
+        "privateBytes": 0
+      }
+    },
+    {
+      "binding": {
+        "boundMember": "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.woff",
+        "comparedTables": [
+          "GDEF",
+          "GPOS",
+          "GSUB",
+          "OS/2",
+          "cmap",
+          "fpgm",
+          "gasp",
+          "head",
+          "hhea",
+          "hmtx",
+          "maxp",
+          "name",
+          "post",
+          "prep"
+        ],
+        "notComparedTables": ["cvt ", "glyf", "loca"],
+        "source": "mtx-block1-table-equality",
+        "transformedTablesClaimed": false
+      },
+      "bytes": 13750,
+      "embeddedNames": {
+        "family": ["Source Code Pro"],
+        "licenseURL": ["http://www.adobe.com/type/legal.html"],
+        "subfamily": ["Bold"],
+        "version": [
+          "Version 1.017;PS Version 1.000;hotconv 1.0.70;makeotf.lib2.5.5900"
+        ]
+      },
+      "eot": {
+        "familyName": "Source Code Pro",
+        "flags": "0x00000004",
+        "fontDataBytes": 13422,
+        "fullName": "Source Code Pro Bold",
+        "mtx": {
+          "block1Bytes": 15016,
+          "copyLimit": 22184,
+          "mtxVersion": 3,
+          "transformedTableTags": ["cvt ", "glyf", "loca"],
+          "verbatimTableTags": [
+            "GDEF",
+            "GPOS",
+            "GSUB",
+            "OS/2",
+            "cmap",
+            "fpgm",
+            "gasp",
+            "head",
+            "hhea",
+            "hmtx",
+            "maxp",
+            "name",
+            "post",
+            "prep"
+          ]
+        },
+        "mtxCompressed": true,
+        "styleName": "Bold",
+        "subsetFlag": false,
+        "version": "0x00020002",
+        "versionName": "Version 1.017;PS Version 1.000;hotconv 1.0.70;makeotf.lib2.5.5900",
+        "xorObfuscated": false
+      },
+      "format": "eot",
+      "gitBlobSha1": "094e578e59a74d11d8847d4db80b3f4a3a34f27d",
+      "member": "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.eot",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.adobe.com/type/legal.html"],
+        "embeddedReferenceMatchesNotice": false,
+        "family": "Source Code Pro",
+        "retainedNotice": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae.txt"
+      },
+      "sfntTablesSHA256": null,
+      "sha256": "5629e25e08690ed15a68fa7c4f7193a49a17aa969475a1858860b53b907f87a5",
+      "state": "bound-derived-container",
+      "tableDigests": {
+        "GDEF": [
+          58,
+          "6fe82082dee76613e183459a6c47f605fbe3d52b5c81df054616ca0fd46a5dfa"
+        ],
+        "GPOS": [
+          98,
+          "12862b4c4f22b54017a8d5edc6e1185d0a7ac71ff45ad838813b0e1b92f03cbe"
+        ],
+        "GSUB": [
+          12,
+          "5a6e359c1698aa08aac7105e390344859a933470c2956514a0f0da6d4ac13f89"
+        ],
+        "OS/2": [
+          96,
+          "9cf6bb847c13d92dae4f5a55c98840532d406a53b4a6968e6d8108d0bc7433d7"
+        ],
+        "cmap": [
+          486,
+          "827e43c6579733b4b4a89e09b8307bdc9989dfeb7c4d0940560329e00943dcff"
+        ],
+        "fpgm": [
+          371,
+          "ec0c6416886ad3d787f261b4f57a07c4e845c84dc46d647d208c86d7958d328c"
+        ],
+        "gasp": [
+          8,
+          "a3f7aaf1f242e236375cc386f877aa6222ae0d21dd34152fde72a61faed5ddea"
+        ],
+        "head": [
+          54,
+          "b1f5956d23d049ee592472a760c66a95cf614f7ec4a98bdda03fe71f3f24fcdd"
+        ],
+        "hhea": [
+          36,
+          "0f45eeb9a7ad2e1c6b89668d2217ba0d148b53279aa303ba4a31787bfb70bff2"
+        ],
+        "hmtx": [
+          482,
+          "d7954c20d66ef9a66269cd3c0a780be221551e3a31d2183dca43b6a2725406c3"
+        ],
+        "maxp": [
+          32,
+          "274f480bc9037aaf5e3fe69700cd3f022b848043b78d69543c47df6bed8fbc92"
+        ],
+        "name": [
+          476,
+          "07b5be97b963603e1ffdeb6e904843fd40eb485c4115dadcd85cb492dd9bee50"
+        ],
+        "post": [
+          805,
+          "6dc78a141303210868f029f1b2531850fe9a061d9c2ee4ced3bc49093e6d9d18"
+        ],
+        "prep": [
+          65,
+          "0ac214b983932edd0efd5b742f182843923fa649c251a3b074336485e59d0b3a"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "boundMember": "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.woff",
+        "sfntTablesSHA256": "9f6c368dcff279435ae2cdeeff81a7e1fba417358fe5ad1114d306142223b7fe",
+        "source": "table-equality"
+      },
+      "bytes": 27696,
+      "embeddedNames": {
+        "family": ["Source Code Pro"],
+        "licenseURL": ["http://www.adobe.com/type/legal.html"],
+        "subfamily": ["Bold"],
+        "version": [
+          "Version 1.017;PS Version 1.000;hotconv 1.0.70;makeotf.lib2.5.5900"
+        ]
+      },
+      "format": "ttf",
+      "gitBlobSha1": "04159884d6b9476e4c58fc55303907156b2f50b9",
+      "member": "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.ttf",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.adobe.com/type/legal.html"],
+        "embeddedReferenceMatchesNotice": false,
+        "family": "Source Code Pro",
+        "retainedNotice": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae.txt"
+      },
+      "sfntTablesSHA256": "9f6c368dcff279435ae2cdeeff81a7e1fba417358fe5ad1114d306142223b7fe",
+      "sha256": "90753fc9f7c64237eb27d7bda2cd9c0df4363e3f59ae6c0f1d9be50c5ed8092f",
+      "state": "bound-derived-container",
+      "tableDigests": {
+        "GDEF": [
+          58,
+          "6fe82082dee76613e183459a6c47f605fbe3d52b5c81df054616ca0fd46a5dfa"
+        ],
+        "GPOS": [
+          98,
+          "12862b4c4f22b54017a8d5edc6e1185d0a7ac71ff45ad838813b0e1b92f03cbe"
+        ],
+        "GSUB": [
+          12,
+          "5a6e359c1698aa08aac7105e390344859a933470c2956514a0f0da6d4ac13f89"
+        ],
+        "OS/2": [
+          96,
+          "9cf6bb847c13d92dae4f5a55c98840532d406a53b4a6968e6d8108d0bc7433d7"
+        ],
+        "cmap": [
+          486,
+          "827e43c6579733b4b4a89e09b8307bdc9989dfeb7c4d0940560329e00943dcff"
+        ],
+        "cvt ": [
+          34,
+          "756b89784b5726ce3963765bd80cba4167a07fb0f0538d61d3d78eb17b4b6766"
+        ],
+        "fpgm": [
+          371,
+          "ec0c6416886ad3d787f261b4f57a07c4e845c84dc46d647d208c86d7958d328c"
+        ],
+        "gasp": [
+          8,
+          "a3f7aaf1f242e236375cc386f877aa6222ae0d21dd34152fde72a61faed5ddea"
+        ],
+        "glyf": [
+          23800,
+          "1afa59117b3cc1aa5ea2284b4820cea7cb1979b05223c49e38661e7512379bfa"
+        ],
+        "head": [
+          54,
+          "b1f5956d23d049ee592472a760c66a95cf614f7ec4a98bdda03fe71f3f24fcdd"
+        ],
+        "hhea": [
+          36,
+          "0f45eeb9a7ad2e1c6b89668d2217ba0d148b53279aa303ba4a31787bfb70bff2"
+        ],
+        "hmtx": [
+          482,
+          "d7954c20d66ef9a66269cd3c0a780be221551e3a31d2183dca43b6a2725406c3"
+        ],
+        "loca": [
+          478,
+          "1dd0e31b17f04dbecb5df2cd4de7abcd632c676fb74141d4b56d54335e59e63c"
+        ],
+        "maxp": [
+          32,
+          "274f480bc9037aaf5e3fe69700cd3f022b848043b78d69543c47df6bed8fbc92"
+        ],
+        "name": [
+          476,
+          "07b5be97b963603e1ffdeb6e904843fd40eb485c4115dadcd85cb492dd9bee50"
+        ],
+        "post": [
+          805,
+          "6dc78a141303210868f029f1b2531850fe9a061d9c2ee4ced3bc49093e6d9d18"
+        ],
+        "prep": [
+          65,
+          "0ac214b983932edd0efd5b742f182843923fa649c251a3b074336485e59d0b3a"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "bytes": 15336,
+        "record": "docs/measurements/artifact-identities-2026-10-21/scala-primary-font-payload-bindings.json",
+        "sha256": "e92a503bb36625e59f1885b430fc766a581115e888c9ad59690f950d3dffd920",
+        "source": "earlier-record",
+        "url": "https://fonts.gstatic.com/s/sourcecodepro/v6/leqv3v-yTsJNC7nFznSMqVkQc6VGVFSmCnC_l7QZG60.woff"
+      },
+      "bytes": 15336,
+      "embeddedNames": {
+        "family": ["Source Code Pro"],
+        "licenseURL": ["http://www.adobe.com/type/legal.html"],
+        "subfamily": ["Bold"],
+        "version": [
+          "Version 1.017;PS Version 1.000;hotconv 1.0.70;makeotf.lib2.5.5900"
+        ]
+      },
+      "format": "woff",
+      "gitBlobSha1": "6ac8a3b2954cb53d55ae6eaf432cab4f68ce2c3a",
+      "member": "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.woff",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.adobe.com/type/legal.html"],
+        "embeddedReferenceMatchesNotice": false,
+        "family": "Source Code Pro",
+        "retainedNotice": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae.txt"
+      },
+      "sfntTablesSHA256": "9f6c368dcff279435ae2cdeeff81a7e1fba417358fe5ad1114d306142223b7fe",
+      "sha256": "e92a503bb36625e59f1885b430fc766a581115e888c9ad59690f950d3dffd920",
+      "state": "bound-primary-payload",
+      "tableDigests": {
+        "GDEF": [
+          58,
+          "6fe82082dee76613e183459a6c47f605fbe3d52b5c81df054616ca0fd46a5dfa"
+        ],
+        "GPOS": [
+          98,
+          "12862b4c4f22b54017a8d5edc6e1185d0a7ac71ff45ad838813b0e1b92f03cbe"
+        ],
+        "GSUB": [
+          12,
+          "5a6e359c1698aa08aac7105e390344859a933470c2956514a0f0da6d4ac13f89"
+        ],
+        "OS/2": [
+          96,
+          "9cf6bb847c13d92dae4f5a55c98840532d406a53b4a6968e6d8108d0bc7433d7"
+        ],
+        "cmap": [
+          486,
+          "827e43c6579733b4b4a89e09b8307bdc9989dfeb7c4d0940560329e00943dcff"
+        ],
+        "cvt ": [
+          34,
+          "756b89784b5726ce3963765bd80cba4167a07fb0f0538d61d3d78eb17b4b6766"
+        ],
+        "fpgm": [
+          371,
+          "ec0c6416886ad3d787f261b4f57a07c4e845c84dc46d647d208c86d7958d328c"
+        ],
+        "gasp": [
+          8,
+          "a3f7aaf1f242e236375cc386f877aa6222ae0d21dd34152fde72a61faed5ddea"
+        ],
+        "glyf": [
+          23800,
+          "1afa59117b3cc1aa5ea2284b4820cea7cb1979b05223c49e38661e7512379bfa"
+        ],
+        "head": [
+          54,
+          "b1f5956d23d049ee592472a760c66a95cf614f7ec4a98bdda03fe71f3f24fcdd"
+        ],
+        "hhea": [
+          36,
+          "0f45eeb9a7ad2e1c6b89668d2217ba0d148b53279aa303ba4a31787bfb70bff2"
+        ],
+        "hmtx": [
+          482,
+          "d7954c20d66ef9a66269cd3c0a780be221551e3a31d2183dca43b6a2725406c3"
+        ],
+        "loca": [
+          478,
+          "1dd0e31b17f04dbecb5df2cd4de7abcd632c676fb74141d4b56d54335e59e63c"
+        ],
+        "maxp": [
+          32,
+          "274f480bc9037aaf5e3fe69700cd3f022b848043b78d69543c47df6bed8fbc92"
+        ],
+        "name": [
+          476,
+          "07b5be97b963603e1ffdeb6e904843fd40eb485c4115dadcd85cb492dd9bee50"
+        ],
+        "post": [
+          805,
+          "6dc78a141303210868f029f1b2531850fe9a061d9c2ee4ced3bc49093e6d9d18"
+        ],
+        "prep": [
+          65,
+          "0ac214b983932edd0efd5b742f182843923fa649c251a3b074336485e59d0b3a"
+        ]
+      },
+      "woffBlocks": {
+        "metadataBytes": 0,
+        "privateBytes": 0
+      }
+    },
+    {
+      "binding": {
+        "boundMember": "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.ttf",
+        "comparedTables": [
+          "GDEF",
+          "GPOS",
+          "GSUB",
+          "OS/2",
+          "cmap",
+          "fpgm",
+          "gasp",
+          "head",
+          "hhea",
+          "hmtx",
+          "maxp",
+          "name",
+          "post",
+          "prep"
+        ],
+        "notComparedTables": ["cvt ", "glyf", "loca"],
+        "source": "mtx-block1-table-equality",
+        "transformedTablesClaimed": false
+      },
+      "bytes": 14004,
+      "embeddedNames": {
+        "family": ["Source Code Pro"],
+        "licenseURL": ["http://www.adobe.com/type/legal.html"],
+        "subfamily": ["Regular"],
+        "version": [
+          "Version 1.017;PS Version 1.000;hotconv 1.0.70;makeotf.lib2.5.5900"
+        ]
+      },
+      "eot": {
+        "familyName": "Source Code Pro",
+        "flags": "0x00000004",
+        "fontDataBytes": 13680,
+        "fullName": "Source Code Pro",
+        "mtx": {
+          "block1Bytes": 15168,
+          "copyLimit": 22336,
+          "mtxVersion": 3,
+          "transformedTableTags": ["cvt ", "glyf", "loca"],
+          "verbatimTableTags": [
+            "GDEF",
+            "GPOS",
+            "GSUB",
+            "OS/2",
+            "cmap",
+            "fpgm",
+            "gasp",
+            "head",
+            "hhea",
+            "hmtx",
+            "maxp",
+            "name",
+            "post",
+            "prep"
+          ]
+        },
+        "mtxCompressed": true,
+        "styleName": "Regular",
+        "subsetFlag": false,
+        "version": "0x00020002",
+        "versionName": "Version 1.017;PS Version 1.000;hotconv 1.0.70;makeotf.lib2.5.5900",
+        "xorObfuscated": false
+      },
+      "format": "eot",
+      "gitBlobSha1": "60bd73b5837caf765693979c59b877dacd99969d",
+      "member": "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.eot",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.adobe.com/type/legal.html"],
+        "embeddedReferenceMatchesNotice": false,
+        "family": "Source Code Pro",
+        "retainedNotice": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae.txt"
+      },
+      "sfntTablesSHA256": null,
+      "sha256": "aec0d137612e0e837c21e0a3e02c86c6662d29420b3b40b5764994244e77cd62",
+      "state": "bound-derived-container",
+      "tableDigests": {
+        "GDEF": [
+          58,
+          "6fe82082dee76613e183459a6c47f605fbe3d52b5c81df054616ca0fd46a5dfa"
+        ],
+        "GPOS": [
+          98,
+          "12862b4c4f22b54017a8d5edc6e1185d0a7ac71ff45ad838813b0e1b92f03cbe"
+        ],
+        "GSUB": [
+          12,
+          "5a6e359c1698aa08aac7105e390344859a933470c2956514a0f0da6d4ac13f89"
+        ],
+        "OS/2": [
+          96,
+          "ac5c18044921ebe74249f099890af9a3a2ea1a4e89739a5674e7ee787f4b685e"
+        ],
+        "cmap": [
+          486,
+          "827e43c6579733b4b4a89e09b8307bdc9989dfeb7c4d0940560329e00943dcff"
+        ],
+        "fpgm": [
+          371,
+          "ec0c6416886ad3d787f261b4f57a07c4e845c84dc46d647d208c86d7958d328c"
+        ],
+        "gasp": [
+          8,
+          "a3f7aaf1f242e236375cc386f877aa6222ae0d21dd34152fde72a61faed5ddea"
+        ],
+        "head": [
+          54,
+          "1fd153cecf915d33ba4a3453fdbd90e4995d29fd1f4b709a2729341b18d1f55b"
+        ],
+        "hhea": [
+          36,
+          "d580ef461d40377d9a9a8fe0cab7ec9897365292f2c0242d5ce8392c8adb86fa"
+        ],
+        "hmtx": [
+          482,
+          "ae2299d0efa020e5b848243735d80b01107dc0cd77f261fb953f05f28308872d"
+        ],
+        "maxp": [
+          32,
+          "dc05cef8a9fc5e7a730466848cd1f21d63762a59854fd347a474088d31bd0d06"
+        ],
+        "name": [
+          454,
+          "5691dfa3e4d414f7db546e6268bd64e371f5f7985c3c61c884cfcbc9baba82b8"
+        ],
+        "post": [
+          805,
+          "6dc78a141303210868f029f1b2531850fe9a061d9c2ee4ced3bc49093e6d9d18"
+        ],
+        "prep": [
+          65,
+          "b101251c5efea50e82aaa511aa6f60971c1e564783dc5d5cca5674ac78e8dafe"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "bytes": 27916,
+        "record": "docs/measurements/artifact-identities-2026-10-21/scala-primary-font-payload-bindings.json",
+        "sha256": "9e64f607d7af1a484dedab1cc460f518f94b024860aaa395ae395e559c94a782",
+        "source": "earlier-record",
+        "url": "https://fonts.gstatic.com/s/sourcecodepro/v6/mrl8jkM18OlOQN8JLgasD9zbP97U9sKh0jjxbPbfOKg.ttf"
+      },
+      "bytes": 27916,
+      "embeddedNames": {
+        "family": ["Source Code Pro"],
+        "licenseURL": ["http://www.adobe.com/type/legal.html"],
+        "subfamily": ["Regular"],
+        "version": [
+          "Version 1.017;PS Version 1.000;hotconv 1.0.70;makeotf.lib2.5.5900"
+        ]
+      },
+      "format": "ttf",
+      "gitBlobSha1": "268a2e4322e03d1e37dbdaef2002164cd099bcf6",
+      "member": "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.ttf",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.adobe.com/type/legal.html"],
+        "embeddedReferenceMatchesNotice": false,
+        "family": "Source Code Pro",
+        "retainedNotice": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae.txt"
+      },
+      "sfntTablesSHA256": "98c347052027c49aec8ed5ede782da02f03300074c0c820d651b5fb7898a9e97",
+      "sha256": "9e64f607d7af1a484dedab1cc460f518f94b024860aaa395ae395e559c94a782",
+      "state": "bound-primary-payload",
+      "tableDigests": {
+        "GDEF": [
+          58,
+          "6fe82082dee76613e183459a6c47f605fbe3d52b5c81df054616ca0fd46a5dfa"
+        ],
+        "GPOS": [
+          98,
+          "12862b4c4f22b54017a8d5edc6e1185d0a7ac71ff45ad838813b0e1b92f03cbe"
+        ],
+        "GSUB": [
+          12,
+          "5a6e359c1698aa08aac7105e390344859a933470c2956514a0f0da6d4ac13f89"
+        ],
+        "OS/2": [
+          96,
+          "ac5c18044921ebe74249f099890af9a3a2ea1a4e89739a5674e7ee787f4b685e"
+        ],
+        "cmap": [
+          486,
+          "827e43c6579733b4b4a89e09b8307bdc9989dfeb7c4d0940560329e00943dcff"
+        ],
+        "cvt ": [
+          34,
+          "9f184fb0acd23bbd8223749c3f48c89aeda106d5728ea7385f422f1872cb017a"
+        ],
+        "fpgm": [
+          371,
+          "ec0c6416886ad3d787f261b4f57a07c4e845c84dc46d647d208c86d7958d328c"
+        ],
+        "gasp": [
+          8,
+          "a3f7aaf1f242e236375cc386f877aa6222ae0d21dd34152fde72a61faed5ddea"
+        ],
+        "glyf": [
+          24040,
+          "697d35cab64a79d72b30d8d0f96bb1f23bae39de8dd397b69d1f513f6b753a85"
+        ],
+        "head": [
+          54,
+          "1fd153cecf915d33ba4a3453fdbd90e4995d29fd1f4b709a2729341b18d1f55b"
+        ],
+        "hhea": [
+          36,
+          "d580ef461d40377d9a9a8fe0cab7ec9897365292f2c0242d5ce8392c8adb86fa"
+        ],
+        "hmtx": [
+          482,
+          "ae2299d0efa020e5b848243735d80b01107dc0cd77f261fb953f05f28308872d"
+        ],
+        "loca": [
+          478,
+          "79313e63e75b3ebe1e5f6241d18178582df40da25dba6117f51f00030c461471"
+        ],
+        "maxp": [
+          32,
+          "dc05cef8a9fc5e7a730466848cd1f21d63762a59854fd347a474088d31bd0d06"
+        ],
+        "name": [
+          454,
+          "5691dfa3e4d414f7db546e6268bd64e371f5f7985c3c61c884cfcbc9baba82b8"
+        ],
+        "post": [
+          805,
+          "6dc78a141303210868f029f1b2531850fe9a061d9c2ee4ced3bc49093e6d9d18"
+        ],
+        "prep": [
+          65,
+          "b101251c5efea50e82aaa511aa6f60971c1e564783dc5d5cca5674ac78e8dafe"
+        ]
+      }
+    },
+    {
+      "binding": {
+        "bytes": 15636,
+        "sha256": "d6248549c76287aeb3fa46c5cb443912bc5912e4c8ad035710b28bf27628dd97",
+        "source": "this-record",
+        "url": "https://fonts.gstatic.com/s/sourcecodepro/v6/mrl8jkM18OlOQN8JLgasDxM0YzuT7MdOe03otPbuUS0.woff"
+      },
+      "bytes": 15636,
+      "embeddedNames": {
+        "family": ["Source Code Pro"],
+        "licenseURL": ["http://www.adobe.com/type/legal.html"],
+        "subfamily": ["Regular"],
+        "version": [
+          "Version 1.017;PS Version 1.000;hotconv 1.0.70;makeotf.lib2.5.5900"
+        ]
+      },
+      "format": "woff",
+      "gitBlobSha1": "7daeecc8a6adf084d4114c4c524b7ad3d17afc73",
+      "member": "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.woff",
+      "noticeCoverage": {
+        "embeddedLicenseURLs": ["http://www.adobe.com/type/legal.html"],
+        "embeddedReferenceMatchesNotice": false,
+        "family": "Source Code Pro",
+        "retainedNotice": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae.txt"
+      },
+      "sfntTablesSHA256": "98c347052027c49aec8ed5ede782da02f03300074c0c820d651b5fb7898a9e97",
+      "sha256": "d6248549c76287aeb3fa46c5cb443912bc5912e4c8ad035710b28bf27628dd97",
+      "state": "bound-primary-payload",
+      "tableDigests": {
+        "GDEF": [
+          58,
+          "6fe82082dee76613e183459a6c47f605fbe3d52b5c81df054616ca0fd46a5dfa"
+        ],
+        "GPOS": [
+          98,
+          "12862b4c4f22b54017a8d5edc6e1185d0a7ac71ff45ad838813b0e1b92f03cbe"
+        ],
+        "GSUB": [
+          12,
+          "5a6e359c1698aa08aac7105e390344859a933470c2956514a0f0da6d4ac13f89"
+        ],
+        "OS/2": [
+          96,
+          "ac5c18044921ebe74249f099890af9a3a2ea1a4e89739a5674e7ee787f4b685e"
+        ],
+        "cmap": [
+          486,
+          "827e43c6579733b4b4a89e09b8307bdc9989dfeb7c4d0940560329e00943dcff"
+        ],
+        "cvt ": [
+          34,
+          "9f184fb0acd23bbd8223749c3f48c89aeda106d5728ea7385f422f1872cb017a"
+        ],
+        "fpgm": [
+          371,
+          "ec0c6416886ad3d787f261b4f57a07c4e845c84dc46d647d208c86d7958d328c"
+        ],
+        "gasp": [
+          8,
+          "a3f7aaf1f242e236375cc386f877aa6222ae0d21dd34152fde72a61faed5ddea"
+        ],
+        "glyf": [
+          24040,
+          "697d35cab64a79d72b30d8d0f96bb1f23bae39de8dd397b69d1f513f6b753a85"
+        ],
+        "head": [
+          54,
+          "1fd153cecf915d33ba4a3453fdbd90e4995d29fd1f4b709a2729341b18d1f55b"
+        ],
+        "hhea": [
+          36,
+          "d580ef461d40377d9a9a8fe0cab7ec9897365292f2c0242d5ce8392c8adb86fa"
+        ],
+        "hmtx": [
+          482,
+          "ae2299d0efa020e5b848243735d80b01107dc0cd77f261fb953f05f28308872d"
+        ],
+        "loca": [
+          478,
+          "79313e63e75b3ebe1e5f6241d18178582df40da25dba6117f51f00030c461471"
+        ],
+        "maxp": [
+          32,
+          "dc05cef8a9fc5e7a730466848cd1f21d63762a59854fd347a474088d31bd0d06"
+        ],
+        "name": [
+          454,
+          "5691dfa3e4d414f7db546e6268bd64e371f5f7985c3c61c884cfcbc9baba82b8"
+        ],
+        "post": [
+          805,
+          "6dc78a141303210868f029f1b2531850fe9a061d9c2ee4ced3bc49093e6d9d18"
+        ],
+        "prep": [
+          65,
+          "b101251c5efea50e82aaa511aa6f60971c1e564783dc5d5cca5674ac78e8dafe"
+        ]
+      },
+      "woffBlocks": {
+        "metadataBytes": 0,
+        "privateBytes": 0
+      }
+    }
+  ],
+  "mtxDecoder": {
+    "algorithm": "LZCOMP with adaptive Huffman and the run-length layer, block 1 only",
+    "ctfDirectoryChecksumsAreZero": true,
+    "integrity": "exact declared output length, bounded copies and CTF directory bounds; an MTX binding also requires every verbatim table to equal the bound member byte for byte",
+    "portedFrom": "https://github.com/umanwizard/libeot/tree/4462776e6c4b8c984c16725c3b87bb81dc72ee61/src/lzcomp",
+    "specification": "https://www.w3.org/Submission/MTX/"
+  },
+  "noticeGaps": {
+    "embeddedReferenceDiffersFromRetainedNotice": [
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.eot",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.ttf",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.woff",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.eot",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.ttf",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.woff"
+    ],
+    "embeddedReferenceUnavailable": [],
+    "familiesWithoutRetainedNotice": [],
+    "materialIconsNotice": "CC-BY-4.0 root notice retained by docs/measurements/artifact-identities-2026-10-21/scala-material-font-bindings.json"
+  },
+  "observedAt": "2026-12-03",
+  "partition": {
+    "compilerFontFiles": 27,
+    "counts": {
+      "attributed-embedded-notice": 6,
+      "bound-derived-container": 7,
+      "bound-exact-source": 6,
+      "bound-primary-payload": 8,
+      "unbound": 0
+    },
+    "earlierRemainingCounts": {
+      "attributed-embedded-notice": 6,
+      "bound-derived-container": 7,
+      "bound-exact-source": 3,
+      "bound-primary-payload": 3,
+      "unbound": 0
+    },
+    "earlierRemainingMembers": [
+      "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-100.eot",
+      "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-100.woff",
+      "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-regular.eot",
+      "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-regular.woff",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-400i.eot",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-400i.ttf",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-400i.woff",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700.eot",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700.ttf",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700.woff",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700i.eot",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700i.ttf",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-700i.woff",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-regular.eot",
+      "scala/tools/nsc/doc/html/resource/lib/open-sans-v13-latin-regular.woff",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.eot",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.ttf",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.eot",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.woff"
+    ],
+    "mtxBlock1PartialBindings": [
+      "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-100.eot",
+      "scala/tools/nsc/doc/html/resource/lib/lato-v11-latin-regular.eot",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-700.eot",
+      "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.eot"
+    ],
+    "unboundMembers": []
+  },
+  "profile": "scala-2.13.18-compiler-font-attribution-v1",
+  "retainedNotices": [
+    {
+      "bytes": 11560,
+      "commit": "4e24bf1805f1526cd1ce3e39447d5f8e6f1f6b67",
+      "family": "Open Sans",
+      "file": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5.txt",
+      "gitBlobSha1": "75b52484ea471f882c29e02693b4f02dba175b5e",
+      "license": "Apache-2.0",
+      "path": "apache/opensans/LICENSE.txt",
+      "repository": "https://github.com/google/fonts",
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+    },
+    {
+      "bytes": 4407,
+      "commit": "90abd17b4f97671435798b6147b698aa9087612f",
+      "family": "Lato",
+      "file": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e.txt",
+      "gitBlobSha1": "98383e3d835a5c5aea988a74b569193a30dcbcec",
+      "license": "OFL-1.1",
+      "path": "ofl/lato/OFL.txt",
+      "repository": "https://github.com/google/fonts",
+      "sha256": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e"
+    },
+    {
+      "bytes": 4622,
+      "commit": "90abd17b4f97671435798b6147b698aa9087612f",
+      "family": "Source Code Pro",
+      "file": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae.txt",
+      "gitBlobSha1": "d154618a7d0ca5a850c562e04f634ab2d218ee92",
+      "license": "OFL-1.1",
+      "path": "ofl/sourcecodepro/OFL.txt",
+      "repository": "https://github.com/google/fonts",
+      "sha256": "cb30d3086a8b3ce0b9e3690bf48d6620402b61160bc658076f95180ccd9e9dae"
+    }
+  ],
+  "schemaVersion": 1,
+  "scope": "Data-only binding and attribution of every font member of the selected Scala 2.13.18 compiler JAR. Containers are parsed as bytes; no font renderer, converter, generator or upstream script ran. MTX-compressed EOT data is decoded only to block 1, so an MTX binding covers its verbatim tables and never the CTF-transformed glyf, loca, cvt, hdmx or VDMX.",
+  "search": {
+    "candidateURLsCollected": 128,
+    "composedEOTCandidates": 649,
+    "exactNewMatches": 3,
+    "method": "Versioned fonts.gstatic.com URLs collected from public code search results, then identifiers composed from the observed 21-character prefixes and 22-character tails of the same family; only an exact SHA-256 match with a member counts.",
+    "privateReceiptSHA256": "c5da5ec7eee4dc1c75a82839c909408ca9e31b51722d8da5aeb14acbf7f127f8",
+    "responses200": 49
+  }
+}

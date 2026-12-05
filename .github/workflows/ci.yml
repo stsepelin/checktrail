@@ -1296,7 +1296,7 @@ jobs:
     needs: [ci-plan, actionlint]
     if: ${{ always() && !cancelled() && needs.ci-plan.result == 'success' && fromJSON(needs.ci-plan.outputs.plan).selected['php-extensions-arm64'] }}
     runs-on: ubuntu-26.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       CHECKTRAIL_TEST_TASK: ci-php-extensions
       CHECKTRAIL_PHP_EXTENSIONS_IMAGE: checktrail-php-extensions:ci

@@ -1,0 +1,178 @@
+name: Rust 1.98 original dist producer
+# One measured attempt of the original Rust 1.98.0 aarch64-apple-darwin dist on a
+# standard hosted runner, inside the plan section 2a five-hour single-job budget.
+# Manual dispatch only: the operator's dispatch on main is the execution authority.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rust198-original-dist-producer
+  cancel-in-progress: false
+jobs:
+  producer:
+    # One fresh dispatch on main per attempt; the carrier refuses anything else again.
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: macos-15
+    # The section 2a budget. The carrier closes the original command window early
+    # enough that the four finalization steps below fit inside it at their limits.
+    timeout-minutes: 300
+    steps:
+      - name: Record the job's first-step clock
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          /bin/date +%s > "$RUNNER_TEMP/rust198-job-clock"
+          /bin/cat "$RUNNER_TEMP/rust198-job-clock"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install the exact reviewed carrier as root-owned data
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" /usr/bin/python3 -I -S -B - <<'PY_INSTALL'
+          import hashlib,json,os,pathlib,re,stat
+          run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt)
+          source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/native-rust198'
+          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='a5639c1b617db3f53858edceae482cb3743e32783cab89645771adc0bd06c7fa'
+          rows=json.loads(raw);names=[r['file'] for r in rows];assert len(names)==len(set(names))
+          assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}==set(names)|{'PUBLIC-COHORT.json'}
+          destination=pathlib.Path('/private/tmp')/('checktrail-rust198-controller-'+run+'-'+attempt);assert not os.path.lexists(destination)
+          destination.mkdir(mode=0o755);total=0
+          for row in rows:
+              name=row['file'];assert re.fullmatch(r'(reused-inventory/)?[A-Za-z][A-Za-z0-9_.-]+\.(py|json|asc)',name)
+              p=source/name;s=p.lstat();assert p==p.resolve() and stat.S_ISREG(s.st_mode) and s.st_size==row['bytes']<=1024*1024
+              body=p.read_bytes();assert hashlib.sha256(body).hexdigest()==row['sha256'];total+=len(body);assert total<=4*1024*1024
+              out=destination/name;out.parent.mkdir(mode=0o755,exist_ok=True)
+              with out.open('xb') as f:f.write(body)
+              out.chmod(0o444)
+          for p in [*destination.rglob('*'),destination]:
+              if p.is_dir():p.chmod(0o555)
+          PY_INSTALL
+      - name: Acquire, verify and materialize the pinned original inputs
+        timeout-minutes: 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/private/tmp/checktrail-rust198-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_ARCH="$RUNNER_ARCH" ImageVersion="${ImageVersion:-}" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_REF="$GITHUB_REF" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_WORKFLOW_REF="$GITHUB_WORKFLOW_REF" \
+            /usr/bin/python3 -I -S -B "$root/carrier.py" prepare --job-clock "$RUNNER_TEMP/rust198-job-clock"
+      - name: Run the original configure, prepare and dist inside the budget window
+        timeout-minutes: 285
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/private/tmp/checktrail-rust198-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_ARCH="$RUNNER_ARCH" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_REF="$GITHUB_REF" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_WORKFLOW_REF="$GITHUB_WORKFLOW_REF" \
+            /usr/bin/python3 -I -S -B "$root/carrier.py" build --job-clock "$RUNNER_TEMP/rust198-job-clock"
+      - name: Finalize the bounded receipts
+        if: always()
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/private/tmp/checktrail-rust198-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_ARCH="$RUNNER_ARCH" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_REF="$GITHUB_REF" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_WORKFLOW_REF="$GITHUB_WORKFLOW_REF" \
+            /usr/bin/python3 -I -S -B "$root/carrier.py" finalize
+      - name: Upload the receipts
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust198-receipts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /private/tmp/checktrail-rust198-${{ github.run_id }}-${{ github.run_attempt }}/upload
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload the original dist outputs
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust198-dist-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /private/tmp/checktrail-rust198-${{ github.run_id }}-${{ github.run_attempt }}/dist-upload
+          if-no-files-found: ignore
+          retention-days: 14
+          compression-level: 0
+          # Every catalogued member is published, including dotfiles.
+          include-hidden-files: true
+      - name: Remove only this run's volume, processes and controller
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="/private/tmp/checktrail-rust198-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_ARCH="$RUNNER_ARCH" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_REF="$GITHUB_REF" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_WORKFLOW_REF="$GITHUB_WORKFLOW_REF" \
+            /usr/bin/python3 -I -S -B "$root/carrier.py" cleanup
+          sudo -n /bin/rm -rf "$root"
+  xcode-notices:
+    # The selected Xcode 26.2 notice bodies, sealed to the operator's public recipient
+    # by the existing custody controller. This short job is outside the producer budget.
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Seal the three selected Xcode notice bodies
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_dir="$(dirname "$(command -v node)")"
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" /usr/bin/python3 -I -S -B - <<'PY_INSTALL'
+          import hashlib,json,os,pathlib,re,stat
+          run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];head=os.environ['GITHUB_SHA']
+          assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[0-9a-f]{40}',head)
+          source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/native-rust198-notices'
+          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='8614f4429d7b18c0d87fc3c4d2f7c2e6f25499dff2450029e96209ee912f902b'
+          rows=json.loads(raw);names=[r['file'] for r in rows];assert len(names)==len(set(names))
+          assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}==set(names)|{'PUBLIC-COHORT.json'}
+          destination=pathlib.Path('/private/tmp')/('checktrail-rust198-notices-controller-'+run+'-'+attempt);assert not os.path.lexists(destination)
+          destination.mkdir(mode=0o755)
+          for row in rows:
+              name=row['file'];assert re.fullmatch(r'(reused-crypto/)?[a-z][a-z0-9_.-]+\.(py|json|mjs)',name)
+              p=source/name;s=p.lstat();assert p==p.resolve() and stat.S_ISREG(s.st_mode) and s.st_size==row['bytes']<=1024*1024
+              body=p.read_bytes();assert hashlib.sha256(body).hexdigest()==row['sha256']
+              out=destination/name;out.parent.mkdir(mode=0o755,exist_ok=True)
+              with out.open('xb') as f:f.write(body)
+              out.chmod(0o444)
+          for p in [*destination.rglob('*'),destination]:
+              if p.is_dir():p.chmod(0o555)
+          namespace=pathlib.Path('/opt')/('checktrail-rust198-original-notices-'+run+'-'+attempt+'-'+head[:12]);assert not os.path.lexists(namespace)
+          namespace.mkdir(mode=0o700);namespace.chmod(0o700)
+          PY_INSTALL
+          controller="/private/tmp/checktrail-rust198-notices-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          namespace="/opt/checktrail-rust198-original-notices-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-${GITHUB_SHA:0:12}"
+          echo "NOTICE_NAMESPACE=$namespace" >> "$GITHUB_ENV"
+          sudo -n /usr/bin/env -i PATH="$node_dir:/usr/bin:/bin" GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_ARCH="$RUNNER_ARCH" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" \
+            /usr/bin/python3 -I -S -B "$controller/notice_custody.py" "$namespace/custody" --public-recipient "$controller/recipient-public.json" --recipient-sha256 301ac863cb460b8d949894145166c3aec903e2d114a6f650e1bf50ae7b780d21
+      - name: Upload the sealed notice bodies
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust198-xcode-notices-${{ github.run_id }}-${{ github.run_attempt }}
+          # The custody grant opens exactly these three files; the private crypto folder stays closed.
+          path: |
+            ${{ env.NOTICE_NAMESPACE }}/custody/cipher/notices.ctenc
+            ${{ env.NOTICE_NAMESPACE }}/custody/cipher/ENVELOPE.json
+            ${{ env.NOTICE_NAMESPACE }}/custody/cipher/READY.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove the notice namespace and controller
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n /bin/rm -rf "/opt/checktrail-rust198-original-notices-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-${GITHUB_SHA:0:12}" "/private/tmp/checktrail-rust198-notices-controller-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"

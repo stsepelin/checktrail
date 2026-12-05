@@ -302,9 +302,13 @@ export async function archiveLifecycle(t: TestContext) {
     });
     syncBuiltinESMExports();
     const controller = new AbortController(),
-      sibling = spawn(process.execPath, ["-e", "setInterval(()=>{},1000)"], {
-        stdio: "ignore",
-      }),
+      sibling = spawn(
+        process.execPath,
+        ["-e", "setTimeout(()=>process.exit(0),120000)"],
+        {
+          stdio: "ignore",
+        },
+      ),
       siblingExit = once(sibling, "exit");
     const running = validate(d.root, {
       ...d.options,

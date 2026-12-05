@@ -21,11 +21,18 @@ Subcommands:
   the kernel recorded reached the trace.
 * ``summarize`` is data-only. It reduces a finished trace to one set of
   executed programs and opened files per container.
+* ``bind`` is data-only. It turns a downloaded trace artifact and the run's
+  metadata into a public observation record: the summary and control check
+  are derived again from the raw trace, which is bound by hash and retained
+  outside Git. The workflow file is read at the run's head from the
+  repository's Git objects (``git cat-file``: no hook, filter or fetch runs),
+  and the objects from that commit to the file are recorded with its digest.
 
 ``start``, ``control`` and ``stop`` need ``--operator-trust-execution``.
 Executed project code is not sandboxed by this observer; it only watches.
 """
 import argparse
+import base64
 import datetime
 import hashlib
 import json
@@ -39,6 +46,7 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 
 SCHEMA_VERSION = 1
 PROFILE = 'consumer-exec-open-trace-v1'
@@ -61,6 +69,7 @@ LIMITS = {
     'readySeconds': 180,
     'stopSeconds': 600,
     'controlSeconds': 120,
+    'gitObjectBytes': 16 * 1024 * 1024,
 }
 SCOPE = {
     'cgroups': 'created after attachment with a path containing "docker"',
@@ -633,12 +642,7 @@ def control(arguments):
     require((output / 'ready.json').exists() and not (output / 'footer.json').exists(), 'the trace observer is not running')
     record = json.loads(Path(arguments.record).read_text())
     require(arguments.image == record['image']['reference'], 'the control image is not the record\'s pinned image')
-    pins = {}
-    for consumer in record['consumers']:
-        for entry in consumer.get('executedEntryPoints', []):
-            for library in entry['loadedLibraries']:
-                pins.setdefault(library['path'], library['sha256'])
-    loader_sha256, libc_sha256 = pins[CONTROL['interpreter']], pins[CONTROL['library']]
+    loader_sha256, libc_sha256 = control_pins(record)
     cidfile = output / 'control.cid'
     process = subprocess.Popen([DOCKER, 'run', '-i', '--rm', '--pull=never', '--network', 'none', '--cidfile', str(cidfile),
                                 '--label', 'io.checktrail.consumer-trace=control', '--entrypoint', CONTROL['argv'][0],
@@ -761,6 +765,209 @@ def summarize(rows):
             'incompleteReasons': sorted(set(reasons)), 'containers': result}
 
 
+OBSERVATION_PROFILE = 'consumer-trace-observation-v1'
+ARTIFACT_FILES = ('consumer-trace/trace.jsonl', 'consumer-trace/footer.json', 'consumer-trace/control.json',
+                  'consumer-trace-summary.json')
+
+
+def control_pins(record):
+    pins = {}
+    for consumer in record['consumers']:
+        for entry in consumer.get('executedEntryPoints', []):
+            for library in entry['loadedLibraries']:
+                pins.setdefault(library['path'], library['sha256'])
+    return pins[CONTROL['interpreter']], pins[CONTROL['library']]
+
+
+def writes(rows):
+    """Every open with write access, by container and inode, with the program that made it.
+
+    The kernel prints a key once, so a repeated write through the same path by
+    the same program is not seen again; a consumer of this list cannot tell
+    when the last write happened."""
+    containers = {row['cgroup']: row['containerId'] or 'cgroup:%d' % row['cgroup'] for row in rows if row['kind'] == 'cgroup'}
+    exe_paths = {}
+    for row in rows:
+        if row['kind'] == 'open' and row['exec']:
+            exe_paths.setdefault((row['cgroup'], row['file']['dev'], row['file']['ino']), set()).add(row['path'])
+    found = []
+    for row in rows:
+        if row['kind'] == 'open' and row['access'] != 'read':
+            known = exe_paths.get((row['cgroup'], row['opener']['dev'], row['opener']['ino']))
+            opener = sorted(known)[0] if known else 'unresolved:%d:%d' % (row['opener']['dev'], row['opener']['ino'])
+            found.append({'container': containers[row['cgroup']], 'file': dict(row['file']), 'path': row['path'],
+                          'access': row['access'], 'opener': opener})
+    return sorted(found, key=lambda row: (row['container'], row['file']['dev'], row['file']['ino'], row['path'], row['opener'], row['access']))
+
+
+def run_metadata(run, job_name):
+    """The fields of `gh run view --json ...` that identify one single-job run."""
+    jobs = [job for job in run['jobs'] if job['name'] == job_name]
+    require(len(jobs) == 1, 'run has no single job named ' + job_name)
+    job = jobs[0]
+    return {'runId': run['databaseId'], 'runUrl': run['url'], 'runAttempt': run['attempt'], 'event': run['event'],
+            'headSha': run['headSha'], 'headBranch': run['headBranch'], 'workflowName': run['workflowName'],
+            'status': run['status'], 'conclusion': run['conclusion'], 'jobName': job_name, 'jobId': job['databaseId'],
+            'jobConclusion': job['conclusion'], 'jobStartedAt': job['startedAt'], 'jobCompletedAt': job['completedAt'],
+            'steps': [{key: step[key] for key in ('name', 'conclusion', 'startedAt', 'completedAt')} for step in job['steps']]}
+
+
+def expected_artifact_name(workflow_path, run):
+    """The trace upload's name: each trace workflow names it after its own file, run ID and attempt."""
+    name = Path(workflow_path).name
+    require(re.fullmatch(r'consumer-trace-[a-z0-9]+(?:-[a-z0-9]+)*\.yml', name) is not None and workflow_path == '.github/workflows/' + name,
+            'the workflow path is not a consumer-trace workflow: ' + workflow_path)
+    require(type(run['runId']) is int and type(run['runAttempt']) is int and run['runAttempt'] >= 1,
+            'the run metadata names no run ID and attempt')
+    return '%s-%d-%d' % (name[:-len('.yml')], run['runId'], run['runAttempt'])
+
+
+def utc_instant(text):
+    """A GitHub API timestamp; one without an explicit UTC zone is refused rather than guessed."""
+    require(type(text) is str and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', text) is not None,
+            'not a UTC GitHub timestamp: %r' % (text,))
+    return datetime.datetime.fromisoformat(text[:-1] + '+00:00')
+
+
+def git_object_id(kind, body):
+    return hashlib.sha1(kind.encode('ascii') + b' %d\x00' % len(body) + body).hexdigest()
+
+
+def tree_entry(body, name):
+    """The mode and object ID a raw tree object lists for NAME."""
+    found, position = [], 0
+    while position < len(body):
+        space = body.find(b' ', position)
+        end = body.find(b'\x00', space + 1)
+        require(space > position and end > space and end + 21 <= len(body), 'malformed tree object')
+        if body[space + 1:end] == name.encode('utf-8'):
+            found.append((body[position:space].decode('ascii'), body[end + 1:end + 21].hex()))
+        position = end + 21
+    require(len(found) == 1, 'the tree lists no single entry named ' + name)
+    return found[0]
+
+
+def workflow_at_head(head, path, objects):
+    """The bytes of PATH in commit HEAD, proven by the raw objects from that commit to the file's blob.
+
+    Each object must hash to the ID its parent names, starting from HEAD itself,
+    so the bytes are the ones the run's head holds, wherever the objects were read.
+    The GCC 12 verifier applies the same rule to a committed observation."""
+    require(type(head) is str and re.fullmatch(r'[0-9a-f]{40}', head) is not None, 'the run head is not a full commit ID')
+    names = path.split('/')
+    require(type(objects) is list and len(objects) == len(names) + 2,
+            'the workflow objects do not run from the commit to the file')
+    kind, oid = 'commit', head
+    for index, row in enumerate(objects):
+        require(type(row) is dict and set(row) == {'type', 'oid', 'base64'} and (row['type'], row['oid']) == (kind, oid),
+                'workflow object %d is not the %s %s' % (index, kind, oid))
+        body = base64.b64decode(row['base64'], validate=True)
+        require(git_object_id(kind, body) == oid, 'workflow object %d does not hash to %s' % (index, oid))
+        if kind == 'commit':
+            match = re.match(rb'tree ([0-9a-f]{40})\n', body)
+            require(match is not None, 'the run head names no tree')
+            kind, oid = 'tree', match.group(1).decode('ascii')
+        elif kind == 'tree':
+            last = index == len(names)
+            mode, oid = tree_entry(body, names[index - 1])
+            require(mode in ('100644', '100755') if last else mode == '40000',
+                    '%s is not a %s at the run head' % (names[index - 1], 'regular file' if last else 'directory'))
+            kind = 'blob' if last else 'tree'
+        else:
+            return body
+    require(False, 'the workflow objects end before the file')
+
+
+def git_object(repository, kind, oid):
+    """One raw object from the repository's object store, read as data: no hook, filter, replacement or fetch runs."""
+    env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+           'GIT_NO_REPLACE_OBJECTS': '1', 'GIT_NO_LAZY_FETCH': '1', 'GIT_TERMINAL_PROMPT': '0'}
+    result = subprocess.run(['git', '-C', str(repository), 'cat-file', kind, oid], stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=60)
+    require(result.returncode == 0, 'the repository holds no %s %s' % (kind, oid))
+    require(len(result.stdout) <= LIMITS['gitObjectBytes'], 'git object %s exceeds its limit' % oid)
+    return result.stdout
+
+
+def workflow_objects(repository, head, path):
+    """The raw objects from commit HEAD to PATH's blob, read from the repository's objects."""
+    names = path.split('/')
+    rows, kind, oid = [], 'commit', head
+    for index in range(len(names) + 2):
+        body = git_object(repository, kind, oid)
+        rows.append({'type': kind, 'oid': oid, 'base64': base64.b64encode(body).decode('ascii')})
+        if kind == 'commit':
+            match = re.match(rb'tree ([0-9a-f]{40})\n', body)
+            require(match is not None, 'the run head names no tree')
+            kind, oid = 'tree', match.group(1).decode('ascii')
+        elif kind == 'tree':
+            _, oid = tree_entry(body, names[index - 1])
+            kind = 'blob' if index == len(names) else 'tree'
+    workflow_at_head(head, path, rows)
+    return rows
+
+
+def bind(arguments):
+    """Public observation of one traced consumer run, derived from the raw artifact."""
+    artifact = Path(arguments.artifact)
+    with zipfile.ZipFile(arguments.artifact_zip) as archive:
+        for name in ARTIFACT_FILES:
+            require((artifact / name).is_file(), 'artifact lacks ' + name)
+            require(name in archive.namelist() and archive.read(name) == (artifact / name).read_bytes(),
+                    'the artifact archive does not hold the bytes of ' + name)
+    rows = read_trace(artifact / 'consumer-trace/trace.jsonl')
+    summary = summarize(rows)
+    uploaded = json.loads((artifact / 'consumer-trace-summary.json').read_text())
+    require(uploaded == summary, 'the uploaded summary differs from the summary of the uploaded trace')
+    footer = json.loads((artifact / 'consumer-trace/footer.json').read_text())
+    require(footer == rows[-1], 'footer.json differs from the trace footer')
+    record = json.loads(Path(arguments.record).read_text())
+    recorded_control = json.loads((artifact / 'consumer-trace/control.json').read_text())
+    control_result = check_control(rows, recorded_control['container'], *control_pins(record))
+    require(control_result == recorded_control, 'control.json differs from the control derived from the trace')
+    run = run_metadata(json.loads(Path(arguments.run).read_text()), arguments.job)
+    archive = Path(arguments.artifact_zip)
+    # GitHub's own record of the artifact ties the zip to this run and head.
+    listed = [row for row in json.loads(Path(arguments.artifacts_json).read_text())['artifacts'] if row['name'] == arguments.artifact_name]
+    require(len(listed) == 1, 'the run lists no single artifact named ' + arguments.artifact_name)
+    github = listed[0]
+    require(github['digest'] == 'sha256:' + file_identity(archive)['sha256'], 'the artifact zip is not the one GitHub recorded for the run')
+    require((github['workflow_run']['id'], github['workflow_run']['head_sha']) == (run['runId'], run['headSha']),
+            'the artifact belongs to another run or head')
+    # A rerun keeps the run ID and head, and GitHub's artifact record names no
+    # attempt, so the attempt is bound twice: by the name the trace workflows
+    # give their upload, and by the upload falling inside this attempt's job.
+    require(arguments.artifact_name == expected_artifact_name(arguments.workflow_path, run),
+            'the artifact name is not the one the workflow uploads for run %s attempt %s' % (run['runId'], run['runAttempt']))
+    require(utc_instant(run['jobStartedAt']) <= utc_instant(github['created_at']) <= utc_instant(run['jobCompletedAt']),
+            'the artifact was not uploaded during this attempt\'s job')
+    # The workflow that ran is the file at the run's head, read from the repository's objects.
+    # The objects from the head to the file are recorded, so the verifier can check the digest
+    # against that head without a repository that holds it.
+    objects = workflow_objects(arguments.repository, run['headSha'], arguments.workflow_path)
+    at_head = workflow_at_head(run['headSha'], arguments.workflow_path, objects)
+    require(Path(arguments.workflow_at_head).read_bytes() == at_head,
+            'the workflow file given is not %s at the run head %s' % (arguments.workflow_path, run['headSha']))
+    observation = {
+        'schemaVersion': SCHEMA_VERSION, 'profile': OBSERVATION_PROFILE, 'consumer': arguments.consumer,
+        'run': dict(run, workflowFile=arguments.workflow_path, workflowFileSha256AtRun=hashlib.sha256(at_head).hexdigest(),
+                    workflowFileObjectsAtRun=objects),
+        'artifact': dict(file_identity(archive), name=arguments.artifact_name, id=github['id'], githubDigest=github['digest'],
+                         retainedInRepository=False, retainedOutsideGit=True),
+        'trace': dict(file_identity(artifact / 'consumer-trace/trace.jsonl'), file='consumer-trace/trace.jsonl',
+                      rows=len(rows), retainedInRepository=False, retainedOutsideGit=True),
+        'header': rows[0], 'footer': footer, 'control': control_result,
+        'summary': summary,
+        'writes': writes(rows),
+        'complete': summary['complete'] and run['conclusion'] == 'success',
+    }
+    with open(arguments.output, 'x') as handle:
+        # One container per line keeps the file reviewable without indenting every row.
+        handle.write(json.dumps(observation, sort_keys=True, separators=(',', ':')).replace('{"cgroups":', '\n{"cgroups":'))
+        handle.write('\n')
+    return observation
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
     commands = parser.add_subparsers(dest='command', required=True)
@@ -772,8 +979,16 @@ def main(argv):
     commands.choices['control'].add_argument('--record', required=True)
     reduce = commands.add_parser('summarize')
     reduce.add_argument('trace')
+    binding = commands.add_parser('bind')
+    for name in ('consumer', 'artifact', 'artifact-zip', 'artifact-name', 'artifacts-json', 'run', 'job', 'record', 'workflow-path',
+                 'workflow-at-head', 'repository', 'output'):
+        binding.add_argument('--' + name, required=True)
     arguments = parser.parse_args(argv)
     try:
+        if arguments.command == 'bind':
+            observation = bind(arguments)
+            print(json.dumps({'complete': observation['complete'], 'containers': len(observation['summary']['containers'])}))
+            return 0 if observation['complete'] else 1
         if arguments.command == 'summarize':
             summary = summarize(read_trace(arguments.trace))
             print(json.dumps(summary, sort_keys=True))

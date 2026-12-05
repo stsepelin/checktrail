@@ -6,6 +6,13 @@ import { access, readFile, writeFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+} from "./fixture-bounds.js";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createPlan, validate } from "../src/engine.js";
@@ -461,15 +468,22 @@ test(
         checks: ["php.extensions"],
       });
       const worker =
-        "posix_setsid();" +
+        "posix_setsid();$end=microtime(true)+" +
+        FIXTURE_LIFETIME_MS / 1000 +
+        ";" +
         lifecyclePidPublication("php", "child") +
-        "while(true){if(is_file('worker.release'))fwrite(STDOUT,str_repeat('original',4096));usleep(10000);}";
+        "$written=0;$reason='bound';while(microtime(true)<$end&&$written<" +
+        FIXTURE_WRITE_LIMIT_BYTES +
+        "){if(is_file('worker.release')){$n=@fwrite(STDOUT,str_repeat('original',4096));if(!$n){$reason='stream-closed';break;}$written+=$n;}usleep(10000);}file_put_contents('child.exhausted',$reason.' '.$written);";
       const waiting =
         "<?php $child=proc_open([PHP_BINARY,'-r'," +
-        JSON.stringify(worker) +
-        "],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$pipes);while(!is_file('child.ready'))usleep(10000);file_put_contents('parent.pending',json_encode(['token'=>'" +
+        // A PHP double-quoted literal: escape `$` so the parent does not interpolate.
+        JSON.stringify(worker).replaceAll("$", "\\$") +
+        "],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$pipes);$end=microtime(true)+" +
+        FIXTURE_LIFETIME_MS / 1000 +
+        ";while(!is_file('child.ready')&&microtime(true)<$end)usleep(10000);file_put_contents('parent.pending',json_encode(['token'=>'" +
         mode +
-        "','parent'=>getmypid(),'child'=>(int)file_get_contents('child.ready'),'temporary'=>getenv('CHECKTRAIL_TEMP')]));rename('parent.pending','parent.ready');while(true)usleep(10000);";
+        "','parent'=>getmypid(),'child'=>(int)file_get_contents('child.ready'),'temporary'=>getenv('CHECKTRAIL_TEMP')]));rename('parent.pending','parent.ready');while(microtime(true)<$end)usleep(10000);";
       await phpAtomic(path.join(f.root, "bootstrap/app.php"), waiting);
       const abort = new AbortController();
       const pending = validate(f.root, {
@@ -478,10 +492,11 @@ test(
         signal: abort.signal,
       });
       void pending.catch(() => {});
+      let fixtures: FixtureProcess[] = [];
+      let ids:
+        | { token: string; parent: number; child: number; temporary: string }
+        | undefined;
       try {
-        let ids:
-          | { token: string; parent: number; child: number; temporary: string }
-          | undefined;
         for (let n = 0; n < 400; n++) {
           try {
             ids = JSON.parse(
@@ -495,6 +510,7 @@ test(
         assert.ok(ids, "Native bootstrap did not reach both waiting processes");
         assert.equal(ids.token, mode);
         assertLifecyclePids(ids);
+        fixtures = captureFixtureProcesses([ids.parent, ids.child]);
         process.kill(ids.parent, 0);
         process.kill(ids.child, 0);
         if (mode === "cancel") abort.abort();
@@ -509,10 +525,16 @@ test(
         assert.equal(execution.errorCode, undefined);
         assert.throws(() => process.kill(ids!.parent, 0));
         assert.throws(() => process.kill(ids!.child, 0));
+        await assert.rejects(
+          access(path.join(f.root, "child.exhausted")),
+          (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT",
+          "The product must stop the child before the child's own bound ends it",
+        );
         assert.ok(path.isAbsolute(ids.temporary));
         assert.match(path.basename(ids.temporary), /^checktrail-command-/);
         await assert.rejects(access(ids.temporary));
       } finally {
+        killFixtureProcesses(fixtures);
         abort.abort();
         await pending.catch(() => {});
       }

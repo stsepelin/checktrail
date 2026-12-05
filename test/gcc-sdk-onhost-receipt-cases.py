@@ -195,14 +195,14 @@ m.fixed_work=work;sys.argv=['helper','qualify-on-host','--operator-trust-executi
 
     def test_each_receipt_decoder_admits_only_its_own_exact_policy_revision(self):
         root,_,_,good,_=self.run_entry(self.noisy)
-        current='891d71bc936bdccf0875a2385abedcfdf22b365cb51345836b8d7f628e5f9242'
+        current='dc0aee6b125f0c06434ae64cbeb6f33fe1db94f90a2276ce5c39e174198c298e'
         v5='53e78d4937950c42fdddbcccacbb37b49b84d881ebd16e0f6397b69bad5232e9'
         v4='d3d3df6c5ab0a92b99cd847444750e80f50c5959a42ed4462cce73d9f58d1c58'
         self.assertEqual(m.POLICY_SHA256,current);self.assertEqual(good['sourcePolicySha256'],current)
         decoders={current:m.validate_receipt,v5:m.validate_historical_v5_receipt,v4:m.validate_historical_v4_receipt}
         # Earlier v6 amendments never authorized a run, so no receipt or
         # checkpoint carries their digests and no decoder keeps them.
-        retired=['ad97aef6fd05beca69e27b2ff035c36e04a92c6695c93e83d86d7f9c451cce77','d60c7df439f79aa27cf1629a12a24d6f5044cf48b65a488ddbd1e10de6e94089','3a044fbbd5438560506c2649628bbd855bafc539d1c0a05bb23635e82eedc923','30640bb6878c88f8c145ffe7e4b51eea990661a04a05e28a31d5d91e365eb261','1bef0675ee6055195f264ac5d7997b05429b01402b580826f4ed7dd897500bd6','df094a9cc0e7bef188a0d2605befa076b03e1a217f36032191ac360f69a8706f','dc7a556360a766ed2e4ec899b035a6f81f679ac39ff4526b2084f4bee8ad4b1b','1e8fe16ba8192347186097b7bc331bb3ae1d5dbf480ae138723a2610642604a8']
+        retired=['ad97aef6fd05beca69e27b2ff035c36e04a92c6695c93e83d86d7f9c451cce77','d60c7df439f79aa27cf1629a12a24d6f5044cf48b65a488ddbd1e10de6e94089','3a044fbbd5438560506c2649628bbd855bafc539d1c0a05bb23635e82eedc923','30640bb6878c88f8c145ffe7e4b51eea990661a04a05e28a31d5d91e365eb261','1bef0675ee6055195f264ac5d7997b05429b01402b580826f4ed7dd897500bd6','df094a9cc0e7bef188a0d2605befa076b03e1a217f36032191ac360f69a8706f','dc7a556360a766ed2e4ec899b035a6f81f679ac39ff4526b2084f4bee8ad4b1b','1e8fe16ba8192347186097b7bc331bb3ae1d5dbf480ae138723a2610642604a8','891d71bc936bdccf0875a2385abedcfdf22b365cb51345836b8d7f628e5f9242']
         self.assertNotIn(current,retired)
         for digest in retired:
             for decode in decoders.values():
@@ -680,7 +680,7 @@ def verify(repository,policy):
 m.verify_runtime_files=verify
 real_stage=m.stage_verified
 def stage(files):
- root=real_stage(files)
+ root=real_stage(files);report['staged']=str(root)
  if config.get('plantCache'):
   # Plant matching bytecode where a cache prefix under the runner-owned
   # private directory would look for the staged carrier.
@@ -750,7 +750,9 @@ class VerifiedExecution(unittest.TestCase):
   # successes and stopped there.
   successes=extra.get('nodeSuccesses',0);stage=['common-input-acquisition','gcc-input-acquisition'][successes]
   self.assertEqual((value['errorId'],value['diagnostics']['stage']),('input-refused',stage))
-  self.assertEqual(len(observed['node']),successes+1);self.assertEqual([list(root.iterdir()) for root in staging.iterdir()],[[]],'The private verified copy was not removed')
+  self.assertEqual(len(observed['node']),successes+1);self.assertEqual(Path(observed['staged']).parent,staging)
+  # The empty root outlives the copy only as long as its process.
+  self.assertEqual(list(staging.iterdir()),[],'The private verified copy was not removed')
   return value,observed
  def swaps(self,base,markers):
   helper=(ROOT/self.PYTHON).read_text()+MARKER_CODE.format(marker=str(markers['python']))
@@ -810,6 +812,27 @@ class StagedCleanup(unittest.TestCase):
     m.remove_staged();prefix=Path(sys.pycache_prefix)
     self.assertEqual(prefix.parent,root);self.assertTrue(root.is_dir());self.assertEqual(list(root.iterdir()),[])
     self.assertEqual(stat.S_IMODE(root.stat().st_mode),0o700);self.assertEqual(root.stat().st_uid,os.geteuid())
+
+ def test_empty_private_root_is_removed_when_its_process_exits(self):
+  with tempfile.TemporaryDirectory(prefix='gcc-receipt-exit-cleanup-') as name:
+   parent=Path(name).resolve();marker=parent.parent/(parent.name+'.root')
+   source=('import importlib.util,sys;from pathlib import Path\n'
+           'spec=importlib.util.spec_from_file_location("receipt",sys.argv[1]);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)\n'
+           'm.STAGING_PARENT=sys.argv[2];root=m.stage_verified({"scripts/producer-qualification/synthetic-137.py":(b"value=137\\n",0o644)})\n'
+           'm.remove_staged();assert root.is_dir() and not any(root.iterdir());Path(sys.argv[3]).write_text(str(root))\n')
+   try:
+    done=subprocess.run([sys.executable,'-I','-B','-c',source,str(ROOT/'scripts/producer-qualification/gcc-sdk-onhost-receipt.py'),str(parent),str(marker)],
+                        capture_output=True,text=True,timeout=60)
+    self.assertEqual(done.returncode,0,done.stderr)
+    self.assertEqual(Path(marker.read_text()).parent,parent);self.assertEqual(list(parent.iterdir()),[])
+   finally:marker.unlink(missing_ok=True)
+
+ def test_exit_cleanup_never_removes_a_root_that_is_not_empty(self):
+  with tempfile.TemporaryDirectory(prefix='gcc-receipt-exit-kept-') as name:
+   root=Path(name)/'checktrail-gcc-sdk-verified-6173';root.mkdir(mode=0o700);(root/'kept').write_text('137.75')
+   m.remove_empty_root(root)
+   self.assertEqual((root/'kept').read_text(),'137.75')
+   (root/'kept').unlink();m.remove_empty_root(root);self.assertFalse(root.exists())
 
 
 class CheckoutGitConfig(unittest.TestCase):

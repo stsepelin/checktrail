@@ -10,13 +10,13 @@ and the verifier is
 [gcc12-attestation.py](../scripts/producer-qualification/gcc12-attestation.py).
 
 **Outcome: A04 stays open.** The signed indexes, the archive key identities,
-the source package, the notices of every authenticated archive, and every
-gcc-12 file reached by a recipe-invoked compiler driver are all verified. The
-record still lists 61 unresolved inputs, so `a04Closed` is `false`. It also
-lists A02 as open, as it was when the record was made. A02 closed on
-2026-12-03, but the verifier writes that requirement as not verified whatever
-the plan says, so the record the next `verify` run produces needs a verifier
-that reads A02's state from the plan ledger.
+the source package, the notices of every authenticated archive, every gcc-12
+file reached by a recipe-invoked compiler driver, and every gcc-12 file a
+traced consumer run opened are all verified. The record still lists
+unresolved inputs (`check-record` reports how many), so `a04Closed` is
+`false`. Its A02 dependency is derived from the A02 row of the closure plan's
+ordered work ledger, which lists A02 as Closed, and `check-record --repository`
+refuses a record whose A02 state differs from that row.
 `classification: "publisher-attested"` names the path this producer is on.
 `classificationAttained` equals `a04Closed`, so the attestation is not yet
 attained. The record claims no source build, reproduction or historical byte
@@ -170,28 +170,38 @@ python3 -I scripts/producer-qualification/gcc12-attestation.py check-record scri
 
 ## Selection and edges
 
-- **Selected packages** (they own a file reached by a recipe-invoked driver):
-  - `gcc-12`: the driver and the `gcc-12` link. Consumers: Node (default `gcc`
-    lookup), Go C-root (`CC=gcc`) and OCaml/Fiat (`gcc --version`).
-  - `g++-12`: the driver and the `g++-12` link. Consumer: Node (default `g++`
-    lookup).
+- **Selected packages** own a file a consumer executed or opened. The record
+  lists, per package, each consumed file and the consumers that consumed it:
+  - `gcc-12` (the driver and the `gcc-12` link): Node (default `gcc` lookup),
+    Go C-root (`CC=gcc`, and traced) and OCaml/Fiat (`gcc --version`). The Go
+    trace adds `collect2` and `liblto_plugin.so`.
+  - `g++-12` (the driver and the `g++-12` link): Node (default `g++` lookup).
+  - `cpp-12` (`cc1`), `libgcc-12-dev` (`crtbeginS.o`, `crtendS.o`,
+    `libgcc.a`, `libgcc_s.so` and the GCC headers `cc1` read) and
+    `libgcc-s1` (`libgcc_s.so.1`): Go C-root, from its trace.
 
-  Each consumed file is byte-identical to its archive member.
+  Each consumed file is byte-identical to its archive member; a traced one was
+  also hashed in the consumer's container to the same bytes.
 
 - **Child edges** for other producers: the `gcc` and `g++` links
-  (`gcc-defaults`), and the loader and `libc` (`glibc` 2.36-9+deb12u13), plus
-  the unowned `/lib` and `/lib64` merged-usr aliases. A04 does not compare
-  these files with their archives; each edge records that this belongs to its
-  own producer. The glibc edge binds to the glibc-u13 producer record by source
-  and version only.
+  (`gcc-defaults`), the loader and `libc` (`glibc` 2.36-9+deb12u13), the
+  unowned `/lib` and `/lib64` merged-usr aliases, and every file of another
+  package that the toolchain opened or executed in a traced run: `as` and
+  `ld` (binutils), the startup objects and libraries `ld` opened, the C
+  library and kernel headers `cc1` read, and the libraries of `cc1` and `ld`.
+  A04 does not compare these files with their archives; each edge records
+  that this belongs to its own producer. The glibc edge binds to the
+  glibc-u13 producer record by source and version only.
 - **Candidates only:**
-  - The Node and Go profiles' `cc1`, `cc1plus`, `collect2`, `as` and `ld`. The
-    Node tool pins for these five, and for the loader, match these image files.
+  - The Node profile's and the Go worker's inventories of `cc1`, `cc1plus`,
+    `collect2`, `as` and `ld`. The Node tool pins for these five, and for the
+    loader, match these image files. For Go, the trace records which of them
+    ran: `cc1` and `collect2` as consumed files, `as` and `ld` as child edges.
   - The web-tree-sitter build's `cc`, which resolves through
     `/etc/alternatives/cc` to the gcc-12 driver.
 
-  They create no consumer edge, because no retained record observed which of
-  them ran.
+  An inventory creates no consumer edge; only a recipe-invoked entry point or
+  a trace does.
 
 - **Source-built inputs** of the OCaml/Fiat consumer (`/work/install/bin/ocamlc`,
   `ocamlopt`, `/work/gmp-install/lib`) are bound to their own follow-up records.
@@ -271,35 +281,136 @@ runs only the observer and the control container, with no compiler.
 `summarize` reduces a finished trace to one set per container: the programs
 it executed, the `/usr` files it opened with read access or for execution,
 each with its inode, openers and hash, and the paths it opened only for
-writing. Binding those sets into this record, mapping
-them to authenticated package members and resolving the consumer inputs
-listed below comes after the traced runs; until then the record is
-unchanged.
+writing.
+
+### Binding traced runs into this record
+
+`consumer-trace.py bind` turns a downloaded trace artifact into a public
+observation under `docs/measurements/consumer-trace-*/observation.json`. It
+derives the summary and the control result again from the raw `trace.jsonl`
+and refuses an artifact whose uploaded summary, footer or control differs.
+It records the run, the job's steps, the workflow file's hash at the run's
+head, and the hashes of the artifact zip and of the raw trace. The raw trace
+and the carrier's own artifact are retained outside Git.
+
+A rerun keeps its run ID and head, and GitHub's artifact record names no
+attempt, so `bind` ties the artifact to the attempt whose metadata it was
+given in two ways. The artifact name must be the one the trace workflow
+uploads for that run and attempt (`consumer-trace-NAME-RUN-ATTEMPT`, after
+the workflow file `consumer-trace-NAME.yml`). And GitHub's upload time must
+fall within that attempt's job. Attempt 1's artifact therefore cannot be
+bound to attempt 2's job and steps.
+
+The workflow file's hash is that of the file at the run's exact head, read
+from the repository's Git objects (`--repository`, with `git cat-file`; no
+hook, filter, replacement or fetch runs). `bind` refuses a `--workflow-at-head`
+copy that differs from it. It records the raw objects from the head commit
+through each tree to the file's blob (`workflowFileObjectsAtRun`). Each object
+must hash to the ID its parent names, starting from the head SHA itself, and
+each path component must be a directory entry and the file a regular one.
+`verify` and `check-record` check that chain and the recorded hash again, so
+they need no repository that holds the run's head, and a shallow checkout is
+enough.
+
+`verify --consumer-trace CONSUMER=OBSERVATION` maps each observation to this
+record:
+
+- An observation counts only when it comes from that consumer's own trace
+  workflow and job, its native step succeeded, its trace and summary are
+  complete, and a GCC 12 program executed outside the control container.
+  `bind` also requires the artifact zip whose hash it records to hold the
+  bytes it read. An observation whose recorded workflow hash is not that of
+  the file the chain from its run head proves is refused.
+- Every authenticated archive records its regular member files
+  (`memberFiles`), with each member's physical path in the image (for
+  example `/lib32/...` resolves to `/usr/lib32/...`) and its size and hash.
+  The verifier pins a hash of each package's listing
+  (`MEMBER_LISTING_SHA256`, generated by `verify --print-member-listings`),
+  so a record cannot drop a member to hide an open.
+- A consumer's filesystem is the image's gcc-12 packages plus that
+  consumer's transaction packages. Every opened or executed file of the
+  traced run, in every container except the observer's control container,
+  that is a member file of a package in that filesystem becomes a consumed
+  file of that consumer (`traced-opened` or `traced-executed`). Directory
+  opens are not consumed files.
+- A traced member must have been hashed in the consumer's container, to the
+  authenticated member's size and hash, and must not have a possibly
+  truncated path. The only write-capable open of the same inode in that
+  container may be dpkg's own, extracting the member to `PATH.dpkg-new`
+  before renaming it; any other is a problem, because the kernel prints a
+  repeated write by the same program once and its timing is not known.
+  Each problem is an unresolved `traced-content:` input. A transaction
+  member, which the image does not hold, is compared through its observed
+  hash.
+- A file of another source package that a GCC 12 program opened or
+  executed in the traced run, such as `as`, `ld`, the loader, the C library
+  headers `cc1` read, or `cc1`'s own libraries, becomes a child edge for its
+  own producer. One that the image package database does not own, because
+  the consumer transaction installed it, is an unresolved `traced-owner:`
+  input. A child file whose traced bytes differ from its owner's image file
+  is an unresolved `traced-child-content:` input. So is one whose inode the
+  consumer also opened for writing in that container, other than dpkg
+  extracting it to `PATH.dpkg-new`: the trace hashes an inode when a program
+  first opens it, so bytes read after a write are not hashed, and the child
+  then has no established bytes.
+- A trace that counts and has no problem resolves the consumer's header,
+  linker, driver and executed-compiler inputs. It does not resolve an
+  installed transaction manifest, which a trace of opened files cannot
+  reconstruct.
+- Each package records the traces that count, of consumers whose filesystem
+  holds it, that opened none of its files (`tracedNotOpenedBy`). A package
+  leaves the unresolved list only by being selected; exclusion needs every
+  consumer whose filesystem holds it to have such a trace.
+
+`check-record` reconciles traced files with consumed files, use kinds and
+member files, and traced child files with child edges, in both directions.
+It refuses a resolution that the trace's completeness, native step,
+executions or problems do not support, and recomputes `tracedNotOpenedBy`.
+With `--repository` it reads each bound observation, checks its hash, and
+derives the traced consumption again from the observation and the recorded
+member files.
+
+A trace shows the file the kernel opened, after every symlink was resolved,
+so it does not show which symlinks were traversed on the way. The invoked
+names it does show are kept (`tracedExecutions`); for example the Go C-root
+build invoked the driver both as `/usr/bin/gcc` and as `/usr/bin/cc`, which
+reaches it through `/etc/alternatives/cc`.
 
 ## What stays unresolved
 
-No retained record establishes the GCC headers any consumer read, or the
-startup objects and libraries any linker selected. No record shows which
-programs the drivers ran: `cc1`, `cc1plus`, `collect2`, `as`, `ld`,
-`lto-wrapper` or `liblto_plugin.so`. The gaps per consumer:
+The Go C-root build is traced: its headers, linker inputs and driver
+subprograms are resolved by its bound observation. It invoked the driver
+also as `/usr/bin/cc`, through `/etc/alternatives/cc`, a chain no entry point
+records, so that invocation stays an unresolved input.
 
-- **binutils, glibc and glibc-u13 builds:** the executed compiler itself is not
-  named. These builds run `debian/rules`, and the logs are retained only as
-  hashes.
+The u13 GLIBC build is not traced yet. Two attempts of its trace run
+(47264742844, attempts 1 and 2 on 2026-12-04) stopped in the original
+carrier's input preparation, before any build: the binutils input download
+from `snapshot.debian.org` was cut off mid-transfer on the hosted runner
+(`TypeError: terminated`), and the carrier refuses an incomplete batch. The
+observer's traces of both attempts are complete but cover only preparation
+containers, and a trace counts only with a successful native step, so none
+is bound.
+
+The other consumers have no trace yet, and their gaps stand:
+
+- **Node:** no retained record of the headers read, the objects linked or
+  the programs the drivers ran; its profile only hashes some of them.
+- **binutils, glibc-u14 and glibc-u13 builds:** the executed compiler itself
+  is not named. These builds run `debian/rules`, and the logs are retained
+  only as hashes. Their installed transaction manifests are retained only as
+  hashes, which a trace of opened files does not replace.
 - **OCaml/Fiat:** only its `gcc --version` preflight is named.
 - **web-tree-sitter host build:** cargo's linker choice is not recorded, so
   `cc` stays a candidate. The `/usr/local` overlay is retained only as a
   manifest hash.
 
-Fourteen gcc-12 packages installed in the image are authenticated and fully
-compared with the image, but no record establishes that any consumer used
-them. Among them are `cpp-12`, `libgcc-12-dev`, `libstdc++-12-dev`,
-`libgcc-s1` and `libstdc++6`. The 22 multilib packages of the glibc
-transaction are authenticated against their signed stanzas only. The files
-that transaction installed were not retained, so they are not compared. Each
-of these packages is listed as unresolved rather than dropped. So is the
-reconciliation of source notices with license headers.
+A gcc-12 package that no consumer is known to have used stays an unresolved
+input until every consumer whose filesystem holds it has a trace that counts
+(`tracedNotOpenedBy` lists the traced consumers that opened none of its
+files). The image packages are in every consumer's filesystem; the 22
+multilib packages of the glibc transaction are in both glibc builds'. So is
+the reconciliation of source notices with license headers.
 
-Closing A04 needs retained per-consumer evidence of the programs run, the
-headers read and the objects linked, for example dependency files or execution
-and linker traces, and a record whose A02 requirement reflects A02's closure.
+Closing A04 needs a trace, or equivalent retained evidence, of every
+remaining consumer's original build.

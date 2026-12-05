@@ -483,7 +483,7 @@ test("confidence-provenance privacy acceptance", async (t) => {
   await assert.rejects(readFile(marker), { code: "ENOENT" });
 });
 const lifecycleSource =
-  "export async function decision(name,target,mode){const child=process.getBuiltinModule('node:child_process').spawn(process.execPath,['-e',\"process.stdout.write(String(process.pid));setInterval(()=>{},1000);\"],{stdio:['ignore','pipe','ignore']});const pid=await new Promise(resolve=>child.stdout.once('data',bytes=>resolve(Number(String(bytes)))));const fs=process.getBuiltinModule('node:fs');fs.writeFileSync(target+'.pending',JSON.stringify({pid:process.pid,child:pid}));fs.renameSync(target+'.pending',target);if(mode==='output'){process.stdout.write('x'.repeat(20000));return true;}await new Promise(()=>setInterval(()=>{},1000));return true;}\n";
+  "export async function decision(name,target,mode){const child=process.getBuiltinModule('node:child_process').spawn(process.execPath,['-e',\"process.stdout.write(String(process.pid));setTimeout(()=>process.exit(0),120000);\"],{stdio:['ignore','pipe','ignore']});const pid=await new Promise(resolve=>child.stdout.once('data',bytes=>resolve(Number(String(bytes)))));const fs=process.getBuiltinModule('node:fs');fs.writeFileSync(target+'.pending',JSON.stringify({pid:process.pid,child:pid}));fs.renameSync(target+'.pending',target);if(mode==='output'){process.stdout.write('x'.repeat(20000));return true;}await new Promise(resolve=>setTimeout(resolve,120000));return true;}\n";
 function alive(pid: number) {
   try {
     process.kill(pid, 0);

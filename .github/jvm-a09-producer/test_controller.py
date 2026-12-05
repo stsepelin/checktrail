@@ -1,0 +1,637 @@
+"""Synthetic controls for the A09 JVM producer controller; no upstream code runs."""
+import copy, importlib.util, io, json, os, pathlib, signal, subprocess, sys, tarfile, tempfile, time, unittest, uuid
+
+HERE = pathlib.Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('a09_controller', HERE / 'controller.py')
+C = importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
+PROFILES = json.loads((HERE / 'profiles.json').read_text())
+FPR = PROFILES['publisherKey']['primaryFingerprint']
+SUBKEY = '45B0F08FF61F64C1C1F61E173F4A517504A9CD61'
+
+
+def status(*rows):
+    return '\n'.join('[GNUPG:] ' + r for r in rows) + '\n'
+
+
+GOOD = status('NEWSIG', 'KEY_CONSIDERED ' + FPR + ' 0', 'SIG_ID x 2025-10-22 1761105211',
+              'GOODSIG 843C48A565F8F04B Adoptium', 'VALIDSIG ' + FPR + ' 2025-10-22 1761105211 0 4 0 1 10 00 ' + FPR)
+
+
+class Profiles(unittest.TestCase):
+    def mutated(self, change):
+        value = copy.deepcopy(PROFILES); change(value); return value
+
+    def refuses(self, change, message):
+        with self.assertRaisesRegex(C.Refusal, message):
+            C.validate_profiles(self.mutated(change))
+
+    def test_committed_profiles_are_valid(self):
+        self.assertEqual(sorted(C.load_profiles()['producers']), sorted(C.PRODUCERS))
+
+    def test_budget_above_five_hours_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(budgetSeconds=18001), 'five hours')
+
+    def test_reserve_that_differs_from_its_steps_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(finalizationReserveSeconds=1619), 'reserve must equal')
+
+    def test_reserve_without_teardown_is_refused(self):
+        def change(v):
+            r = v['budget']['finalizationReserveJustification']; r['finalizeStepSeconds'] += r.pop('observeTeardownSeconds')
+        self.refuses(change, 'teardown after a cutoff')
+
+    def test_observe_step_shorter_than_the_window_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(observeStepTimeoutMinutes=269), 'cutoff unmeasured')
+
+    def test_kept_log_prefix_above_the_stream_bound_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(logKeepBytes=v['budget']['logBytesPerStream'] + 1), 'kept log prefix')
+
+    def test_job_limit_above_budget_is_refused(self):
+        self.refuses(lambda v: v['budget'].update(jobTimeoutMinutes=301), 'job limit')
+
+    def test_jdk_without_its_signature_is_refused(self):
+        self.refuses(lambda v: v['tools']['temurin-8u472-b08-x64'].update(signatureUrl='https://example.invalid/x.sig'), 'publisher signature')
+
+    def test_tool_without_hash_pin_is_refused(self):
+        self.refuses(lambda v: v['tools']['maven-3.9.8'].update(sha256='latest'), 'tool pin')
+
+    def test_unlisted_environment_is_refused(self):
+        self.refuses(lambda v: v['producers']['scala']['environment'].update(GITHUB_TOKEN='x'), 'environment allowlist')
+
+    def test_image_by_tag_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][0].update(reference='multiarch/crossbuild:latest'), 'pinned by digest')
+
+    def test_dropped_native_target_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][0]['targets'].pop(), '15 targets')
+
+    def test_stage_reusing_a_missing_copy_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline']['stages'][0].update(copy='same'), 'fresh copy')
+
+    def test_carrier_without_deviations_is_refused(self):
+        self.refuses(lambda v: v['producers']['scala-asm'].update(deviations=[]), 'deviations')
+
+    def test_output_leaving_the_copy_is_refused(self):
+        self.refuses(lambda v: v['producers']['scala-asm']['outputs'][0].update(path='../outside.jar'), 'path boundary')
+
+    def test_unknown_producer_is_refused(self):
+        self.refuses(lambda v: v['producers'].update(extra=v['producers']['jline']), 'selected producers')
+
+    def test_changed_wording_stays_valid(self):
+        C.validate_profiles(self.mutated(lambda v: v['producers']['scala'].update(originalRecipe='reworded but same pins')))
+
+
+class Signatures(unittest.TestCase):
+    def test_committed_key_is_the_pinned_primary(self):
+        raw = C.dearmor((HERE / PROFILES['publisherKey']['file']).read_text())
+        self.assertEqual(C.primary_fingerprint(raw), FPR)
+
+    def test_good_signature_by_pinned_primary_is_accepted(self):
+        self.assertEqual(C.parse_gpgv(GOOD, 0, FPR)['primaryFingerprint'], FPR)
+
+    def test_subkey_signature_under_the_pinned_primary_is_accepted(self):
+        text = GOOD.replace('VALIDSIG ' + FPR, 'VALIDSIG ' + SUBKEY)
+        self.assertEqual(C.parse_gpgv(text, 0, FPR)['validsigFingerprint'], SUBKEY)
+
+    def test_bad_signature_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'BADSIG'):
+            C.parse_gpgv(GOOD + status('BADSIG 843C48A565F8F04B Adoptium'), 1, FPR)
+
+    def test_other_primary_is_refused(self):
+        other = 'A' * 40
+        with self.assertRaisesRegex(C.Refusal, 'pinned publisher key'):
+            C.parse_gpgv(GOOD.replace(' 00 ' + FPR, ' 00 ' + other), 0, FPR)
+
+    def test_nonzero_exit_is_refused_even_with_goodsig(self):
+        with self.assertRaisesRegex(C.Refusal, 'exit 0'):
+            C.parse_gpgv(GOOD, 2, FPR)
+
+    def test_expired_key_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'EXPKEYSIG'):
+            C.parse_gpgv(GOOD + status('EXPKEYSIG 843C48A565F8F04B Adoptium'), 0, FPR)
+
+    def test_two_signatures_are_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'exactly one'):
+            C.parse_gpgv(GOOD + GOOD, 0, FPR)
+
+    def test_secret_key_packet_is_not_a_public_key(self):
+        with self.assertRaisesRegex(C.Refusal, 'first packet is a public key'):
+            C.primary_fingerprint(bytes([0x94, 0x09, 0x04]) + b'\0' * 8)
+
+
+class Budget(unittest.TestCase):
+    def test_window_subtracts_preparation_allowance_and_reserve(self):
+        w = C.window_seconds(PROFILES['budget'], 1000.0, 1137.75)
+        self.assertEqual(w['windowSeconds'], 18000 - 300 - 137.75 - 1620)
+        self.assertEqual(w['preparationSeconds'], 137.75)
+
+    def test_exhausted_preparation_leaves_no_window(self):
+        with self.assertRaisesRegex(C.Refusal, 'no original-command window'):
+            C.window_seconds(PROFILES['budget'], 0.0, 18000 - 300 - 1620)
+
+    def test_clock_moving_backwards_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'backwards'):
+            C.window_seconds(PROFILES['budget'], 50.0, 49.0)
+
+
+def stage(name, exit_code=0, stop=None, required=True, started=True):
+    return {'name': name, 'exitCode': exit_code, 'stopReason': stop, 'required': required, 'started': started}
+
+
+def outputs(present=True, equal=False, size=4127, retained=True):
+    return C.classify_outputs([{'path': 'a.jar', 'required': True, 'present': present, 'publisherByteEqual': equal, 'bytes': size, 'retained': retained}])
+
+
+WINDOW = {'budgetSeconds': 18000, 'windowSeconds': 15943.25}
+EXPECTED = ['build']
+
+
+class Facets(unittest.TestCase):
+    def test_completed_build_is_a_source_build_without_publisher_equality(self):
+        f = C.facet_outcomes([stage('build')], outputs(equal=False), WINDOW, EXPECTED)
+        self.assertTrue(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
+
+    def test_missing_required_output_is_not_a_source_build(self):
+        self.assertFalse(C.facet_outcomes([stage('build')], outputs(present=False), WINDOW, EXPECTED)['sourceBuildFacet'])
+
+    def test_failed_required_stage_is_not_a_source_build(self):
+        f = C.facet_outcomes([stage('build', exit_code=1)], outputs(), WINDOW, EXPECTED)
+        self.assertFalse(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
+
+    def test_window_cutoff_is_measured_exhaustion(self):
+        f = C.facet_outcomes([stage('build', exit_code=-15, stop='window-exhausted')], outputs(present=False), WINDOW, EXPECTED)
+        self.assertTrue(f['measuredBudgetExhaustion']); self.assertFalse(f['sourceBuildFacet'])
+
+    def test_optional_stage_cutoff_is_not_exhaustion(self):
+        f = C.facet_outcomes([stage('build'), stage('tests', exit_code=-15, stop='window-exhausted', required=False)], outputs(), WINDOW, EXPECTED)
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertTrue(f['sourceBuildFacet'])
+        self.assertEqual(f['exhaustedOptionalStages'], ['tests'])
+
+    def test_late_observed_exit_is_neither_completion_nor_exhaustion(self):
+        f = C.facet_outcomes([stage('build', exit_code=0, stop='late-observation')], outputs(), WINDOW, EXPECTED)
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertFalse(f['sourceBuildFacet'])
+        self.assertEqual(f['controllerStoppedStages'], ['build'])
+
+    def test_late_optional_stage_keeps_the_required_build_credit(self):
+        rows = [stage('original-release-build'), stage('upstream-ci-tests', exit_code=0, stop='late-observation', required=False)]
+        f = C.facet_outcomes(rows, outputs(), WINDOW, ['original-release-build'])
+        self.assertTrue(f['sourceBuildFacet']); self.assertTrue(f['originalCommandsCompleted'])
+        self.assertEqual((f['inconclusiveOptionalStages'], f['controllerStoppedStages']), (['upstream-ci-tests'], []))
+        self.assertFalse(f['measuredBudgetExhaustion'])
+
+    def test_late_required_stage_beside_an_optional_one_credits_nothing(self):
+        rows = [stage('original-release-build', exit_code=0, stop='late-observation'), stage('upstream-ci-tests', required=False)]
+        f = C.facet_outcomes(rows, outputs(), WINDOW, ['original-release-build'])
+        self.assertFalse(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
+        self.assertEqual((f['controllerStoppedStages'], f['inconclusiveOptionalStages']), (['original-release-build'], []))
+
+    def test_only_a_running_command_at_the_deadline_is_exhaustion(self):
+        self.assertEqual(C.deadline_outcome(True), 'window-exhausted')
+        self.assertEqual(C.deadline_outcome(False), 'late-observation')
+
+    def test_log_bound_stop_is_a_controller_stop_not_exhaustion(self):
+        f = C.facet_outcomes([stage('build', exit_code=-15, stop='log-bound')], outputs(), WINDOW, EXPECTED)
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['controllerStoppedStages'], ['build'])
+
+    def test_required_stage_that_never_started_is_not_complete(self):
+        f = C.facet_outcomes([stage('build'), stage('target-x', exit_code=None, started=False)], outputs(), WINDOW, ['build', 'target-x'])
+        self.assertFalse(f['originalCommandsCompleted'])
+
+    def test_no_stage_rows_is_not_complete(self):
+        f = C.facet_outcomes([], outputs(), WINDOW, EXPECTED)
+        self.assertFalse(f['originalCommandsCompleted']); self.assertEqual(f['missingExpectedStages'], ['build'])
+
+    def test_missing_expected_target_row_is_not_complete(self):
+        f = C.facet_outcomes([stage('download-includes')], outputs(), WINDOW, ['download-includes', 'target-linux-x86'])
+        self.assertFalse(f['sourceBuildFacet'])
+
+    def test_stage_the_window_kept_from_starting_is_not_exhaustion(self):
+        f = C.facet_outcomes([stage('build'), stage('target-x', exit_code=None, stop='window-exhausted', started=False)], outputs(), WINDOW, ['build', 'target-x'])
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['unstartedAtWindowEnd'], ['target-x'])
+
+    def test_expected_stages_cover_every_native_target(self):
+        names = C.expected_required(PROFILES['producers']['jline-native'])
+        self.assertEqual(len(names), 16); self.assertEqual(names[0], 'download-includes')
+
+    def test_failed_optional_tests_keep_the_source_build(self):
+        f = C.facet_outcomes([stage('build'), stage('tests', exit_code=1, required=False)], outputs(), WINDOW, EXPECTED)
+        self.assertTrue(f['sourceBuildFacet'])
+
+    def test_unrun_native_targets_keep_the_build_incomplete(self):
+        profile = PROFILES['producers']['jline-native']
+        rows = C.not_run_targets([t for image in profile['images'] for t in image['targets']], 'JNI header differs from its jdk-11+28 pin')
+        self.assertEqual(len(rows), 15)
+        f = C.facet_outcomes([stage('download-includes')] + rows, outputs(), WINDOW, C.expected_required(profile))
+        self.assertFalse(f['originalCommandsCompleted']); self.assertFalse(f['sourceBuildFacet'])
+
+    def test_empty_required_output_is_not_a_source_build(self):
+        self.assertFalse(C.facet_outcomes([stage('build')], outputs(size=0), WINDOW, EXPECTED)['sourceBuildFacet'])
+
+    def test_unretained_required_output_is_not_a_source_build(self):
+        self.assertFalse(C.facet_outcomes([stage('build')], outputs(retained=False), WINDOW, EXPECTED)['sourceBuildFacet'])
+
+    def test_byte_different_nonempty_output_keeps_the_source_build(self):
+        self.assertTrue(C.facet_outcomes([stage('build')], outputs(equal=False, size=1), WINDOW, EXPECTED)['sourceBuildFacet'])
+
+    def test_unproven_teardown_credits_neither_build_nor_exhaustion(self):
+        done = dict(stage('build'), teardownIncomplete=True)
+        self.assertFalse(C.facet_outcomes([done], outputs(), WINDOW, EXPECTED)['sourceBuildFacet'])
+        cut = dict(stage('build', exit_code=-15, stop='window-exhausted'), teardownIncomplete=True)
+        f = C.facet_outcomes([cut], outputs(present=False), WINDOW, EXPECTED)
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['teardownIncompleteStages'], ['build'])
+
+    def test_native_output_needs_its_target_run_after_removal(self):
+        o = {'path': 'native/x/libjlinenative.so', 'target': 'linux-x86'}
+        self.assertFalse(C.output_creditable(o, None))
+        self.assertFalse(C.output_creditable(o, {'started': False, 'prebuiltRemovedBeforeRun': [o['path']]}))
+        self.assertFalse(C.output_creditable(o, {'started': True, 'prebuiltRemovedBeforeRun': []}))
+        self.assertTrue(C.output_creditable(o, {'started': True, 'prebuiltRemovedBeforeRun': [o['path']]}))
+        self.assertTrue(C.output_creditable({'path': 'target/a.jar'}, None))
+
+    def test_no_facet_claims_publisher_attestation(self):
+        f = C.facet_outcomes([stage('build')], outputs(equal=True), WINDOW, EXPECTED)
+        self.assertFalse(f['publisherAttestationClaimed']); self.assertFalse(f['gateAComplete'])
+
+
+class Data(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.root = pathlib.Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, rel, body=b'x'):
+        p = self.root / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(body); return p
+
+    def test_globs_match_exact_depth_and_prefix_trees(self):
+        self.write('jline/target/jline-3.29.0-jdk8.jar'); self.write('jline/target/sub/deep.jar')
+        self.write('target/sona-staging/org/x/1/x.jar'); self.write('target/other.txt')
+        self.assertEqual(C.match_globs(self.root, ['*/target/*.jar', 'target/sona-staging/**'], 100),
+                         ['jline/target/jline-3.29.0-jdk8.jar', 'target/sona-staging/org/x/1/x.jar'])
+
+    def test_globs_do_not_follow_links(self):
+        outside = self.write('outside/secret.jar')
+        (self.root / 'jline/target').mkdir(parents=True); (self.root / 'jline/target/link.jar').symlink_to(outside)
+        self.assertEqual(C.match_globs(self.root, ['*/target/*.jar'], 100), [])
+
+    def test_walk_bound_is_enforced(self):
+        for i in range(5):
+            self.write('f%d' % i)
+        with self.assertRaisesRegex(C.Refusal, 'walk bound'):
+            C.match_globs(self.root, ['*'], 4)
+
+    def test_declared_output_is_found_in_place(self):
+        self.write('target/a.jar')
+        self.assertEqual(C.locate_output(self.root, 'target/a.jar', 100)['path'], 'target/a.jar')
+
+    def test_single_same_named_output_elsewhere_is_found(self):
+        self.write('build/staging/a.jar')
+        self.assertEqual(C.locate_output(self.root, 'target/a.jar', 100)['path'], 'build/staging/a.jar')
+
+    def test_ambiguous_same_named_outputs_are_not_chosen(self):
+        self.write('x/a.jar'); self.write('y/a.jar')
+        located = C.locate_output(self.root, 'target/a.jar', 100)
+        self.assertIsNone(located['path']); self.assertEqual(located['candidates'], ['x/a.jar', 'y/a.jar'])
+
+    def test_git_directory_is_not_searched(self):
+        self.write('.git/objects/a.jar')
+        self.assertIsNone(C.locate_output(self.root, 'target/a.jar', 100)['path'])
+
+    def test_output_behind_a_linked_directory_is_refused(self):
+        self.write('outside/target/a.jar')
+        (self.root / 'copy').mkdir(); (self.root / 'copy/target').symlink_to(self.root / 'outside/target')
+        self.assertFalse(C.contained_regular(self.root / 'copy', 'target/a.jar'))
+        self.assertIsNone(C.locate_output(self.root / 'copy', 'target/a.jar', 100)['path'])
+
+    def test_output_behind_a_link_inside_the_copy_is_refused(self):
+        self.write('copy/real/a.jar')
+        (self.root / 'copy/target').symlink_to(self.root / 'copy/real')
+        self.assertFalse(C.contained_regular(self.root / 'copy', 'target/a.jar'))
+        self.assertTrue(C.contained_regular(self.root / 'copy', 'real/a.jar'))
+
+    def test_exact_output_has_no_same_name_fallback(self):
+        self.write('elsewhere/libjlinenative.so')
+        self.assertIsNone(C.locate_output(self.root, 'native/x/libjlinenative.so', 100, exact=True)['path'])
+        self.assertEqual(C.locate_output(self.root, 'native/x/libjlinenative.so', 100)['path'], 'elsewhere/libjlinenative.so')
+
+    def test_only_the_target_prebuilt_library_is_removed(self):
+        profile = PROFILES['producers']['jline-native']
+        for o in profile['outputs']:
+            self.write(o['path'], b'prebuilt-4127')
+        removed = C.remove_prebuilt(self.root, profile, 'linux-x86')
+        self.assertEqual(removed, ['native/src/main/resources/org/jline/nativ/Linux/x86/libjlinenative.so'])
+        self.assertFalse((self.root / removed[0]).exists())
+        self.assertEqual(sum((self.root / o['path']).exists() for o in profile['outputs']), 14)
+
+    def test_cleanup_needs_every_created_image_absent_from_a_listing(self):
+        listing = {'dockcross/linux-x86:20240104-6eda627', 'ubuntu:24.04'}
+        self.assertEqual(C.present_images(['dockcross/linux-x86:20240104-6eda627', 'mcandre/snek@sha256:' + 'e' * 64], listing), ['dockcross/linux-x86:20240104-6eda627'])
+        record = {'workAbsent': True, 'buildUserAbsent': True, 'createdImagesPresent': ['dockcross/linux-x86:20240104-6eda627']}
+        self.assertFalse(C.cleanup_complete(record))
+        record['createdImagesPresent'] = []
+        self.assertTrue(C.cleanup_complete(record))
+
+    def test_junit_totals_keep_failures_and_skips(self):
+        body = (b'<testsuite name="T" tests="7" failures="1" errors="1" skipped="2">'
+                b'<testcase name="a"><failure/></testcase><testcase name="b"><error/></testcase></testsuite>')
+        s = C.junit_summary([('r.xml', body)])
+        self.assertEqual((s['tests'], s['passed'], s['failures'], s['errors'], s['skipped']), (7, 3, 1, 1, 2))
+        self.assertEqual([c['kind'] for c in s['failingCases']], ['failure', 'error'])
+
+    def test_oversized_report_leaves_the_summary_incomplete(self):
+        self.write('a/target/surefire-reports/TEST-a.xml', b'<testsuite tests="1"/>')
+        self.write('b/target/surefire-reports/TEST-b.xml', b'<testsuite tests="2"/>' + b' ' * 64)
+        budget = {'reportBytes': 32, 'reportTotalBytes': 1024}
+        r = C.bounded_reports(self.root, ['a/target/surefire-reports/TEST-a.xml', 'b/target/surefire-reports/TEST-b.xml'], budget)
+        self.assertEqual(r['reportsOverBound'], ['b/target/surefire-reports/TEST-b.xml'])
+        self.assertFalse(r['summaryComplete']); self.assertEqual(r['summary']['tests'], 1)
+
+    def test_truncated_report_is_listed_without_losing_the_summary(self):
+        self.write('a/target/surefire-reports/TEST-a.xml', b'<testsuite tests="3" failures="1"><testcase name="x"><failure/></testcase></testsuite>')
+        self.write('b/target/surefire-reports/TEST-b.xml', b'<testsuite tests="4"><testcase name="cut')
+        budget = {'reportBytes': 4096, 'reportTotalBytes': 65536}
+        r = C.bounded_reports(self.root, ['a/target/surefire-reports/TEST-a.xml', 'b/target/surefire-reports/TEST-b.xml'], budget)
+        self.assertEqual(r['reportsUnparsed'], [{'report': 'b/target/surefire-reports/TEST-b.xml', 'error': 'ParseError'}])
+        self.assertFalse(r['summaryComplete']); self.assertEqual((r['summary']['tests'], r['summary']['failures']), (3, 1))
+
+    def test_complete_reports_give_a_complete_summary(self):
+        self.write('a/target/surefire-reports/TEST-a.xml', b'<testsuite tests="3" skipped="1"/>')
+        self.write('b/target/surefire-reports/TEST-b.xml', b'<testsuite tests="4"/>')
+        budget = {'reportBytes': 4096, 'reportTotalBytes': 65536}
+        r = C.bounded_reports(self.root, ['a/target/surefire-reports/TEST-a.xml', 'b/target/surefire-reports/TEST-b.xml'], budget)
+        self.assertEqual((r['reportsUnparsed'], r['summaryComplete'], r['summary']['tests']), ([], True, 7))
+
+    def test_copy_replaced_by_a_link_is_not_read(self):
+        self.write('outside/target/a.jar'); (self.root / 'copies').mkdir()
+        (self.root / 'copies/build').symlink_to(self.root / 'outside')
+        self.assertIsNone(C.copy_root(self.root, 'build'))
+        self.assertFalse(C.contained_regular(self.root / 'copies/build', 'target/a.jar'))
+
+    def test_copies_directory_replaced_by_a_link_is_not_read(self):
+        self.write('elsewhere/build/target/a.jar')
+        (self.root / 'copies').symlink_to(self.root / 'elsewhere')
+        self.assertIsNone(C.copy_root(self.root, 'build'))
+
+    def test_real_copy_directory_is_read(self):
+        self.write('copies/build/target/a.jar')
+        root = C.copy_root(self.root, 'build')
+        self.assertEqual(root, self.root / 'copies/build'); self.assertTrue(C.contained_regular(root, 'target/a.jar'))
+
+    def test_junit_with_doctype_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'DTD'):
+            C.junit_summary([('r.xml', b'<!DOCTYPE x [<!ENTITY a "b">]><testsuite tests="1"/>')])
+
+    def test_junit_with_more_skips_than_tests_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'inconsistent'):
+            C.junit_summary([('r.xml', b'<testsuite tests="1" skipped="2"/>')])
+
+    def test_wrapper_names_its_default_image(self):
+        text = '#!/usr/bin/env bash\nDEFAULT_DOCKCROSS_IMAGE=dockcross/linux-x86:20240104-6eda627\n'
+        self.assertEqual(C.wrapper_image(text), 'dockcross/linux-x86:20240104-6eda627')
+
+    def test_wrapper_with_two_images_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'exactly one'):
+            C.wrapper_image('DEFAULT_DOCKCROSS_IMAGE=a/b:1\nDEFAULT_DOCKCROSS_IMAGE=a/c:2\n')
+
+    def test_wrapper_image_with_shell_syntax_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'image name'):
+            C.wrapper_image('DEFAULT_DOCKCROSS_IMAGE=$(id)\n')
+
+    def tar_members(self, names):
+        rows = []
+        for name, kind, link in names:
+            info = tarfile.TarInfo(name); info.type = kind; info.linkname = link; rows.append(info)
+        return rows
+
+    def test_archive_member_outside_top_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'outside its top'):
+            C.check_members(self.tar_members([('jdk/bin/java', tarfile.REGTYPE, ''), ('other/x', tarfile.REGTYPE, '')]), 'jdk')
+
+    def test_archive_parent_reference_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'path boundary'):
+            C.check_members(self.tar_members([('jdk/../x', tarfile.REGTYPE, '')]), 'jdk')
+
+    def test_archive_hard_link_outside_top_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'hard link'):
+            C.check_members(self.tar_members([('jdk/a', tarfile.LNKTYPE, 'etc/passwd')]), 'jdk')
+
+    def test_archive_device_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'device'):
+            C.check_members(self.tar_members([('jdk/dev', tarfile.CHRTYPE, '')]), 'jdk')
+
+    def test_valid_archive_extracts_or_refuses_without_filters(self):
+        archive = self.root / 'a.tar.gz'
+        with tarfile.open(archive, 'w:gz') as tar:
+            body = b'#!/bin/sh\n'; info = tarfile.TarInfo('jdk-x/bin/java'); info.size = len(body); info.mode = 0o755
+            tar.addfile(info, io.BytesIO(body))
+            link = tarfile.TarInfo('jdk-x/legal'); link.type = tarfile.SYMTYPE; link.linkname = 'bin'; tar.addfile(link)
+        if hasattr(tarfile, 'data_filter'):
+            root = C.extract(archive, self.root / 'out', 'jdk-x')
+            self.assertTrue((pathlib.Path(root) / 'bin/java').is_file())
+        else:
+            with self.assertRaisesRegex(C.Refusal, 'extraction filters required'):
+                C.extract(archive, self.root / 'out', 'jdk-x')
+
+
+class Environment(unittest.TestCase):
+    def test_environment_is_built_from_the_allowlist_only(self):
+        os.environ['A09_SYNTHETIC_SECRET'] = 'synthetic-value-4127'
+        try:
+            profile = PROFILES['producers']['scala']
+            env = C.build_environment(profile, profile['stages'][0], {'temurin-8u472-b08-x64': '/t/jdk8', 'sbt-runner-v1.6.2': '/t/sbt'}, '/w/home')
+        finally:
+            del os.environ['A09_SYNTHETIC_SECRET']
+        self.assertNotIn('A09_SYNTHETIC_SECRET', env)
+        self.assertEqual(env['JAVA_HOME'], '/t/jdk8'); self.assertTrue(env['PATH'].startswith('/t/jdk8/bin:/t/sbt/bin:'))
+        self.assertEqual((env['SCALA_VER_BASE'], env['SCALA_VER_SUFFIX'], env['TRAVIS']), ('2.13.18', '', 'true'))
+
+    def test_stage_toolchain_overrides_the_profile(self):
+        profile = PROFILES['producers']['jline']
+        roots = {'temurin-22.0.2+9-x64': '/t/22', 'temurin-23.0.2+7-x64': '/t/23', 'maven-3.9.8': '/t/mvn'}
+        self.assertEqual(C.build_environment(profile, profile['stages'][1], roots, '/h')['JAVA_HOME'], '/t/23')
+        self.assertEqual(C.build_environment(profile, profile['stages'][0], roots, '/h')['PATH'].split(':')[:2], ['/t/22/bin', '/t/mvn/bin'])
+
+    def test_unresolved_tool_is_refused(self):
+        with self.assertRaisesRegex(C.Refusal, 'unresolved tool'):
+            C.expand('${jdk:missing}/bin', {})
+
+
+class Stages(unittest.TestCase):
+    """Run synthetic commands as the current user; the build-user sweep is stubbed.
+
+    Every fixture command ends on its own within seconds and writes a bounded amount,
+    so one orphaned by a test process that dies abruptly cannot run on or fill a disk.
+    Each also carries a per-test token, and cleanup kills the process group of any
+    process still carrying it, including after a test error."""
+
+    def setUp(self):
+        self.token = 'a09-fixture-' + uuid.uuid4().hex
+        self.addCleanup(self.kill_fixtures)
+        self.tmp = tempfile.TemporaryDirectory(); self.work = pathlib.Path(self.tmp.name)
+        (self.work / 'logs').mkdir(); (self.work / 'logs').chmod(0o755)
+        self.common = C.load_common()
+        self.marker = {'work': str(self.work), 'buildUid': os.getuid(), 'buildGid': os.getgid()}
+        self.budget = dict(PROFILES['budget'])
+        self.swept = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sh(self, body):
+        return ['/bin/sh', '-c', ': ' + self.token + '; ' + body]
+
+    def fixture_groups(self):
+        rows = subprocess.run(['/bin/ps', '-axo', 'pid=,pgid=,command='], capture_output=True, text=True, timeout=10).stdout
+        return {int(line.split()[1]) for line in rows.splitlines() if self.token in line and len(line.split()) > 2}
+
+    def kill_fixtures(self):
+        for group in self.fixture_groups():
+            try:
+                os.killpg(group, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+    def run_stage(self, name, argv, seconds):
+        return C.run_stage(self.common, self.marker, name, argv, self.work, {'PATH': '/usr/bin:/bin'},
+                           time.monotonic() + seconds, self.work / 'logs', self.budget, identity={},
+                           reap=lambda uid: self.swept.append(uid) or {'killed': [], 'remaining': 0})
+
+    def test_completed_command_keeps_its_exit_code(self):
+        row = self.run_stage('exit', self.sh('echo synthetic; exit 7'), 30)
+        self.assertEqual((row['exitCode'], row['stopReason']), (7, None))
+        self.assertEqual(row['stdout']['bytes'], len(b'synthetic\n')); self.assertEqual(self.swept, [os.getuid()])
+        self.assertTrue(row['ownedProcessCleanup']['groupAbsent'])
+
+    def test_command_running_past_the_window_is_cut_off(self):
+        row = self.run_stage('slow', self.sh('sleep 10; exit 0'), 1.5)
+        self.assertEqual(row['stopReason'], 'window-exhausted'); self.assertIsNotNone(row['cutoffAt'])
+        self.assertLess(row['elapsedSeconds'], 8); self.assertLess(row['exitCode'], 0)
+        self.assertTrue(row['ownedProcessCleanup']['groupAbsent'])
+
+    def test_command_after_the_window_never_starts(self):
+        row = self.run_stage('late', self.sh('exit 0'), -1)
+        self.assertEqual((row['started'], row['stopReason']), (False, 'window-exhausted'))
+
+    def test_exit_after_the_deadline_is_a_cutoff(self):
+        row = self.run_stage('late-exit', self.sh('sleep 0.4; exit 0'), 0.15)
+        self.assertEqual(row['stopReason'], 'window-exhausted')
+
+    def test_exit_inside_the_window_is_completion(self):
+        row = self.run_stage('quick-exit', self.sh('exit 0'), 20)
+        self.assertEqual((row['exitCode'], row['stopReason'], row['exitObservedInWindow']), (0, None, True))
+        self.assertEqual(row['groupAfterTeardown'], [])
+
+    def clocked_stage(self, name, body):
+        """Run with a clock that is inside the window at start and past it, half a second later, at the first check."""
+        deadline = 1000.0; calls = []
+
+        def clock():
+            calls.append(1)
+            if len(calls) == 1:
+                return deadline - 10
+            if len(calls) == 2:
+                time.sleep(0.5)
+            return deadline + 1
+        return C.run_stage(self.common, self.marker, name, self.sh(body), self.work, {'PATH': '/usr/bin:/bin'},
+                           deadline, self.work / 'logs', self.budget, identity={},
+                           reap=lambda uid: {'killed': [], 'remaining': 0}, clock=clock)
+
+    def test_exit_first_seen_after_the_deadline_is_a_late_observation(self):
+        row = self.clocked_stage('finished', 'exit 0')
+        self.assertEqual((row['exitCode'], row['stopReason']), (0, 'late-observation'))
+
+    def test_command_still_running_at_the_deadline_is_a_cutoff(self):
+        row = self.clocked_stage('running', 'sleep 5; exit 0')
+        self.assertEqual(row['stopReason'], 'window-exhausted'); self.assertLess(row['exitCode'], 0)
+
+    def test_log_bound_applies_after_a_fast_exit(self):
+        self.budget['logBytesPerStream'] = 2
+        row = self.run_stage('fast', self.sh('printf 01234567; exit 0'), 30)
+        self.assertEqual((row['exitCode'], row['stopReason']), (0, 'log-bound'))
+
+    def test_incomplete_teardown_stops_the_profile(self):
+        row = C.run_stage(self.common, self.marker, 'leftover', self.sh('exit 0'), self.work, {'PATH': '/usr/bin:/bin'},
+                          time.monotonic() + 30, self.work / 'logs', self.budget, identity={},
+                          reap=lambda uid: {'killed': [], 'remaining': 1})
+        self.assertEqual(row['stopReason'], 'teardown-incomplete'); self.assertTrue(row['teardownIncomplete'])
+
+    def test_log_bound_stops_the_command(self):
+        # 64 KiB, sixteen times the bound, then a 20 s hold before a clean exit: only a
+        # controller stop yields a signalled exit well inside the hold.
+        self.budget['logBytesPerStream'] = 4096
+        row = self.run_stage('noisy', self.sh('head -c 65536 /dev/zero; sleep 20; exit 0'), 30)
+        self.assertEqual(row['stopReason'], 'log-bound')
+        self.assertLess(row['exitCode'], 0); self.assertLess(row['elapsedSeconds'], 15)
+        # The log keeps the bound; the count of what arrived shows it was exceeded.
+        self.assertEqual(row['stdout']['bytes'], 4096); self.assertGreater(row['receivedBytes']['stdout'], 4096)
+
+    def test_a_log_exactly_at_its_bound_is_not_log_bound(self):
+        self.budget['logBytesPerStream'] = 6
+        row = self.run_stage('at-bound', self.sh('printf 418273; printf 9 >&2; exit 0'), 30)
+        self.assertEqual((row['exitCode'], row['stopReason']), (0, None))
+        self.assertEqual((row['stdout']['bytes'], row['receivedBytes']), (6, {'stdout': 6, 'stderr': 1}))
+        self.assertEqual((self.work / 'logs' / 'at-bound.stdout').read_bytes(), b'418273')
+
+    def test_the_stage_writes_to_pipes_the_controller_reads_never_to_a_log_file(self):
+        row = self.run_stage('piped', self.sh('if [ -p /dev/fd/1 ] && [ -p /dev/fd/2 ]; then echo piped-5813; '
+                                              'else echo file-5813; fi; echo err-5813 >&2; exit 0'), 30)
+        self.assertEqual((row['exitCode'], row['stopReason'], row['outputStreamsOpen']), (0, None, 0))
+        self.assertEqual((self.work / 'logs' / 'piped.stdout').read_bytes(), b'piped-5813\n')
+        self.assertEqual((self.work / 'logs' / 'piped.stderr').read_bytes(), b'err-5813\n')
+        for name in ('piped.stdout', 'piped.stderr'):
+            info = (self.work / 'logs' / name).lstat()
+            self.assertEqual((info.st_uid, info.st_mode & 0o777, info.st_nlink), (os.geteuid(), 0o644, 1))
+
+    def test_a_log_directory_others_can_write_is_refused_before_the_stage_starts(self):
+        for mode in (0o775, 0o757, 0o777):
+            with self.subTest(mode=oct(mode)):
+                (self.work / 'logs').chmod(mode)
+                with self.assertRaisesRegex(C.Refusal, 'not controller-owned'):
+                    self.run_stage('shared-' + oct(mode), self.sh('echo ran > ran-' + oct(mode) + '; exit 0'), 30)
+                self.assertEqual(list((self.work / 'logs').iterdir()), [])
+                self.assertFalse((self.work / ('ran-' + oct(mode))).exists())
+        (self.work / 'logs').chmod(0o755)
+
+    def test_a_linked_log_directory_is_refused_before_the_stage_starts(self):
+        real = self.work / 'elsewhere'; real.mkdir(); real.chmod(0o755)
+        (self.work / 'logs').rmdir(); (self.work / 'logs').symlink_to(real, target_is_directory=True)
+        with self.assertRaisesRegex(C.Refusal, 'not controller-owned'):
+            self.run_stage('linked', self.sh('exit 0'), 30)
+        self.assertEqual(list(real.iterdir()), [])
+
+    def test_only_the_stage_copies_are_handed_to_the_build_user(self):
+        self.assertEqual(C.BUILD_OWNED_DIRECTORIES, ('copies',))
+
+    def detached_holder(self):
+        """A child in its own session, outside the stage's group, that keeps the inherited streams for 9 s; it carries the token."""
+        return "'%s' -I -S -c 'import os,time;os.setsid();time.sleep(9)' %s" % (sys.executable, self.token)
+
+    def test_a_writer_that_survives_teardown_keeps_the_stage_incomplete(self):
+        # The leader exits at once; a child in its own session keeps both streams open and the stubbed sweep leaves it running.
+        C.OUTPUT_DRAIN_SECONDS, drain = 1, C.OUTPUT_DRAIN_SECONDS
+        try:
+            row = self.run_stage('holder', self.sh(self.detached_holder() + ' & exit 0'), 30)
+        finally:
+            C.OUTPUT_DRAIN_SECONDS = drain
+        self.assertEqual(row['exitCode'], 0); self.assertEqual(row['outputStreamsOpen'], 2)
+        self.assertEqual(row['stopReason'], 'teardown-incomplete'); self.assertTrue(row['teardownIncomplete'])
+        self.assertLess(row['elapsedSeconds'], 8)
+
+    def test_a_writer_the_sweep_stops_lets_the_streams_end(self):
+        row = C.run_stage(self.common, self.marker, 'swept', self.sh(self.detached_holder() + ' & exit 0'), self.work,
+                          {'PATH': '/usr/bin:/bin'}, time.monotonic() + 30, self.work / 'logs', self.budget, identity={},
+                          reap=lambda uid: self.kill_fixtures() or {'killed': [], 'remaining': 0})
+        self.assertEqual((row['exitCode'], row['stopReason'], row['outputStreamsOpen']), (0, None, 0))
+        self.assertNotIn('teardownIncomplete', row); self.assertLess(row['elapsedSeconds'], 8)
+
+    def test_fixture_cleanup_kills_a_surviving_group(self):
+        holder = subprocess.Popen(self.sh('sleep 15; exit 0'), start_new_session=True)
+        try:
+            self.assertIn(holder.pid, self.fixture_groups())
+            self.kill_fixtures()
+            self.assertEqual(holder.wait(timeout=5), -signal.SIGKILL)
+        finally:
+            if holder.poll() is None:
+                holder.kill(); holder.wait()
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "selection": "binaryen132-original-arm64-hosted-v1",
+  "selectionSHA256": "33d419ee8fc76bcad488706a8f3ab731c1b02cad64f14e4f77c9b85ecdd13136",
+  "rule": "Every ordinary blob of a selected root whose basename matches the intake notice pattern",
+  "roots": [
+    {
+      "id": "binaryen132-main",
+      "repository": "WebAssembly/binaryen",
+      "commit": "79dfe6b412a3c22bfdb190ed6a4d79adf734db5d",
+      "mountPath": ".",
+      "notices": [
+        {
+          "path": "LICENSE",
+          "gitBlob": "cf8e1b799262e35a7ce64d8f7f740bcfffb5a9a2",
+          "bytes": 11535,
+          "sha256": "64c0d02491e16eced74826440ecd2bcf7722d37fa586faf457b2494293afbffe",
+          "file": "docs/measurements/artifact-identities-2026-10-21/wasm-tool-notices/binaryen-LICENSE.txt"
+        },
+        {
+          "path": "test/spec/LICENSE",
+          "gitBlob": "8f71f43fee3f78649d238238cbde51e6d7055c82",
+          "bytes": 11358,
+          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+          "file": "docs/measurements/binaryen132-source-notices/binaryen-test-spec-LICENSE.txt"
+        },
+        {
+          "path": "third_party/FP16/LICENSE",
+          "gitBlob": "eabec6c86a3c7117090954b3756012b37b7c3786",
+          "bytes": 1157,
+          "sha256": "17e4f539024be2749ee729d1e2f01d24cef12ece8c9bf18e91a4349be29c80bf",
+          "file": "docs/measurements/artifact-identities-2026-10-21/wasm-tool-notices/binaryen-FP16-LICENSE.txt"
+        },
+        {
+          "path": "third_party/llvm-project/include/llvm/LICENSE.TXT",
+          "gitBlob": "fa6ac540007032cbd0ec772a1c72e6cb5527a4fe",
+          "bytes": 15141,
+          "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee",
+          "file": "docs/measurements/artifact-identities-2026-10-21/wasm-tool-notices/binaryen-LLVM-LICENSE.txt"
+        },
+        {
+          "path": "third_party/llvm-project/include/llvm/Support/LICENSE.TXT",
+          "gitBlob": "3479b3fd74d582af0b8a1fec7e6a3c400aa41966",
+          "bytes": 284,
+          "sha256": "a012d664e4e01df52a65b2eeafdfb8aeb856fec0e6c372265d01b0109c3f5e2a",
+          "file": "docs/measurements/artifact-identities-2026-10-21/wasm-tool-notices/binaryen-LLVM-Support-LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "id": "direct-gitlink-1",
+      "repository": "WebAssembly/testsuite",
+      "commit": "4b24564c844e3d34bf46dfcb3c774ee5163e31cc",
+      "mountPath": "test/spec/testsuite",
+      "notices": [
+        {
+          "path": "LICENSE",
+          "gitBlob": "8f71f43fee3f78649d238238cbde51e6d7055c82",
+          "bytes": 11358,
+          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+          "file": "docs/measurements/binaryen132-source-notices/testsuite-LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "id": "direct-gitlink-2",
+      "repository": "google/fuzztest",
+      "commit": "5bbbddfc241c8c87902d4a80cda5697dd8c20199",
+      "mountPath": "third_party/fuzztest",
+      "notices": [
+        {
+          "path": "LICENSE",
+          "gitBlob": "1979ef95fcdcbcc1b0402f8ef1fb307ab2ab8276",
+          "bytes": 12928,
+          "sha256": "05d412264e72d69e57e609246ef609561e1b45c65f1eb10836fd4e23f0a84243",
+          "file": "docs/measurements/binaryen132-source-notices/fuzztest-LICENSE.txt"
+        },
+        {
+          "path": "centipede/AUTHORS",
+          "gitBlob": "af4176c5415fc0a7af749d2b64468c7fd7632b94",
+          "bytes": 319,
+          "sha256": "20e8d24ae523a82eb49dd1bbede8618a3c3127b721f78ed5d78c9bebef974ba9",
+          "file": "docs/measurements/binaryen132-source-notices/fuzztest-centipede-AUTHORS.txt"
+        }
+      ]
+    },
+    {
+      "id": "direct-gitlink-3",
+      "repository": "google/googletest",
+      "commit": "e2239ee6043f73722e7aa812a459f54a28552929",
+      "mountPath": "third_party/googletest",
+      "notices": [
+        {
+          "path": "LICENSE",
+          "gitBlob": "1941a11f8ce94389160b458927a29ba217542818",
+          "bytes": 1475,
+          "sha256": "9702de7e4117a8e2b20dafab11ffda58c198aede066406496bef670d40a22138",
+          "file": "docs/measurements/binaryen132-source-notices/googletest-LICENSE.txt"
+        },
+        {
+          "path": "googlemock/scripts/generator/LICENSE",
+          "gitBlob": "87ea0636510a18a06e490117e717eb1fdf575f19",
+          "bytes": 11386,
+          "sha256": "5e0df8c845c742e76f2f64d2d9ce1b7e74a2422fddbc577ae6a56319083de0bf",
+          "file": "docs/measurements/binaryen132-source-notices/googletest-googlemock-scripts-generator-LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "id": "direct-gitlink-4",
+      "repository": "microsoft/mimalloc",
+      "commit": "fbd8b99c2b828428947d70fdc046bb55609be93e",
+      "mountPath": "third_party/mimalloc",
+      "notices": [
+        {
+          "path": "LICENSE",
+          "gitBlob": "53315ebee557ac22f3396ea1781df0440c26bb15",
+          "bytes": 1096,
+          "sha256": "82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9",
+          "file": "docs/measurements/binaryen132-source-notices/mimalloc-LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "id": "direct-gitlink-5",
+      "repository": "okdshin/PicoSHA2",
+      "commit": "161cb3fc4170fa7a3eca9e582cebd27cc4d1fe29",
+      "mountPath": "third_party/picosha2",
+      "notices": [
+        {
+          "path": "LICENSE",
+          "gitBlob": "b6658bbc98a5b198a49fce48bc2aec7283bef62a",
+          "bytes": 1064,
+          "sha256": "6c30eb1f37554ec4199cb82a8c86d9e7a852da78a757832bebb03ac9ddc44ff1",
+          "file": "docs/measurements/binaryen132-source-notices/picosha2-LICENSE.txt"
+        }
+      ]
+    },
+    {
+      "id": "direct-gitlink-6",
+      "repository": "simd-everywhere/simde",
+      "commit": "f3e8262173b7089db9a9d57a9ecef8dd07ad9c97",
+      "mountPath": "third_party/simde",
+      "notices": [
+        {
+          "path": "COPYING",
+          "gitBlob": "c7f6b6d752a96f0a337351de7841cc5fe1ff780d",
+          "bytes": 1077,
+          "sha256": "75ce0a8c5a7bff42fbd6f8f3b469b518132132c4f4948fb8d02b1ccb5d0df9d8",
+          "file": "docs/measurements/binaryen132-source-notices/simde-COPYING.txt"
+        }
+      ]
+    },
+    {
+      "id": "simde-munit",
+      "repository": "nemequ/munit",
+      "commit": "da8f73412998e4f1adf1100dc187533a51af77fd",
+      "mountPath": "third_party/simde/test/munit",
+      "notices": [
+        {
+          "path": "COPYING",
+          "gitBlob": "2991ac706dd3fd6224f8513bbcb0321af700f624",
+          "bytes": 1106,
+          "sha256": "551a04ab9278e48e3d4ef8b0381ad54e54e84fac1a225c50247fa3669dfdef75",
+          "file": "docs/measurements/binaryen132-source-notices/munit-COPYING.txt"
+        }
+      ]
+    }
+  ],
+  "namedNoticeFilesOnly": true,
+  "fullOriginalNoticeClosure": false,
+  "outputComponentRelationshipAssessed": false
+}

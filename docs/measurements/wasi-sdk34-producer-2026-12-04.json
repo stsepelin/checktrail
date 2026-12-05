@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "scope": "A08 WASI SDK 34 arm64-macos original producer attempts; aggregate public record",
+  "selection": "wasi-sdk-34.0-arm64-macos",
+  "carrier": ".github/wasi-sdk34-producer/",
+  "workflow": ".github/workflows/wasi-sdk34-producer.yml",
+  "attempts": [
+    {
+      "run": 47220774377,
+      "attempt": 1,
+      "job": 144662120855,
+      "head": "f4a147b54dfd78977106246c7f8fd5fd2dae9538",
+      "url": "https://github.com/stsepelin/checktrail/actions/runs/47220774377",
+      "runner": {
+        "label": "macos-15",
+        "image": "macos-15-arm64",
+        "imageVersion": "20261130.0572.1"
+      },
+      "queuedAt": "2026-12-03T22:46:00Z",
+      "startedAt": "2026-12-04T04:13:09Z",
+      "completedAt": "2026-12-04T04:13:42Z",
+      "terminalState": "completed",
+      "conclusion": "failure",
+      "stages": [
+        { "step": "Set up job", "conclusion": "success", "seconds": 1 },
+        {
+          "step": "Record the job clock",
+          "conclusion": "success",
+          "seconds": 0
+        },
+        { "step": "Checkout", "conclusion": "success", "seconds": 5 },
+        {
+          "step": "Install the frozen controller",
+          "conclusion": "success",
+          "seconds": 1
+        },
+        {
+          "step": "Synthetic controls",
+          "conclusion": "failure",
+          "seconds": 21
+        },
+        {
+          "step": "Original build and finalize",
+          "conclusion": "skipped",
+          "seconds": 0
+        },
+        {
+          "step": "Remove the owned build tree",
+          "conclusion": "success",
+          "seconds": 0,
+          "result": "namespace never created"
+        },
+        {
+          "step": "Upload evidence",
+          "conclusion": "failure",
+          "seconds": 0,
+          "result": "no capture directory; no artifact"
+        },
+        {
+          "step": "Discard the evidence copy and controller",
+          "conclusion": "success",
+          "seconds": 1
+        }
+      ],
+      "controls": {
+        "tests": 52,
+        "errors": 1,
+        "failures": 0,
+        "failing": "ReusedPrimitives.test_a_modified_reused_primitive_is_refused_at_import"
+      },
+      "cause": "The control copied the installed reused/ folder with shutil.copytree, which kept the read-only modes of the root-owned install (files 0444), and then could not append to its own scratch copy (EACCES). In a writable checkout the copy is writable, so the control had only been exercised there.",
+      "classification": "controller defect before any upstream execution (section 5.5)",
+      "upstreamCodeExecuted": false,
+      "originalCommandWindowOpened": false,
+      "measurement": false,
+      "sourceBuild": false,
+      "consumesMeasuredAttempt": false,
+      "repair": "The control copies contents without modes; a new npm control runs the whole suite from a read-only install laid out as the workflow lays it out, and fails without the repair.",
+      "privateEvidence": [
+        {
+          "file": "run.log",
+          "sha256": "7d078e03084c0adf619a97e5b4fadcfcff502ca7f4f22425daaaafa471ce83aa"
+        },
+        {
+          "file": "run.json",
+          "sha256": "866c51496211d021cfda65a411dd22102f511631ce7e972ce6b34fba15c4ea2d"
+        },
+        {
+          "file": "jobs.json",
+          "sha256": "56542746d683e031e637c79d12427fda40aeabdbd6d6245299e86a2bdeed1016"
+        }
+      ]
+    }
+  ],
+  "a08State": "open",
+  "gateAComplete": false
+}

@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile, writeFile, mkdtemp, rm, chmod } from "node:fs/promises";
+import { readFile, writeFile, chmod } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { tmpdir } from "node:os";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -27,6 +26,7 @@ import type {
   ReviewProbeRun,
 } from "../src/review-probe-schema.js";
 import { setup, response } from "./review-workflow-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 const digest = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 const pin = (value: unknown) => {
@@ -700,10 +700,7 @@ test("structured native neutral workflow journals retain exact JSON attempts and
       t,
       "export function decision(value){return value===2?null:{value};}\n",
     );
-  const folder = await mkdtemp(
-    path.join(tmpdir(), "checktrail-original-json-audit-"),
-  );
-  t.after(() => rm(folder, { recursive: true, force: true }));
+  const folder = await temporaryDirectory(t, "checktrail-original-json-audit-");
   await chmod(folder, 0o700);
   const file = path.join(folder, "epoch.jsonl");
   const session = new ReviewWorkflowSession(root, {

@@ -311,6 +311,49 @@ constraints. Adjacent directory names and other unclassified documentation data
 retain full verification. This routing does not certify upstream builds or
 native acceptance.
 
+A reviewed documentary measurement keeps the shared controls only while no
+first-party code reads it. The GCC 12 attestation verifier reads the GLIBC u13
+producer record, and the Temurin publisher-signature verifier reads the Temurin
+25 producer record, so neither is documentary and both select full
+verification; a routing test fails when code starts naming another one.
+
+A measurement record that a change adds takes the Markdown route when nothing
+existing can read it. The planner admits `docs/measurements/NAME.json` or
+`docs/measurements/DIR/NAME.json` only when the record is added between the
+merge base and the PR head (or a qualified push's `before` and `after`), is a
+regular `100644` blob in the checked-out commit, lies outside the retained
+artifact directory, joins no directory that held a file at the start of the
+range or holds a file the change did not add, and no file of the checked-out
+commit except Markdown contains its name (for a nested record, its new
+directory name; files inside that new directory may name it). A path whose
+case-folded form matches an existing file or directory, or another path added
+in the same change, a Windows-reserved device name, a name ending in a dot or
+space, or any committed symlink in the checkout refuses admission. The search
+reads committed bytes and ignores letter case, so an unreadable or edited
+working file, or a reader that spells the name in another case, cannot hide a
+reader.
+One search runs per distinct name, all searches share a 60-second budget, and a
+change adding more than 256 candidate records admits none. A Git failure,
+diagnostic, timeout or exhausted budget admits nothing. Changed or deleted
+records, deeper paths, other extensions, symlinks and every other neighbour
+keep their existing routes. Code that composes names under `docs/measurements/`
+or `docs/` at run time, or enumerates `docs/`, could read a record without
+naming it. Those sites, in every tracked file outside `docs/` other than
+Markdown, locks and generated path inventories, are a reviewed, counted set in
+`test/ci-impact.test.ts`; the readers among them are also pinned by Git blob,
+so a new site or an edited reader fails that always-selected test until it is
+reviewed. The scan reads tracked blobs from Git, so a symlink is read as its link
+text. The patterns are matched per line: a directory listing call whose `docs`
+argument sits on a later line than the call is not recognized. The A02 identity
+guard (`scripts/gate-a-a02-identities.mjs`) takes its directories, `docs/` ones
+included, from its map rather than from code, so the scan cannot see it; its
+test is a shared control of every affected plan, admitted records included, and
+a routing test fails if it stops being one. The
+admission is a lexical boundary over this repository's own files, not a proof
+about arbitrary code. Declared native owners of an admitted record are still
+selected. Like Markdown, an admitted record does not run the package/mutation
+phase, although `docs/` is packaged.
+
 Fixture, controller, retained-data and Markdown affected runs avoid unrelated
 language tool preparation and the full package/mutation phase. That phase is
 explicitly skipped for those routes.
@@ -977,6 +1020,8 @@ must be measured at the tested revision before claiming a speedup.
 ## Full-suite worker capacity
 
 `npm test` builds the project and runs every compiled `dist/test/*.test.js` file through `scripts/run-test-suite.mjs`. The worker pool is bounded by the smaller of four workers and the runtime's available parallelism. It stays parallel and does not select, omit, retry or weaken test callbacks. An empty compiled inventory, a worker failure or a terminated test run cannot pass.
+
+Both batches run with `TMPDIR`, `TEMP` and `TMP` set to one private `checktrail-run-*` directory under the caller's temporary directory. After each batch the launcher lists that directory: a `checktrail-*` or `ct-*` entry is a leaked test directory and fails the run, while other tools' caches (Go build directories, compile and transform caches) are reported. The directory is removed after the run, including after a failure. An interrupting SIGINT, SIGTERM or SIGHUP stops the batch and its test workers first; the launcher then removes the directory and exits by the same signal, and a run a signal cut short never passes. Only SIGKILL leaves the directory behind. Test processes and scripts install no signal handlers of their own, because a handler cannot run while its process is blocked in `spawnSync` and would hold the process past its caller's deadline; what a signal leaves inside the run directory goes with it. Set `CHECKTRAIL_KEEP_TEST_TMPDIR=1` to keep the directory for inspection; its path is printed.
 
 Native controls can launch additional compilers, adapters and child processes within each test worker. Bounding test-file fanout prevents a high-core host from starting a full CPU-sized set of those nested workloads at once. Dedicated required-native profile runners and independent CI jobs keep their existing scheduling and strict completion checks.
 

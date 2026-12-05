@@ -40,6 +40,11 @@ def run_context(env):
  for key in ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT']:need(re.fullmatch('[0-9]+',env.get(key,'')),'Numeric run/attempt required')
  return env['GITHUB_RUN_ID'],env['GITHUB_RUN_ATTEMPT']
 
+def eligible(env,nonce):
+ """Only a first attempt with a well-formed nonce can be exported, so refuse anything else before producer work."""
+ run,attempt=run_context(env);need(attempt=='1','Only a first run attempt can export its capture; refused before producer start')
+ need(isinstance(nonce,str) and re.fullmatch('[a-z0-9-]{8,40}',nonce),'Exact capture nonce required before producer start');return run,attempt
+
 def namespace(env):
  run,attempt=run_context(env);return Path('/private/tmp')/('checktrail-tree027-'+run+'-'+attempt)
 
@@ -163,7 +168,11 @@ def installed_sdk_identity(work,manifest):
 
 def freeze_emsdk(native,work,manifest,host,environment):
  node=work/'emsdk/node/22.16.0_64bit/bin/node';python=work/'emsdk/python/3.13.3_64bit/bin/python3';need(node.is_file() and python.is_file(),'Original installed Emsdk selections missing');records=installed_sdk_identity(work,manifest)
- cache=work/'emsdk/upstream/emscripten/cache';need(cache.is_dir() and not os.path.lexists(work/'em-cache'),'Fresh Emscripten cache copy required');shutil.copytree(cache,work/'em-cache',symlinks=True);own_tree(work/'em-cache',host['buildUid'],host['buildGid'],True);D.immutable_sdk_tree(work/'emsdk')
+ # The build account wrote this tree. Root touches it only while that account is
+ # idle, freezes it first, and copies the cache only from a physical directory
+ # inside it, so a planted link cannot point the root copy at another tree.
+ need(not [r for r in N.ps_rows() if r['uid']==host['buildUid']],'Build account must be idle before the SDK freeze');D.immutable_sdk_tree(work/'emsdk')
+ cache=work/'emsdk/upstream/emscripten/cache';need(stat.S_ISDIR(cache.lstat().st_mode) and cache==cache.resolve(strict=True) and (work/'emsdk').resolve(strict=True) in cache.parents and not os.path.lexists(work/'em-cache'),'Fresh physical contained Emscripten cache copy required');shutil.copytree(cache,work/'em-cache',symlinks=True);own_tree(work/'em-cache',host['buildUid'],host['buildGid'],True)
  environment={**environment,'EMSDK_NODE':str(node)};permission_admission(native,work,host,environment,[work/'emsdk'],'activated-sdk-permissions')
  for name,args,expected in [('emsdk-node',[str(node),'--version'],'v22.16.0'),('emsdk-python',[str(python),'--version'],'Python 3.13.3')]:
   record=native.run('sdk-runtime-'+name,args,environment,work/'source',60);need(Path(record['log']['path']).read_text().strip()==expected,'Exact installed Emsdk runtime identity differs')
@@ -172,8 +181,12 @@ def freeze_emsdk(native,work,manifest,host,environment):
 def capture_outputs(work,manifest,host):
  source=work/'source';pending=[];total=0
  # Resolve and validate every required result before exporting any result.
+ # Cargo hard-links the CLI from its deps directory; a link inside the source tree is the same build output.
  for relative in OUTPUTS:
-  path=source/relative;physical=path.resolve(strict=True);need(source in physical.parents and physical.is_file(),'Required original output missing/escaping: '+relative);s=physical.stat();need(s.st_uid==host['buildUid'] and s.st_nlink==1,'Foreign/hardlinked original output');total+=s.st_size;need(total<=LIMITS['outputBytes'],'Native output bound');pending.append((relative,physical,os.readlink(path) if path.is_symlink() else None))
+  path=source/relative;physical=path.resolve(strict=True);need(source in physical.parents and physical.is_file(),'Required original output missing/escaping: '+relative);s=physical.stat();need(s.st_uid==host['buildUid'],'Foreign original output');total+=s.st_size;need(total<=LIMITS['outputBytes'],'Native output bound');pending.append((relative,physical,os.readlink(path) if path.is_symlink() else None,s))
+ links=D.link_census(source,{(s.st_dev,s.st_ino) for *_,s in pending if s.st_nlink>1})
+ for relative,physical,link,s in pending:need(D.linked_only_inside(s,links),'Externally hardlinked original output: '+relative)
+ pending=[row[:3] for row in pending]
  output=work/'capture/outputs';output.mkdir();records=[]
  for relative,physical,link in pending:
   target=output/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(physical,target);target.chmod(0o444);records.append({'sourcePath':relative,'originalSourceLink':link,'resolvedSourcePath':str(physical.relative_to(source)),**N.physical_file(target)})
@@ -184,13 +197,27 @@ def fresh_host(work,env):
  shutil.copyfile(HERE/'admit.py',work/'control/admit.py');(work/'control/admit.py').chmod(0o444);spec=importlib.util.spec_from_file_location('fresh_tree_host',work/'control/admit.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
  return module.observe(work/'control',work/'capture/host-readiness',{k:env[k] for k in ['GITHUB_ACTIONS','RUNNER_ENVIRONMENT','RUNNER_OS','RUNNER_ARCH','CHECKTRAIL_CONTROLLER_UID',*A.CONTEXT]})
 
-def observe(manifest):
- env=dict(os.environ);work=namespace(env);need(not os.path.lexists(work),'Fresh run namespace required');I.validate(manifest);started=time.monotonic();account=pwd.getpwnam('nobody');baseline=[r['pid'] for r in N.ps_rows() if r['uid']==account.pw_uid];work.mkdir(mode=0o755);work.chmod(0o755);N.owned_directory(work/'control');N.owned_directory(work/'capture');complete=False;error=None;native=None
+def whole_deadline_expired(_number,_frame):
+ """Raise the whole-run deadline, unless a phase owns a child.
+
+ Then it is stored like a deferred runner stop and the phase raises it at its
+ next checkpoint. Raised inside cleanup_owned it would be an OSError that
+ cleanup absorbs as an inspection error.
+ """
+ stop=TimeoutError('Tree original producer whole3600s deadline')
+ if N.TEARDOWN['depth']:
+  N.TEARDOWN.setdefault('deferred',stop)
+  return
+ raise stop
+
+def observe(manifest,nonce):
+ env=dict(os.environ);eligible(env,nonce);work=namespace(env);need(not os.path.lexists(work),'Fresh run namespace required');I.validate(manifest);started=time.monotonic();account=pwd.getpwnam('nobody');baseline=[r['pid'] for r in N.ps_rows() if r['uid']==account.pw_uid];work.mkdir(mode=0o755);work.chmod(0o755);N.owned_directory(work/'control');N.owned_directory(work/'capture');complete=False;error=None;native=None
  atomic(work/'control/OWNERSHIP.json',{'selection':SELECTION,'runId':env['GITHUB_RUN_ID'],'attempt':env['GITHUB_RUN_ATTEMPT'],'sourceCommit':env['GITHUB_SHA'],'upstreamSourceCommit':manifest['sourceCommit'],'buildUid':account.pw_uid,'baselineBuildUidPids':baseline,'work':str(work)})
  previous=signal.getsignal(signal.SIGALRM);need(signal.getitimer(signal.ITIMER_REAL)==(0.0,0.0),'Existing whole alarm refused')
- def expired(_number,_frame):raise TimeoutError('Tree original producer whole3600s deadline')
- signal.signal(signal.SIGALRM,expired);signal.setitimer(signal.ITIMER_REAL,WHOLE_SECONDS)
+ signal.signal(signal.SIGALRM,whole_deadline_expired);signal.setitimer(signal.ITIMER_REAL,WHOLE_SECONDS)
  try:
+  # Build-account processes are never excluded as background: any one refuses admission.
+  need(not baseline,'Build account nobody must be idle before admission')
   ready=fresh_host(work,env);need(ready['allDeclaredHostChecksObserved'] is True,'Fresh original host checks refused');(work/'control/build-home').rmdir();host=runtime_host(work,ready)
   need(shutil.disk_usage(work).free>=16*1024**3,'Original input/build scratch admission needs16GiB free');curated=I.acquire(manifest,work/'archives',P.Budget);atomic(work/'capture/CURATOR-RESULT.json',curated)
   for file in (work/'archives').iterdir():file.chmod(0o444)
@@ -217,7 +244,11 @@ class termination_unwinds:
  The workflow calls this entry point, so cancellation must unwind Native.run's
  owned-process cleanup instead of ending Python around a new-session child.
  Later signals are counted, not raised: a second one must not abort that cleanup.
+ While a phase owns a child the first stop is stored and the phase raises it at
+ a checkpoint inside its cleanup scope. `state` is the marker of the runner that
+ owns the child: Native.run's by default, common.process's for the crypto utility.
  """
+ def __init__(self,state=None):self.state=N.TEARDOWN if state is None else state
  def __enter__(self):
   self.received=[];self.previous={number:signal.getsignal(number) for number in (signal.SIGTERM,signal.SIGINT)}
   for number in self.previous:signal.signal(number,self.stopped)
@@ -227,21 +258,21 @@ class termination_unwinds:
   if len(self.received)>1:return
   stop=RunnerTermination('Operator/runner signal '+str(number))
   # Inside owned teardown the phase raises it once its group is gone and its receipt is kept.
-  if N.TEARDOWN['depth']:N.TEARDOWN['deferred']=stop;return
+  if self.state['depth']:self.state['deferred']=stop;return
   raise stop
  def __exit__(self,kind,*_):
   for number,handler in self.previous.items():signal.signal(number,handler)
-  stop=N.TEARDOWN['deferred'];N.TEARDOWN['deferred']=None
+  stop=self.state.pop('deferred',None)
   if stop is not None and kind is None:raise stop
   return False
 
 def main():
- parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='mode',required=True);produce=sub.add_parser('observe');produce.add_argument('manifest');produce.add_argument('--sha256',required=True)
+ parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='mode',required=True);produce=sub.add_parser('observe');produce.add_argument('manifest');produce.add_argument('--sha256',required=True);produce.add_argument('--nonce',required=True)
  for mode in ['stage-capture','cleanup']:sub.add_parser(mode).add_argument('work')
  args=parser.parse_args()
  if args.mode=='observe':
   with termination_unwinds():
-   file=Path(args.manifest);need(file==file.resolve(strict=True) and file.stat().st_uid==0 and M.digest(file)==args.sha256,'Frozen root input manifest required');work,result=observe(json.loads(file.read_bytes()))
+   eligible(dict(os.environ),args.nonce);file=Path(args.manifest);need(file==file.resolve(strict=True) and file.stat().st_uid==0 and M.digest(file)==args.sha256,'Frozen root input manifest required');work,result=observe(json.loads(file.read_bytes()),args.nonce)
   print(json.dumps({'work':str(work),'complete':result['complete'],'failure':result['failure']}));return 0 if result['complete'] else 1
  result=stage_capture(Path(args.work),dict(os.environ)) if args.mode=='stage-capture' else N.cleanup(Path(args.work),dict(os.environ))
  if args.mode=='cleanup':result.pop('sdkOrToolInputsDeleted',None);result.update(onlyOwnedInputCopiesDeleted=result.get('deleted',False),stockSDKOrToolInputsDeleted=False)

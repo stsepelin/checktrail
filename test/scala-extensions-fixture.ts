@@ -1,3 +1,7 @@
+import {
+  FIXTURE_LONG_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+} from "./fixture-bounds.js";
 import { access, copyFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { TestContext } from "node:test";
@@ -122,12 +126,13 @@ export function waitingScalaGenerator(mode: string) {
  public class BuildScalaGenerator {
  public static void main(String[] args)throws Exception {
  String marker=System.getenv("CHECKTRAIL_SCALA_WAITING");
- if(args.length==2){Files.writeString(Path.of(marker+".child"),Long.toString(ProcessHandle.current().pid()));while(true){if(Files.exists(Path.of(marker+".release"))){System.err.print("x".repeat(65536));System.err.flush();}Thread.sleep(10);}}
+ if(args.length==2){Files.writeString(Path.of(marker+".child"),Long.toString(ProcessHandle.current().pid()));long end=System.nanoTime()+${FIXTURE_LONG_LIFETIME_MS}L*1000000L,written=0;String reason="bound";while(end-System.nanoTime()>0&&written<${FIXTURE_WRITE_LIMIT_BYTES}L){if(Files.exists(Path.of(marker+".release"))){System.err.print("x".repeat(65536));System.err.flush();if(System.err.checkError()){reason="stream-closed";break;}written+=65536;}Thread.sleep(10);}Files.writeString(Path.of(marker+".exhausted"),reason+" "+written);return;}
  Process child=new ProcessBuilder("setsid",System.getProperty("java.home")+"/bin/java","-cp",System.getProperty("java.class.path"),"gen.BuildScalaGenerator",args[0],"child").inheritIO().start();
- while(!Files.exists(Path.of(marker+".child")))Thread.sleep(10);
+ long end=System.nanoTime()+${FIXTURE_LONG_LIFETIME_MS}L*1000000L;
+ while(!Files.exists(Path.of(marker+".child"))&&end-System.nanoTime()>0)Thread.sleep(10);
  String json="{\"parent\":"+ProcessHandle.current().pid()+",\"child\":"+child.pid()+",\"temporary\":\""+System.getenv("CHECKTRAIL_TEMP")+"\",\"token\":\"${mode}\"}";
  Files.writeString(Path.of(marker+".pending"),json);Files.move(Path.of(marker+".pending"),Path.of(marker+".ready"));
- while(true){child.isAlive();Thread.sleep(10);}
+ while(end-System.nanoTime()>0){child.isAlive();Thread.sleep(10);}
  }
  }`;
 }

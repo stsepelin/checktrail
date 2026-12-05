@@ -23,6 +23,14 @@ were exercised. Run the corresponding [required native profile](docs/NATIVE-CI.m
 when its tools are prepared. Review the profile manifest when renaming or replacing
 a required regression; skipped or missing native tests cannot satisfy CI.
 
+Create test temporary directories with `temporaryDirectory(t, prefix)` from
+`test/helpers.ts`. It removes the exact directory after every test outcome,
+including a timeout, and at process exit. Scripts remove theirs in `finally`.
+`npm test` runs the suite with its own private `TMPDIR`, fails when a
+`checktrail-*` or `ct-*` entry is left there, and removes that directory even
+when interrupted by SIGINT, SIGTERM or SIGHUP. `CHECKTRAIL_KEEP_TEST_TMPDIR=1`
+keeps it and prints its path.
+
 ## Rules and adapters
 
 Propose the failure mechanism, applicability and expected evidence before adding
@@ -37,6 +45,35 @@ configuration. Preserve operator-controlled trust and output settings.
 The executable extension protocol and original example are documented in
 `docs/EXTERNAL-ADAPTERS.md`; bundled files require explicit digests and license
 review. A protocol-conforming adapter still needs native regression evidence.
+
+## Fixture processes
+
+A test run that is interrupted cannot clean up the processes it started, and many
+lifecycle fixtures deliberately escape into their own group or session. Every
+fixture process must therefore end on its own, using `test/fixture-bounds.ts`:
+
+- A holder expires (`nodeHolder()`, or a deadline in other languages) well after
+  the product bound its test exercises. A bare `setInterval(()=>{},N)` is refused
+  by `test/fixture-bounds.test.ts`.
+- A writer stops after a lifetime and `FIXTURE_WRITE_LIMIT_BYTES`, and writes an
+  exhausted marker when it ends by itself or its stream closes. A test that proves
+  the product stops a runaway asserts that marker is absent, or asserts a signal,
+  so a fixture that merely ran out of budget never reads as stopped.
+- A loop without a condition fails the same guard until it is bounded or listed
+  there with what ends it.
+- A test that starts a detached or own-session child records it with
+  `captureFixtureProcesses()` as soon as it observes it, and passes the result
+  to `killFixtureProcesses()` in `finally` or `t.after()`. Captured processes are
+  also reaped when the test process exits or receives SIGTERM, SIGINT or SIGHUP,
+  and only while their PID still names the captured process.
+
+There is no post-suite count of orphaned processes. Orphans reparent to PID 1 with
+nothing tying them to the run that started them: products clear the environment of
+the commands they run, so a per-run marker does not reach them, concurrent suites in
+other worktrees on one machine start identical fixtures, and tool daemons (Gradle,
+Kotlin, .NET build servers) legitimately outlive a suite. Such a census would fail
+for reasons unrelated to the change under test. The self-bounding rule above is
+what keeps an interrupted run from leaving a process behind for long.
 
 ## Public examples
 

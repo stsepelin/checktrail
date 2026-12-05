@@ -28,10 +28,12 @@ import {
   retainedProvenanceReceipt,
   runProvenance,
   observeProvenanceBootstrap,
-  assertProvenanceProcessGone,
+  observeProvenanceInspection,
   removeProvenanceNotice,
   provenanceCallbackTimeoutMs,
-  type ProvenanceReceipt,
+  completeAccounting,
+  provenanceLifecycleDeadlineMs,
+  runProvenanceLifecycleControl,
 } from "./native-license-provenance-fixture.js";
 const exec = promisify(execFile);
 const selected = {
@@ -40,26 +42,6 @@ const selected = {
     "Explicit operator provenance composition profile not selected",
 };
 const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
-const completeAccounting = (receipt: ProvenanceReceipt) => {
-  assert.deepEqual(
-    receipt.audits.map((row) => row.phase),
-    ["npm-production", "npm-development", "selected-artifact-evidence"],
-  );
-  assert.deepEqual(
-    receipt.proofs.map((row) => row.family),
-    ["random-provider", "scala2", "fantomas", "context-runtime"],
-  );
-  assert.equal(receipt.unresolved.length, 4);
-  assert.ok(receipt.unresolved.every((row) => row.state === "unverified"));
-  for (const key of [
-    "legalComplianceAssessed",
-    "cryptographicVerificationExecutedByCoordinator",
-    "fullCompilerSdkBootstrapClosureVerified",
-    "completeOriginalNoticeClosureVerified",
-    "gateAComplete",
-  ] as const)
-    assert.equal(receipt[key], false);
-};
 async function cliRun(args: string[]) {
   try {
     const result = await exec(process.execPath, [cli, ...args], {
@@ -393,19 +375,9 @@ test(
         signal: control.signal,
       });
     try {
-      await observeProvenanceBootstrap(during.journal);
-      const end = Date.now() + 5000;
-      while (Date.now() < end) {
-        if (
-          await readFile(ready)
-            .then(() => true)
-            .catch(() => false)
-        )
-          break;
-        await new Promise((resolve) => setTimeout(resolve, 5));
-      }
+      await observeProvenanceBootstrap(during.journal, running);
       assert.ok(
-        await readFile(ready),
+        await observeProvenanceInspection(ready, running),
         "Actual inspection body must be reached before changing an input",
       );
       await writeFile(
@@ -773,66 +745,11 @@ test(
   "native-license-provenance lifecycle acceptance",
   { ...selected, timeout: provenanceCallbackTimeoutMs("lifecycle") },
   async (t) => {
-    // The pinned synthetic inspection executable never returns metadata. It only
-    // proves the real auditor reached its child before cancellation/deadline.
-    for (const mode of ["cancel", "timeout"]) {
-      const f = await provenanceFixture(t),
-        tools = path.join(f.root, "inspection-tools"),
-        ready = path.join(f.root, "inspection-ready.json");
-      await mkdir(tools);
-      const program = `import{writeFileSync}from'node:fs';writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid}));setInterval(()=>{},1000);\n`;
-      await writeFile(path.join(tools, "slow-inspection.mjs"), program);
-      const packed = await f.prepare({
-        npmCliFile: path.join(tools, "slow-inspection.mjs"),
-        limits: {
-          auditTimeoutMs: mode === "timeout" ? 2000 : 15000,
-          auditOutputBytes: 1024 * 1024,
-        },
+    for (const mode of ["cancel", "timeout"] as const)
+      await runProvenanceLifecycleControl(t, mode, {
+        auditTimeoutMs:
+          mode === "timeout" ? provenanceLifecycleDeadlineMs() : 15000,
       });
-      const control = new AbortController(),
-        running = runProvenance(f.project, packed.reference, {
-          signal: control.signal,
-        });
-      let child: { pid: number; temporary: string } | undefined,
-        inspection: { pid: number } | undefined;
-      try {
-        child = await observeProvenanceBootstrap(f.journal);
-        const end = Date.now() + 5000;
-        while (Date.now() < end && !inspection) {
-          inspection = await readFile(ready, "utf8")
-            .then((raw) => JSON.parse(raw) as { pid: number })
-            .catch(() => undefined);
-          if (!inspection)
-            await new Promise((resolve) => setTimeout(resolve, 5));
-        }
-        assert.ok(
-          inspection,
-          "Actual audit must reach the non-returning inspection process",
-        );
-        process.kill(inspection.pid, 0);
-        if (mode === "cancel") control.abort();
-        const report = await running;
-        assert.equal(report.outcome, "incomplete");
-        if (mode === "cancel")
-          assert.equal(report.checks[0]!.processes[0]!.cancelled, true);
-        else {
-          const receipt = retainedProvenanceReceipt(report);
-          assert.equal(receipt.audits[0]!.timedOut, true);
-          assert.ok(
-            receipt.audits.slice(1).every((row) => row.state === "unrun"),
-          );
-          completeAccounting(receipt);
-        }
-        await assertProvenanceProcessGone(child.pid);
-        await assertProvenanceProcessGone(inspection.pid);
-        await assert.rejects(
-          readFile(path.join(child.temporary, "npm-production.json")),
-        );
-      } finally {
-        control.abort();
-        await running;
-      }
-    }
     const f = await provenanceFixture(t),
       packed = await f.prepare({
         limits: { auditTimeoutMs: 15000, auditOutputBytes: 1024 },

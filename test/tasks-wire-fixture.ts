@@ -260,7 +260,7 @@ export function report(task: Record<string, unknown>) {
     .structuredContent!;
 }
 export const slow = `import {test} from 'node:test'; import fs from 'node:fs'; import {spawn} from 'node:child_process';
-test('waits', async()=> {const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit'});
+test('waits', async()=> {const child=spawn(process.execPath,['-e','setTimeout(()=>process.exit(0),120000)'],{stdio:'inherit'});
 fs.writeFileSync('.checktrail/started.json',JSON.stringify({pid:process.pid,parent:process.ppid,child:child.pid}));
 await new Promise(resolve=>setTimeout(resolve,60000));});`;
 type Pids = { pid: number; parent: number; child: number };

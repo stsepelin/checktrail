@@ -6,15 +6,12 @@ import {
   copyFile,
   lstat,
   mkdir,
-  mkdtemp,
   realpath,
-  rm,
   readFile,
   readdir,
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { tmpdir } from "node:os";
 import { createServer, type Socket } from "node:net";
 import { randomUUID } from "node:crypto";
 
@@ -35,7 +32,12 @@ import {
 import { runProcess } from "../src/runner.js";
 import { validate } from "../src/engine.js";
 import { reportSummarySchema } from "../src/schemas.js";
-import { fixture, nodeManifest, passingTest } from "./helpers.js";
+import {
+  fixture,
+  nodeManifest,
+  passingTest,
+  temporaryDirectory,
+} from "./helpers.js";
 const native = { skip: process.platform !== "win32" };
 const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 const command = (source: string, args: string[] = []) => ({
@@ -231,13 +233,13 @@ test(
     const root = await fixture(t, {}),
       ids = path.join(root, "started.json"),
       token = randomUUID();
-    const leaf = "setInterval(()=>{},1000)";
+    const leaf = "setTimeout(()=>process.exit(0),120000)";
     const source =
       "const {spawn}=require('node:child_process');const {writeFileSync}=require('node:fs');const children=[0,1].map(()=>spawn(process.execPath,['-e'," +
       JSON.stringify(leaf) +
       ",'--'," +
       JSON.stringify(token) +
-      "],{detached:true,stdio:'ignore'}));writeFileSync(process.argv[1],JSON.stringify({root:process.pid,a:children[0].pid,b:children[1].pid,temp:process.env.CHECKTRAIL_TEMP}));setInterval(()=>{},1000);";
+      "],{detached:true,stdio:'ignore'}));writeFileSync(process.argv[1],JSON.stringify({root:process.pid,a:children[0].pid,b:children[1].pid,temp:process.env.CHECKTRAIL_TEMP}));setTimeout(()=>process.exit(0),120000);";
     const unrelated = spawn(process.execPath, ["-e", leaf, "--", token], {
       stdio: "ignore",
     });
@@ -296,9 +298,13 @@ test(
   native,
   async (t) => {
     const root = await fixture(t, {});
-    const timed = await runProcess(root, command("setInterval(()=>{},1000)"), {
-      timeoutMs: 5000,
-    });
+    const timed = await runProcess(
+      root,
+      command("setTimeout(()=>process.exit(0),120000)"),
+      {
+        timeoutMs: 5000,
+      },
+    );
     assert.equal(timed.timedOut, true);
     assert.equal(
       timed.errorCode,
@@ -332,7 +338,7 @@ test(
       const over = await runProcess(
         root,
         command(
-          "process.stdout.write('é'.repeat(4096));setInterval(()=>{},1000);",
+          "process.stdout.write('é'.repeat(4096));setTimeout(()=>process.exit(0),120000);",
         ),
         { timeoutMs: 10000, maxOutputBytes: maximum },
       );
@@ -497,9 +503,10 @@ test(
 const treeSource = `
 const {spawn}=require('node:child_process');
 const fs=require('node:fs');
-const children=[0,1].map(()=>spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{detached:true,stdio:'inherit'}));
+const children=[0,1].map(()=>spawn(process.execPath,['-e','setTimeout(()=>process.exit(0),120000)'],{detached:true,stdio:'inherit'}));
 fs.writeFileSync(process.argv[1],JSON.stringify({root:process.pid,a:children[0].pid,b:children[1].pid,temp:process.env.CHECKTRAIL_TEMP}));
 const interval=setInterval(()=>{if(process.argv[2] && fs.existsSync(process.argv[2])){clearInterval(interval);process.exit(0)}},25);
+setTimeout(()=>process.exit(0),120000);
 `;
 async function treeReceipt(state: { root: number; temp: string }) {
   const file = path.join(path.dirname(state.temp), "receipt.json");
@@ -661,9 +668,8 @@ test(
     const root = await fixture(t, {}),
       ids = path.join(root, "tree.json");
     const owned = await realpath(
-      await mkdtemp(path.join(tmpdir(), "checktrail-windows-")),
+      await temporaryDirectory(t, "checktrail-windows-"),
     );
-    t.after(() => rm(owned, { recursive: true, force: true }));
     ensureWindowsTaskAccess(owned, "directory", true);
     const temporary = path.join(owned, "original-command");
     await mkdir(temporary);
@@ -738,7 +744,7 @@ test(
     });
     const sibling = spawn(
       process.execPath,
-      ["-e", "setInterval(()=>{},1000)"],
+      ["-e", "setTimeout(()=>process.exit(0),120000)"],
       { stdio: "ignore" },
     );
     const siblingClosed = once(sibling, "close");

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { lifecycleChildBody } from "./lifecycle-child-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 
 async function waitForFile(filename: string, child: ChildProcess) {
   const deadline = performance.now() + 5000;
@@ -26,10 +26,7 @@ async function waitForFile(filename: string, child: ChildProcess) {
 test("lifecycle child publication withholds empty and partial PID writes until complete", async (t) => {
   for (const state of ["empty", "partial"] as const) {
     await t.test(state, async (t) => {
-      const root = await mkdtemp(
-        path.join(tmpdir(), "checktrail-child-publication-"),
-      );
-      t.after(() => rm(root, { recursive: true, force: true }));
+      const root = await temporaryDirectory(t, "checktrail-child-publication-");
       const marker = path.join(root, "child"),
         opened = path.join(root, "opened"),
         release = path.join(root, "release");

@@ -602,6 +602,15 @@ Linux x64 preparation/controller profile and generated refusal controls. Native
 source-build acceptance, compiler/SDK ancestry and complete notice closure remain
 separate; this adds no product discovery or language-adapter execution mode.
 
+The manual [A09 JVM producer carrier](GATE-A-A09-JVM-PRODUCERS.md) runs the
+original Scala 2.13.18, scala-asm, JLine 3.29.0 and JLine native recipes, one per
+hosted Ubuntu 24.04 job inside the five-hour budget, with every consumed JDK
+checked against its publisher signature. It is prepared and has not run, so no
+build facet is claimed. Temurin 8 and 25 stay source-built; the binaries consumers
+used are joined to Adoptium by their
+[publisher signatures](TEMURIN-PUBLISHER-ATTESTATION.md), which is not section 2a
+publisher attestation. This adds no product discovery or adapter execution mode.
+
 The operator-only [evaluation configuration inspector](EVALUATION-CONFIGURATION.md)
 binds three configuration and seven procedure files to a pinned protocol through
 the shared library and a repository setup script. It retains missing or changed

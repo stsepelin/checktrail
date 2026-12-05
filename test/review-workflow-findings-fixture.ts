@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { performance } from "node:perf_hooks";
-import { writeFile, mkdtemp, chmod, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile, chmod } from "node:fs/promises";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -23,6 +22,7 @@ import {
   response,
   source,
 } from "./review-workflow-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 export const options = {
   allowReviewSource: true,
   candidateScope: "all" as const,
@@ -277,11 +277,11 @@ export async function complete(
   };
 }
 export async function auditFile(t: TestContext) {
-  const directory = await mkdtemp(
-    path.join(tmpdir(), "checktrail-original-findings-audit-"),
+  const directory = await temporaryDirectory(
+    t,
+    "checktrail-original-findings-audit-",
   );
   await chmod(directory, 0o700);
-  t.after(() => rm(directory, { recursive: true, force: true }));
   return path.join(directory, "epoch.jsonl");
 }
 export async function channel(

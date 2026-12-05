@@ -120,13 +120,124 @@ def archive_rows():
     return rows
 
 
+SHARED_SIGNED_AT = '2026-08-22T15:13:30Z'
+SHARED_SIGNATURE_DIGEST = '4' * 64
+TPN_ORIGIN = m.SHARED_TAG + ':' + m.NOTICE_ORIGINS[0]['sourceMember']
+WINDOWS_DESKTOP_TPN = m.NOTICE_ORIGINS[1]['archiveMember']
+WINDOWS_DESKTOP_ORIGIN = m.SHARED_TAG + ':' + m.NOTICE_ORIGINS[1]['sourceMember']
+
+
+def inventory_row(bytes_, digest):
+    return {'bytes': bytes_, 'sha256': digest, 'lfSha256': digest, 'normalisedSha256': digest}
+
+
+# Source notice files the synthetic rows refer to, by release.
+SOURCE_FILES = {
+    m.TAG: {'LICENSE.TXT': inventory_row(1115, 'd' * 64), 'THIRD-PARTY-NOTICES.txt': inventory_row(4099, '6' * 64)},
+    m.SHARED_TAG: {'LICENSE.TXT': inventory_row(1115, 'd' * 64), 'src/x/THIRD-PARTY-NOTICES.TXT': inventory_row(1370, '7' * 64),
+                   m.NOTICE_ORIGINS[0]['sourceMember']: inventory_row(4099, 'b' * 64),
+                   m.NOTICE_ORIGINS[1]['sourceMember']: dict(inventory_row(1115, '8' * 64), lfSha256='d' * 64),
+                   **{path: inventory_row(1370, 'f' * 64) for _, path in m.TPN_INPUTS if path is not None and path != m.NOTICE_ORIGINS[1]['sourceMember']}},
+}
+
+
+def pin_inventories(sources):
+    """Point the verifier's inventory pins at these synthetic inventories."""
+    for source in sources:
+        source['noticeFilesSha256'] = m.canonical_digest(sorted([name, value['sha256']] for name, value in source['files'].items()))
+        source['noticeFiles'] = len(source['files'])
+        m.SOURCE_INVENTORY_SHA256[source['tag']] = m.canonical_digest(source['files'])
+
+
+SYNTHETIC_HEADING_ONLY = [{'line': 36, 'text': 'License notice for synthetic corefx', 'withinSection': 'License notice for Synthetic Alpha'}]
+
+
+def section_rows():
+    return [{'title': '(preamble)', 'line': 1, 'sha256': '1' * 64, 'sourceMember': m.TAG + ':THIRD-PARTY-NOTICES.txt', 'match': 'identical-section'},
+            {'title': 'License notice for Synthetic Alpha', 'line': 11, 'sha256': '2' * 64, 'sourceMember': m.SHARED_TAG + ':src/x/THIRD-PARTY-NOTICES.TXT',
+             'match': 'body-contained'},
+            {'title': 'License notice for Synthetic Widget', 'line': 137, 'sha256': '3' * 64, 'sourceMember': None, 'match': None}]
+
+
+def sections_row():
+    rows = section_rows()
+    return {'member': 'ThirdPartyNotices.txt', 'bytes': 4099, 'sha256': 'b' * 64, 'lfSha256': 'b' * 64, 'relation': 'sections',
+            'origin': {'sourceMember': TPN_ORIGIN, 'relation': 'different'}, 'sections': 3, 'sectionsMatched': 2,
+            'matchedBy': {'identical-section': 1, 'body-contained': 1}, 'unmatchedSections': ['License notice for Synthetic Widget'],
+            'sectionsSha256': m.canonical_digest(rows), 'sectionRows': rows, 'inputSections': input_section_rows(), 'headingOnlyLines': copy.deepcopy(SYNTHETIC_HEADING_ONLY)}
+
+
+def input_section_rows():
+    return [{'title': 'License notice for Synthetic Alpha', 'line': 11, 'bodyLines': 7, 'sha256': '2' * 64,
+             'inputMember': m.SHARED_TAG + ':' + m.TPN_INPUTS[0][1], 'match': 'identical-section'},
+            {'title': 'License notice for Synthetic Gamma', 'line': 37, 'bodyLines': 0, 'sha256': '5' * 64, 'inputMember': None, 'match': None},
+            {'title': 'License notice for Synthetic Widget', 'line': 137, 'bodyLines': 5, 'sha256': '3' * 64, 'inputMember': None, 'match': None}]
+
+
+def tpn_identical_row():
+    return {'member': 'ThirdPartyNotices.txt', 'bytes': 4099, 'sha256': 'b' * 64, 'lfSha256': 'b' * 64, 'relation': 'byte-identical',
+            'sourceMembers': [TPN_ORIGIN], 'origin': {'sourceMember': TPN_ORIGIN, 'relation': 'byte-identical'}, 'inputSections': input_section_rows(),
+            'headingOnlyLines': copy.deepcopy(SYNTHETIC_HEADING_ONLY)}
+
+
 def notice_members():
-    rows = [{'member': 'LICENSE.txt', 'bytes': 1116, 'sha256': 'a' * 64, 'relation': 'byte-identical', 'sourceMembers': ['LICENSE.TXT']},
-            {'member': 'ThirdPartyNotices.txt', 'bytes': 4099, 'sha256': 'b' * 64, 'relation': 'sections', 'sections': 3, 'sectionsMatched': 2,
-             'matchedBy': {'identical-section': 1, 'body-contained': 1}, 'unmatchedSections': ['License notice for Synthetic Widget']}]
-    rows += [{'member': name, 'bytes': 1115, 'sha256': 'd' * 64, 'relation': 'byte-identical', 'sourceMembers': ['LICENSE.TXT']}
-             for name in m.ARCHIVE_NOTICE_MEMBERS[2:]]
+    rows = [{'member': 'LICENSE.txt', 'bytes': 1115, 'sha256': 'd' * 64, 'lfSha256': 'd' * 64, 'relation': 'byte-identical',
+             'sourceMembers': [m.TAG + ':LICENSE.TXT']},
+            sections_row()]
+    for name in m.ARCHIVE_NOTICE_MEMBERS[2:]:
+        if name == WINDOWS_DESKTOP_TPN:
+            rows.append({'member': name, 'bytes': 1137, 'sha256': '9' * 64, 'lfSha256': 'd' * 64, 'normalisedSha256': '8' * 64,
+                         'relation': 'text-identical-after-line-ending-normalisation', 'sourceMembers': [WINDOWS_DESKTOP_ORIGIN],
+                         'origin': {'sourceMember': WINDOWS_DESKTOP_ORIGIN, 'relation': 'identical-after-line-ending-conversion'}})
+        else:
+            rows.append({'member': name, 'bytes': 1115, 'sha256': 'd' * 64, 'lfSha256': 'd' * 64, 'relation': 'byte-identical',
+                         'sourceMembers': [m.TAG + ':LICENSE.TXT', m.SHARED_TAG + ':LICENSE.TXT']})
     return rows
+
+
+def notice_origin_rows():
+    rows = []
+    for origin in m.NOTICE_ORIGINS:
+        row = {'archiveMember': origin['archiveMember'], 'sourceMember': m.SHARED_TAG + ':' + origin['sourceMember'],
+               'producedBy': {'member': origin['producedBy'], 'bytes': 5838, 'sha256': 'f' * 64}, 'statement': origin['statement'], 'statementFound': True}
+        if origin['project'] is not None:
+            row.update(project=origin['project'], projectPresent=True)
+        rows.append(row)
+    return rows
+
+
+def notices_block():
+    return {'sources': [{'tag': tag, 'commit': commit, 'noticeFiles': len(SOURCE_FILES[tag]), 'files': copy.deepcopy(SOURCE_FILES[tag]),
+                         'noticeFilesSha256': m.canonical_digest(sorted([name, value['sha256']] for name, value in SOURCE_FILES[tag].items()))}
+                        for tag, commit in ((m.TAG, m.COMMIT), (m.SHARED_TAG, m.SHARED_COMMIT))],
+            'sourceRootNotices': [{'member': name, 'bytes': 1, 'sha256': 'c' * 64} for name in m.SOURCE_ROOT_NOTICES],
+            'origins': notice_origin_rows(),
+            'regenerator': {'member': m.TPN_REGENERATOR['member'], 'bytes': 1843, 'sha256': 'f' * 64, 'statement': m.TPN_REGENERATOR['statement'],
+                            'statementFound': True, 'repositories': list(m.TPN_REGENERATOR['repositories']),
+                            'output': m.SHARED_TAG + ':' + m.TPN_REGENERATOR['output']},
+            'generatorInputs': [{'repository': name, 'sourceMember': None} if path is None else
+                                dict({k: SOURCE_FILES[m.SHARED_TAG][path][k] for k in ('bytes', 'sha256')}, repository=name, sourceMember=m.SHARED_TAG + ':' + path)
+                                for name, path in m.TPN_INPUTS],
+            'archives': [{'rid': rid, 'members': notice_members()} for rid in m.SDK_ARCHIVES]}
+
+
+def shared_source():
+    return {'tag': m.SHARED_TAG, 'commit': m.SHARED_COMMIT, 'role': 'synthetic',
+            'githubRelease': {'publishedAt': m.SHARED_RELEASE_PUBLISHED_AT,
+                              'assets': [{'name': m.SHARED_TAG_SIGNATURE_ASSET, 'bytes': 827, 'digest': 'sha256:' + SHARED_SIGNATURE_DIGEST}]},
+            'tagRef': {'objectType': 'commit', 'objectSha': m.SHARED_COMMIT, 'authenticated': False},
+            'tagArchive': dict(m.SHARED_TAG_ARCHIVE, url=m.SHARED_TAG_ARCHIVE_URL, httpStatus=200, paxGlobalComment=m.SHARED_COMMIT, summary=dict(SUMMARY)),
+            'signature': {'url': m.SHARED_TAG_SIGNATURE_URL, 'httpStatus': 200, 'bytes': 827, 'sha256': SHARED_SIGNATURE_DIGEST,
+                          'releaseAssetDigest': 'sha256:' + SHARED_SIGNATURE_DIGEST, 'facts': {'createdAt': SHARED_SIGNED_AT, 'issuerKeyId': FPR[-16:]},
+                          'gpgv': validsig(created=SHARED_SIGNED_AT), 'fingerprintAsserted': True,
+                          'mutationControl': {'mutation': 'synthetic', 'changed': badsig(), 'restored': validsig(created=SHARED_SIGNED_AT)}},
+            'binding': dict(m.SHARED_BINDING_FILE, member=m.SHARED_BINDING_MEMBER, dependencies=copy.deepcopy(list(m.SHARED_BINDING_ROWS)))}
+
+
+for _tag in SOURCE_FILES:
+    m.SOURCE_INVENTORY_SHA256[_tag] = m.canonical_digest(SOURCE_FILES[_tag])
+m.INPUT_SECTIONS_SHA256 = {'b' * 64: {'inputSections': m.canonical_digest(input_section_rows()),
+                                      'headingOnlyLines': m.canonical_digest(SYNTHETIC_HEADING_ONLY)}}
 
 
 def valid_record():
@@ -151,10 +262,11 @@ def valid_record():
                           'facts': {'createdAt': SOURCE_SIGNED_AT, 'issuerKeyId': FPR[-16:]}, 'gpgv': validsig(), 'fingerprintAsserted': True,
                           'mutationControl': {'mutation': 'synthetic', 'changed': badsig(), 'restored': validsig()}},
             'commitArchive': dict(m.COMMIT_ARCHIVE, paxGlobalComment=m.COMMIT, summary=dict(SUMMARY)),
-            'archiveEquality': {'compared': [], 'onlyInTagArchive': [], 'onlyInCommitArchive': [], 'differing': [], 'differences': 0},
+            'archiveEquality': {'compared': list(m.ARCHIVE_COMPARED_FIELDS), 'onlyInTagArchive': [], 'onlyInCommitArchive': [], 'differing': [], 'differences': 0},
             'recipe': {'members': [dict(row) for row in m.RECIPE_PINS], 'operatorProfile': m.SOURCE_PROFILE_PATH,
                        'buildArgv': argv, 'buildArgvSha256': m.canonical_digest(argv), 'executed': False},
         },
+        'sharedSource': shared_source(),
         'binary': {'status': 'blocked', 'publisherSignatureVerified': False, 'verifiedBy': None,
                    'reason': m.CMS_BLOCK_REASON + ' ' + m.BINARY_BLOCK_REASON,
                    'cmsTrust': {'trustRoot': dict(m.CMS_TRUST_ROOT), 'signer': dict(m.CMS_SIGNER), 'purpose': 'codesign', 'systemTrustStoreUsed': False,
@@ -171,8 +283,7 @@ def valid_record():
                                                 'layers': copy.deepcopy(LAYERS[platform]), 'identical': FILES,
                                                 'differing': [], 'absentFromImage': 0, 'archiveMembersCompared': FILES, 'imageOnly': []}
                                                for platform, value in sorted(m.IMAGE_PLATFORMS.items())]}},
-        'notices': {'sourceRootNotices': [{'member': name, 'bytes': 1, 'sha256': 'c' * 64} for name in m.SOURCE_ROOT_NOTICES],
-                    'archives': [{'rid': rid, 'members': notice_members()} for rid in m.SDK_ARCHIVES]},
+        'notices': notices_block(),
         'unresolvedInputs': [{'id': 'binary-publisher-signature', 'upstreamIssue': m.UPSTREAM_ISSUE, 'reason': 'synthetic'}]
                             + [{'id': 'notice:%s:ThirdPartyNotices.txt' % rid, 'reason': 'synthetic'} for rid in m.SDK_ARCHIVES]
                             + [{'id': 'a02', 'reason': 'synthetic'}],
@@ -245,10 +356,10 @@ def resolve(record):
     """Every requirement met except A02, which this profile cannot evidence."""
     cms_verify(record)
     for archive in record['notices']['archives']:
-        archive['members'][1] = {'member': 'ThirdPartyNotices.txt', 'bytes': 4099, 'sha256': 'b' * 64,
-                                 'relation': 'text-identical-after-line-ending-normalisation', 'sourceMembers': ['THIRD-PARTY-NOTICES.txt']}
+        archive['members'][1] = tpn_identical_row()
     record['unresolvedInputs'] = [{'id': 'a02', 'reason': 'synthetic'}]
     record['requirements'] = {name: {'state': 'verified'} for name in m.REQUIREMENTS}
+    record['requirements']['completeNoticesReconciledWithSource'] = {'state': 'verified', 'route': m.NOTICES_ROUTE}
     record['requirements']['a02DependencyClosed'] = {'state': 'not-verified', 'reason': 'synthetic'}
     return record
 
@@ -764,10 +875,9 @@ class RecordControls(unittest.TestCase):
     def test_line_ending_normalised_notice_counts_as_reconciled(self):
         record = valid_record()
         for archive in record['notices']['archives']:
-            archive['members'][1] = {'member': 'ThirdPartyNotices.txt', 'bytes': 4099, 'sha256': 'b' * 64,
-                                     'relation': 'text-identical-after-line-ending-normalisation', 'sourceMembers': ['THIRD-PARTY-NOTICES.txt']}
+            archive['members'][1] = dict(tpn_identical_row(), relation='text-identical-after-line-ending-normalisation', normalisedSha256='b' * 64)
         record['unresolvedInputs'] = [row for row in record['unresolvedInputs'] if not row['id'].startswith('notice:')]
-        record['requirements']['completeNoticesReconciledWithSource'] = {'state': 'verified'}
+        record['requirements']['completeNoticesReconciledWithSource'] = {'state': 'verified', 'route': m.NOTICES_ROUTE}
         self.assertFalse(m.check_record(record)['a05Closed'])
 
     def test_source_root_notices_missing(self):
@@ -1154,10 +1264,8 @@ class OpenPgpControls(unittest.TestCase):
 
 class ArchiveControls(unittest.TestCase):
     def setUp(self):
-        self.directory = tempfile.mkdtemp()
-
-    def tearDown(self):
-        shutil.rmtree(self.directory)
+        self.directory = tempfile.mkdtemp(prefix='checktrail-attestation-')
+        self.addCleanup(shutil.rmtree, self.directory)
 
     def entries(self, name, data, prefix=None, keep=None):
         return m.tar_entries(write(self.directory, name, data), prefix=prefix, keep=keep)
@@ -1243,7 +1351,7 @@ class NoticeControls(unittest.TestCase):
     def test_a_title_only_section_is_not_matched_by_its_empty_body(self):
         # An empty notice file in the source would otherwise contain every empty body.
         source = dict(self.SOURCE, **{'src/empty/LICENSE': b'\n'})
-        archive = b'License notice for Gamma\n\nLicense notice for Alpha\n-------------------\n\nAlpha text 137\n'
+        archive = b'Intro\n\nLicense notice for Gamma\n-----\n\nLicense notice for Alpha\n-------------------\n\nAlpha text 137\n'
         row = m.reconcile_notice('ThirdPartyNotices.txt', archive, source)
         self.assertEqual(row['unmatchedSections'], ['License notice for Gamma'])
         self.assertFalse(m.notice_reconciled(row))
@@ -1260,8 +1368,9 @@ class NoticeControls(unittest.TestCase):
         self.assertEqual((row['sections'], row['unmatchedSections']), (2, []))
 
     def test_a_title_only_section_is_not_matched_by_an_identical_title_only_section(self):
-        source = dict(self.SOURCE, **{'src/x/THIRD-PARTY-NOTICES.TXT': b'License notice for Gamma\n\nLicense notice for Delta\n\nDelta 137\n'})
-        archive = b'License notice for Gamma\n\nLicense notice for Alpha\n-------------------\n\nAlpha text 137\n'
+        source = dict(self.SOURCE, **{'src/x/THIRD-PARTY-NOTICES.TXT': (b'Intro 2\n\nLicense notice for Gamma\n-----\n\n'
+                                                                        b'License notice for Delta\n-----\n\nDelta 137\n')})
+        archive = b'Intro\n\nLicense notice for Gamma\n-----\n\nLicense notice for Alpha\n-------------------\n\nAlpha text 137\n'
         row = m.reconcile_notice('ThirdPartyNotices.txt', archive, source)
         self.assertEqual(row['unmatchedSections'], ['License notice for Gamma'])
 
@@ -1271,12 +1380,735 @@ class NoticeControls(unittest.TestCase):
         self.assertFalse(m.notice_reconciled(row))
 
 
-class LayerControls(unittest.TestCase):
+
+def shared(record):
+    return record['sharedSource']
+
+
+def tpn_rows(record):
+    return [row for archive in record['notices']['archives'] for row in archive['members'] if row['member'] == 'ThirdPartyNotices.txt']
+
+
+class SharedSourceRecordControls(unittest.TestCase):
+    """check_record over the shared-component source release, notice origins and retained section rows."""
+
+    def refused(self, record, pattern):
+        with self.assertRaisesRegex(m.Refused, pattern):
+            m.check_record(record)
+
+    def test_archive_comparison_dropping_a_field(self):
+        record = valid_record()
+        record['source']['archiveEquality']['compared'] = [field for field in m.ARCHIVE_COMPARED_FIELDS if field != 'mode']
+        self.refused(record, 'Archive comparison covers other fields')
+
+    def test_archive_comparison_with_an_extra_field(self):
+        record = valid_record()
+        record['source']['archiveEquality']['compared'] = list(m.ARCHIVE_COMPARED_FIELDS) + ['mtime']
+        self.refused(record, 'Archive comparison covers other fields')
+
+    def test_shared_source_missing(self):
+        record = valid_record()
+        del record['sharedSource']
+        self.refused(record, 'Shared-component source release is missing')
+
+    def test_shared_source_of_another_tag(self):
+        record = valid_record()
+        shared(record)['tag'] = 'v10.0.113'
+        self.refused(record, 'Shared-component source release identity differs')
+
+    def test_shared_tag_ref_naming_another_commit(self):
+        record = valid_record()
+        shared(record)['tagRef']['objectSha'] = 'f' * 40
+        self.refused(record, 'Shared-component tag does not name the pinned commit')
+
+    def test_shared_release_date_changed(self):
+        record = valid_record()
+        shared(record)['githubRelease']['publishedAt'] = '2026-09-09T13:06:11Z'
+        self.refused(record, 'Shared-component release date differs')
+
+    def test_shared_archive_of_other_bytes(self):
+        record = valid_record()
+        shared(record)['tagArchive']['sha256'] = 'f' * 64
+        self.refused(record, 'Shared-component tag archive identity differs')
+
+    def test_shared_archive_carrying_another_commit(self):
+        record = valid_record()
+        shared(record)['tagArchive']['paxGlobalComment'] = m.COMMIT
+        self.refused(record, 'Shared-component tag archive does not carry the pinned commit')
+
+    def test_shared_signature_not_the_release_asset(self):
+        record = valid_record()
+        shared(record)['githubRelease']['assets'][0]['digest'] = 'sha256:' + 'f' * 64
+        self.refused(record, 'Shared-component signature differs from its release asset')
+
+    def test_shared_signature_badsig(self):
+        record = valid_record()
+        shared(record)['signature']['gpgv'] = badsig()
+        self.refused(record, 'Shared-component tag archive signature is not a valid signature by the pinned key')
+
+    def test_shared_signature_by_another_key(self):
+        record = valid_record()
+        shared(record)['signature']['gpgv'] = validsig(fingerprint=OTHER_FPR, created=SHARED_SIGNED_AT)
+        self.refused(record, 'Shared-component tag archive signature is not a valid signature by the pinned key')
+
+    def test_shared_signature_time_differing_from_the_packet(self):
+        record = valid_record()
+        shared(record)['signature']['facts']['createdAt'] = '2026-08-22T15:13:31Z'
+        self.refused(record, 'disagree on the signature time')
+
+    def test_shared_signature_issuer_of_another_key(self):
+        record = valid_record()
+        shared(record)['signature']['facts']['issuerKeyId'] = OTHER_FPR[-16:]
+        self.refused(record, 'Shared-component signature issuer is not the pinned key')
+
+    def test_shared_changed_archive_accepted(self):
+        record = valid_record()
+        shared(record)['signature']['mutationControl']['changed'] = validsig(created=SHARED_SIGNED_AT)
+        self.refused(record, 'Changed shared-component tag archive was not refused')
+
+    def test_shared_archive_not_verifying_again(self):
+        record = valid_record()
+        shared(record)['signature']['mutationControl']['restored'] = badsig()
+        self.refused(record, 'Unchanged shared-component tag archive did not verify again')
+
+    def test_binding_naming_another_commit(self):
+        record = valid_record()
+        shared(record)['binding']['dependencies'][1]['sha'] = 'f' * 40
+        self.refused(record, 'does not bind the shared-component commit')
+
+    def test_binding_without_a_dependency(self):
+        record = valid_record()
+        shared(record)['binding']['dependencies'].pop()
+        self.refused(record, 'does not bind the shared-component commit')
+
+    def test_binding_of_another_runtime_version(self):
+        record = valid_record()
+        shared(record)['binding']['dependencies'][0]['version'] = '10.0.11'
+        self.refused(record, 'does not bind the shared-component commit')
+
+    def test_binding_version_sharing_only_a_prefix(self):
+        record = valid_record()
+        shared(record)['binding']['dependencies'][0]['version'] = '10.0.120'
+        self.refused(record, 'does not bind the shared-component commit')
+
+    def test_binding_from_another_manifest_file(self):
+        record = valid_record()
+        shared(record)['binding']['sha256'] = 'f' * 64
+        self.refused(record, 'does not bind the shared-component commit')
+
+    def test_binding_with_another_servicing_suffix(self):
+        record = valid_record()
+        shared(record)['binding']['dependencies'][3]['version'] = '10.0.12-servicing.26422.137'
+        self.refused(record, 'does not bind the shared-component commit')
+
+    def test_binding_naming_another_uri(self):
+        record = valid_record()
+        shared(record)['binding']['dependencies'][0]['uri'] = 'https://example.invalid/dotnet-dotnet'
+        self.refused(record, 'does not bind the shared-component commit')
+
+    def test_binding_with_the_published_rows_is_accepted(self):
+        record = valid_record()
+        self.assertEqual([row['version'] for row in shared(record)['binding']['dependencies']], ['10.0.12'] * 3 + ['10.0.12-servicing.26422.108'])
+        self.assertFalse(m.check_record(record)['a05Closed'])
+
+    def test_notice_sources_without_the_shared_release(self):
+        record = valid_record()
+        record['notices']['sources'] = record['notices']['sources'][:1]
+        self.refused(record, 'Notice source releases differ')
+
+    def test_origin_naming_another_source_member(self):
+        record = valid_record()
+        record['notices']['origins'][0]['sourceMember'] = m.SHARED_TAG + ':src/runtime/THIRD-PARTY-NOTICES.TXT'
+        self.refused(record, 'Notice origins differ from the pinned build steps')
+
+    def test_origin_dropped(self):
+        record = valid_record()
+        record['notices']['origins'] = record['notices']['origins'][1:]
+        self.refused(record, 'Notice origins differ from the pinned build steps')
+
+    def test_origin_statement_found_in_an_unread_build_file(self):
+        record = valid_record()
+        del record['notices']['origins'][0]['producedBy']['sha256']
+        self.refused(record, 'statement found in a build file that was not read')
+
+    def test_origin_outcome_not_a_boolean(self):
+        record = valid_record()
+        record['notices']['origins'][1]['projectPresent'] = 'yes'
+        self.refused(record, 'Notice origin outcome is not a boolean')
+
+    def test_resolved_notices_with_their_origins_are_accepted(self):
+        summary = m.check_record(resolve(valid_record()))
+        self.assertEqual((summary['unresolved'], summary['a05Closed']), (1, False))
+
     def setUp(self):
-        self.directory = tempfile.mkdtemp()
+        self.saved_pins = (dict(m.SOURCE_INVENTORY_SHA256), copy.deepcopy(m.INPUT_SECTIONS_SHA256))
 
     def tearDown(self):
+        m.SOURCE_INVENTORY_SHA256.clear()
+        m.SOURCE_INVENTORY_SHA256.update(self.saved_pins[0])
+        m.INPUT_SECTIONS_SHA256 = self.saved_pins[1]
+
+    def with_other_identical_file(self, record):
+        record['notices']['sources'][0]['files']['THIRD-PARTY-NOTICES.txt'] = inventory_row(4099, 'b' * 64)
+        pin_inventories(record['notices']['sources'])
+        return record
+
+    def test_notice_identical_to_another_source_file_than_its_origin(self):
+        record = self.with_other_identical_file(resolve(valid_record()))
+        for row in tpn_rows(record):
+            row['sourceMembers'] = [m.TAG + ':THIRD-PARTY-NOTICES.txt']
+            row['origin']['relation'] = 'different'
+        self.refused(record, 'Unreconciled notice is not an unresolved input: ThirdPartyNotices.txt')
+
+    def test_origin_claimed_identical_while_its_recorded_file_differs(self):
+        record = resolve(valid_record())
+        record['notices']['sources'][1]['files'][m.NOTICE_ORIGINS[0]['sourceMember']]['sha256'] = 'c' * 64
+        pin_inventories(record['notices']['sources'])
+        for row in tpn_rows(record):
+            row['relation'] = 'text-identical-after-line-ending-normalisation'
+            row['sourceMembers'] = [m.TAG + ':THIRD-PARTY-NOTICES.txt']
+        record = self.with_other_identical_file(record)
+        self.refused(record, 'Unreconciled notice is not an unresolved input: ThirdPartyNotices.txt')
+
+    def test_origin_comparison_missing(self):
+        record = resolve(valid_record())
+        del tpn_rows(record)[0]['origin']
+        self.refused(record, 'Notice origin comparison is missing: ThirdPartyNotices.txt')
+
+    def test_project_outcome_dropped(self):
+        record = resolve(valid_record())
+        del record['notices']['origins'][1]['projectPresent']
+        self.refused(record, 'Notice origin project outcome does not match its project')
+
+    def test_project_outcome_on_an_origin_without_a_project(self):
+        record = resolve(valid_record())
+        record['notices']['origins'][0]['projectPresent'] = True
+        self.refused(record, 'Notice origin project outcome does not match its project')
+
+    def test_regenerator_statement_not_found(self):
+        record = valid_record()
+        record['notices']['regenerator']['statementFound'] = False
+        self.refused(record, 'Notice regenerator was not observed as pinned')
+
+    def test_regenerator_repositories_not_observed(self):
+        record = valid_record()
+        record['notices']['regenerator']['repositories'] = []
+        self.refused(record, 'Notice regenerator was not observed as pinned')
+
+    def test_regenerator_input_of_other_bytes(self):
+        record = valid_record()
+        record['notices']['generatorInputs'][0]['sha256'] = 'c' * 64
+        self.refused(record, 'Notice regenerator input differs from its recorded source notice file')
+
+    def test_source_member_absent_from_the_inventory(self):
+        record = valid_record()
+        record['notices']['archives'][0]['members'][0]['sourceMembers'] = [m.SHARED_TAG + ':nonexistent.txt']
+        self.refused(record, 'not in the recorded source notice files: v10.0.112:nonexistent.txt')
+
+    def test_byte_identical_claim_contradicted_by_sizes(self):
+        record = valid_record()
+        record['notices']['archives'][0]['members'][0]['bytes'] = 1116
+        self.refused(record, 'Byte-identical notice differs from its recorded source member')
+
+    def test_line_ending_claim_contradicted_by_the_inventory(self):
+        record = valid_record()
+        row = [row for row in record['notices']['archives'][0]['members'] if row['member'] == WINDOWS_DESKTOP_TPN][0]
+        row['lfSha256'] = 'c' * 64
+        self.refused(record, 'Line-ending-converted notice differs from its recorded source member')
+
+    def test_line_ending_claim_on_a_source_matching_only_after_normalisation(self):
+        record = valid_record()
+        record['notices']['sources'][0]['files']['LICENSE.TXT']['lfSha256'] = '5' * 64
+        pin_inventories(record['notices']['sources'])
+        row = [row for row in record['notices']['archives'][0]['members'] if row['member'] == WINDOWS_DESKTOP_TPN][0]
+        row['sourceMembers'] = [WINDOWS_DESKTOP_ORIGIN, m.TAG + ':LICENSE.TXT']
+        self.refused(record, 'Line-ending-converted notice differs from its recorded source member: v10.0.401:LICENSE.TXT')
+
+    def test_inventory_differing_from_its_pin(self):
+        record = valid_record()
+        record['notices']['sources'][1]['files']['LICENSE.TXT']['lfSha256'] = '5' * 64
+        self.refused(record, 'Source notice inventory of v10.0.112 differs from its pin')
+
+    def test_inventory_from_another_scan_with_its_own_count_and_digest(self):
+        record = valid_record()
+        source = record['notices']['sources'][0]
+        source['files']['LICENSE-2.TXT'] = inventory_row(1115, '5' * 64)
+        source['noticeFiles'] = len(source['files'])
+        source['noticeFilesSha256'] = m.canonical_digest(sorted([name, value['sha256']] for name, value in source['files'].items()))
+        self.refused(record, 'Source notice inventory of v10.0.401 differs from its pin')
+
+    def test_input_marked_missing_while_in_the_inventory(self):
+        record = valid_record()
+        record['notices']['generatorInputs'][-1]['missing'] = True
+        self.refused(record, 'Notice regenerator input presence differs from the source notice inventory')
+
+    def test_input_absent_from_the_inventory_without_its_missing_mark(self):
+        record = valid_record()
+        del record['notices']['sources'][1]['files'][m.TPN_INPUTS[-1][1]]
+        pin_inventories(record['notices']['sources'])
+        self.refused(record, 'Notice regenerator input presence differs from the source notice inventory')
+
+    def test_input_attribution_changed(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[1]['inputSections'][0]['inputMember'] = m.SHARED_TAG + ':' + m.TPN_INPUTS[-1][1]
+        self.refused(record, 'Notice section provenance rows differ from their pin')
+
+    def test_heading_only_lines_changed(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[0]['headingOnlyLines'][0]['line'] = 37
+        self.refused(record, 'Notice section provenance rows differ from their pin')
+
+    def test_standalone_license_reconciled_by_sections(self):
+        record = resolve(valid_record())
+        for archive in record['notices']['archives']:
+            archive['members'][0] = dict(sections_row(), member='LICENSE.txt', sectionRows=[dict(section_rows()[0])], sections=1, sectionsMatched=1,
+                                         matchedBy={'identical-section': 1, 'body-contained': 0}, unmatchedSections=[])
+            del archive['members'][0]['origin']
+            archive['members'][0]['sectionsSha256'] = m.canonical_digest(archive['members'][0]['sectionRows'])
+        self.refused(record, 'A standalone notice is reconciled only as a whole file: LICENSE.txt')
+
+    def test_standalone_sections_do_not_reconcile_a_notice(self):
+        row = {'relation': 'sections', 'sections': 1, 'sectionsMatched': 1, 'unmatchedSections': []}
+        self.assertFalse(m.notice_reconciled(dict(row, member='sdk/10.0.401/Sdks/X/LICENSE.txt')))
+        self.assertTrue(m.notice_reconciled(dict(row, member='sdk/10.0.401/Sdks/X/THIRD-PARTY-NOTICES.TXT')))
+
+    def test_standalone_license_is_not_split_into_sections(self):
+        source = {m.TAG + ':THIRD-PARTY-NOTICES.txt': b'Intro\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend\n'}
+        row = m.reconcile_notice('LICENSE.txt', b'Intro\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend 2\n', source)
+        self.assertEqual(row['relation'], 'unmatched')
+        row = m.reconcile_notice('ThirdPartyNotices.txt', b'Intro\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend 2\n', source)
+        self.assertEqual(row['relation'], 'sections')
+
+    def test_trailing_space_is_not_a_line_ending_difference(self):
+        source = {m.TAG + ':LICENSE.TXT': b'MIT 137\n'}
+        self.assertEqual(m.reconcile_notice('LICENSE.txt', b'MIT 137 \n', source)['relation'], 'unmatched')
+        self.assertEqual(m.reconcile_notice('LICENSE.txt', b'MIT 137\r\n', source)['relation'], 'text-identical-after-line-ending-normalisation')
+
+    def test_section_row_source_absent_from_the_inventory(self):
+        record = valid_record()
+        row = record['notices']['archives'][0]['members'][1]
+        row['sectionRows'][1]['sourceMember'] = m.SHARED_TAG + ':src/y/THIRD-PARTY-NOTICES.TXT'
+        row['sectionsSha256'] = m.canonical_digest(row['sectionRows'])
+        self.refused(record, 'Notice section source member is not in the recorded source notice files')
+
+    def test_inventory_dropping_a_file(self):
+        record = valid_record()
+        del record['notices']['sources'][0]['files']['THIRD-PARTY-NOTICES.txt']
+        self.refused(record, 'Source notice inventory of v10.0.401 differs from its count or digest')
+
+    def test_inventory_with_a_changed_digest(self):
+        record = valid_record()
+        record['notices']['sources'][1]['files']['LICENSE.TXT']['sha256'] = 'c' * 64
+        self.refused(record, 'Source notice inventory of v10.0.112 differs from its count or digest')
+
+    def test_inventory_row_without_its_normalised_digest(self):
+        record = valid_record()
+        del record['notices']['sources'][0]['files']['LICENSE.TXT']['normalisedSha256']
+        self.refused(record, 'Source notice inventory row is malformed: LICENSE.TXT')
+
+    def test_generated_notice_without_its_provenance_rows(self):
+        record = resolve(valid_record())
+        del tpn_rows(record)[0]['inputSections']
+        self.refused(record, 'Generated notice lacks its section provenance rows')
+
+    def test_generated_notice_with_empty_provenance_rows(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[1]['inputSections'] = []
+        self.refused(record, 'Generated notice lacks its section provenance rows')
+
+    def test_generated_notice_without_its_heading_only_lines(self):
+        record = resolve(valid_record())
+        del tpn_rows(record)[0]['headingOnlyLines']
+        self.refused(record, 'Generated notice lacks its section provenance rows')
+
+    def test_route_claiming_section_matches_for_identities(self):
+        record = resolve(valid_record())
+        record['requirements']['completeNoticesReconciledWithSource']['route'] = m.NOTICES_SECTION_ROUTE
+        self.refused(record, 'Notice route differs from the matches recorded')
+
+    def test_route_derived_from_section_matches(self):
+        notices = {'archives': [{'members': [{'relation': 'byte-identical'}, {'relation': 'sections'}]}]}
+        self.assertEqual(m.notices_route(notices), m.NOTICES_SECTION_ROUTE)
+        notices['archives'][0]['members'][1]['relation'] = 'text-identical-after-line-ending-normalisation'
+        self.assertEqual(m.notices_route(notices), m.NOTICES_ROUTE)
+
+    def test_origin_evidence_failure_names_the_build_step(self):
+        origin = dict(notice_origin_rows()[0], statementFound=False)
+        reason = m.notice_gap_reason({'relation': 'byte-identical', 'origin': {'relation': 'byte-identical'}}, origin)
+        self.assertIn('build step that ships it under this name was not found', reason)
+        reason = m.notice_gap_reason({'relation': 'byte-identical', 'origin': {'relation': 'different'}}, dict(origin, statementFound=True))
+        self.assertIn('is not identical to', reason)
+
+    def test_notice_identical_to_its_origin_and_another_file_is_accepted(self):
+        record = resolve(valid_record())
+        self.with_other_identical_file(record)
+        for row in tpn_rows(record):
+            row['sourceMembers'] = [m.TAG + ':THIRD-PARTY-NOTICES.txt', TPN_ORIGIN]
+        self.assertEqual(m.check_record(record)['unresolved'], 1)
+
+    def test_notice_origin_statement_not_found(self):
+        record = resolve(valid_record())
+        record['notices']['origins'][0]['statementFound'] = False
+        self.refused(record, 'Unreconciled notice is not an unresolved input: ThirdPartyNotices.txt')
+
+    def test_notice_origin_project_absent(self):
+        record = resolve(valid_record())
+        record['notices']['origins'][1]['projectPresent'] = False
+        self.refused(record, 'Unreconciled notice is not an unresolved input: ' + WINDOWS_DESKTOP_TPN)
+
+    def test_notice_origin_matched_only_section_by_section(self):
+        record = resolve(valid_record())
+        for archive in record['notices']['archives']:
+            row = dict(sections_row(), sourceMembers=[TPN_ORIGIN])
+            for item in row['sectionRows']:
+                item.update(sourceMember=TPN_ORIGIN, match='identical-section')
+            row.update(sectionsMatched=3, matchedBy={'identical-section': 3, 'body-contained': 0}, unmatchedSections=[],
+                       sectionsSha256=m.canonical_digest(row['sectionRows']))
+            archive['members'][1] = row
+        self.refused(record, 'Unreconciled notice is not an unresolved input: ThirdPartyNotices.txt')
+
+    def test_open_origin_notice_is_an_unresolved_input(self):
+        record = resolve(valid_record())
+        record['notices']['origins'][0]['statementFound'] = False
+        record['unresolvedInputs'] += [{'id': 'notice:%s:ThirdPartyNotices.txt' % rid, 'reason': 'synthetic'} for rid in m.SDK_ARCHIVES]
+        record['requirements']['completeNoticesReconciledWithSource'] = {'state': 'not-verified', 'reason': 'synthetic'}
+        self.assertEqual(m.check_record(record)['unresolved'], 3)
+
+    def test_regenerator_of_another_file(self):
+        record = valid_record()
+        record['notices']['regenerator']['output'] = m.SHARED_TAG + ':src/runtime/THIRD-PARTY-NOTICES.TXT'
+        self.refused(record, 'Notice regenerator differs from its pin')
+
+    def test_regenerator_input_moved(self):
+        record = valid_record()
+        record['notices']['generatorInputs'][2]['sourceMember'] = m.SHARED_TAG + ':src/sdk/THIRD-PARTY-NOTICES.TXT'
+        self.refused(record, 'Notice regenerator inputs differ from their pins')
+
+    def test_unprefixed_source_member(self):
+        record = valid_record()
+        record['notices']['archives'][0]['members'][0]['sourceMembers'] = ['LICENSE.TXT']
+        self.refused(record, 'outside the signed source releases: LICENSE.TXT')
+
+    def test_source_member_of_another_release(self):
+        record = valid_record()
+        record['notices']['archives'][0]['members'][0]['sourceMembers'] = ['v10.0.113:LICENSE.TXT']
+        self.refused(record, 'outside the signed source releases')
+
+    def test_section_rows_not_retained(self):
+        record = valid_record()
+        del record['notices']['archives'][0]['members'][1]['sectionRows']
+        self.refused(record, 'Notice section rows are not retained')
+
+    def test_section_row_dropped(self):
+        record = valid_record()
+        record['notices']['archives'][1]['members'][1]['sectionRows'].pop()
+        self.refused(record, 'Notice section rows are not retained')
+
+    def test_section_row_matched_without_a_source_member(self):
+        record = valid_record()
+        record['notices']['archives'][0]['members'][1]['sectionRows'][0]['sourceMember'] = None
+        self.refused(record, 'Notice section row has an inconsistent match')
+
+    def test_section_row_with_an_unknown_match(self):
+        record = valid_record()
+        record['notices']['archives'][0]['members'][1]['sectionRows'][0]['match'] = 'similar'
+        self.refused(record, 'Notice section row has an inconsistent match')
+
+    def test_section_row_from_another_release(self):
+        record = valid_record()
+        record['notices']['archives'][0]['members'][1]['sectionRows'][0]['sourceMember'] = 'v9.0.124:THIRD-PARTY-NOTICES.txt'
+        self.refused(record, 'outside the signed source releases')
+
+    def test_section_rows_matching_the_unmatched_section(self):
+        record = valid_record()
+        row = record['notices']['archives'][0]['members'][1]
+        row['sectionRows'][2].update(sourceMember=m.TAG + ':THIRD-PARTY-NOTICES.txt', match='identical-section')
+        self.refused(record, 'Notice section counts are inconsistent')
+
+    def test_section_rows_differing_from_their_digest(self):
+        record = valid_record()
+        record['notices']['archives'][0]['members'][1]['sectionRows'][1]['line'] = 12
+        self.refused(record, 'Notice section counts are inconsistent')
+
+    def test_unmatched_titles_differing_from_the_rows(self):
+        record = valid_record()
+        record['notices']['archives'][0]['members'][1]['unmatchedSections'] = ['License notice for Synthetic Other']
+        self.refused(record, 'Notice section counts are inconsistent')
+
+    def test_input_section_naming_an_unrecorded_input(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[0]['inputSections'][0]['inputMember'] = m.SHARED_TAG + ':src/sdk/THIRD-PARTY-NOTICES.TXT'
+        self.refused(record, 'Notice section provenance row is inconsistent')
+
+    def test_input_section_naming_an_input_absent_from_the_release(self):
+        record = resolve(valid_record())
+        record['notices']['generatorInputs'][0]['missing'] = True
+        del record['notices']['sources'][1]['files'][m.TPN_INPUTS[0][1]]
+        pin_inventories(record['notices']['sources'])
+        self.refused(record, 'Notice section provenance row is inconsistent')
+
+    def test_input_section_matched_without_an_input(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[1]['inputSections'][0]['inputMember'] = None
+        self.refused(record, 'Notice section provenance row is inconsistent')
+
+    def test_empty_input_section_matched(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[0]['inputSections'][1].update(inputMember=m.SHARED_TAG + ':' + m.TPN_INPUTS[0][1], match='identical-section')
+        self.refused(record, 'A notice section without body text is matched')
+
+    def test_unmatched_input_sections_leave_a_byte_identical_notice_reconciled(self):
+        record = resolve(valid_record())
+        for row in tpn_rows(record):
+            for item in row['inputSections']:
+                item.update(inputMember=None, match=None)
+        m.INPUT_SECTIONS_SHA256['b' * 64]['inputSections'] = m.canonical_digest(tpn_rows(record)[0]['inputSections'])
+        self.assertEqual(m.check_record(record)['unresolved'], 1)
+
+    def test_heading_only_line_without_a_line_number(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[0]['headingOnlyLines'][0]['line'] = True
+        self.refused(record, 'Heading-only notice line is malformed')
+
+    def test_heading_only_line_not_worded_as_a_heading(self):
+        record = resolve(valid_record())
+        tpn_rows(record)[0]['headingOnlyLines'][0]['text'] = 'Copyright (c) Synthetic 137'
+        self.refused(record, 'Heading-only notice line is malformed')
+
+
+class TpnGrammarControls(unittest.TestCase):
+    """The section grammar of the publisher's TPN regenerator, ported as data rules."""
+
+    def titles(self, text):
+        return [(row['title'], row['line'], row['body']) for row in m.notice_sections(text.encode())]
+
+    def test_underlined_header(self):
+        self.assertEqual(self.titles('Intro 137\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend\n'),
+                         [('(preamble)', 1, 'Intro 137'), ('License notice for Alpha', 3, 'Alpha 137\n\nend')])
+
+    def test_separated_header(self):
+        self.assertEqual(self.titles('Intro 137\n\n-----\n\nThe MIT License (MIT)\n\nBody 137\n\nend\n'),
+                         [('(preamble)', 1, 'Intro 137'), ('The MIT License (MIT)', 3, 'Body 137\n\nend')])
+
+    def test_numbered_header(self):
+        self.assertEqual(self.titles('Intro 137\n\n1.\tSynthetic Gamma\n\nGamma 137\n\nend\n')[1], ('Synthetic Gamma', 3, 'Gamma 137\n\nend'))
+
+    def test_numbered_line_without_a_tab_is_body(self):
+        self.assertEqual(self.titles('Intro 137\n\n1. Synthetic Gamma\n\nGamma 137\n\nend\n'), [])
+
+    def test_two_character_rule_is_not_a_separator(self):
+        self.assertEqual(self.titles('Intro 137\n\nLicense notice for Alpha\n--\n\nAlpha 137\n\nend\n'), [])
+
+    def test_separator_without_a_blank_line_below_is_body(self):
+        self.assertEqual(self.titles('Intro 137\n\nLicense notice for Alpha\n-----\nAlpha 137\n\nend\n'), [])
+
+    def test_separator_on_the_first_line_starts_no_section(self):
+        self.assertEqual(self.titles('-----\n\nName 137\n\nBody 137\n\nend\n'), [])
+
+    def test_heading_without_a_rule_stays_in_the_section_above(self):
+        rows = self.titles('Intro\n\nLicense notice for SoftFloat\n-----\n\nhttps://x/137\n\nLicense for SoftFloat\n\nBody 137\n\nend\n')
+        self.assertEqual([row[0] for row in rows], ['(preamble)', 'License notice for SoftFloat'])
+        self.assertIn('License for SoftFloat', rows[1][2])
+
+    def test_differently_worded_heading_with_a_rule_is_its_own_section(self):
+        rows = self.titles('Intro\n\nLicense notice for Xamarin\n-----\n\nX 137\n\nThird party notice for W3C\n-----\n\nW 137\n\nend\n')
+        self.assertEqual([row[0] for row in rows], ['(preamble)', 'License notice for Xamarin', 'Third party notice for W3C'])
+
+    def test_separator_lines_are_dropped_from_content(self):
+        rows = self.titles('Intro\n\nLicense notice for Alpha\n-----\n\nA 137\n\n=====\nB 137\n\nend\n')
+        self.assertEqual(rows[1][2], 'A 137\n\nB 137\n\nend')
+
+    def test_separator_inside_a_separated_name_gives_no_sections(self):
+        self.assertEqual(self.titles('Intro\n\n-----\n\nName one\n-----\nName two\n-----\n\nBody 137\n\nend\n'), [])
+
+    def test_heading_with_no_text_before_a_separated_header(self):
+        text = ('Intro\n\nLicense notice for Angular\n-----\n\nAngular 137\n\nLicense notice for corefx\n\n-----\n\n'
+                'The MIT License (MIT)\n\nCorefx 137\n\nend\n')
+        rows = self.titles(text)
+        self.assertEqual([row[0] for row in rows], ['(preamble)', 'License notice for Angular', 'The MIT License (MIT)'])
+        self.assertTrue(rows[1][2].endswith('License notice for corefx'))
+        self.assertEqual(m.heading_only_lines(text.encode()), [{'line': 8, 'text': 'License notice for corefx', 'withinSection': 'License notice for Angular'}])
+
+    def test_header_lines_are_not_heading_only(self):
+        self.assertEqual(m.heading_only_lines(b'Intro\n\nLicense notice for Alpha\n-----\n\nA 137\n\nend\n'), [])
+
+    def test_crlf_text_splits_like_lf_text(self):
+        text = 'Intro 137\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend\n'
+        self.assertEqual(self.titles(text.replace('\n', '\r\n')), self.titles(text))
+
+    def test_reconciliation_retains_rows_with_lines(self):
+        source = {m.TAG + ':THIRD-PARTY-NOTICES.txt': b'Intro\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend\n'}
+        row = m.reconcile_notice('ThirdPartyNotices.txt', b'Other intro 137\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend\n', source)
+        self.assertEqual([(item['title'], item['line'], item['match']) for item in row['sectionRows']],
+                         [('(preamble)', 1, None), ('License notice for Alpha', 3, 'identical-section')])
+        self.assertEqual(row['sectionsSha256'], m.canonical_digest(row['sectionRows']))
+
+
+class ProvenanceControls(unittest.TestCase):
+    INPUTS = {m.SHARED_TAG + ':src/runtime/THIRD-PARTY-NOTICES.TXT': b'Runtime intro\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend\n',
+              m.SHARED_TAG + ':src/wpf/THIRD-PARTY-NOTICES.TXT': b'Wpf intro\n\nLicense notice for Beta\n-----\n\nBeta one\nBeta two 137\n\nend\n'}
+
+    def test_sections_found_in_the_inputs(self):
+        generated = (b'Runtime intro\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nend\n\n'
+                     b'License notice for Beta\n------\n\nBeta   two 137\n\nend\n')
+        rows = m.input_sections(generated, self.INPUTS)
+        self.assertEqual([(row['title'], row['match'], row['inputMember']) for row in rows],
+                         [('(preamble)', 'identical-section', m.SHARED_TAG + ':src/runtime/THIRD-PARTY-NOTICES.TXT'),
+                          ('License notice for Alpha', 'identical-section', m.SHARED_TAG + ':src/runtime/THIRD-PARTY-NOTICES.TXT'),
+                          ('License notice for Beta', 'body-contained', m.SHARED_TAG + ':src/wpf/THIRD-PARTY-NOTICES.TXT')])
+
+    def test_a_changed_word_is_not_found(self):
+        rows = m.input_sections(b'Runtime intro\n\nLicense notice for Alpha\n-----\n\nAlpha 138\n\nend\n', self.INPUTS)
+        self.assertEqual(rows[1]['match'], None)
+
+    def test_an_empty_section_is_not_matched_by_an_empty_input_section(self):
+        inputs = dict(self.INPUTS, **{m.SHARED_TAG + ':src/aspnetcore/THIRD-PARTY-NOTICES.txt': b'Intro\n\nLicense notice for Gamma\n-----\n\n-----\n\nX 137\n\nend\n'})
+        rows = m.input_sections(b'Intro\n\nLicense notice for Gamma\n-----\n\n-----\n\nX 137\n\nend\n', inputs)
+        gamma = [row for row in rows if row['title'] == 'License notice for Gamma'][0]
+        self.assertEqual((gamma['bodyLines'], gamma['match']), (0, None))
+
+
+class SharedSourceVerifyControls(unittest.TestCase):
+    """The operator-side helpers for the shared-component source release, with gpgv replaced by data."""
+
+    def setUp(self):
+        self.directory = Path(tempfile.mkdtemp())
+        self.saved = (m.run_gpgv, m.signature_facts)
+        self.signature = write(self.directory, 'tag.sig', b'synthetic signature 137')
+        self.archive = write(self.directory, 'tag.tar.gz', b'synthetic archive 137')
+        self.release = {'assets': [{'name': 'tag.sig', 'digest': 'sha256:' + sha(b'synthetic signature 137')}]}
+        self.outcome = validsig(created=SHARED_SIGNED_AT)
+        self.seen = []
+
+        def fake_gpgv(home, keyring, signature, data):
+            body = Path(data).read_bytes()
+            self.seen.append(body)
+            return dict(self.outcome) if body == b'synthetic archive 137' else badsig()
+        m.run_gpgv = fake_gpgv
+        m.signature_facts = lambda raw: {'createdAt': SHARED_SIGNED_AT, 'issuerKeyId': FPR[-16:]}
+
+    def tearDown(self):
+        m.run_gpgv, m.signature_facts = self.saved
         shutil.rmtree(self.directory)
+
+    def run_helper(self):
+        return m.signed_tag_archive(None, None, self.directory, self.release, self.signature, self.archive, 'tag.sig', 'Shared-component tag archive')
+
+    def test_valid_signature_with_its_control(self):
+        _, _, result, changed, restored = self.run_helper()
+        self.assertEqual((result['result'], changed['result'], restored['result']), ('VALIDSIG', 'BADSIG', 'VALIDSIG'))
+        self.assertEqual(self.seen[1], b'synthetic archive 136')
+        self.assertFalse((self.directory / 'tag-archive-changed.tar.gz').exists())
+
+    def test_signature_other_than_the_release_asset(self):
+        self.release['assets'][0]['digest'] = 'sha256:' + 'f' * 64
+        with self.assertRaisesRegex(m.Refused, 'Shared-component tag archive signature differs from the release asset digest'):
+            self.run_helper()
+
+    def test_bad_signature(self):
+        self.outcome = badsig()
+        with self.assertRaisesRegex(m.Refused, 'Shared-component tag archive signature does not verify'):
+            self.run_helper()
+
+    def test_signature_by_another_key(self):
+        self.outcome = validsig(fingerprint=OTHER_FPR, created=SHARED_SIGNED_AT)
+        with self.assertRaisesRegex(m.Refused, 'Shared-component tag archive was signed by another key'):
+            self.run_helper()
+
+    def test_signature_time_differing_from_the_packet(self):
+        self.outcome = validsig(created='2026-08-22T15:13:31Z')
+        with self.assertRaisesRegex(m.Refused, 'disagree on the signature time'):
+            self.run_helper()
+
+
+MANIFEST = ('<Dependencies>\n  <ProductDependencies>\n'
+            + ''.join('    <Dependency Name="%s" Version="%s">\n      <Uri>%s</Uri>\n'
+                      '      <Sha>%s</Sha>\n    </Dependency>\n' % (row['name'], row['version'], row['uri'], row['sha']) for row in m.SHARED_BINDING_ROWS)
+            + '    <Dependency Name="Microsoft.Build" Version="18.9.6">\n      <Uri>https://github.com/dotnet/dotnet</Uri>\n'
+              '      <Sha>' + 'a' * 40 + '</Sha>\n    </Dependency>\n  </ProductDependencies>\n</Dependencies>\n')
+
+
+class BindingAndOriginControls(unittest.TestCase):
+    def test_manifest_binding_is_parsed(self):
+        binding = m.shared_binding(MANIFEST.encode())
+        self.assertEqual([(row['name'], row['sha']) for row in binding['dependencies']],
+                         [(name, m.SHARED_COMMIT) for name in m.SHARED_BINDING_DEPENDENCIES])
+        binding.update(m.SHARED_BINDING_FILE)
+        self.assertTrue(m.shared_binding_holds(binding))
+
+    def test_manifest_naming_a_dependency_twice(self):
+        text = MANIFEST.replace('Microsoft.Build"', m.SHARED_BINDING_DEPENDENCIES[0] + '"')
+        with self.assertRaisesRegex(m.Refused, 'does not name Microsoft.NETCore.App.Ref exactly once'):
+            m.shared_binding(text.encode())
+
+    def test_manifest_without_a_dependency(self):
+        text = MANIFEST.replace('Microsoft.AspNetCore.App.Ref', 'Microsoft.AspNetCore.App.Other')
+        with self.assertRaisesRegex(m.Refused, 'does not name Microsoft.AspNetCore.App.Ref exactly once'):
+            m.shared_binding(text.encode())
+
+    def test_manifest_naming_another_commit_does_not_hold(self):
+        binding = m.shared_binding(MANIFEST.replace(m.SHARED_COMMIT, m.COMMIT, 1).encode())
+        binding.update(m.SHARED_BINDING_FILE)
+        self.assertFalse(m.shared_binding_holds(binding))
+
+    def kept(self, statement_text):
+        return {origin['producedBy']: statement_text.encode() for origin in m.NOTICE_ORIGINS}
+
+    def test_statement_found_across_line_breaks(self):
+        build = '\n'.join('  ' + origin['statement'].replace('" ', '"\n      ') for origin in m.NOTICE_ORIGINS)
+        entries = {m.NOTICE_ORIGINS[1]['project']: {'type': 'file'}}
+        rows = m.notice_origins(self.kept(build), entries)
+        self.assertEqual([(row['statementFound'], row.get('projectPresent')) for row in rows], [(True, None), (True, True)])
+
+    def test_statement_naming_another_destination(self):
+        build = '\n'.join(origin['statement'] for origin in m.NOTICE_ORIGINS).replace('$(OutputPath)ThirdPartyNotices.txt', '$(OutputPath)Other.txt')
+        rows = m.notice_origins(self.kept(build), {m.NOTICE_ORIGINS[1]['project']: {'type': 'file'}})
+        self.assertEqual([row['statementFound'] for row in rows], [False, True])
+
+    def test_origin_project_missing(self):
+        build = '\n'.join(origin['statement'] for origin in m.NOTICE_ORIGINS)
+        rows = m.notice_origins(self.kept(build), {m.NOTICE_ORIGINS[1]['project']: {'type': 'directory'}})
+        self.assertEqual(rows[1]['projectPresent'], False)
+
+    def test_origin_build_file_missing(self):
+        rows = m.notice_origins({}, {})
+        self.assertEqual([row['statementFound'] for row in rows], [False, False])
+        self.assertNotIn('sha256', rows[0]['producedBy'])
+
+    def test_regenerator_lists_its_repositories(self):
+        text = ('<Project>\n  <TpnFile>$(InstallerProjectRoot)pkg\\THIRD-PARTY-NOTICES.TXT</TpnFile>\n'
+                + ''.join('  <TpnRepo Include="%s" />\n' % name for name in m.TPN_REGENERATOR['repositories']) + '</Project>\n')
+        row = m.regenerator_evidence({m.TPN_REGENERATOR['member']: text.encode()})
+        self.assertEqual((row['statementFound'], row['repositories']), (True, list(m.TPN_REGENERATOR['repositories'])))
+
+    def test_regenerator_missing(self):
+        with self.assertRaisesRegex(m.Refused, 'lacks the notice regenerator'):
+            m.regenerator_evidence({})
+
+    def test_origin_needs_identity_not_sections(self):
+        origin = {'sourceMember': TPN_ORIGIN, 'statementFound': True, 'project': None}
+        inventory = {TPN_ORIGIN: inventory_row(4099, 'b' * 64)}
+        row = {'relation': 'byte-identical', 'sha256': 'b' * 64, 'lfSha256': 'b' * 64, 'origin': {'sourceMember': TPN_ORIGIN, 'relation': 'byte-identical'}}
+        self.assertTrue(m.origin_satisfied(row, origin, inventory))
+        self.assertFalse(m.origin_satisfied(dict(row, origin={'sourceMember': TPN_ORIGIN, 'relation': 'different'}), origin, inventory))
+        self.assertFalse(m.origin_satisfied(dict(row, origin={'sourceMember': m.TAG + ':THIRD-PARTY-NOTICES.txt', 'relation': 'byte-identical'}), origin, inventory))
+        self.assertFalse(m.origin_satisfied(row, dict(origin, project='x.ArchNeutral.csproj'), inventory))
+        self.assertTrue(m.origin_satisfied(row, dict(origin, project='x.ArchNeutral.csproj', projectPresent=True), inventory))
+        self.assertFalse(m.origin_satisfied(dict(row, sha256='c' * 64), origin, inventory))
+
+    def test_origin_comparison_changes_only_line_endings(self):
+        self.assertEqual(m.origin_comparison(b'alpha 137\r\nbeta\r\n', b'alpha 137\nbeta\n'), 'identical-after-line-ending-conversion')
+        self.assertEqual(m.origin_comparison(b'alpha 137\rbeta\r', b'alpha 137\nbeta\n'), 'identical-after-line-ending-conversion')
+        self.assertEqual(m.origin_comparison(b'alpha 137 \n', b'alpha 137\n'), 'different')
+        self.assertEqual(m.origin_comparison(b'\xef\xbb\xbfalpha 137\n', b'alpha 137\n'), 'different')
+        self.assertEqual(m.origin_comparison(b'alpha 137\n\n', b'alpha 137\n'), 'different')
+        self.assertEqual(m.origin_comparison(b'alpha 137\n', b'alpha 137\n'), 'byte-identical')
+        self.assertEqual(m.origin_comparison(b'alpha 137\n', None), 'missing')
+
+class LayerControls(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.mkdtemp(prefix='checktrail-attestation-')
+        self.addCleanup(shutil.rmtree, self.directory)
 
     def layer(self, name, entries):
         raw = tar_gz(entries)
@@ -1440,7 +2272,7 @@ class CmsControls(unittest.TestCase):
             m.cms_structure(cms()[:-5])
 
     def test_certificates_carried_by_the_signature_are_read_as_data(self):
-        directory = tempfile.mkdtemp()
+        directory = tempfile.mkdtemp(prefix='checktrail-attestation-')
         try:
             path = write(directory, 'x.p7s', cms())
             found = m.pem_certificates_from_cms(path)
@@ -1475,7 +2307,8 @@ class RepositoryControls(unittest.TestCase):
     """cross_check against a synthetic repository holding the reused pins."""
 
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp())
+        self.root = Path(tempfile.mkdtemp(prefix='checktrail-attestation-'))
+        self.addCleanup(shutil.rmtree, self.root)
         self.record = valid_record()
         self.files = {}
         verifier = (DIRECTORY / 'dotnet-sdk10-attestation.py').read_bytes()
@@ -1483,10 +2316,15 @@ class RepositoryControls(unittest.TestCase):
         self.record['verifier'] = dict(m.identity(verifier), path=m.VERIFIER_PATH)
         argv = self.record['source']['recipe']['buildArgv']
         self.put(m.SOURCE_PROFILE_PATH, json.dumps({'buildArgv': argv, 'source': {'commit': m.COMMIT, 'tag': m.TAG, 'archive': dict(m.COMMIT_ARCHIVE)}}).encode())
-        license_text, notices_text = b'synthetic license 137\n', b'synthetic notices 137\n'
+        license_text = b'synthetic license 137\n'
+        notices_text = b'Synthetic intro 137\n\nLicense notice for Alpha\n-----\n\nAlpha 137\n\nLicense notice for corefx\n\nend\n'
         for archive in self.record['notices']['archives']:
             for row, body in zip(archive['members'], (license_text, notices_text)):
                 row.update(m.identity(body))
+            archive['members'][1]['inputSections'] = [
+                {'title': row['title'], 'line': row['line'], 'bodyLines': len(m.body_lines(row['body'])), 'sha256': m.sha256(row['text'].encode()),
+                 'inputMember': None, 'match': None} for row in m.notice_sections(notices_text)]
+            archive['members'][1]['headingOnlyLines'] = m.heading_only_lines(notices_text)
         arm64 = {k: m.SDK_ARCHIVES['linux-musl-arm64'][k] for k in ('bytes', 'sha256', 'sha512')}
         trust = {'sdk/10.0.401/T%d.pem' % index: {'bytes': 100 + index, 'sha256': '%x' % index * 64} for index in range(3)}
         directory = str(Path(m.ARM64_COMPARISON_RECORD).parent)
@@ -1503,6 +2341,10 @@ class RepositoryControls(unittest.TestCase):
                                for index in range(value['count']))
                 self.put(value['path'], ('export const %s = [\n%s] as const;\n' % (value['array'], rows)).encode())
         self.put(m.PIN_SETS['fsharp-context-core']['path'], b'assert.deepEqual(runtime.fsharpCore, {\n  bytes: 4706600,\n  sha256: "' + b'd' * 64 + b'",\n});\n')
+        policy = ''.join('    {\n      file: "%s",\n      bytes: %d,\n      sha256:\n        "%s",\n    },\n' % (member, row['bytes'], row['sha256'])
+                         for member, row in reversed(sorted(trust.items())))
+        self.put(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'],
+                 ('export const fsharpNugetPolicy = {\n  verifierPins: [\n%s  ],\n  arguments: ["nuget", "verify"],\n};\n' % policy).encode())
         for path in m.IMAGE_DOCKERFILES:
             self.put(path, ('FROM docker.io/library/node@sha256:%s AS node\nFROM %s@%s\n' % ('e' * 64, m.IMAGE_REPOSITORY, m.IMAGE_INDEX)).encode())
         for path in m.IMAGE_NON_SDK_DOCKERFILES:
@@ -1511,9 +2353,6 @@ class RepositoryControls(unittest.TestCase):
         pins = m.repository_pin_sets(self.root)
         for row in self.record['components']['pinSets']:
             row['pinsSha256'] = m.canonical_digest(pins[row['name']])
-
-    def tearDown(self):
-        shutil.rmtree(self.root)
 
     def put(self, path, data):
         target = self.root / path
@@ -1589,6 +2428,97 @@ class RepositoryControls(unittest.TestCase):
     def test_retained_selection_no_longer_accepted(self):
         self.edit(m.ARM64_COMPARISON_RECORD, b'"acceptedSelectedBytes": true', b'"acceptedSelectedBytes": false')
         self.refused('Retained arm64 SDK selection is missing')
+
+    def test_policy_pins_differing_from_the_retained_trust_roots(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'bytes: 101,', b'bytes: 1010,')
+        self.refused('live F# NuGet verifier policy pins differ from the retained')
+
+    def test_policy_pins_naming_another_member(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'T0.pem', b'T9.pem')
+        self.refused('live F# NuGet verifier policy pins differ from the retained')
+
+    def test_policy_pins_missing(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'verifierPins: [', b'otherPins: [')
+        self.refused('Pin array verifierPins is missing')
+
+    def test_policy_pin_block_not_closed(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  ],\n  arguments: ["nuget", "verify"],\n', b'')
+        self.refused('Pin source object fsharpNugetPolicy is not closed')
+
+    def test_policy_pin_block_closed_early_by_a_later_list(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  ],\n  arguments', b'  arguments')
+        self.refused('Pin source object fsharpNugetPolicy is not closed')
+
+    def test_policy_pins_replaced_by_an_expression_beside_a_commented_array(self):
+        path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
+        self.edit(path, b'  verifierPins: [', b'  verifierPins: selectedPins,\n  /* verifierPins: [')
+        self.edit(path, b'  ],\n  arguments', b'  ], */\n  arguments')
+        self.refused('Pin array verifierPins is not a literal array')
+
+    def test_policy_pins_only_in_a_block_comment(self):
+        path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
+        self.edit(path, b'  verifierPins: [', b'  /*\n  verifierPins: [')
+        self.edit(path, b'  ],\n  arguments', b'  ],\n  */\n  arguments')
+        self.refused('Pin array verifierPins is missing or repeated')
+
+    def test_policy_pins_on_a_line_comment(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  verifierPins: [', b'  // verifierPins: [')
+        self.refused('Pin array verifierPins is missing or repeated')
+
+    def test_policy_pins_belonging_to_another_object(self):
+        path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
+        self.edit(path, b'export const fsharpNugetPolicy = {\n', b'export const fsharpNugetPolicy = {};\nexport const otherPolicy = {\n')
+        self.refused('Pin array verifierPins is missing or repeated')
+
+    def test_policy_pins_moved_to_a_helper_after_the_policy(self):
+        path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
+        self.edit(path, b'  verifierPins: [', b'  verifierPins: selectedPins,\n};\nconst helper = {\n  verifierPins: [')
+        self.refused('Pin array verifierPins is not a literal array')
+
+    def test_policy_pins_in_a_nested_object(self):
+        path = m.PIN_SETS['fsharp-nuget-verifier-policy']['path']
+        self.edit(path, b'  verifierPins: [', b'  nested: { verifierPins: [')
+        self.edit(path, b'  ],\n  arguments', b'  ] },\n  arguments')
+        self.refused('Pin array verifierPins is missing or repeated')
+
+    def test_policy_pins_overridden_later_in_the_object(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  arguments:', b'  verifierPins: selectedPins,\n  arguments:')
+        self.refused('Pin array verifierPins is missing or repeated')
+
+    def test_policy_spreading_another_object(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  arguments:', b'  ...overrides,\n  arguments:')
+        self.refused('Pin source object fsharpNugetPolicy spreads another value')
+
+    def test_policy_with_a_closed_comment_before_the_pins_is_accepted(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  verifierPins: [', b'  /* verifierPins: [old] */\n  verifierPins: [')
+        self.assertTrue(m.cross_check(self.record, self.root))
+
+    def test_section_rows_differing_from_the_retained_copy(self):
+        self.record['notices']['archives'][1]['members'][1]['inputSections'][1]['line'] = 4
+        self.refused('ThirdPartyNotices.txt section rows differ from the retained copy')
+
+    def test_heading_only_lines_differing_from_the_retained_copy(self):
+        self.record['notices']['archives'][0]['members'][1]['headingOnlyLines'] = []
+        self.refused('ThirdPartyNotices.txt section rows differ from the retained copy')
+
+    def test_section_rows_of_another_file(self):
+        self.record['notices']['archives'][1]['members'][1]['sha256'] = 'f' * 64
+        self.refused('section rows belong to another file than the retained copy')
+
+    def test_retained_section_rows_are_accepted(self):
+        self.assertEqual([row['title'] for row in self.record['notices']['archives'][0]['members'][1]['inputSections']],
+                         ['(preamble)', 'License notice for Alpha'])
+        self.assertEqual(self.record['notices']['archives'][0]['members'][1]['headingOnlyLines'][0]['line'], 8)
+        self.assertTrue(m.cross_check(self.record, self.root))
+
+    def test_pin_array_not_closed(self):
+        self.edit(m.PIN_SETS['dotnet-formatter-sdk']['path'], b'] as const;', b'];')
+        self.refused('Pin array dotnetFormatterSdkPins is not closed')
+
+    def test_policy_pin_added(self):
+        self.edit(m.PIN_SETS['fsharp-nuget-verifier-policy']['path'], b'  ],\n',
+                  b'    {\n      file: "sdk/extra.pem",\n      bytes: 1,\n      sha256: "' + b'a' * 64 + b'",\n    },\n  ],\n')
+        self.refused('fsharp-nuget-verifier-policy has 4 entries, expected 3')
 
     def test_fsharp_core_pin_removed(self):
         self.put(m.PIN_SETS['fsharp-context-core']['path'], b'// no pin\n')

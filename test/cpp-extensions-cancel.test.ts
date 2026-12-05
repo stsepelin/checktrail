@@ -4,11 +4,9 @@ import {
   writeFile,
   mkdir,
   readdir,
-  mkdtemp,
   rm,
   access,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { validate } from "../src/engine.js";
@@ -16,6 +14,7 @@ import {
   cppExtensionsFixture,
   cppExtensionsNative,
 } from "./cpp-extensions-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 test("cpp-extensions lifecycle acceptance", cppExtensionsNative, async (t) => {
   const { root } = await cppExtensionsFixture(t, ["ctest"]),
     marker = path.join(root, ".checktrail/started"),
@@ -59,11 +58,8 @@ int main(void) {
       ],
     }),
   );
-  const temporary = await mkdtemp(
-      path.join(tmpdir(), "checktrail-cpp-cancel-"),
-    ),
+  const temporary = await temporaryDirectory(t, "checktrail-cpp-cancel-"),
     previous = process.env.TMPDIR;
-  t.after(() => rm(temporary, { recursive: true, force: true }));
   process.env.TMPDIR = temporary;
   const controller = new AbortController();
   let record:

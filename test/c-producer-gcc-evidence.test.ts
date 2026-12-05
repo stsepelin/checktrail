@@ -232,7 +232,7 @@ test(
   async () => {
     const { child, family } = wrapper.spawnCarrierNode([
       "-e",
-      'process.on("SIGTERM",()=>process.exit(2));process.stdout.write("ready\\n");setInterval(()=>{},1000)',
+      'process.on("SIGTERM",()=>process.exit(2));process.stdout.write("ready\\n");setTimeout(()=>process.exit(0),120000)',
     ]);
     const terminal = new Promise<void>((resolve) =>
       child.once("close", () => resolve()),
@@ -277,7 +277,7 @@ test(
   async () => {
     const { child, family } = wrapper.spawnCarrierNode([
       "-e",
-      'process.on("SIGTERM",()=>{});process.stdout.write("ready\\n");setInterval(()=>{},1000)',
+      'process.on("SIGTERM",()=>{});process.stdout.write("ready\\n");setTimeout(()=>process.exit(0),120000)',
     ]);
     const terminal = new Promise<void>((resolve) =>
       child.once("close", () => resolve()),
@@ -317,7 +317,7 @@ test(
     for (const injectPending of [false, true]) {
       const { child, family } = wrapper.spawnCarrierNode([
         "-e",
-        'process.on("SIGTERM",()=>process.exit(2));process.stdout.write("ready\\n");setInterval(()=>{},1000)',
+        'process.on("SIGTERM",()=>process.exit(2));process.stdout.write("ready\\n");setTimeout(()=>process.exit(0),120000)',
       ]);
       const terminal = new Promise<void>((resolve) =>
         child.once("close", () => resolve()),
@@ -413,8 +413,8 @@ test(
   posixFamilyControl,
   async () => {
     const grandchild =
-      'process.on("SIGTERM",()=>{});process.stdout.write("armed\\n");setInterval(()=>{},1000)';
-    const program = `const{spawn}=require("node:child_process");process.on("SIGTERM",()=>process.exit(2));const c=spawn(process.execPath,["-e",${JSON.stringify(grandchild)}],{stdio:["ignore","pipe","ignore"]});c.stdout.once("data",()=>process.stdout.write(JSON.stringify({grandchild:c.pid})+"\\n"));setInterval(()=>{},1000);`;
+      'process.on("SIGTERM",()=>{});process.stdout.write("armed\\n");setTimeout(()=>process.exit(0),120000)';
+    const program = `const{spawn}=require("node:child_process");process.on("SIGTERM",()=>process.exit(2));const c=spawn(process.execPath,["-e",${JSON.stringify(grandchild)}],{stdio:["ignore","pipe","ignore"]});c.stdout.once("data",()=>process.stdout.write(JSON.stringify({grandchild:c.pid})+"\\n"));setTimeout(()=>process.exit(0),120000);`;
     const { child, family } = wrapper.spawnCarrierNode(["-e", program]);
     const terminal = new Promise<void>((resolve) =>
       child.once("close", () => resolve()),
@@ -486,7 +486,7 @@ test(
   async () => {
     const { child, family } = wrapper.spawnCarrierNode([
       "-e",
-      'process.on("SIGTERM",()=>{});process.stdout.write("armed\\n");setInterval(()=>{},1000)',
+      'process.on("SIGTERM",()=>{});process.stdout.write("armed\\n");setTimeout(()=>process.exit(0),120000)',
     ]);
     const terminal = new Promise<void>((resolve) =>
       child.once("close", () => resolve()),
@@ -1238,7 +1238,7 @@ test(
   async () => {
     const { child, family } = wrapper.spawnCarrierNode([
       "-e",
-      'process.on("SIGTERM",()=>setTimeout(()=>process.exit(2),80));process.stdout.write("armed");setInterval(()=>{},1000)',
+      'process.on("SIGTERM",()=>setTimeout(()=>process.exit(2),80));process.stdout.write("armed");setTimeout(()=>process.exit(0),120000)',
     ]);
     const terminal = new Promise<void>((resolve) => {
       child.once("close", resolve);
@@ -1318,7 +1318,7 @@ test(
     for (const mode of ["persistent-error", "later-live"] as const) {
       const { child, family } = wrapper.spawnCarrierNode([
         "-e",
-        'process.on("SIGTERM",()=>{});process.stdout.write("armed");setInterval(()=>{},1000)',
+        'process.on("SIGTERM",()=>{});process.stdout.write("armed");setTimeout(()=>process.exit(0),120000)',
       ]);
       const terminal = new Promise<void>((resolve) => {
         child.once("close", resolve);

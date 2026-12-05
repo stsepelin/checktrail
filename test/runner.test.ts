@@ -65,7 +65,7 @@ test("kills long-running processes on deadline and cancellation", async (t) => {
     timedMarker = path.join(root, "timed.json"),
     cancelMarker = path.join(root, "cancel.json");
   const source =
-    "require('node:fs').writeFileSync(process.argv[1],JSON.stringify({pid:process.pid}));setInterval(()=>{},1000);";
+    "require('node:fs').writeFileSync(process.argv[1],JSON.stringify({pid:process.pid}));setTimeout(()=>process.exit(0),120000);";
   const command = (file: string) => ({
     executable: process.execPath,
     args: ["-e", source, file],
@@ -99,7 +99,7 @@ test("terminates a process group when a grandchild keeps the output pipe open", 
   const root = await fixture(t, {}),
     marker = path.join(root, "pipe-child.json");
   const source =
-    "const child=require('node:child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit'});child.on('spawn',()=>require('node:fs').writeFileSync(process.argv[1],JSON.stringify({pid:child.pid})));child.unref();";
+    "const child=require('node:child_process').spawn(process.execPath,['-e','setTimeout(()=>process.exit(0),120000)'],{stdio:'inherit'});child.on('spawn',()=>require('node:fs').writeFileSync(process.argv[1],JSON.stringify({pid:child.pid})));child.unref();";
   const result = await runProcess(
     root,
     { executable: process.execPath, args: ["-e", source, marker], cwd: "." },
@@ -120,7 +120,7 @@ test("bounds combined output and marks truncated evidence", async (t) => {
       executable: process.execPath,
       args: [
         "-e",
-        'process.stdout.write("x".repeat(1000000)); setInterval(() => {}, 1000)',
+        'process.stdout.write("x".repeat(1000000)); setTimeout(()=>process.exit(0),120000)',
       ],
       cwd: ".",
     },
@@ -154,7 +154,7 @@ test("runner accounts raw combined bytes beyond retention without counting Unico
       executable: process.execPath,
       args: [
         "-e",
-        "process.stdout.write('é'.repeat(4096));setInterval(()=>{},1000);",
+        "process.stdout.write('é'.repeat(4096));setTimeout(()=>process.exit(0),120000);",
       ],
       cwd: ".",
     },

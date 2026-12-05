@@ -1,16 +1,83 @@
 import assert from "node:assert/strict";
+import { chmodSync, lstatSync, readdirSync, rmSync } from "node:fs";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { TestContext } from "node:test";
 import type { ProcessIdentity } from "../src/process-tree.js";
 
+// A test process removes only the exact directories it created here. t.after
+// covers passing, failing, throwing and timed-out tests; the exit hook covers a
+// process that ends before its hooks run, such as process.exit() or an
+// uncaught exception. No signal handler is installed: one would hold a test
+// blocked in spawnSync past its parent's deadline. npm test removes what a
+// signal leaves behind with its own TMPDIR.
+const ownedTemporaryDirectories = new Set<string>();
+let temporaryExitHookInstalled = false;
+function makeWritable(directory: string): void {
+  // Read-only trees (Go module caches, staged 0555 inputs) refuse unlinking
+  // their entries. lstat never follows a link out of the owned tree.
+  const stat = lstatSync(directory, { throwIfNoEntry: false });
+  if (!stat?.isDirectory()) return;
+  chmodSync(directory, stat.mode | 0o700);
+  for (const name of readdirSync(directory))
+    makeWritable(path.join(directory, name));
+}
+function removeRemainingTemporaryDirectories(): void {
+  for (const directory of ownedTemporaryDirectories) {
+    try {
+      makeWritable(directory);
+      rmSync(directory, { recursive: true, force: true, maxRetries: 3 });
+    } catch (error) {
+      process.stderr.write(
+        "Test temporary directory cleanup failed at " +
+          directory +
+          ": " +
+          String(error).slice(0, 512) +
+          "\n",
+      );
+    }
+  }
+  ownedTemporaryDirectories.clear();
+}
+/** Remove a directory from temporaryDirectory before its test ends. */
+export async function removeTemporaryDirectory(directory: string) {
+  if (!ownedTemporaryDirectories.has(directory))
+    throw Error("Temporary directory is not owned by this test process");
+  try {
+    await rm(directory, { recursive: true, force: true, maxRetries: 3 });
+  } catch {
+    makeWritable(directory);
+    await rm(directory, { recursive: true, force: true, maxRetries: 3 });
+  }
+  ownedTemporaryDirectories.delete(directory);
+}
+/**
+ * A private directory under os.tmpdir() that is removed after the test however
+ * it ends. Pass a suite or file context to share one directory across tests.
+ */
+export async function temporaryDirectory(
+  t: { after(fn: () => Promise<void>): void },
+  prefix = "checktrail-",
+): Promise<string> {
+  const directory = await mkdtemp(path.join(tmpdir(), prefix));
+  if (!temporaryExitHookInstalled) {
+    temporaryExitHookInstalled = true;
+    process.on("exit", removeRemainingTemporaryDirectories);
+  }
+  ownedTemporaryDirectories.add(directory);
+  t.after(async () => {
+    if (ownedTemporaryDirectories.has(directory))
+      await removeTemporaryDirectory(directory);
+  });
+  return directory;
+}
+
 export async function fixture(
   t: Pick<TestContext, "after">,
   files: Record<string, string>,
 ): Promise<string> {
-  const root = await mkdtemp(path.join(tmpdir(), "checktrail-"));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  const root = await temporaryDirectory(t);
   for (const [file, contents] of Object.entries(files)) {
     await mkdir(path.dirname(path.join(root, file)), { recursive: true });
     await writeFile(path.join(root, file), contents);

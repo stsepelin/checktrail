@@ -98,7 +98,7 @@ async function originalTree(t: TestContext) {
     target = path.join(root, "target.mjs");
   await writeFile(
     target,
-    `import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';const args=['-e','setInterval(()=>{},1000)'];const ordinary=spawn(process.execPath,args,{stdio:'ignore'}),detached=spawn(process.execPath,args,{detached:true,stdio:'ignore'});writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid,ordinary:ordinary.pid,detached:detached.pid}));setInterval(()=>{},1000);`,
+    `import{spawn}from'node:child_process';import{writeFileSync}from'node:fs';const args=['-e','setTimeout(()=>process.exit(0),180000)'];const ordinary=spawn(process.execPath,args,{stdio:'ignore'}),detached=spawn(process.execPath,args,{detached:true,stdio:'ignore'});writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid,ordinary:ordinary.pid,detached:detached.pid}));setTimeout(()=>process.exit(0),180000);`,
   );
   return { root, ready, target };
 }
@@ -114,7 +114,7 @@ test(
     );
     const sibling = spawn(
         process.execPath,
-        ["-e", "setInterval(()=>{},1000)"],
+        ["-e", "setTimeout(()=>process.exit(0),180000)"],
         { stdio: "ignore" },
       ),
       siblingExit = once(sibling, "exit"),
@@ -198,7 +198,7 @@ test(
           executable: process.execPath,
           args: [
             "-e",
-            `const{spawn}=require('node:child_process');const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});require('node:fs').writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:child.pid}));child.unref();process.stdout.write('Original completed body.');`,
+            `const{spawn}=require('node:child_process');const child=spawn(process.execPath,['-e','setTimeout(()=>process.exit(0),180000)'],{stdio:'ignore'});require('node:fs').writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:child.pid}));child.unref();process.stdout.write('Original completed body.');`,
           ],
           cwd: ".",
         },
@@ -757,6 +757,130 @@ test(
         assert.equal(result.errorCode, "POSIX_OWNER_UNAVAILABLE");
         assert.equal(result.exitCode, null);
         await assert.rejects(access(mark), { code: "ENOENT" });
+      }
+    }
+  },
+);
+test(
+  "native POSIX owner confirms an ordinary exit through transient host-read stalls within the remaining run budget",
+  { skip: !posix, timeout: 120000 },
+  async (t) => {
+    // Stalled full-table reads in the owner stand in for a loaded host. Three
+    // of them outlast the standard two-second cleanup bound but not a run whose
+    // wall budget still has time left.
+    const cases = [
+      { mode: "transient", stalls: 3, timeoutMs: 17500, targetMs: 0 },
+      // The target spends a known part of the budget first, so the owner's
+      // allowance must be what remains, not a constant or the whole budget.
+      { mode: "persistent", stalls: Infinity, timeoutMs: 8250, targetMs: 1000 },
+      { mode: "truncated", stalls: Infinity, timeoutMs: 20000, targetMs: 0 },
+      { mode: "cancelled", stalls: Infinity, timeoutMs: 20000, targetMs: 0 },
+    ] as const;
+    for (const { mode, stalls, timeoutMs, targetMs } of cases) {
+      const log = path.join(
+        await realpath(await fixture(t, {})),
+        "keeper-stalls.log",
+      );
+      const d = await copiedRuntime(t, async (root) => {
+        const file = path.join(root, "src/process-tree.js"),
+          original = await readFile(file, "utf8"),
+          declaration = "export async function processSnapshot(";
+        assert.equal(original.split(declaration).length, 2);
+        await writeFile(
+          file,
+          original.replace(
+            declaration,
+            "async function nativeProcessSnapshot(",
+          ) +
+            `\nimport{appendFileSync as appendStall}from'node:fs';let stalled=0;export async function processSnapshot(pids,timeoutMs=1000){if(pids===undefined&&process.argv[1]?.endsWith('posix-owner-keeper.js')&&stalled<${stalls}&&(${mode !== "truncated"}||/\\bcomplete\\b/.test(new Error().stack))){stalled++;appendStall(${JSON.stringify(log)},timeoutMs+' '+process.hrtime.bigint()+'\\n');Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,timeoutMs);throw new Error('Process snapshot unavailable',{cause:Object.assign(new Error('Original loaded host timeout'),{code:'ETIMEDOUT'})});}return nativeProcessSnapshot(pids,timeoutMs);}\n`,
+        );
+      });
+      const controller = new AbortController();
+      const stalled =
+        mode === "cancelled"
+          ? waitFor(async () => {
+              try {
+                return (await readFile(log, "utf8")).length > 0
+                  ? true
+                  : undefined;
+              } catch {
+                return undefined;
+              }
+            }, 15000).then(() => controller.abort())
+          : undefined;
+      const started = process.hrtime.bigint();
+      const output = mode === "truncated" ? "137.75".repeat(64) : "137.75";
+      const result = await d.run.runProcess(
+        d.root,
+        {
+          executable: process.execPath,
+          args: [
+            "-e",
+            `setTimeout(()=>process.stdout.write(${JSON.stringify(output)}),${targetMs})`,
+          ],
+          cwd: ".",
+        },
+        {
+          timeoutMs,
+          captureRawOutput: true,
+          signal: controller.signal,
+          ...(mode === "truncated" ? { maxOutputBytes: 32 } : {}),
+        },
+      );
+      await stalled;
+      const lines = (await readFile(log, "utf8")).trimEnd().split("\n");
+      const reads = lines.map((line) => Number(line.split(" ")[0]));
+      const allowance = reads.reduce((sum, value) => sum + value, 0);
+      assert.ok(
+        reads.every((value) => value > 0 && value <= 1000),
+        reads.join(","),
+      );
+      assert.equal(result.timedOut, false);
+      if (mode === "truncated") {
+        // Only the owner's final sweep stalls here; the forced stop itself
+        // succeeds, so the sweep is what must keep the two-second bound.
+        assert.equal(result.truncated, true);
+        assert.equal(result.errorCode, "PROCESS_TREE_CLEANUP_UNAVAILABLE");
+        assert.ok(allowance <= 2000, "Forced termination: " + allowance);
+        continue;
+      }
+      assert.equal(result.exitCode, 0);
+      assert.equal(result.stdout, "137.75");
+      if (mode === "transient") {
+        assert.equal(reads.length, 3, reads.join(","));
+        assert.equal(result.errorCode, undefined);
+        assert.equal(result.cancelled, false);
+        assert.equal(result.capturedOutput!.completeForObservedStreams, true);
+      } else if (mode === "persistent") {
+        assert.equal(
+          result.errorCode,
+          "PROCESS_TREE_CLEANUP_UNAVAILABLE",
+          "Unconfirmed quiescence is never reported as a clean exit",
+        );
+        assert.equal(result.cancelled, false);
+        // The owner's sweep ends where its last stalled read's allowance ends.
+        // That must be the run's own deadline (or two seconds after the grant
+        // when less remained), measured from just before the run started.
+        const at = (line: string) =>
+          Number(BigInt(line.split(" ")[1]!) - started) / 1e6;
+        const sweepEnd = at(lines.at(-1)!) + reads.at(-1)!,
+          expectedEnd = Math.max(timeoutMs, at(lines[0]!) + 2000);
+        assert.ok(
+          sweepEnd >= expectedEnd - 100 && sweepEnd <= expectedEnd + 250,
+          `The owner spends what remains of the run budget: ${sweepEnd} for ${expectedEnd}`,
+        );
+        assert.ok(
+          allowance > 2000,
+          "An early exit gains time beyond two seconds",
+        );
+      } else {
+        // The owner, not the caller's five-second fallback, ends the cleanup.
+        assert.equal(result.errorCode, "PROCESS_TREE_CLEANUP_UNAVAILABLE");
+        assert.equal(result.cancelled, true);
+        assert.ok(
+          allowance < 6000,
+          "Cancellation shortens the granted budget: " + allowance,
+        );
       }
     }
   },

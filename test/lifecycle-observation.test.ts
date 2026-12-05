@@ -26,7 +26,7 @@ async function withChildren(
     for (let i = 0; i < 6; i++) {
       const child = spawn(
         process.execPath,
-        ["-e", "process.send('ready');setInterval(()=>{},1000);"],
+        ["-e", "process.send('ready');setTimeout(()=>process.exit(0),120000);"],
         { stdio: ["ignore", "ignore", "ignore", "ipc"] },
       );
       children.push(child);

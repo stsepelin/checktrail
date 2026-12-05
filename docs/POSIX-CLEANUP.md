@@ -36,10 +36,18 @@ only an observed stopped or exited state counts as quiescence. Deeper children
 must physically exit before their waiting parents are killed. Stopped parents
 cannot reap zombies, so direct children are signalled before root termination,
 then disappearance of every observed identity is required under the same
-two-second cleanup deadline. A host-query timeout can be retried once using
-only the remaining deadline and a fresh complete identity observation. Each
-query remains bounded by one second; permanent, malformed and expired evidence
-cannot become a successful cleanup. After failure, the existing best-effort recovery uses one separate bounded
+two-second cleanup deadline. A host-query timeout can be retried using only
+the remaining deadline and a fresh complete identity observation. Each query
+remains bounded by one second, so the two-second deadline admits one retry.
+After a target exits on its own, the owner's check that no descendant remains
+may use what is left of the command's own execution deadline, never less than
+two seconds, and retries timed-out queries within it. A loaded host can stall a
+process query for longer than two seconds while the command still has time;
+that stall is not evidence about the family. Forced termination after a
+deadline, cancellation or output limit, and a failed launch keep the two-second
+bound; cancellation or caller loss during the check shortens it to two seconds
+from then. Permanent, malformed and expired evidence cannot become a successful
+cleanup. After failure, the existing best-effort recovery uses one separate bounded
 identity query of at most one second, still attempts to release safely identified
 family members and preserves the original incomplete outcome.
 Signal delivery, physical exit and reaping remain

@@ -359,7 +359,7 @@ test("native probes reset module state and source bytes per case and preserve un
   assert.equal(run.temporaryArtifacts, "not-created");
   const slow = await assignment(
     t,
-    "export async function decision(target){const fs=process.getBuiltinModule('node:fs');fs.writeFileSync(target+'.prepared','ready');fs.renameSync(target+'.prepared',target);await new Promise(()=>{setInterval(()=>{},1000)});return true;}\n",
+    "export async function decision(target){const fs=process.getBuiltinModule('node:fs');fs.writeFileSync(target+'.prepared','ready');fs.renameSync(target+'.prepared',target);await new Promise(resolve=>setTimeout(resolve,120000));return true;}\n",
   );
   for (const cancel of [true, false]) {
     const marker = path.join(slow.root, ".checktrail/entered-" + cancel);
@@ -966,7 +966,7 @@ test("retained native probe budgets reject erased accounting forged totals reord
 test("native run budgets retain partial cancelled bytes and spend one wall allowance across fresh cases", async (t) => {
   const waiting = await assignment(
     t,
-    "export async function decision(name,target){process.stdout.write('é');process.stderr.write('😀');const fs=process.getBuiltinModule('node:fs');fs.writeFileSync(target+'.prepared','ready');fs.renameSync(target+'.prepared',target);await new Promise(()=>{setInterval(()=>{},1000)});return true;}\n",
+    "export async function decision(name,target){process.stdout.write('é');process.stderr.write('😀');const fs=process.getBuiltinModule('node:fs');fs.writeFileSync(target+'.prepared','ready');fs.renameSync(target+'.prepared',target);await new Promise(resolve=>setTimeout(resolve,120000));return true;}\n",
   );
   const marker = path.join(waiting.root, ".checktrail/native-ready");
   const selected = structuredClone(recipe);
@@ -1542,7 +1542,7 @@ function resumedWindowsAttempt(): WindowsExecution {
 test("boolean and JSON probe packets retain Windows start evidence without inventing an original terminal", async (t) => {
   const d = await assignment(
     t,
-    "export async function decision(marker){const fs=process.getBuiltinModule('node:fs');fs.writeFileSync(marker+'.pending','entered');fs.renameSync(marker+'.pending',marker);await new Promise(()=>setInterval(()=>{},1000));return true;}\n",
+    "export async function decision(marker){const fs=process.getBuiltinModule('node:fs');fs.writeFileSync(marker+'.pending','entered');fs.renameSync(marker+'.pending',marker);await new Promise(resolve=>setTimeout(resolve,120000));return true;}\n",
   );
   for (const json of [false, true]) {
     const marker = path.join(d.root, ".checktrail/windows-start-" + json);

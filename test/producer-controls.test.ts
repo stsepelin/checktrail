@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash, generateKeyPairSync } from "node:crypto";
 import {
+  chmodSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -392,6 +394,7 @@ test(
   posix,
   () => {
     syntheticModules(".github/native-rust198", [
+      "test_carrier",
       "test_controller",
       "test_inner_failure_observation",
       "test_materializer",
@@ -409,6 +412,71 @@ test("Rust original-notice custody synthetic controls", posix, () => {
 test("WASI SDK 34 producer synthetic controls", posix, () => {
   syntheticModules(".github/wasi-sdk34-producer", ["test_controller"]);
 });
+
+// The workflow runs these controls from a root-owned install whose files are
+// 0444 and directories 0555; a control that writes through a copy of the
+// install must still pass there, not only in a writable checkout.
+test(
+  "WASI SDK 34 producer controls pass from a read-only install",
+  posix,
+  (t) => {
+    const source = path.join(repository, ".github/wasi-sdk34-producer");
+    const cohort: { file: string }[] = JSON.parse(
+      readFileSync(path.join(source, "PUBLIC-COHORT.json"), "utf8"),
+    );
+    const temporary = mkdtempSync(path.join(tmpdir(), "checktrail-wasi34-ro-"));
+    const installed = path.join(temporary, "controller");
+    const directories = new Set<string>([installed]);
+    // The workflow's install admits only these cohort names; so does this copy.
+    for (const { file } of cohort)
+      assert.match(file, /^(?:reused\/)?[A-Za-z][A-Za-z0-9_.-]+$/u);
+    try {
+      for (const { file } of [...cohort, { file: "PUBLIC-COHORT.json" }]) {
+        const target = path.join(installed, file);
+        mkdirSync(path.dirname(target), { recursive: true });
+        directories.add(path.dirname(target));
+        copyFileSync(path.join(source, file), target);
+        chmodSync(target, 0o444);
+      }
+      for (const directory of [...directories].sort().reverse())
+        chmodSync(directory, 0o555);
+      assert.equal(
+        statSync(path.join(installed, "controller.py")).mode & 0o777,
+        0o444,
+      );
+      // A privileged runner can write 0444 files, and then this control could
+      // not fail; it reports itself unavailable instead of passing.
+      const probe = spawnSync(
+        "python3",
+        [
+          "-I",
+          "-S",
+          "-c",
+          "import sys\ntry:\n open(sys.argv[1], 'ab').close()\nexcept PermissionError:\n sys.exit(0)\nsys.exit(3)",
+          path.join(installed, "controller.py"),
+        ],
+        { encoding: "utf8" },
+      );
+      if (probe.status === 3) {
+        t.skip("Write denial on the read-only install is not in effect");
+        return;
+      }
+      assert.equal(probe.status, 0, probe.stderr);
+      const result = spawnSync(
+        "python3",
+        ["-I", "-S", "-B", path.join(installed, "test_controller.py")],
+        { cwd: temporary, encoding: "utf8", timeout: 240_000 },
+      );
+      const output = result.stderr.slice(-4000);
+      assert.equal(result.status, 0, output);
+      assert.match(result.stderr, /\nRan [1-9][0-9]* tests in /);
+      assert.match(result.stderr, /\nOK\n?$/);
+    } finally {
+      for (const directory of directories) chmodSync(directory, 0o755);
+      rmSync(temporary, { recursive: true, force: true });
+    }
+  },
+);
 
 test("WASI SDK 34 producer pins regenerate from their generator", posix, () => {
   const result = spawnSync(

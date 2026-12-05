@@ -11,6 +11,7 @@ import {
   realpath,
   rename,
   rm,
+  rmdir,
 } from "node:fs/promises";
 import path from "node:path";
 import { consumerWitnessCaptureParent } from "../dist/test/consumer-witness-fixture.js";
@@ -157,7 +158,8 @@ export async function collectConsumerWitnesses(
     "Consumer collection requires scoped reconciliation before cleanup",
   );
   assert.equal(typeof operation, "function");
-  const previous = process.env.CHECKTRAIL_CONSUMER_WITNESS_DIR;
+  const previous = process.env.CHECKTRAIL_CONSUMER_WITNESS_DIR,
+    registered = process.env.CHECKTRAIL_CONSUMER_CAPTURE_REGISTRY !== undefined;
   assert.equal(
     previous,
     undefined,
@@ -228,8 +230,29 @@ export async function collectConsumerWitnesses(
           "\n",
       );
     }
+    // A registry owner reconciles every namespace it recorded, so the choice
+    // follows the registry selected at entry. Without one, a
+    // namespace holding only the checkpoint carries no observation to inspect.
+    // rmdir refuses a namespace a late witness reached after the listing.
+    let removed = false;
+    if (
+      !registered &&
+      (await readdir(namespace).catch(() => null))?.every(
+        (name) => name === "controller.json",
+      )
+    ) {
+      try {
+        await rm(path.join(namespace, "controller.json"), { force: true });
+        await rmdir(namespace);
+        removed = true;
+      } catch {
+        await checkpoint("failed-incomplete").catch(() => {});
+      }
+    }
     process.stderr.write(
-      "Incomplete consumer capture retained at " + namespace + "\n",
+      removed
+        ? "Incomplete consumer capture held no observations and was removed\n"
+        : "Incomplete consumer capture retained at " + namespace + "\n",
     );
     throw error;
   } finally {

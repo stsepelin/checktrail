@@ -1,3 +1,8 @@
+import {
+  FIXTURE_HOLD_MS,
+  nodeHolder,
+  captureFixtureProcesses,
+} from "./fixture-bounds.js";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -906,11 +911,13 @@ test(
     const { readFile, writeFile } = await import("node:fs/promises");
     const { root } = await setupTaskFixture(t);
     const leaf =
-      "require('node:fs').writeFileSync('.checktrail/leaf-ready',String(process.pid));setInterval(()=>{},1000);";
+      "require('node:fs').writeFileSync('.checktrail/leaf-ready',String(process.pid));" +
+      nodeHolder() +
+      ";";
     const file = path.join(root, "delayed-native-body.mjs");
     await writeFile(
       file,
-      `import{spawn}from'node:child_process';import{readFile,writeFile}from'node:fs/promises';import{setTimeout as delay}from'node:timers/promises';const child=spawn(process.execPath,['-e',${JSON.stringify(leaf)}],{stdio:'ignore'});for(;;){try{if(Number(await readFile('.checktrail/leaf-ready','utf8'))===child.pid)break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}for(;;){try{await readFile('.checktrail/start-delay');break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}await delay(4500);await writeFile('.checktrail/started.json',JSON.stringify({pid:process.pid,parent:process.ppid,child:child.pid}));setInterval(()=>{},1000);`,
+      `setTimeout(()=>process.exit(0),${FIXTURE_HOLD_MS});import{spawn}from'node:child_process';import{readFile,writeFile}from'node:fs/promises';import{setTimeout as delay}from'node:timers/promises';const child=spawn(process.execPath,['-e',${JSON.stringify(leaf)}],{stdio:'ignore'});for(;;){try{if(Number(await readFile('.checktrail/leaf-ready','utf8'))===child.pid)break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}for(;;){try{await readFile('.checktrail/start-delay');break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}await delay(4500);await writeFile('.checktrail/started.json',JSON.stringify({pid:process.pid,parent:process.ppid,child:child.pid}));`,
     );
     const actor = spawn(process.execPath, [file], {
         cwd: root,
@@ -918,6 +925,7 @@ test(
         stdio: "ignore",
       }),
       actorExit = once(actor, "exit");
+    captureFixtureProcesses([actor.pid]);
     // Teardown also runs when readiness fails before identities are captured.
     let actorIdentity: ProcessIdentity | undefined = undefined,
       childIdentity: ProcessIdentity | undefined = undefined;
@@ -939,7 +947,7 @@ test(
     });
     const sibling = spawn(
         process.execPath,
-        ["-e", "setInterval(()=>{},1000)"],
+        ["-e", "setTimeout(()=>process.exit(0),120000)"],
         { stdio: "ignore" },
       ),
       siblingExit = once(sibling, "exit");

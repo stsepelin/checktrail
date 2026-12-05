@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtemp, chmod, readFile, writeFile, rm } from "node:fs/promises";
+import { chmod, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { tmpdir } from "node:os";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -29,6 +28,7 @@ import {
   limits,
   source,
 } from "./review-workflow-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 export const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 export const digest = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
@@ -60,11 +60,11 @@ export async function prepare(
           : "export function decision(name){return name === 'grant:read';}\n";
     cases.push(await setup(t, code));
   }
-  const operator = await mkdtemp(
-    path.join(tmpdir(), "checktrail-original-benchmark-"),
+  const operator = await temporaryDirectory(
+    t,
+    "checktrail-original-benchmark-",
   );
   await chmod(operator, 0o700);
-  t.after(() => rm(operator, { recursive: true, force: true }));
   const host = {
     client: "original-any-ai-host",
     clientVersion: "fixture-1",

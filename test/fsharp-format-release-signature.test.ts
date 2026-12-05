@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { realpath, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   encodeFsharpReleaseProof,
@@ -15,6 +14,7 @@ import {
   type FsharpNugetVerification,
 } from "../src/fsharp-format-release-signature.js";
 import { mavenHash } from "../src/maven.js";
+import { temporaryDirectory } from "./helpers.js";
 
 function observed(): FsharpNugetVerification {
   const stdout = [
@@ -192,9 +192,8 @@ test("Fsharp proof rejects malformed external pins, duplicate JSON keys, depth, 
 });
 test("Fsharp legacy absence is explicit and cannot silently consume an adjacent proof or dangling link", async (t) => {
   const directory = await realpath(
-    await mkdtemp(path.join(tmpdir(), "fsharp-proof-absence-")),
+    await temporaryDirectory(t, "fsharp-proof-absence-"),
   );
-  t.after(() => rm(directory, { recursive: true, force: true }));
   assert.equal(readFsharpReleaseProof(directory, ""), null);
   assert.equal(fsharpPreparedFileNames("").length, 3);
   assert.equal(fsharpPreparedFileNames("0".repeat(64)).length, 5);

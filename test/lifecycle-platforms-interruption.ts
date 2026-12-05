@@ -4,6 +4,11 @@ import { once } from "node:events";
 import { access, lstat, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LONG_LIFETIME_MS,
+  FIXTURE_WRITE_LIMIT_BYTES,
+  nodeHolder,
+} from "./fixture-bounds.js";
 import type { TestContext } from "node:test";
 import { runProcess } from "../src/runner.js";
 import { processSnapshot, type ProcessIdentity } from "../src/process-tree.js";
@@ -25,11 +30,12 @@ async function nativeBody(t: TestContext) {
   await writeFile(
     file,
     `import{spawn}from'node:child_process';import{readFile,writeFile,rename}from'node:fs/promises';import{setTimeout as delay}from'node:timers/promises';
-const control=${JSON.stringify(control)},marker=${JSON.stringify(marker)},release=${JSON.stringify(release)};
+const control=${JSON.stringify(control)},marker=${JSON.stringify(marker)},release=${JSON.stringify(release)},end=Date.now()+${FIXTURE_LONG_LIFETIME_MS};
+setTimeout(()=>process.exit(0),${FIXTURE_LONG_LIFETIME_MS});
 const children=[false,true].map((detached,i)=>spawn(process.execPath,['-e',${JSON.stringify(lifecycleChildBody)},control+'/leaf-'+i],{detached,stdio:'ignore'}));
-for(let i=0;i<children.length;i++){for(;;){try{if(Number(await readFile(control+'/leaf-'+i,'utf8'))===children[i].pid)break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}}
+for(let i=0;i<children.length;i++){while(Date.now()<end){try{if(Number(await readFile(control+'/leaf-'+i,'utf8'))===children[i].pid)break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}}
 await writeFile(marker+'.partial',JSON.stringify({body:process.pid,children:children.map(child=>child.pid),temp:process.env.CHECKTRAIL_TEMP}));await rename(marker+'.partial',marker);
-setInterval(()=>{},1000);for(;;){try{await readFile(release);break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}for(;;){if(!process.stdout.write(Buffer.alloc(65536,120)))await new Promise(resolve=>process.stdout.once('drain',resolve));}
+while(Date.now()<end){try{await readFile(release);break;}catch(error){if(error.code!=='ENOENT')throw error;}await delay(10);}for(let written=0;written<${FIXTURE_WRITE_LIMIT_BYTES}&&Date.now()<end;written+=65536){if(!process.stdout.write(Buffer.alloc(65536,120)))await new Promise(resolve=>process.stdout.once('drain',resolve));}process.exit(0);
 `,
   );
   const observe = async () =>
@@ -67,7 +73,7 @@ setInterval(()=>{},1000);for(;;){try{await readFile(release);break;}catch(error)
   return { root, control, marker, release, file, observe, capture, stopped };
 }
 export async function lifecycleInterruption(t: TestContext) {
-  const sibling = spawn(process.execPath, ["-e", "setInterval(()=>{},1000)"], {
+  const sibling = spawn(process.execPath, ["-e", nodeHolder()], {
       stdio: "ignore",
     }),
     siblingExit = once(sibling, "exit");

@@ -24,6 +24,7 @@ export const lifecycleHarnessFiles = Object.freeze([
   "dist/test/windows-workspace.test.js",
   "dist/test/windows-resource-native.test.js",
   "dist/test/helpers.js",
+  "dist/test/fixture-bounds.js",
   "dist/test/tool-fixture.js",
   "scripts/verify-lifecycle-platforms.mjs",
   "scripts/verify-lifecycle-platforms-package.mjs",

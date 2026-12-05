@@ -125,7 +125,7 @@ test(
         wrapper,
         "--input-type=module",
         "-e",
-        "process.stdout.write('synthetic stop-ready\\n'); setInterval(()=>{},1000);",
+        "process.stdout.write('synthetic stop-ready\\n'); setTimeout(()=>process.exit(0),120000);",
       ],
       {
         env: {

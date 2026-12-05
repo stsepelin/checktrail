@@ -4,15 +4,14 @@ import {
   writeFile,
   mkdir,
   readdir,
-  mkdtemp,
   rm,
   access,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { validate } from "../src/engine.js";
 import { swiftToolsFixture, swiftToolsNative } from "./swift-tools-fixture.js";
+import { temporaryDirectory } from "./helpers.js";
 test(
   "native Swift cancellation reaches an XCTest body and reaps compiled helpers descendants and owned outputs",
   swiftToolsNative,
@@ -46,11 +45,8 @@ test(
         ],
       }),
     );
-    const temporary = await mkdtemp(
-        path.join(tmpdir(), "checktrail-swift-cancel-"),
-      ),
+    const temporary = await temporaryDirectory(t, "checktrail-swift-cancel-"),
       previous = process.env.TMPDIR;
-    t.after(() => rm(temporary, { recursive: true, force: true }));
     process.env.TMPDIR = temporary;
     const controller = new AbortController();
     let record:

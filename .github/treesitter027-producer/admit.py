@@ -34,6 +34,10 @@ MAX_CAPTURE_BYTES=32*1024**2
 READ_SECONDS=300
 MAX_COMMAND_BYTES=1024**2
 CONTEXT=('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REPOSITORY','GITHUB_REF','GITHUB_WORKFLOW_REF','GITHUB_JOB','ImageOS','ImageVersion')
+HOST_CHECKS=('macOS15','Xcode164Build16F6','SDK155','AppleClang170017000013','atLeast3CPUs','atLeast7GiBRAM','metadataCaptureReserve','noKnownProducerProcessObserved','fiveExactPhysicalPins','nobodyIdentity','controllerProtected','selectedTreeProtected','metadataEndpointMatches','allEntriesInspected')
+# The controller's deny_only_sudo_policy grammar: sudo wraps a long host name
+# onto a line indented by eight spaces. Both copies must accept the same bytes.
+SUDO_DENIAL=rb'User nobody is not allowed to run sudo on(?: |\n {8})[A-Za-z0-9_.-]+\.\n?'
 PRODUCERS=frozenset('clang clang++ cc cc1 cc1plus gcc g++ ld ld64 lld swift swiftc make gmake ninja cmake cargo rustc rustdoc wasm-opt emcc em++ npm npx pnpm yarn node javac java dotnet msbuild gradle mvn go'.split())
 
 def need(value,message):
@@ -180,8 +184,8 @@ class SudoPolicyUnavailable(ValueError):
             self.observation[name+'Complete']=len(body)<=32768
 
 def sudo_denial(result):
-    text=result.stdout or result.stderr
-    return result.returncode in (0,1) and not (result.stdout and result.stderr) and re.fullmatch(rb'User nobody is not allowed to run sudo on [A-Za-z0-9_.-]+\.\n?',text) is not None
+    def denied(body):return re.fullmatch(SUDO_DENIAL,body) is not None
+    return result.returncode in (0,1) and ((denied(result.stdout) and result.stderr==b'') or (result.stdout==b'' and denied(result.stderr)))
 
 def context(env):
     value={k:env[k] for k in CONTEXT}
@@ -280,6 +284,7 @@ def observe(control_root,output,env):
     observed=json.loads(run(prefix+['/usr/bin/python3','-I','-S','-B',str(script),'--inner',str(request)],long=True).stdout)
     expected_endpoint=current_endpoint(frame)
     checks.update(nobodyIdentity=observed['identity']==identity,controllerProtected=observed['controllerProtected'],selectedTreeProtected=observed['allSelectedEntriesReadableExecutableAndProtected'],metadataEndpointMatches=observed['metadataEndpointSha256']==digest(encoded(expected_endpoint)),allEntriesInspected=observed['selectedEntriesChecked']==len(frame))
+    need(tuple(checks)==HOST_CHECKS,'declared-host-check-names-differ')
     output.mkdir(mode=0o755)
     output.chmod(0o755)
     raw=encoded(frame);need(len(raw)<=MAX_DECODED_METADATA-MAX_COMMAND_BYTES-65536,'metadata-decoded-byte-bound')

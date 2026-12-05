@@ -15,7 +15,7 @@ sdk=load('gcc-main05-sdk.py')
 image=load('gcc-main05-sdk-image.py')
 h=image.h
 require=h.require
-POLICY_SHA256='891d71bc936bdccf0875a2385abedcfdf22b365cb51345836b8d7f628e5f9242'
+POLICY_SHA256='dc0aee6b125f0c06434ae64cbeb6f33fe1db94f90a2276ce5c39e174198c298e'
 
 POLICY_PATH='scripts/producer-qualification/gcc-sdk-receipt-policy.v1.json'
 

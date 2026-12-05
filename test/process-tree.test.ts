@@ -80,7 +80,7 @@ test(
     const body =
       'const fs=require("node:fs"),cp=require("node:child_process");' +
       nativeWitnessWriter +
-      'const child=cp.spawn(process.execPath,["-e","setInterval(()=>{},1000)"],{detached:true,stdio:"ignore"});child.on("spawn",()=>publishWitness(process.argv[1],{parent:process.pid,child:child.pid}));setInterval(()=>{},1000);';
+      'const child=cp.spawn(process.execPath,["-e","setTimeout(()=>process.exit(0),120000)"],{detached:true,stdio:"ignore"});child.on("spawn",()=>publishWitness(process.argv[1],{parent:process.pid,child:child.pid}));setTimeout(()=>process.exit(0),120000);';
     const running = runProcess(
       root,
       { executable: process.execPath, args: ["-e", body, marker], cwd: "." },
@@ -464,11 +464,11 @@ test(
       const middle =
         'const fs=require("node:fs"),cp=require("node:child_process");' +
         nativeWitnessWriter +
-        'const leaf=cp.spawn(process.execPath,["-e","setInterval(()=>{},1000)"],{detached:true,stdio:"ignore"});leaf.on("spawn",()=>publishWitness(process.argv[1],{middle:process.pid,leaf:leaf.pid}));leaf.on("exit",()=>{const replacement=cp.spawn(process.execPath,["-e","setInterval(()=>{},1000)"],{detached:true,stdio:"ignore"});replacement.on("spawn",()=>publishWitness(process.argv[2],{replacement:replacement.pid}));});setInterval(()=>{},1000);';
+        'const leaf=cp.spawn(process.execPath,["-e","setTimeout(()=>process.exit(0),120000)"],{detached:true,stdio:"ignore"});leaf.on("spawn",()=>publishWitness(process.argv[1],{middle:process.pid,leaf:leaf.pid}));leaf.on("exit",()=>{const replacement=cp.spawn(process.execPath,["-e","setTimeout(()=>process.exit(0),120000)"],{detached:true,stdio:"ignore"});replacement.on("spawn",()=>publishWitness(process.argv[2],{replacement:replacement.pid}));});setTimeout(()=>process.exit(0),120000);';
       const outer =
         'const fs=require("node:fs"),cp=require("node:child_process");' +
         nativeWitnessWriter +
-        'cp.spawn(process.execPath,["-e",process.argv[1],process.argv[2],process.argv[3]],{detached:true,stdio:"ignore"});publishWitness(process.argv[4],{root:process.pid});setInterval(()=>{},1000);';
+        'cp.spawn(process.execPath,["-e",process.argv[1],process.argv[2],process.argv[3]],{detached:true,stdio:"ignore"});publishWitness(process.argv[4],{root:process.pid});setTimeout(()=>process.exit(0),120000);';
       const running = runProcess(
         root,
         {
@@ -1297,6 +1297,190 @@ test("cleanup persistent unavailable or malformed snapshots cannot earn success 
   }
 });
 
+test("cleanup keeps retrying timed-out host reads within a caller-granted budget and never beyond it", async () => {
+  const budget = 7375;
+  const timeout = () =>
+    new Error("Process snapshot unavailable", {
+      cause: Object.assign(new Error("Original loaded host timeout"), {
+        code: "ETIMEDOUT",
+      }),
+    });
+  // Four stalled reads exceed the standard two-second cleanup bound.
+  for (const stalls of [4, Infinity]) {
+    const rows = new Map<number, ProcessIdentity>([
+      [41, { pid: 41, parent: 10, group: 41, identity: "owner" }],
+      [
+        42,
+        { pid: 42, parent: 41, group: 41, identity: "child", state: "running" },
+      ],
+    ]);
+    const events: string[] = [];
+    let elapsed = 0,
+      reads = 0,
+      timedOut = 0;
+    const cleanup = stopDescendants(
+      41,
+      {
+        snapshot: async (pids?: readonly number[], timeoutMs = 1000) => {
+          reads++;
+          assert.ok(timeoutMs > 0 && timeoutMs <= 1000);
+          assert.ok(
+            timeoutMs <= budget - elapsed,
+            "Every read stays inside the granted budget",
+          );
+          if (timedOut < stalls) {
+            timedOut++;
+            elapsed += timeoutMs;
+            throw timeout();
+          }
+          elapsed += 20;
+          return [...rows.values()]
+            .filter((row) => pids === undefined || pids.includes(row.pid))
+            .map((row) => ({ ...row }));
+        },
+        stop: (pid) => {
+          assert.equal(pid, 42);
+          events.push("stop-child");
+          rows.get(pid)!.state = "stopped";
+        },
+        kill: (pid) => {
+          assert.equal(pid, 42);
+          events.push("kill-child");
+          rows.delete(pid);
+        },
+        exists: (pid) => rows.has(pid),
+        now: () => elapsed,
+        wait: async (ms) => {
+          elapsed += ms;
+        },
+      },
+      () => events.push("root"),
+      budget,
+    );
+    if (stalls === Infinity) {
+      await assert.rejects(cleanup, /Process snapshot unavailable/);
+      assert.deepEqual(events, [], "An unobserved family is never signalled");
+      assert.equal(reads, 8);
+      assert.equal(elapsed, budget);
+    } else {
+      await assert.doesNotReject(cleanup);
+      assert.equal(timedOut, 4);
+      assert.deepEqual(events, ["stop-child", "kill-child", "root"]);
+      assert.deepEqual([...rows.keys()], [41]);
+      assert.ok(elapsed > 4000 && elapsed < budget);
+    }
+  }
+  for (const invalid of [0, -1, 1.5, NaN, 120001]) {
+    let reads = 0;
+    await assert.rejects(
+      stopDescendants(
+        41,
+        {
+          snapshot: async () => {
+            reads++;
+            return [];
+          },
+          stop: () => assert.fail("No signal"),
+          kill: () => assert.fail("No signal"),
+          exists: () => false,
+          now: () => 0,
+          wait: async () => undefined,
+        },
+        undefined,
+        invalid,
+      ),
+      /Process cleanup budget invalid/,
+    );
+    assert.equal(reads, 0);
+  }
+});
+
+test("an aborted caller shortens a granted cleanup budget to two seconds from the abort", async () => {
+  for (const abortAtRead of [0, 3]) {
+    const controller = new AbortController();
+    if (abortAtRead === 0) controller.abort();
+    let elapsed = 0,
+      reads = 0;
+    const signals: number[] = [];
+    await assert.rejects(
+      stopDescendants(
+        41,
+        {
+          snapshot: async (_pids?: readonly number[], timeoutMs = 1000) => {
+            reads++;
+            if (reads === abortAtRead) controller.abort();
+            elapsed += timeoutMs;
+            throw new Error("Process snapshot unavailable", {
+              cause: Object.assign(new Error("Original loaded host timeout"), {
+                code: "ETIMEDOUT",
+              }),
+            });
+          },
+          stop: (pid) => signals.push(pid),
+          kill: (pid) => signals.push(pid),
+          exists: () => true,
+          now: () => elapsed,
+          wait: async (ms) => {
+            elapsed += ms;
+          },
+        },
+        undefined,
+        7375,
+        controller.signal,
+      ),
+      /Process cleanup deadline exceeded/,
+    );
+    assert.deepEqual(signals, []);
+    // Already aborted: two seconds from the start. Aborted during the third
+    // read, which began at 2000 ms: two seconds from then.
+    assert.equal(elapsed, abortAtRead === 0 ? 2000 : 4000);
+    assert.equal(reads, abortAtRead === 0 ? 2 : 4);
+  }
+  // A blocking host read delays an abort queued meanwhile until the cleanup
+  // yields. Here reads succeed and a child never acknowledges its stop, so
+  // only a yield after a successful read can deliver the abort in time.
+  const controller = new AbortController();
+  let elapsed = 0,
+    queued = false;
+  const stopped: number[] = [];
+  await assert.rejects(
+    stopDescendants(
+      41,
+      {
+        snapshot: async () => {
+          queued = true;
+          elapsed += 20;
+          return [
+            { pid: 41, parent: 10, group: 41, identity: "owner" },
+            {
+              pid: 42,
+              parent: 41,
+              group: 41,
+              identity: "child",
+              state: "running" as const,
+            },
+          ];
+        },
+        stop: (pid) => stopped.push(pid),
+        kill: () => assert.fail("An unacknowledged stop never earns a kill"),
+        exists: () => true,
+        now: () => elapsed,
+        wait: async (ms) => {
+          if (ms === 0 && queued && !controller.signal.aborted)
+            controller.abort();
+          elapsed += ms;
+        },
+      },
+      undefined,
+      7375,
+      controller.signal,
+    ),
+    /Process cleanup deadline exceeded/,
+  );
+  assert.ok(stopped.length > 0 && stopped.every((pid) => pid === 42));
+  assert.ok(elapsed >= 2000 && elapsed < 2100, String(elapsed));
+});
+
 test("process snapshots reject invalid observation budgets before invoking a host query", async () => {
   for (const budget of [0, -1, 1001, NaN, 1.5])
     await assert.rejects(
@@ -1314,7 +1498,7 @@ test(
   },
   () => {
     const moduleUrl = new URL("../src/process-tree.js", import.meta.url).href;
-    const code = `import assert from'node:assert/strict';import cp from'node:child_process';import{syncBuiltinESMExports}from'node:module';const originalSpawn=cp.spawnSync,originalKill=process.kill;let injected=0,fresh=0;const signals=[],budgets=[];cp.spawnSync=(...args)=>{if(process.platform==='darwin'&&args[0]==='/bin/ps'&&injected===0){injected++;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1100);return{pid:0,status:null,signal:'SIGTERM',stdout:'',stderr:'',error:Object.assign(new Error('Original synthetic host timeout'),{code:'ETIMEDOUT'})};}if(args[0]==='/bin/ps')budgets.push(args[2].timeout);const result=originalSpawn(...args);if(args[0]==='/bin/ps'&&result.status===0)fresh++;return result;};syncBuiltinESMExports();process.kill=(pid,signal)=>{if(signal!==0)signals.push({pid,signal,fresh});return originalKill(pid,signal);};const target=cp.spawn(process.execPath,['-e',"process.send('ready');setInterval(()=>{},1000);"],{stdio:['ignore','ignore','ignore','ipc']});const closed=new Promise(resolve=>target.once('close',resolve));try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Original native child did not become ready')),5000);target.once('message',message=>{clearTimeout(timer);assert.equal(message,'ready');resolve();});});const{stopDescendants,processSnapshot}=await import(${JSON.stringify(moduleUrl)});const io=process.platform==='darwin'?undefined:{snapshot:async(pids,timeoutMs=1000)=>{if(injected===0){injected++;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1100);throw new Error('Process snapshot unavailable',{cause:Object.assign(new Error('Original synthetic host timeout'),{code:'ETIMEDOUT'})});}budgets.push(timeoutMs);const rows=await processSnapshot(pids,timeoutMs);fresh++;return rows;},stop:pid=>process.kill(pid,'SIGSTOP'),kill:pid=>process.kill(pid,'SIGKILL'),exists:pid=>{try{originalKill(pid,0);return true;}catch(error){if(error.code==='ESRCH')return false;throw error;}},now:()=>performance.now(),wait:ms=>new Promise(resolve=>setTimeout(resolve,ms))};await stopDescendants(process.pid,io);await closed;assert.equal(injected,1);assert.ok(fresh>=3);assert.ok(budgets.length>=3&&budgets.every(value=>value>0&&value<=900),'Every real host query uses only the remaining cleanup budget');assert.ok(signals.some(event=>event.signal==='SIGSTOP'));assert.ok(signals.some(event=>event.signal==='SIGKILL'));assert.ok(signals.every(event=>event.pid===target.pid&&event.fresh>0));assert.throws(()=>originalKill(target.pid,0),error=>error.code==='ESRCH');process.stdout.write(JSON.stringify({injected,fresh,ownedChildClosed:true,foreignSignals:signals.filter(event=>event.pid!==target.pid).length}));}finally{cp.spawnSync=originalSpawn;process.kill=originalKill;syncBuiltinESMExports();target.kill('SIGKILL');await closed;}`;
+    const code = `import assert from'node:assert/strict';import cp from'node:child_process';import{syncBuiltinESMExports}from'node:module';const originalSpawn=cp.spawnSync,originalKill=process.kill;let injected=0,fresh=0;const signals=[],budgets=[];cp.spawnSync=(...args)=>{if(process.platform==='darwin'&&args[0]==='/bin/ps'&&injected===0){injected++;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1100);return{pid:0,status:null,signal:'SIGTERM',stdout:'',stderr:'',error:Object.assign(new Error('Original synthetic host timeout'),{code:'ETIMEDOUT'})};}if(args[0]==='/bin/ps')budgets.push(args[2].timeout);const result=originalSpawn(...args);if(args[0]==='/bin/ps'&&result.status===0)fresh++;return result;};syncBuiltinESMExports();process.kill=(pid,signal)=>{if(signal!==0)signals.push({pid,signal,fresh});return originalKill(pid,signal);};const target=cp.spawn(process.execPath,['-e',"process.send('ready');setTimeout(()=>process.exit(0),120000);"],{stdio:['ignore','ignore','ignore','ipc']});const closed=new Promise(resolve=>target.once('close',resolve));try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Original native child did not become ready')),5000);target.once('message',message=>{clearTimeout(timer);assert.equal(message,'ready');resolve();});});const{stopDescendants,processSnapshot}=await import(${JSON.stringify(moduleUrl)});const io=process.platform==='darwin'?undefined:{snapshot:async(pids,timeoutMs=1000)=>{if(injected===0){injected++;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1100);throw new Error('Process snapshot unavailable',{cause:Object.assign(new Error('Original synthetic host timeout'),{code:'ETIMEDOUT'})});}budgets.push(timeoutMs);const rows=await processSnapshot(pids,timeoutMs);fresh++;return rows;},stop:pid=>process.kill(pid,'SIGSTOP'),kill:pid=>process.kill(pid,'SIGKILL'),exists:pid=>{try{originalKill(pid,0);return true;}catch(error){if(error.code==='ESRCH')return false;throw error;}},now:()=>performance.now(),wait:ms=>new Promise(resolve=>setTimeout(resolve,ms))};await stopDescendants(process.pid,io);await closed;assert.equal(injected,1);assert.ok(fresh>=3);assert.ok(budgets.length>=3&&budgets.every(value=>value>0&&value<=900),'Every real host query uses only the remaining cleanup budget');assert.ok(signals.some(event=>event.signal==='SIGSTOP'));assert.ok(signals.some(event=>event.signal==='SIGKILL'));assert.ok(signals.every(event=>event.pid===target.pid&&event.fresh>0));assert.throws(()=>originalKill(target.pid,0),error=>error.code==='ESRCH');process.stdout.write(JSON.stringify({injected,fresh,ownedChildClosed:true,foreignSignals:signals.filter(event=>event.pid!==target.pid).length}));}finally{cp.spawnSync=originalSpawn;process.kill=originalKill;syncBuiltinESMExports();target.kill('SIGKILL');await closed;}`;
     const result = spawnSync(
       process.execPath,
       ["--input-type=module", "-e", code],

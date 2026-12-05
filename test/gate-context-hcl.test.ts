@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  FIXTURE_LIFETIME_MS,
+  captureFixtureProcesses,
+  type FixtureProcess,
+  killFixtureProcesses,
+  nodeBoundedWriter,
+} from "./fixture-bounds.js";
 import { spawnSync } from "node:child_process";
 import {
   access,
@@ -659,7 +666,7 @@ test("context-hcl lifecycle acceptance", native, async (t) => {
         mode +
         '" }\n}\n',
       "worker.mjs": `import{spawn}from'node:child_process';import{writeFile,rename,readFile}from'node:fs/promises';import{setTimeout as delay}from'node:timers/promises';const child=spawn(process.execPath,['child.mjs',process.argv[2]],{detached:true,stdio:['ignore','inherit','inherit']});process.on('SIGTERM',()=>{});child.once('close',()=>process.exit(0));for(;;){try{await readFile('child.ready');break;}catch(error){if(error.code!=='ENOENT')throw error;await delay(10)}}await writeFile('parent.pending',JSON.stringify({parent:process.pid,child:child.pid}));await rename('parent.pending','parent.ready');`,
-      "child.mjs": `import{writeFile,rename,access}from'node:fs/promises';import{setTimeout as delay}from'node:timers/promises';await writeFile('child.pending',String(process.pid));await rename('child.pending','child.ready');for(;;){try{await access('worker.release');break;}catch(error){if(error.code!=='ENOENT')throw error;await delay(10)}}if(process.argv[2]==='output'){const bytes='x'.repeat(4095)+'\\n';setInterval(()=>process.stdout.write(bytes),1)}else setInterval(()=>{},1000);`,
+      "child.mjs": `import{writeFile,rename,access}from'node:fs/promises';import{setTimeout as delay}from'node:timers/promises';await writeFile('child.pending',String(process.pid));await rename('child.pending','child.ready');${nodeBoundedWriter({ stream: "stdout", chunk: "'x'.repeat(4095)+'\\n'", release: "process.argv[2]==='output'&&fs.existsSync('worker.release')", exhausted: "child.exhausted", lifetimeMs: FIXTURE_LIFETIME_MS })}`,
     });
     await initialize(root);
     const abort = new AbortController(),
@@ -687,6 +694,7 @@ test("context-hcl lifecycle acceptance", native, async (t) => {
           },
         },
       );
+    let fixtures: FixtureProcess[] = [];
     let ids: { parent: number; child: number } | undefined;
     try {
       for (let i = 0; i < 300; i++) {
@@ -708,6 +716,7 @@ test("context-hcl lifecycle acceptance", native, async (t) => {
       );
       process.kill(ids.parent, 0);
       process.kill(ids.child, 0);
+      fixtures = captureFixtureProcesses([ids.parent, ids.child]);
       await writeFile(path.join(root, "worker.release"), "go");
       if (mode === "cancel") abort.abort();
       const ran = await pending;
@@ -735,7 +744,13 @@ test("context-hcl lifecycle acceptance", native, async (t) => {
           (error) => (error as NodeJS.ErrnoException).code === "ESRCH",
         );
       }
+      await assert.rejects(
+        access(path.join(root, "child.exhausted")),
+        (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT",
+        "The product must stop the child before the child's own bound ends it",
+      );
     } finally {
+      killFixtureProcesses(fixtures);
       abort.abort();
       await pending;
       for (const file of [

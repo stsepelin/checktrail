@@ -16,6 +16,7 @@ export const laravelCacheHarnessFiles = Object.freeze([
   "dist/test/laravel.test.js",
   "dist/test/laravel-cache.test.js",
   "dist/test/helpers.js",
+  "dist/test/fixture-bounds.js",
   "scripts/required-native-tests.json",
   "scripts/required-test-evidence.mjs",
   "scripts/compiled-engine-evidence.mjs",

@@ -206,6 +206,7 @@ try {
     "import-history.test.js",
     "git-fixture.js",
     "helpers.js",
+    "fixture-bounds.js",
     "framework-report-semantics.js",
     "review-call-identity-fixture.js",
     "gate-context-python.test.js",
