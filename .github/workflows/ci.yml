@@ -1,36 +1,41 @@
 name: Verify
-# Diagnostic branch only: Rosetta and sccache start-up probes for A06. No build, no install.
+# Diagnostic branch only: A06 Rosetta start-up comparison. No build, no install.
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  rust198-rosetta-probe:
+  rust198-rosetta-workspace-probe:
     runs-on: macos-15
     timeout-minutes: 10
     steps:
-      - name: Probe Rosetta and the original sccache as root and as nobody
-        timeout-minutes: 8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          ref: 65e683a13cf4df80ed2649d0f421c4b70b18b4e5
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Compare the carrier's build-account sccache probe from the workspace and from /
+        timeout-minutes: 5
         shell: bash
         run: |
-          set -uo pipefail
-          work="$(mktemp -d)"; cd "$work"
-          /usr/bin/curl --fail --silent --show-error --location --proto =https --max-filesize 15340648 -o sccache https://ci-mirrors.rust-lang.org/rustc/2025-02-24-sccache-v0.10.0-x86_64-apple-darwin
-          echo "sccache sha256: $(/usr/bin/shasum -a 256 sccache | cut -d' ' -f1) (expected 0925fe78012c21e39790653b5e6b20b7498441718cb8bb3a043866896f378568)"
-          tools="$(sudo -n /usr/bin/mktemp -d /private/tmp/rosetta-probe.XXXXXX)"
-          sudo -n /bin/chmod 0755 "$tools"; sudo -n /bin/cp sccache "$tools/sccache"; sudo -n /bin/chmod 0555 "$tools/sccache"
-          probe() { local label="$1"; shift; local out err code; out="$("$@" 2>/tmp/probe.err)"; code=$?; err="$(head -c 600 /tmp/probe.err)"; printf '%s | exit %s | stdout %q | stderr %q\n' "$label" "$code" "$(printf '%s' "$out" | head -c 300)" "$err"; }
-          echo "image: ${ImageOS:-} ${ImageVersion:-}; macOS $(/usr/bin/sw_vers -productVersion); arch $(/usr/bin/uname -m)"
-          probe "runtime file" /bin/ls -l /Library/Apple/usr/libexec/oah/libRosettaRuntime
-          probe "oah directory" /bin/ls -la /Library/Apple/usr/libexec/oah
-          probe "oahd process" /usr/bin/pgrep -l oahd
-          probe "Rosetta receipt" /usr/sbin/pkgutil --pkgs=com.apple.pkg.RosettaUpdateAuto
-          probe "runner: arch -x86_64 true" /usr/bin/arch -x86_64 /usr/bin/true
-          probe "root: arch -x86_64 true" sudo -n /usr/bin/arch -x86_64 /usr/bin/true
-          probe "runner: sccache --version" /usr/bin/arch -x86_64 "$tools/sccache" --version
-          probe "root: sccache --version" sudo -n /usr/bin/arch -x86_64 "$tools/sccache" --version
-          probe "nobody cwd /: sccache --version" sudo -n -u nobody /bin/sh -c "cd / && /usr/bin/arch -x86_64 '$tools/sccache' --version"
-          probe "nobody cwd workspace: sccache --version" sudo -n -u nobody /usr/bin/arch -x86_64 "$tools/sccache" --version
-          probe "nobody: arch -x86_64 true" sudo -n -u nobody /bin/sh -c "cd / && /usr/bin/arch -x86_64 /usr/bin/true"
-          probe "nobody: direct exec sccache" sudo -n -u nobody /bin/sh -c "cd / && '$tools/sccache' --version"
-          sudo -n /bin/rm -rf "$tools"
+          set +e
+          echo "step directory: $(pwd)"; ls -ld /Users/runner /Users/runner/work "$GITHUB_WORKSPACE"
+          sudo -n /usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin CARRIER="$GITHUB_WORKSPACE/.github/native-rust198" /usr/bin/python3 -I -S -B - <<'PY'
+          import hashlib,json,os,subprocess,sys,tempfile
+          from pathlib import Path
+          sys.path.insert(0,os.environ['CARRIER']);import carrier as C
+          tools=Path(tempfile.mkdtemp(prefix='rosetta-tools-',dir='/private/tmp'));tools.chmod(0o755);out=tools/'sccache'
+          subprocess.run(['/usr/bin/curl','--fail','--silent','--show-error','--location','--proto','=https','--max-filesize','15340648','-o',str(out),'https://ci-mirrors.rust-lang.org/rustc/2025-02-24-sccache-v0.10.0-x86_64-apple-darwin'],check=True)
+          body=out.read_bytes();assert hashlib.sha256(body).hexdigest()=='0925fe78012c21e39790653b5e6b20b7498441718cb8bb3a043866896f378568';out.chmod(0o555)
+          argv=['/usr/bin/arch','-x86_64',str(out),'--version']
+          def run(label,**extra):
+              r=subprocess.run(argv,stdin=subprocess.DEVNULL,capture_output=True,timeout=120,env={'PATH':'/usr/bin:/bin:/usr/sbin:/sbin'},user='nobody',group='nobody',extra_groups=[],**extra)
+              print(json.dumps({'case':label,'cwd':extra.get('cwd',os.getcwd()),'exitCode':r.returncode,'stdout':r.stdout[:600].decode('utf-8','replace'),'stderr':r.stderr[:600].decode('utf-8','replace')}),flush=True)
+          run('attempt-1 invocation: inherited step directory')
+          run('repaired invocation: cwd /',cwd='/')
+          print(json.dumps({'case':'repaired carrier rosetta() and require_rosetta()','observation':C.rosetta(out)}),flush=True)
+          try:print(json.dumps({'case':'require_rosetta','result':C.require_rosetta(C.rosetta(out))}))
+          except Exception as e:print(json.dumps({'case':'require_rosetta','refused':str(e)}))
+          import shutil;shutil.rmtree(tools)
+          PY
