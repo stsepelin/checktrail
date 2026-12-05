@@ -147,7 +147,8 @@ def macho_x86_64(head):
 # ---- host -------------------------------------------------------------------
 
 def quick(argv,env=None,timeout=60,user=None):
- r=subprocess.run(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout,env=env or {'PATH':'/usr/bin:/bin:/usr/sbin:/sbin'},user=user,group=user,extra_groups=[] if user else None,check=False)
+ # Root runs from the runner's workspace, which another account cannot enter; queries start at /.
+ r=subprocess.run(argv,cwd='/',stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout,env=env or {'PATH':'/usr/bin:/bin:/usr/sbin:/sbin'},user=user,group=user,extra_groups=[] if user else None,check=False)
  need(len(r.stdout)+len(r.stderr)<=4*1024**2,'Bounded host query output')
  return r
 
@@ -222,10 +223,36 @@ def install_sccache(root,downloads):
 def build_account():
  a=pwd.getpwnam('nobody');need(a.pw_uid not in (0,os.getuid()) and a.pw_uid&0xffffffff==0xfffffffe,'Distinct unprivileged nobody build account');return a
 
+ROSETTA_RUNTIME=Path('/Library/Apple/usr/libexec/oah/libRosettaRuntime')
+OUTPUT_EXCERPT_BYTES=2048
+def command_record(r):
+ return {'argv':[str(a) for a in r.args],'exitCode':r.returncode,'stdout':r.stdout[:OUTPUT_EXCERPT_BYTES].decode('utf-8','replace'),'stderr':r.stderr[:OUTPUT_EXCERPT_BYTES].decode('utf-8','replace')}
+
+def observe(argv,expected_stdout=None,**options):
+ """One probe's outcome as data, whether it exited, timed out, could not start or overflowed,
+ so a later probe's failure never discards an earlier probe's evidence."""
+ try:r=quick(argv,**options)
+ except subprocess.TimeoutExpired as e:
+  return {'argv':[str(a) for a in argv],'exitCode':None,'timedOut':True,'stdout':(e.stdout or b'')[:OUTPUT_EXCERPT_BYTES].decode('utf-8','replace'),'stderr':(e.stderr or b'')[:OUTPUT_EXCERPT_BYTES].decode('utf-8','replace'),'stdoutMatchesExpected':False}
+ except (OSError,ValueError) as e:
+  return {'argv':[str(a) for a in argv],'exitCode':None,'launchError':{'type':type(e).__name__,'errno':getattr(e,'errno',None),'reason':str(e)[:300]},'stdoutMatchesExpected':False}
+ row=command_record(r)
+ # The match is decided on the whole output; the receipt keeps only a bounded excerpt.
+ row['stdoutMatchesExpected']=expected_stdout is not None and r.stdout.strip()==expected_stdout
+ return row
+
 def rosetta(sccache):
- r=quick(['/usr/bin/arch','-x86_64',str(sccache),'--version'],timeout=120,user='nobody')
- need(r.returncode==0 and r.stdout.decode().strip()=='sccache 0.10.0','Original x86_64 sccache runs under Rosetta as the build account')
- return {'stockRosettaRuntimeObserved':True,'version':r.stdout.decode().strip()}
+ """Observe the host's x86_64 translation separately from the build account running sccache,
+ so a refusal names which of the two is missing. Nothing here installs or changes Rosetta."""
+ host=observe(['/usr/bin/arch','-x86_64','/usr/bin/true'],timeout=120)
+ build=observe(['/usr/bin/arch','-x86_64',str(sccache),'--version'],b'sccache 0.10.0',timeout=120,user='nobody')
+ return {'runtimePresent':ROSETTA_RUNTIME.is_file(),'hostTranslation':host,'buildAccountSccache':build}
+
+def require_rosetta(observed):
+ need(observed['runtimePresent'] is True and observed['hostTranslation']['exitCode']==0,'Rosetta is not available on this host')
+ need(observed['buildAccountSccache']['exitCode']==0,'Original x86_64 sccache does not start as the build account')
+ need(observed['buildAccountSccache']['stdoutMatchesExpected'] is True,'Original sccache reports a different version')
+ return {'stockRosettaRuntimeObserved':True,'version':'sccache 0.10.0'}
 
 def container_of(path):
  info=plistlib.loads(quick(['/usr/sbin/diskutil','info','-plist',str(path)]).stdout);need(info.get('FilesystemType')=='apfs','Host APFS volume');return info['APFSContainerReference'],info.get('FilesystemName')
@@ -269,7 +296,7 @@ def prepare(args):
   gpg=tool('gpg');record['gpg']={'path':gpg,'version':quick([gpg,'--version']).stdout.decode().splitlines()[0]}
   record['verification']=acquire(p,downloads,gpg,root/'gnupg');mark('acquire-and-verify')
   sccache=install_sccache(root,downloads);account=build_account();record['buildAccount']={'name':'nobody','uid':account.pw_uid,'gid':account.pw_gid}
-  record['rosetta']=rosetta(sccache);record['toolIdentities']=tool_identities(build_path(sccache));mark('sccache-rosetta-tools')
+  record['rosettaObservation']=rosetta(sccache);record['rosetta']=require_rosetta(record['rosettaObservation']);record['toolIdentities']=tool_identities(build_path(sccache));mark('sccache-rosetta-tools')
   volume=create_volume(root,c);record['volume']=volume;mark('volume')
   import materializer as M
   archives={pin['id']:downloads/pin['url'].rsplit('/',1)[1] for pin in p['inputs']}
