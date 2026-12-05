@@ -1,0 +1,428 @@
+{
+  "schemaVersion": 1,
+  "kind": "rust198-original-dist-producer-attempt",
+  "selection": "rust-1.98.0-original-aarch64-apple-darwin",
+  "run": {
+    "id": 47463487296,
+    "url": "https://github.com/stsepelin/checktrail/actions/runs/47463487296",
+    "attempt": 1,
+    "head": "5887862377284518b3606df8b00e9b15b70b1326",
+    "event": "workflow_dispatch",
+    "workflow": ".github/workflows/native-rust198-producer.yml",
+    "conclusion": "failure",
+    "createdAt": "2026-12-05T01:46:31Z"
+  },
+  "outcome": {
+    "classification": "setup-failure",
+    "stage": "Acquire, verify and materialize the pinned original inputs",
+    "refusal": {
+      "reason": "Original x86_64 sccache runs under Rosetta as the build account",
+      "type": "ValueError"
+    },
+    "originalCommandsStarted": false,
+    "section2aMeasurement": false,
+    "sourceBuildFacetEstablished": false,
+    "dispatchedAgain": false,
+    "cause": "The carrier ran the build-account sccache probe from the inherited runner workspace directory, which nobody cannot enter. Rosetta itself was present and working (diagnostic below). The preparation receipt kept only the refusal, not the exit code or output."
+  },
+  "repair": {
+    "plan": "section 5.5 causal repair",
+    "changes": [
+      "host queries start at / instead of the inherited directory",
+      "the Rosetta observation records the host translation probe and the build-account sccache start with exit codes and bounded output",
+      "the refusal names whether Rosetta is unavailable or the build account cannot start sccache"
+    ],
+    "retry": "one fresh dispatch of the repaired carrier on main (attempt 1 of a new run); this run is never rerun"
+  },
+  "jobs": [
+    {
+      "name": "producer",
+      "conclusion": "failure",
+      "startedAt": "2026-12-05T01:46:35Z",
+      "completedAt": "2026-12-05T01:47:18Z",
+      "seconds": 43,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:37Z",
+          "completedAt": "2026-12-05T01:46:38Z",
+          "seconds": 1
+        },
+        {
+          "name": "Record the job's first-step clock",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:38Z",
+          "completedAt": "2026-12-05T01:46:38Z",
+          "seconds": 0
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:38Z",
+          "completedAt": "2026-12-05T01:46:43Z",
+          "seconds": 5
+        },
+        {
+          "name": "Install the exact reviewed carrier as root-owned data",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:43Z",
+          "completedAt": "2026-12-05T01:46:43Z",
+          "seconds": 0
+        },
+        {
+          "name": "Acquire, verify and materialize the pinned original inputs",
+          "conclusion": "failure",
+          "startedAt": "2026-12-05T01:46:43Z",
+          "completedAt": "2026-12-05T01:47:12Z",
+          "seconds": 29
+        },
+        {
+          "name": "Run the original configure, prepare and dist inside the budget window",
+          "conclusion": "skipped",
+          "startedAt": "2026-12-05T01:47:12Z",
+          "completedAt": "2026-12-05T01:47:12Z",
+          "seconds": 0
+        },
+        {
+          "name": "Finalize the bounded receipts",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:47:12Z",
+          "completedAt": "2026-12-05T01:47:12Z",
+          "seconds": 0
+        },
+        {
+          "name": "Upload the receipts",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:47:12Z",
+          "completedAt": "2026-12-05T01:47:14Z",
+          "seconds": 2
+        },
+        {
+          "name": "Upload the original dist outputs",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:47:14Z",
+          "completedAt": "2026-12-05T01:47:14Z",
+          "seconds": 0
+        },
+        {
+          "name": "Remove only this run's volume, processes and controller",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:47:14Z",
+          "completedAt": "2026-12-05T01:47:14Z",
+          "seconds": 0
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:47:14Z",
+          "completedAt": "2026-12-05T01:47:15Z",
+          "seconds": 1
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:47:15Z",
+          "completedAt": "2026-12-05T01:47:16Z",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "name": "xcode-notices",
+      "conclusion": "success",
+      "startedAt": "2026-12-05T01:46:35Z",
+      "completedAt": "2026-12-05T01:46:47Z",
+      "seconds": 12,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:35Z",
+          "completedAt": "2026-12-05T01:46:36Z",
+          "seconds": 1
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:36Z",
+          "completedAt": "2026-12-05T01:46:41Z",
+          "seconds": 5
+        },
+        {
+          "name": "Seal the three selected Xcode notice bodies",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:41Z",
+          "completedAt": "2026-12-05T01:46:42Z",
+          "seconds": 1
+        },
+        {
+          "name": "Upload the sealed notice bodies",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:42Z",
+          "completedAt": "2026-12-05T01:46:43Z",
+          "seconds": 1
+        },
+        {
+          "name": "Remove the notice namespace and controller",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:43Z",
+          "completedAt": "2026-12-05T01:46:43Z",
+          "seconds": 0
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:43Z",
+          "completedAt": "2026-12-05T01:46:44Z",
+          "seconds": 1
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "startedAt": "2026-12-05T01:46:44Z",
+          "completedAt": "2026-12-05T01:46:45Z",
+          "seconds": 1
+        }
+      ]
+    }
+  ],
+  "host": {
+    "macOS": "15.8.2",
+    "imageVersion": "20261130.0572.1",
+    "CPUs": 3,
+    "RAMBytes": 7516192768,
+    "freeBytesAtPreparation": 47026556928,
+    "xcodeVersion": "26.2",
+    "xcodeBuild": "17C52"
+  },
+  "preparationStages": {
+    "acquire-and-verify": 22.967,
+    "host": 0.046
+  },
+  "preparationSeconds": 27.821,
+  "verifiedOnHostedRunner": {
+    "gnupg": "gpg (GnuPG) 2.5.24",
+    "releaseKey": {
+      "bytes": 5326,
+      "file": "rust-release-key.asc",
+      "primaryFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+      "sha256": "e54b09a439647e006b4831eec9785cbaaf3e07ab371c3a6ee6a68e1bdb9fbc6b"
+    },
+    "inputs": [
+      {
+        "id": "rustc-source198",
+        "url": "https://static.rust-lang.org/dist/2026-08-20/rustc-1.98.0-src.tar.xz",
+        "bytes": 244440040,
+        "sha256": "271fa73d8174f53d713c46a8310da7bf7cfdcfb8b7cfd1c2b74b84a83ae9fb1e",
+        "signature": {
+          "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signingKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signatureCreated": "2026-08-20"
+        }
+      },
+      {
+        "id": "stage0-rustc1971",
+        "url": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-aarch64-apple-darwin.tar.xz",
+        "bytes": 68127952,
+        "sha256": "6076cad38ccabaa24325f26a74080a363a2633a9cd34c473a8977255d8a593cb",
+        "signature": {
+          "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signingKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signatureCreated": "2026-07-16"
+        }
+      },
+      {
+        "id": "stage0-cargo1971",
+        "url": "https://static.rust-lang.org/dist/2026-07-16/cargo-1.97.1-aarch64-apple-darwin.tar.xz",
+        "bytes": 8876992,
+        "sha256": "2d84a74e9558192a7de674aca6aa3ab7464bed2df97e0377156ddb7e09a0fd7a",
+        "signature": {
+          "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signingKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signatureCreated": "2026-07-16"
+        }
+      },
+      {
+        "id": "stage0-std1971",
+        "url": "https://static.rust-lang.org/dist/2026-07-16/rust-std-1.97.1-aarch64-apple-darwin.tar.xz",
+        "bytes": 29286636,
+        "sha256": "a4895f5c6995e83cab8687e46b14324592398049def71ce75ca308c981cf200d",
+        "signature": {
+          "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signingKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signatureCreated": "2026-07-16"
+        }
+      }
+    ],
+    "stage0ChannelManifest": {
+      "url": "https://static.rust-lang.org/dist/2026-07-16/channel-rust-1.97.1.toml",
+      "bytes": 845916,
+      "sha256": "03569b1886ceb5c05276b50c8431ab111de944cd6140fe1fa7d821dd8e0f29cf",
+      "signature": {
+        "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+        "signatureCreated": "2026-07-16"
+      },
+      "crossCheckedStage0Archives": 3
+    },
+    "sccache": {
+      "url": "https://ci-mirrors.rust-lang.org/rustc/2025-02-24-sccache-v0.10.0-x86_64-apple-darwin",
+      "bytes": 15340648,
+      "sha256": "0925fe78012c21e39790653b5e6b20b7498441718cb8bb3a043866896f378568",
+      "MachOArchitecture": "x86_64",
+      "publisherSignatureAvailable": false
+    }
+  },
+  "xcodeNotices": {
+    "job": "xcode-notices",
+    "conclusion": "success",
+    "recipientPublicSHA256": "301ac863cb460b8d949894145166c3aec903e2d114a6f650e1bf50ae7b780d21",
+    "cipher": [
+      {
+        "file": "notices-cipher/notices.ctenc",
+        "bytes": 1641946,
+        "sha256": "44c34db7166d557cb13be5f454ac84555e5b78de4482da598cd05fc7858f6ab7"
+      },
+      {
+        "file": "notices-cipher/ENVELOPE.json",
+        "bytes": 1358,
+        "sha256": "cd6470bbbfbd6251ea9e18fa6d1b6133a0303bb1a2f3d48df8e829eb83996577"
+      },
+      {
+        "file": "notices-cipher/READY.json",
+        "bytes": 713,
+        "sha256": "c098c8748ca5e6505eeda0982f70214590a48184e3d5f6978b8eaf72a1865dcc"
+      }
+    ],
+    "recoveredAuthenticated": true,
+    "container": {
+      "bytes": 1640919,
+      "sha256": "6b16980c31b768908071b242fbb8a4aa82163c57d3e22556d0346909de1fee7a"
+    },
+    "xcodeVersion": "26.2",
+    "xcodeBuild": "17C52",
+    "versionMetadata": {
+      "Info.plist": {
+        "bytes": 32901,
+        "sha256": "c633f1876dba2c38d77905a789417f3bbc4ac7973137a6aaa2f03f8312641c29"
+      },
+      "version.plist": {
+        "bytes": 522,
+        "sha256": "6f1ffb1481db188f8ef74067117cc6ea7b8f9510600e5c50fb2329aa3cc8b325"
+      }
+    },
+    "members": [
+      {
+        "name": "Contents/Resources/en.lproj/License.rtf",
+        "bytes": 174787,
+        "sha256": "73f9e70ba459ca5f8412db79800ec6e3cddbf214a4ea29b34bf58fdcaf7b47f7"
+      },
+      {
+        "name": "Contents/Resources/en.lproj/License.pdf",
+        "bytes": 186137,
+        "sha256": "8570d48a160b4df650aadf9b37a70a78ec1e059311f8dbcb7d43e4ab7f1983e1"
+      },
+      {
+        "name": "Contents/Resources/Acknowledgments.pdf",
+        "bytes": 1278722,
+        "sha256": "836d79b26b4db6a7a6661d0bc4bbf27af1942b03678a8c274de76da1032b5a9e"
+      }
+    ],
+    "bodiesPublic": false,
+    "bodiesRetainedPrivately": true
+  },
+  "privateReceipts": [
+    {
+      "file": "job.log",
+      "bytes": 79531,
+      "sha256": "d9d2f48ad4e0454c4a5c074e34f67a28108870beda822190ff97527eb2240ea1"
+    },
+    {
+      "file": "RUN-API.json",
+      "bytes": 4180,
+      "sha256": "11a7da9fe3c3ccde91192eb9f67fefee68e6d3eb8b3e79abc40d3af851f908da"
+    },
+    {
+      "file": "receipts/PREPARE.json",
+      "bytes": 6145,
+      "sha256": "c6fe6a0e6e2129e8acc6020f1f9fe2405b6ecd6ac60f5c5797377d6fcc396cd1"
+    },
+    {
+      "file": "receipts/MANIFEST.json",
+      "bytes": 733,
+      "sha256": "cc387d38e55c804c816cd33e81dcc2c654196d5bbe51f0342a1a9a517fa99a76"
+    }
+  ],
+  "diagnostic": {
+    "run": 47463935632,
+    "url": "https://github.com/stsepelin/checktrail/actions/runs/47463935632",
+    "branch": "diagnostic/rust198-rosetta-1205",
+    "head": "c375904b5434d345f3ed4ca67fed85c8b57a18f9",
+    "event": "workflow_dispatch",
+    "image": "macos15 20261130.0572.1",
+    "macOS": "15.8.2",
+    "buildRun": false,
+    "installRun": false,
+    "observations": [
+      {
+        "probe": "libRosettaRuntime present",
+        "exitCode": 0
+      },
+      {
+        "probe": "oahd running",
+        "exitCode": 0
+      },
+      {
+        "probe": "com.apple.pkg.RosettaUpdateAuto receipt",
+        "exitCode": 0
+      },
+      {
+        "probe": "runner: arch -x86_64 /usr/bin/true",
+        "exitCode": 0
+      },
+      {
+        "probe": "root: arch -x86_64 /usr/bin/true",
+        "exitCode": 0
+      },
+      {
+        "probe": "runner: arch -x86_64 sccache --version",
+        "exitCode": 0,
+        "stdout": "sccache 0.10.0"
+      },
+      {
+        "probe": "root: arch -x86_64 sccache --version",
+        "exitCode": 0,
+        "stdout": "sccache 0.10.0"
+      },
+      {
+        "probe": "nobody, cd / first: arch -x86_64 sccache --version",
+        "exitCode": 0,
+        "stdout": "sccache 0.10.0"
+      },
+      {
+        "probe": "nobody, from the runner workspace directory: arch -x86_64 sccache --version",
+        "exitCode": "nonzero",
+        "note": "the step shell runs with -e, so it stopped here before printing this probe; the two remaining probes did not run"
+      }
+    ],
+    "conclusion": "Rosetta is installed and translates the original sccache, including as nobody. The carrier started the build-account probe from the inherited runner workspace directory, which nobody cannot enter.",
+    "privateReceipts": [
+      {
+        "file": "rosetta-probe-47463935632.log",
+        "bytes": 10691,
+        "sha256": "bd08243630f76814b00e50e50c462605125a404a704de3eedb9a8f28d8f41867"
+      },
+      {
+        "file": "rosetta-probe-47463935632.json",
+        "bytes": 996,
+        "sha256": "bf8f655454589cea7c82c7592c87d25b22914d6666c22d2739c2cec22dd7f27c"
+      }
+    ]
+  },
+  "notClaimed": [
+    "a source build",
+    "a measurement under plan section 2a",
+    "historical byte equality with the published 1.98.0 archives",
+    "closure of A06"
+  ]
+}

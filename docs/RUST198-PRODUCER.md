@@ -140,8 +140,12 @@ source is materialized.
   `0925fe78…78568`, a thin x86_64 Mach-O. The mirror has no publisher signature,
   so this pin is a project hash. Its bytes equal the `sccache` member of
   mozilla/sccache's `v0.10.0` `x86_64-apple-darwin` release archive, whose
-  published SHA-256 is `6d4a7780…0fce4`. Before the build, the build account runs
-  it under Rosetta (`sccache --version`).
+  published SHA-256 is `6d4a7780…0fce4`. Before the build, preparation records
+  two probes, each with exit code and bounded output: the host's x86_64
+  translation (`arch -x86_64 /usr/bin/true`), and the build account starting the
+  original sccache (`sccache --version`). The refusal names which one failed.
+  Every host query starts at `/`, because the build account cannot enter the
+  runner's workspace directory that the controller would otherwise pass down.
 
 The signature and manifest checks were also run on 2026-12-03 against the same
 publisher files, outside a workflow. All five signatures verified with primary
@@ -209,3 +213,9 @@ limits now equal the budget-aligned window. The carrier reuses only
 The carrier does not claim historical byte equality with the published 1.98.0
 archives, upstream test results, or complete default-component coverage. A
 cutoff is not a source build, and a source build is not a reproduction.
+
+## Attempts
+
+| Run                                                                                                    | Head       | Outcome                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [47463487296](https://github.com/stsepelin/checktrail/actions/runs/47463487296), attempt 1, 2026-12-05 | `58878623` | Setup failure after 29 s of preparation; not a measurement. All four inputs and the stage0 manifest verified under the pinned key on the hosted runner. The Rosetta sccache check then refused: the build-account probe inherited the runner's workspace directory, which `nobody` cannot enter. Diagnostic run 47463935632 showed Rosetta present and working. The `xcode-notices` job sealed the three Xcode notice bodies; they were recovered and are retained privately. Record: [`rust198-original-producer-2026-12-05.json`](measurements/rust198-original-producer-2026-12-05.json). |
