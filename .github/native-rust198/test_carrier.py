@@ -1,6 +1,6 @@
 """Synthetic controls for the budget-aligned Rust carrier: no upstream source or SDK runs."""
 from pathlib import Path
-import copy,hashlib,json,os,plistlib,re,signal,subprocess,sys,tempfile,time,types,unittest
+import ast,copy,hashlib,json,os,plistlib,re,signal,subprocess,sys,tempfile,time,types,unittest
 from unittest import mock
 HERE=Path(__file__).resolve().parent;sys.path.insert(0,str(HERE))
 import carrier as C
@@ -598,9 +598,10 @@ class Record(unittest.TestCase):
   build=[s for j in self.r['jobs'] if j['name']=='producer' for s in j['steps'] if s['name'].startswith('Run the original configure')]
   self.assertEqual([s['conclusion'] for s in build],['skipped'])
  def test_notice_members_are_the_selected_three_and_bodies_stay_private(self):
-  sys.path.insert(0,str(HERE.parent/'native-rust198-notices'))
-  import notice_custody as N
-  n=self.r['xcodeNotices'];self.assertEqual([(m['name'],m['bytes']) for m in n['members']],list(N.FILES))
+  # Read as data: importing the custody module would load its own `common` into this interpreter.
+  tree=ast.parse((HERE.parent/'native-rust198-notices/notice_custody.py').read_text())
+  files=next(ast.literal_eval(node.value) for node in tree.body if isinstance(node,ast.Assign) and [t.id for t in node.targets if isinstance(t,ast.Name)]==['FILES'])
+  n=self.r['xcodeNotices'];self.assertEqual([(m['name'],m['bytes']) for m in n['members']],[tuple(f) for f in files])
   self.assertEqual(n['recipientPublicSHA256'],hashlib.sha256((HERE.parent/'native-rust198-notices/recipient-public.json').read_bytes()).hexdigest())
   self.assertEqual((n['bodiesPublic'],n['recoveredAuthenticated'],n['xcodeBuild']),(False,True,'17C52'))
  def test_the_record_names_no_private_location(self):
