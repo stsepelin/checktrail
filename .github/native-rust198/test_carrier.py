@@ -61,7 +61,7 @@ class Manifest(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'compiler selection'):C.check_source_stage0('\n'.join(l.replace('1.97.1','1.97.0') for l in lines),self.p['inputs'])
 
 def observed(runtime=True,host=0,build=0,stdout='sccache 0.10.0\n',stderr=''):
- return {'runtimePresent':runtime,'hostTranslation':{'exitCode':host,'stdout':'','stderr':'' if host==0 else 'arch: posix_spawnp: /usr/bin/true: Bad CPU type in executable\n'},'buildAccountSccache':{'exitCode':build,'stdout':stdout,'stderr':stderr}}
+ return {'runtimePresent':runtime,'hostTranslation':{'exitCode':host,'stdout':'','stderr':'' if host==0 else 'arch: posix_spawnp: /usr/bin/true: Bad CPU type in executable\n'},'buildAccountSccache':{'exitCode':build,'stdout':stdout,'stderr':stderr,'stdoutMatchesExpected':stdout.strip()=='sccache 0.10.0'}}
 
 class Rosetta(unittest.TestCase):
  def test_translation_and_the_build_accounts_sccache_admit(self):
@@ -80,6 +80,21 @@ class Rosetta(unittest.TestCase):
   self.assertEqual(calls,[(['/usr/bin/arch','-x86_64','/usr/bin/true'],None),(['/usr/bin/arch','-x86_64','/synthetic/tools/sccache','--version'],'nobody')])
   self.assertEqual(value['buildAccountSccache']['exitCode'],1);self.assertEqual(len(value['buildAccountSccache']['stderr']),C.OUTPUT_EXCERPT_BYTES);self.assertEqual(value['hostTranslation']['exitCode'],0)
   with self.assertRaisesRegex(ValueError,'does not start as the build account'):C.require_rosetta({**value,'runtimePresent':True})
+ def test_a_probe_that_times_out_or_cannot_start_keeps_the_earlier_probe(self):
+  for failure in [subprocess.TimeoutExpired(['arch'],120,output=b'partial',stderr=b'slow'),PermissionError(13,'Permission denied')]:
+   def quick(argv,timeout=60,user=None,env=None):
+    if user:raise failure
+    return subprocess.CompletedProcess(argv,0,b'',b'')
+   with self.subTest(failure=type(failure).__name__),mock.patch.object(C,'quick',side_effect=quick):value=C.rosetta(Path('/synthetic/sccache'))
+   self.assertEqual(value['hostTranslation']['exitCode'],0);self.assertIsNone(value['buildAccountSccache']['exitCode'])
+   self.assertTrue(value['buildAccountSccache'].get('timedOut') or value['buildAccountSccache']['launchError']['errno']==13)
+   with self.assertRaisesRegex(ValueError,'does not start as the build account'):C.require_rosetta({**value,'runtimePresent':True})
+ def test_the_version_is_matched_on_the_whole_output_not_the_excerpt(self):
+  padded=b'sccache 0.10.0'+b' '*(C.OUTPUT_EXCERPT_BYTES+10)+b'unexpected trailer'
+  def quick(argv,timeout=60,user=None,env=None):return subprocess.CompletedProcess(argv,0,padded if user else b'',b'')
+  with mock.patch.object(C,'quick',side_effect=quick):value=C.rosetta(Path('/synthetic/sccache'))
+  self.assertFalse(value['buildAccountSccache']['stdoutMatchesExpected'])
+  with self.assertRaisesRegex(ValueError,'different version'):C.require_rosetta({**value,'runtimePresent':True})
  def test_host_queries_start_in_a_directory_every_account_can_enter(self):
   with tempfile.TemporaryDirectory() as folder:
    previous=os.getcwd();os.chdir(folder)

@@ -228,17 +228,30 @@ OUTPUT_EXCERPT_BYTES=2048
 def command_record(r):
  return {'argv':[str(a) for a in r.args],'exitCode':r.returncode,'stdout':r.stdout[:OUTPUT_EXCERPT_BYTES].decode('utf-8','replace'),'stderr':r.stderr[:OUTPUT_EXCERPT_BYTES].decode('utf-8','replace')}
 
+def observe(argv,expected_stdout=None,**options):
+ """One probe's outcome as data, whether it exited, timed out, could not start or overflowed,
+ so a later probe's failure never discards an earlier probe's evidence."""
+ try:r=quick(argv,**options)
+ except subprocess.TimeoutExpired as e:
+  return {'argv':[str(a) for a in argv],'exitCode':None,'timedOut':True,'stdout':(e.stdout or b'')[:OUTPUT_EXCERPT_BYTES].decode('utf-8','replace'),'stderr':(e.stderr or b'')[:OUTPUT_EXCERPT_BYTES].decode('utf-8','replace'),'stdoutMatchesExpected':False}
+ except (OSError,ValueError) as e:
+  return {'argv':[str(a) for a in argv],'exitCode':None,'launchError':{'type':type(e).__name__,'errno':getattr(e,'errno',None),'reason':str(e)[:300]},'stdoutMatchesExpected':False}
+ row=command_record(r)
+ # The match is decided on the whole output; the receipt keeps only a bounded excerpt.
+ row['stdoutMatchesExpected']=expected_stdout is not None and r.stdout.strip()==expected_stdout
+ return row
+
 def rosetta(sccache):
  """Observe the host's x86_64 translation separately from the build account running sccache,
  so a refusal names which of the two is missing. Nothing here installs or changes Rosetta."""
- host=quick(['/usr/bin/arch','-x86_64','/usr/bin/true'],timeout=120)
- build=quick(['/usr/bin/arch','-x86_64',str(sccache),'--version'],timeout=120,user='nobody')
- return {'runtimePresent':ROSETTA_RUNTIME.is_file(),'hostTranslation':command_record(host),'buildAccountSccache':command_record(build)}
+ host=observe(['/usr/bin/arch','-x86_64','/usr/bin/true'],timeout=120)
+ build=observe(['/usr/bin/arch','-x86_64',str(sccache),'--version'],b'sccache 0.10.0',timeout=120,user='nobody')
+ return {'runtimePresent':ROSETTA_RUNTIME.is_file(),'hostTranslation':host,'buildAccountSccache':build}
 
 def require_rosetta(observed):
  need(observed['runtimePresent'] is True and observed['hostTranslation']['exitCode']==0,'Rosetta is not available on this host')
  need(observed['buildAccountSccache']['exitCode']==0,'Original x86_64 sccache does not start as the build account')
- need(observed['buildAccountSccache']['stdout'].strip()=='sccache 0.10.0','Original sccache reports a different version')
+ need(observed['buildAccountSccache']['stdoutMatchesExpected'] is True,'Original sccache reports a different version')
  return {'stockRosettaRuntimeObserved':True,'version':'sccache 0.10.0'}
 
 def container_of(path):

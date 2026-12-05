@@ -23,14 +23,15 @@
     "section2aMeasurement": false,
     "sourceBuildFacetEstablished": false,
     "dispatchedAgain": false,
-    "cause": "The carrier ran the build-account sccache probe from the inherited runner workspace directory, which nobody cannot enter. Rosetta itself was present and working (diagnostic below). The preparation receipt kept only the refusal, not the exit code or output."
+    "cause": "Not established by attempt 1: its preparation receipt kept only the refusal, not the exit code or output of the build-account probe. The probable cause is the working directory the probe inherited. The carrier did not set one, so the probe ran as nobody from the step directory, which is the runner workspace. The diagnostic below shows Rosetta present and working, and nobody starting sccache from / but not from a directory it cannot enter. It did not test the runner workspace itself."
   },
   "repair": {
     "plan": "section 5.5 causal repair",
     "changes": [
       "host queries start at / instead of the inherited directory",
       "the Rosetta observation records the host translation probe and the build-account sccache start with exit codes and bounded output",
-      "the refusal names whether Rosetta is unavailable or the build account cannot start sccache"
+      "the refusal names whether Rosetta is unavailable or the build account cannot start sccache",
+      "a refusal now keeps each probe's exit code, timeout or launch error and bounded output, so the next attempt records the cause directly"
     ],
     "retry": "one fresh dispatch of the repaired carrier on main (attempt 1 of a new run); this run is never rerun"
   },
@@ -400,12 +401,12 @@
         "stdout": "sccache 0.10.0"
       },
       {
-        "probe": "nobody, from the runner workspace directory: arch -x86_64 sccache --version",
+        "probe": "nobody, from the probe's private mktemp -d directory (mode 0700, owned by the runner): arch -x86_64 sccache --version",
         "exitCode": "nonzero",
         "note": "the step shell runs with -e, so it stopped here before printing this probe; the two remaining probes did not run"
       }
     ],
-    "conclusion": "Rosetta is installed and translates the original sccache, including as nobody. The carrier started the build-account probe from the inherited runner workspace directory, which nobody cannot enter.",
+    "conclusion": "Rosetta is installed and translates the original sccache, including as nobody started from /. As nobody started from a directory it cannot enter, the same command exited nonzero; the step shell stopped before printing its output. The runner workspace, which the carrier actually inherited, was not tested.",
     "privateReceipts": [
       {
         "file": "rosetta-probe-47463935632.log",
