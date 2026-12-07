@@ -354,7 +354,13 @@ has the detail. No JVM row closes.
 - **J8 cleanup:** the retained work volume was disposed of under the operator's
   authorization and its absence verified
   (`M/temurin25-work-volume-disposal-2026-12-03.json`, R-JV11). J8 is no longer
-  blocked on cleanup; notice reconciliation and child edges keep it open.
+  blocked on cleanup. The remaining producer child edges keep it open.
+
+The 2026-12-07 [Temurin notice record](measurements/temurin-shipped-notices-2026-12-07.json)
+reconciles all shipped notice entries of the selected J7 and J8 archives.
+Seven J7 notice files and 50 J8 notice files in each Alpine archive match the
+pinned source or build recipe. The 205 J8 notice links per archive resolve
+to those files. Child edges and their notice obligations stay open.
 
 ## .NET
 

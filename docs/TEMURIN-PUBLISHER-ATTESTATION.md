@@ -155,14 +155,23 @@ writes it only if both accept it.
 
 ## What stays open
 
-This record joins only the consumed-binary edges. Rows J7 and J8 still need:
+The [shipped notice reconciliation](measurements/temurin-shipped-notices-2026-12-07.json)
+(SHA-256 `45f0929dd0123e0113e7faedf6f3e74fcf7b9e4b4685e552dc3626bb6e072360`) joins each signed archive's full retained
+notice inventory to the pinned source and Temurin build recipe.
 
-- reconciliation of each archive's notice inventory with the notices of its
-  source release;
-- the child edges of each source build: boot JDKs, compilers, generator JDKs
-  and external JARs;
-- R-JV1: the JDK that produced the published Scala and scala-asm artifacts,
-  which this record does not establish.
+- Temurin 8u504 gives seven physical notice files across the JDK and its
+  bundled JRE.
+- Each Temurin 25.0.4+7 Alpine archive gives 50 physical notice files and 205
+  notice symlinks. Each link resolves within that archive to a matched
+  regular notice file. All notice and link rows agree across both platforms.
+- The root `NOTICE` of all three archives matches `sbin/NOTICE.template` in
+  the build recipe. The original `sbin/build.sh` copies it to the JDK root.
+  The separately counted `release` member carries build and source metadata.
+
+The original build child edges remain open, including boot JDKs, compilers,
+generator JDKs and external JARs. Source-only and child-component notice
+obligations still follow their own input edges. R-JV1 still needs the JDK
+identities observed in the published Scala and scala-asm builds.
 
 ## Running it
 

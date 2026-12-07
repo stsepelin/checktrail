@@ -1,0 +1,982 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A09",
+  "scope": "Source and recipe joins for the physical notice inventory of the three signed publisher JDK archives",
+  "publisherRecord": "scripts/producer-qualification/temurin-publisher-attestation.v1.json",
+  "archiveSignerFingerprint": "3B04D753C9050D9A5D343F39843C48A565F8F04B",
+  "sourceCommits": {
+    "J7": {
+      "repository": "https://github.com/adoptium/jdk8u",
+      "commit": "1358e1b273e29392787e6feb32732304befaf1da",
+      "tree": "021def5b257c873f87dc6f1d3205b38fb7cabf41",
+      "sourceArchive": {
+        "url": "https://codeload.github.com/adoptium/jdk8u/tar.gz/1358e1b273e29392787e6feb32732304befaf1da",
+        "bytes": 94027230,
+        "sha256": "ef07cb3427f55300a8c3f840f1c9399b67b41d5ee47fb0d6041befa5eb9238ea"
+      },
+      "retainedCommitTreeListing": {
+        "name": "jdk8u-tree.z",
+        "bytes": 5579589,
+        "sha256": "3bf400ee5f6036f0c10221883676477bfacf04888334213bf7b4340c02e0f2ca"
+      }
+    },
+    "J8": {
+      "repository": "https://github.com/adoptium/jdk25u",
+      "commit": "a2ce02c38bc995274bb0599ce507849c1f8eccac",
+      "tree": "7e9ad58f9e21c90130f07b89b5cc89f4e84d55e9",
+      "sourceArchive": {
+        "url": "https://codeload.github.com/adoptium/jdk25u/tar.gz/a2ce02c38bc995274bb0599ce507849c1f8eccac",
+        "bytes": 119696545,
+        "sha256": "842c1c1a19ee6a267818953bcc90ad43a0668963fae809815c20ccf9c196882b"
+      },
+      "retainedCommitTreeListing": {
+        "name": "jdk25u-tree.z",
+        "bytes": 8449737,
+        "sha256": "7c7758aee3ac686227cabd35ac2b21f5d02c3da9716c39a5c1b03cbdfcdaaee7"
+      }
+    },
+    "recipe": {
+      "repository": "https://github.com/adoptium/temurin-build",
+      "commit": "e6ba7dec3d07654074559310376a3ae89da5f4ac",
+      "tree": "7cfc7558812d71233efe4ed05b2a024eda156d1d",
+      "sourceArchive": {
+        "url": "https://codeload.github.com/adoptium/temurin-build/tar.gz/e6ba7dec3d07654074559310376a3ae89da5f4ac",
+        "bytes": 584568,
+        "sha256": "b1340378b9ed62b32acfacd012dd069ec2b9d940fc39d3c73f32142d64e89713"
+      },
+      "retainedCommitTreeListing": {
+        "name": "temurin-build-tree.z",
+        "bytes": 13109,
+        "sha256": "72a071538529fc941e102aeda8ec820573df1d6230b4c09e54ff6c222c7fb9bb"
+      }
+    }
+  },
+  "rootNoticeCopy": {
+    "repositoryScope": "recipe",
+    "bytes": 133319,
+    "copyLine": 2347,
+    "gitBlob": "2ee99b77138a609c0c992a0df391d837976733ef",
+    "path": "sbin/build.sh",
+    "sha256": "fb63ee072a7a8dba4e4d832c51e68b86791b3feaebea2fd6e58955eec13afb85"
+  },
+  "archives": [
+    {
+      "id": "jdk25-aarch64-alpine",
+      "row": "J8",
+      "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_aarch64_alpine-linux_hotspot_25.0.4_7.tar.gz",
+      "bytes": 139141228,
+      "sha256": "3d1c5c7877e320c2cff8154cfca9af948089912b6efc6123bb21726b7055bc62",
+      "detachedSignature": {
+        "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_aarch64_alpine-linux_hotspot_25.0.4_7.tar.gz.sig",
+        "sha256": "703f768fec3a88eef238eb6565161c4acd242004ba17836184411b8098deea9a"
+      },
+      "signatureVerification": {
+        "result": "VALIDSIG",
+        "log": {
+          "name": "OpenJDK25U-jdk_aarch64_alpine-linux_hotspot_25.0.4_7.tar.gz.sig.log",
+          "bytes": 604,
+          "sha256": "1f38a3b6a98b898a73cd32ef15b5a7b322f8ba11115ac3c2041cdddc39089e93"
+        }
+      },
+      "inventoryEntries": 256,
+      "exactNoticeFiles": 50,
+      "resolvedNoticeLinks": 205,
+      "unmatchedNoticeFilesOrLinks": 0,
+      "releaseMetadata": {
+        "bytes": 1605,
+        "member": "release",
+        "sha256": "8d3ab1ae4204197b940e3aefe7adfbd766e9eafffc608242810b665861c7beec",
+        "sourceFields": {
+          "BUILD_SOURCE": "git:e6ba7dec3d07654074559310376a3ae89da5f4ac",
+          "BUILD_SOURCE_REPO": "https://github.com/adoptium/temurin-build.git",
+          "SOURCE": ".:git:a2ce02c38bc9"
+        }
+      }
+    },
+    {
+      "id": "jdk25-x64-alpine",
+      "row": "J8",
+      "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_x64_alpine-linux_hotspot_25.0.4_7.tar.gz",
+      "bytes": 140331098,
+      "sha256": "c6f3e9f975c130169283363bf0ef2fc55f45c36eacc909141ffa7189cd7bdcb7",
+      "detachedSignature": {
+        "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_x64_alpine-linux_hotspot_25.0.4_7.tar.gz.sig",
+        "sha256": "27a1b8c3cf04ac63be5e08f0f8f579ae0e68538fbcb70d6201a0b926032b4085"
+      },
+      "signatureVerification": {
+        "result": "VALIDSIG",
+        "log": {
+          "name": "OpenJDK25U-jdk_x64_alpine-linux_hotspot_25.0.4_7.tar.gz.sig.log",
+          "bytes": 604,
+          "sha256": "a4da1afce01ab73c6aef3a8a96b095fab0309ccd8504fc0c57434a001d2cb563"
+        }
+      },
+      "inventoryEntries": 256,
+      "exactNoticeFiles": 50,
+      "resolvedNoticeLinks": 205,
+      "unmatchedNoticeFilesOrLinks": 0,
+      "releaseMetadata": {
+        "bytes": 1604,
+        "member": "release",
+        "sha256": "e471ab7071d4a4cdbccfef3fc79c93633b81c7c077dbc62f67dd5465db2fe174",
+        "sourceFields": {
+          "BUILD_SOURCE": "git:e6ba7dec3d07654074559310376a3ae89da5f4ac",
+          "BUILD_SOURCE_REPO": "https://github.com/adoptium/temurin-build.git",
+          "SOURCE": ".:git:a2ce02c38bc9"
+        }
+      }
+    },
+    {
+      "id": "jdk8-aarch64-linux",
+      "row": "J7",
+      "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u504-b01/OpenJDK8U-jdk_aarch64_linux_hotspot_8u504b01.tar.gz",
+      "bytes": 102617391,
+      "sha256": "57b7ed8af9d48542bb49ff7894448040b17bea0a48b41677d11ecaec6129768d",
+      "detachedSignature": {
+        "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u504-b01/OpenJDK8U-jdk_aarch64_linux_hotspot_8u504b01.tar.gz.sig",
+        "sha256": "523417b8fbc9a2a2c78121535535bbc0b2c1f5e3280a81e77d3b607ab94c7dfb"
+      },
+      "signatureVerification": {
+        "result": "VALIDSIG",
+        "log": {
+          "name": "OpenJDK8U-jdk_aarch64_linux_hotspot_8u504b01.tar.gz.sig.log",
+          "bytes": 604,
+          "sha256": "7e287d0ece85b888848759d743105a441d508ae3e8da894a59c6d024de47173f"
+        }
+      },
+      "inventoryEntries": 8,
+      "exactNoticeFiles": 7,
+      "resolvedNoticeLinks": 0,
+      "unmatchedNoticeFilesOrLinks": 0,
+      "releaseMetadata": {
+        "bytes": 486,
+        "member": "release",
+        "sha256": "d09b286a7002fbea71d9d43e41d22cdecf557c46117332ed54a829323c982558",
+        "sourceFields": {
+          "BUILD_SOURCE": "git:e6ba7dec3d07654074559310376a3ae89da5f4ac",
+          "BUILD_SOURCE_REPO": "https://github.com/adoptium/temurin-build.git",
+          "SOURCE": ".:git:1358e1b273e2+"
+        }
+      }
+    }
+  ],
+  "noticeFiles": {
+    "J7": [
+      {
+        "bytes": 1522,
+        "exactSourceMatches": [
+          {
+            "bytes": 1522,
+            "gitBlob": "065b8d90239f30b7de3eba350f6446a932d4d131",
+            "path": "ASSEMBLY_EXCEPTION",
+            "repositoryScope": "J7",
+            "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+          }
+        ],
+        "member": "ASSEMBLY_EXCEPTION",
+        "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+      },
+      {
+        "bytes": 19274,
+        "exactSourceMatches": [
+          {
+            "bytes": 19274,
+            "gitBlob": "8b400c7ab81b7b18baff3f81d597f5e511883134",
+            "path": "LICENSE",
+            "repositoryScope": "J7",
+            "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+          }
+        ],
+        "member": "LICENSE",
+        "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+      },
+      {
+        "bytes": 2400,
+        "exactSourceMatches": [
+          {
+            "bytes": 2400,
+            "gitBlob": "45484c2619d376ae5a76b134a2b9cdb4720c33ff",
+            "path": "sbin/NOTICE.template",
+            "repositoryScope": "recipe",
+            "sha256": "c02756bcd9fa8191bf0fda4451bc018414dd44ee35bf09922c24377a475e4b5a"
+          }
+        ],
+        "member": "NOTICE",
+        "sha256": "c02756bcd9fa8191bf0fda4451bc018414dd44ee35bf09922c24377a475e4b5a"
+      },
+      {
+        "bytes": 191611,
+        "exactSourceMatches": [
+          {
+            "bytes": 191611,
+            "gitBlob": "b0f239d0cdc504ab2d7ea7c6b75a3e4a8f0195af",
+            "path": "THIRD_PARTY_README",
+            "repositoryScope": "J7",
+            "sha256": "6e8a224193a89759f9fe936ed405c91753f849640f7e8a8e5813f492a865bcbe"
+          }
+        ],
+        "member": "THIRD_PARTY_README",
+        "sha256": "6e8a224193a89759f9fe936ed405c91753f849640f7e8a8e5813f492a865bcbe"
+      },
+      {
+        "bytes": 1522,
+        "exactSourceMatches": [
+          {
+            "bytes": 1522,
+            "gitBlob": "065b8d90239f30b7de3eba350f6446a932d4d131",
+            "path": "ASSEMBLY_EXCEPTION",
+            "repositoryScope": "J7",
+            "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+          }
+        ],
+        "member": "jre/ASSEMBLY_EXCEPTION",
+        "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+      },
+      {
+        "bytes": 19274,
+        "exactSourceMatches": [
+          {
+            "bytes": 19274,
+            "gitBlob": "8b400c7ab81b7b18baff3f81d597f5e511883134",
+            "path": "LICENSE",
+            "repositoryScope": "J7",
+            "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+          }
+        ],
+        "member": "jre/LICENSE",
+        "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+      },
+      {
+        "bytes": 191611,
+        "exactSourceMatches": [
+          {
+            "bytes": 191611,
+            "gitBlob": "b0f239d0cdc504ab2d7ea7c6b75a3e4a8f0195af",
+            "path": "THIRD_PARTY_README",
+            "repositoryScope": "J7",
+            "sha256": "6e8a224193a89759f9fe936ed405c91753f849640f7e8a8e5813f492a865bcbe"
+          }
+        ],
+        "member": "jre/THIRD_PARTY_README",
+        "sha256": "6e8a224193a89759f9fe936ed405c91753f849640f7e8a8e5813f492a865bcbe"
+      }
+    ],
+    "J8": [
+      {
+        "bytes": 2400,
+        "exactSourceMatches": [
+          {
+            "bytes": 2400,
+            "gitBlob": "45484c2619d376ae5a76b134a2b9cdb4720c33ff",
+            "path": "sbin/NOTICE.template",
+            "repositoryScope": "recipe",
+            "sha256": "c02756bcd9fa8191bf0fda4451bc018414dd44ee35bf09922c24377a475e4b5a"
+          }
+        ],
+        "member": "NOTICE",
+        "sha256": "c02756bcd9fa8191bf0fda4451bc018414dd44ee35bf09922c24377a475e4b5a"
+      },
+      {
+        "bytes": 2114,
+        "exactSourceMatches": [
+          {
+            "bytes": 2114,
+            "gitBlob": "ff700cd09f6ea0cc497f68169fd5c210bdaa7c2b",
+            "path": "ADDITIONAL_LICENSE_INFO",
+            "repositoryScope": "J8",
+            "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+          }
+        ],
+        "member": "legal/java.base/ADDITIONAL_LICENSE_INFO",
+        "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+      },
+      {
+        "bytes": 1514,
+        "exactSourceMatches": [
+          {
+            "bytes": 1514,
+            "gitBlob": "429666664e9ff5029d51dc7f807e1ec9eff2dd9f",
+            "path": "ASSEMBLY_EXCEPTION",
+            "repositoryScope": "J8",
+            "sha256": "75292f03bf23d3db7c985aecc191029b93883200721ed23ed34a2e601463df33"
+          }
+        ],
+        "member": "legal/java.base/ASSEMBLY_EXCEPTION",
+        "sha256": "75292f03bf23d3db7c985aecc191029b93883200721ed23ed34a2e601463df33"
+      },
+      {
+        "bytes": 19274,
+        "exactSourceMatches": [
+          {
+            "bytes": 19274,
+            "gitBlob": "8b400c7ab81b7b18baff3f81d597f5e511883134",
+            "path": "LICENSE",
+            "repositoryScope": "J8",
+            "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+          }
+        ],
+        "member": "legal/java.base/LICENSE",
+        "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+      },
+      {
+        "bytes": 1444,
+        "exactSourceMatches": [
+          {
+            "bytes": 1444,
+            "gitBlob": "6d0ee2e2bb4a501ec2f8174f6b13b8883f54175c",
+            "path": "src/java.base/share/legal/aes.md",
+            "repositoryScope": "J8",
+            "sha256": "45c6d4da48325edfbff3dcf71c704e504c057904435ed23c6d57046d551eb69d"
+          }
+        ],
+        "member": "legal/java.base/aes.md",
+        "sha256": "45c6d4da48325edfbff3dcf71c704e504c057904435ed23c6d57046d551eb69d"
+      },
+      {
+        "bytes": 1556,
+        "exactSourceMatches": [
+          {
+            "bytes": 1556,
+            "gitBlob": "8bc98806825f58b159b6d8b369fff17ebb420f0a",
+            "path": "src/java.base/share/legal/c-libutl.md",
+            "repositoryScope": "J8",
+            "sha256": "bef40679922d6fdfb7e4ddb223ad6722300f6054ba737bbf6188d60fcec517f9"
+          }
+        ],
+        "member": "legal/java.base/c-libutl.md",
+        "sha256": "bef40679922d6fdfb7e4ddb223ad6722300f6054ba737bbf6188d60fcec517f9"
+      },
+      {
+        "bytes": 8790,
+        "exactSourceMatches": [
+          {
+            "bytes": 8790,
+            "gitBlob": "f020d8f51ae6db45a6c1b9f75fd899df4204eabf",
+            "path": "src/java.base/share/legal/cldr.md",
+            "repositoryScope": "J8",
+            "sha256": "472e341c36efc1136860ed7a6461a2af4a53ae95d55d1126726340f5ba62b06a"
+          },
+          {
+            "bytes": 8790,
+            "gitBlob": "f020d8f51ae6db45a6c1b9f75fd899df4204eabf",
+            "path": "src/jdk.localedata/share/legal/cldr.md",
+            "repositoryScope": "J8",
+            "sha256": "472e341c36efc1136860ed7a6461a2af4a53ae95d55d1126726340f5ba62b06a"
+          }
+        ],
+        "member": "legal/java.base/cldr.md",
+        "sha256": "472e341c36efc1136860ed7a6461a2af4a53ae95d55d1126726340f5ba62b06a"
+      },
+      {
+        "bytes": 128099,
+        "exactSourceMatches": [
+          {
+            "bytes": 128099,
+            "gitBlob": "b78ca12caa94565709826ac6ea91153ca507b69b",
+            "path": "src/java.base/share/legal/gcc.md",
+            "repositoryScope": "J8",
+            "sha256": "589e34f142cdf7d1430daa573e61c2e3dd0330c9eb5a2c00d4a98b3a4450810b"
+          }
+        ],
+        "member": "legal/java.base/gcc.md",
+        "sha256": "589e34f142cdf7d1430daa573e61c2e3dd0330c9eb5a2c00d4a98b3a4450810b"
+      },
+      {
+        "bytes": 4147,
+        "exactSourceMatches": [
+          {
+            "bytes": 4147,
+            "gitBlob": "e27193e10bed8f09160d77bb1dd01eb6105bb765",
+            "path": "src/java.base/share/legal/icu.md",
+            "repositoryScope": "J8",
+            "sha256": "be23ad20a8231d2241b37fcf401548febd8597de8373f89268882020cb7c8818"
+          }
+        ],
+        "member": "legal/java.base/icu.md",
+        "sha256": "be23ad20a8231d2241b37fcf401548febd8597de8373f89268882020cb7c8818"
+      },
+      {
+        "bytes": 17783,
+        "exactSourceMatches": [
+          {
+            "bytes": 17783,
+            "gitBlob": "26ab8a69a23fd3a25ddd78112f0f275ce8189406",
+            "path": "src/java.base/share/legal/public_suffix.md",
+            "repositoryScope": "J8",
+            "sha256": "861de1e4992a7d28f1de25c73cd50d26a94779ebd749c0643fecfa56442c3429"
+          }
+        ],
+        "member": "legal/java.base/public_suffix.md",
+        "sha256": "861de1e4992a7d28f1de25c73cd50d26a94779ebd749c0643fecfa56442c3429"
+      },
+      {
+        "bytes": 8256,
+        "exactSourceMatches": [
+          {
+            "bytes": 8256,
+            "gitBlob": "a1183acf2b0d6dbcde6fcb381c46e64269a03864",
+            "path": "src/java.base/share/legal/siphash.md",
+            "repositoryScope": "J8",
+            "sha256": "5a792b5a74ad2a5f3d6a7ad8b7a841116e58a772c18bc6e392320a365b222c76"
+          }
+        ],
+        "member": "legal/java.base/siphash.md",
+        "sha256": "5a792b5a74ad2a5f3d6a7ad8b7a841116e58a772c18bc6e392320a365b222c76"
+      },
+      {
+        "bytes": 15098,
+        "exactSourceMatches": [
+          {
+            "bytes": 15098,
+            "gitBlob": "8bd2ed8bd134cd49fb5e60b1f41a54d0dc13e769",
+            "path": "src/java.base/share/legal/unicode.md",
+            "repositoryScope": "J8",
+            "sha256": "5194d6760f2e7eccc07804196cc619f84e730fa9d10c0529b71416186f4d12dc"
+          }
+        ],
+        "member": "legal/java.base/unicode.md",
+        "sha256": "5194d6760f2e7eccc07804196cc619f84e730fa9d10c0529b71416186f4d12dc"
+      },
+      {
+        "bytes": 1010,
+        "exactSourceMatches": [
+          {
+            "bytes": 1010,
+            "gitBlob": "c729c4248d481f1150c28ddcd166816d6fe61ec9",
+            "path": "src/java.base/share/legal/zlib.md",
+            "repositoryScope": "J8",
+            "sha256": "c9c70c36a1f0325e8788771906202d42ba6ab4205caca44ec0f665707e83226b"
+          }
+        ],
+        "member": "legal/java.base/zlib.md",
+        "sha256": "c9c70c36a1f0325e8788771906202d42ba6ab4205caca44ec0f665707e83226b"
+      },
+      {
+        "bytes": 167,
+        "exactSourceMatches": [
+          {
+            "bytes": 167,
+            "gitBlob": "eeb9932e1377f7c063279e0f1d341177f689660e",
+            "path": "src/java.desktop/share/legal/colorimaging.md",
+            "repositoryScope": "J8",
+            "sha256": "04d61e3e8e71dd452ebe52008af5378d9f6640d14578aeb515dc5375973b0189"
+          }
+        ],
+        "member": "legal/java.desktop/colorimaging.md",
+        "sha256": "04d61e3e8e71dd452ebe52008af5378d9f6640d14578aeb515dc5375973b0189"
+      },
+      {
+        "bytes": 30570,
+        "exactSourceMatches": [
+          {
+            "bytes": 30570,
+            "gitBlob": "0c972d0fa994a07d77fcd1b6505f7f8198e8c912",
+            "path": "src/java.desktop/share/legal/freetype.md",
+            "repositoryScope": "J8",
+            "sha256": "e1f43089a3d7f846ac72709ba3f5e3dfe4a07955cbb1f5b580c3c41cf93792dd"
+          }
+        ],
+        "member": "legal/java.desktop/freetype.md",
+        "sha256": "e1f43089a3d7f846ac72709ba3f5e3dfe4a07955cbb1f5b580c3c41cf93792dd"
+      },
+      {
+        "bytes": 1689,
+        "exactSourceMatches": [
+          {
+            "bytes": 1689,
+            "gitBlob": "6ca2dbbbf1db0b6ddd941a044fb1568f587b98ab",
+            "path": "src/java.desktop/share/legal/giflib.md",
+            "repositoryScope": "J8",
+            "sha256": "206aab89ec75968e48a6a1ed6df7d8b9bfb7aea12cbe4c9345d93e5d97460a25"
+          }
+        ],
+        "member": "legal/java.desktop/giflib.md",
+        "sha256": "206aab89ec75968e48a6a1ed6df7d8b9bfb7aea12cbe4c9345d93e5d97460a25"
+      },
+      {
+        "bytes": 3629,
+        "exactSourceMatches": [
+          {
+            "bytes": 3629,
+            "gitBlob": "448de3faee1a93c5154271ce33fdb8d0bd7a925f",
+            "path": "src/java.desktop/share/legal/harfbuzz.md",
+            "repositoryScope": "J8",
+            "sha256": "5ec7cba7f8e7fc3a089213140aab6fa1b3bd5bf8a91bf8bddb3b8d315fc5f7d0"
+          }
+        ],
+        "member": "legal/java.desktop/harfbuzz.md",
+        "sha256": "5ec7cba7f8e7fc3a089213140aab6fa1b3bd5bf8a91bf8bddb3b8d315fc5f7d0"
+      },
+      {
+        "bytes": 3474,
+        "exactSourceMatches": [
+          {
+            "bytes": 3474,
+            "gitBlob": "479d7a3ba90418927f6db7c19c401cd377dc6f78",
+            "path": "src/java.desktop/share/legal/jpeg.md",
+            "repositoryScope": "J8",
+            "sha256": "c1dfb9719a71ad9f861f8728550542d681e25c8ef40e6393606e6e2a0c1d653a"
+          }
+        ],
+        "member": "legal/java.desktop/jpeg.md",
+        "sha256": "c1dfb9719a71ad9f861f8728550542d681e25c8ef40e6393606e6e2a0c1d653a"
+      },
+      {
+        "bytes": 2655,
+        "exactSourceMatches": [
+          {
+            "bytes": 2655,
+            "gitBlob": "b2ea686eee0632168344f79dcc6263baba04e1a3",
+            "path": "src/java.desktop/share/legal/lcms.md",
+            "repositoryScope": "J8",
+            "sha256": "6d409e73a4ce3c25479b4fb01d05fe79c0458bcd1dccc07f72d3e211d64ac8ce"
+          }
+        ],
+        "member": "legal/java.desktop/lcms.md",
+        "sha256": "6d409e73a4ce3c25479b4fb01d05fe79c0458bcd1dccc07f72d3e211d64ac8ce"
+      },
+      {
+        "bytes": 7519,
+        "exactSourceMatches": [
+          {
+            "bytes": 7519,
+            "gitBlob": "4c17a52a7ef2bd735c1d9d9bc9871b052569e680",
+            "path": "src/java.desktop/share/legal/libpng.md",
+            "repositoryScope": "J8",
+            "sha256": "f73afb394792f3aeecd959e89487603677a430e56b44eba596d8b572accfd540"
+          }
+        ],
+        "member": "legal/java.desktop/libpng.md",
+        "sha256": "f73afb394792f3aeecd959e89487603677a430e56b44eba596d8b572accfd540"
+      },
+      {
+        "bytes": 5732,
+        "exactSourceMatches": [
+          {
+            "bytes": 5732,
+            "gitBlob": "cdaa1acb2930bff36dce3622b207ed8d9dc40290",
+            "path": "src/java.desktop/share/legal/mesa3d.md",
+            "repositoryScope": "J8",
+            "sha256": "63f4e6f75caebbccb95d903fb43e46ac7111b3624d0a34f146b276d7d9e7b152"
+          }
+        ],
+        "member": "legal/java.desktop/mesa3d.md",
+        "sha256": "63f4e6f75caebbccb95d903fb43e46ac7111b3624d0a34f146b276d7d9e7b152"
+      },
+      {
+        "bytes": 1479,
+        "exactSourceMatches": [
+          {
+            "bytes": 1479,
+            "gitBlob": "8275928e2715016441ba70cb276e566c880cf764",
+            "path": "src/java.desktop/unix/legal/pipewire.md",
+            "repositoryScope": "J8",
+            "sha256": "56a8fb1652c70ac204d13bb52ca4d678162e7d21a97d10209c2a633de8082de0"
+          }
+        ],
+        "member": "legal/java.desktop/pipewire.md",
+        "sha256": "56a8fb1652c70ac204d13bb52ca4d678162e7d21a97d10209c2a633de8082de0"
+      },
+      {
+        "bytes": 1348,
+        "exactSourceMatches": [
+          {
+            "bytes": 1348,
+            "gitBlob": "f3c53278db6d44698c24e1b453a9026c8ec85d9b",
+            "path": "src/java.desktop/unix/legal/xwd.md",
+            "repositoryScope": "J8",
+            "sha256": "1d4ffa93c87f35084b02a7aa90a21084b4019db4fe1003c2e5ce775b4a384f59"
+          }
+        ],
+        "member": "legal/java.desktop/xwd.md",
+        "sha256": "1d4ffa93c87f35084b02a7aa90a21084b4019db4fe1003c2e5ce775b4a384f59"
+      },
+      {
+        "bytes": 2155,
+        "exactSourceMatches": [
+          {
+            "bytes": 2155,
+            "gitBlob": "66cdf62ee159e87099f7c6f5fe189ab4a8e5bc9f",
+            "path": "src/java.smartcardio/unix/legal/pcsclite.md",
+            "repositoryScope": "J8",
+            "sha256": "3ad4c89f51e0c79170a6e5eaaae1429db25745dbe5a84fc61804caeec2fec54f"
+          }
+        ],
+        "member": "legal/java.smartcardio/pcsclite.md",
+        "sha256": "3ad4c89f51e0c79170a6e5eaaae1429db25745dbe5a84fc61804caeec2fec54f"
+      },
+      {
+        "bytes": 11505,
+        "exactSourceMatches": [
+          {
+            "bytes": 11505,
+            "gitBlob": "4421e16df25a1b580b974bfbf9896afb18a4ba77",
+            "path": "src/java.xml.crypto/share/legal/santuario.md",
+            "repositoryScope": "J8",
+            "sha256": "d08690d25f660f145c73365d260ed522cd0aace8a0e1396706551b7a1ae8c9a3"
+          }
+        ],
+        "member": "legal/java.xml.crypto/santuario.md",
+        "sha256": "d08690d25f660f145c73365d260ed522cd0aace8a0e1396706551b7a1ae8c9a3"
+      },
+      {
+        "bytes": 11196,
+        "exactSourceMatches": [
+          {
+            "bytes": 11196,
+            "gitBlob": "b64fc3640d4a215c34acdcc73c0d26ee431e602f",
+            "path": "src/java.xml/share/legal/bcel.md",
+            "repositoryScope": "J8",
+            "sha256": "cd578186ad93de46cca29ec8ace2b11f9da751987f3f140e6095c528596cc8c1"
+          }
+        ],
+        "member": "legal/java.xml/bcel.md",
+        "sha256": "cd578186ad93de46cca29ec8ace2b11f9da751987f3f140e6095c528596cc8c1"
+      },
+      {
+        "bytes": 3761,
+        "exactSourceMatches": [
+          {
+            "bytes": 3761,
+            "gitBlob": "4fe80935ed184e2fbced1752ac14cc8d2057a3cf",
+            "path": "src/java.xml/share/legal/dom.md",
+            "repositoryScope": "J8",
+            "sha256": "6686e8877667584a3a7c07344baadca1a03e29f677162d87c3c0811e990d1148"
+          }
+        ],
+        "member": "legal/java.xml/dom.md",
+        "sha256": "6686e8877667584a3a7c07344baadca1a03e29f677162d87c3c0811e990d1148"
+      },
+      {
+        "bytes": 1448,
+        "exactSourceMatches": [
+          {
+            "bytes": 1448,
+            "gitBlob": "bc566b7d2dbd9746f1085f1d19c70e57cb9654ca",
+            "path": "src/java.xml/share/legal/jcup.md",
+            "repositoryScope": "J8",
+            "sha256": "8d5dcfdf50455a3c34c753a98f21e953248af200415a9084e3f102cb6c43b8bf"
+          }
+        ],
+        "member": "legal/java.xml/jcup.md",
+        "sha256": "8d5dcfdf50455a3c34c753a98f21e953248af200415a9084e3f102cb6c43b8bf"
+      },
+      {
+        "bytes": 2138,
+        "exactSourceMatches": [
+          {
+            "bytes": 2138,
+            "gitBlob": "bd7498b9e4727abc26f90998ed305a913cba2f3f",
+            "path": "src/java.xml/share/legal/schema10part1.md",
+            "repositoryScope": "J8",
+            "sha256": "b220f891e5bfa3aa4b2a4b34dfab53a291553c2ae0fd0b15a4cb1116d4e97770"
+          }
+        ],
+        "member": "legal/java.xml/schema10part1.md",
+        "sha256": "b220f891e5bfa3aa4b2a4b34dfab53a291553c2ae0fd0b15a4cb1116d4e97770"
+      },
+      {
+        "bytes": 2136,
+        "exactSourceMatches": [
+          {
+            "bytes": 2136,
+            "gitBlob": "601b06db18be73457567a0e3d01430635db324a6",
+            "path": "src/java.xml/share/legal/schema10part2.md",
+            "repositoryScope": "J8",
+            "sha256": "2350e35e91866d5ee5bd7ee7c303b3e424bbca335d36c71452588aac494eaa3e"
+          }
+        ],
+        "member": "legal/java.xml/schema10part2.md",
+        "sha256": "2350e35e91866d5ee5bd7ee7c303b3e424bbca335d36c71452588aac494eaa3e"
+      },
+      {
+        "bytes": 13477,
+        "exactSourceMatches": [
+          {
+            "bytes": 13477,
+            "gitBlob": "3e2019063b6f41f5e0be389ff54da83faa0eddc7",
+            "path": "src/java.xml/share/legal/xalan.md",
+            "repositoryScope": "J8",
+            "sha256": "02bd013fc3f438dbb8fa41fa57888177e015efa6431d37fce6e794c6f353a6a1"
+          }
+        ],
+        "member": "legal/java.xml/xalan.md",
+        "sha256": "02bd013fc3f438dbb8fa41fa57888177e015efa6431d37fce6e794c6f353a6a1"
+      },
+      {
+        "bytes": 11848,
+        "exactSourceMatches": [
+          {
+            "bytes": 11848,
+            "gitBlob": "ad01181b8b4335c5b0be9e386070d9ea9d8f780c",
+            "path": "src/java.xml/share/legal/xerces.md",
+            "repositoryScope": "J8",
+            "sha256": "4a6bf6b367193ee68681cb2d9fed30ffc5d62dd2d477bd62e0271707d71b3244"
+          }
+        ],
+        "member": "legal/java.xml/xerces.md",
+        "sha256": "4a6bf6b367193ee68681cb2d9fed30ffc5d62dd2d477bd62e0271707d71b3244"
+      },
+      {
+        "bytes": 2634,
+        "exactSourceMatches": [
+          {
+            "bytes": 2634,
+            "gitBlob": "765584b6c38188d98c47ea36d37adfe85e7cf4e8",
+            "path": "src/java.xml/share/legal/xhtml10.md",
+            "repositoryScope": "J8",
+            "sha256": "9a5cde47073ca80cf59127891420f4aed603eb65070738ad027bb19e76fb9319"
+          }
+        ],
+        "member": "legal/java.xml/xhtml10.md",
+        "sha256": "9a5cde47073ca80cf59127891420f4aed603eb65070738ad027bb19e76fb9319"
+      },
+      {
+        "bytes": 7521,
+        "exactSourceMatches": [
+          {
+            "bytes": 7521,
+            "gitBlob": "b63856875516366276730d1b84577ebebfc71786",
+            "path": "src/java.xml/share/legal/xhtml10schema.md",
+            "repositoryScope": "J8",
+            "sha256": "7bc51d884aaae6ef27551ee78d404ba3116356790da3d06b665679eb2e1cc002"
+          }
+        ],
+        "member": "legal/java.xml/xhtml10schema.md",
+        "sha256": "7bc51d884aaae6ef27551ee78d404ba3116356790da3d06b665679eb2e1cc002"
+      },
+      {
+        "bytes": 3258,
+        "exactSourceMatches": [
+          {
+            "bytes": 3258,
+            "gitBlob": "eafd55a9c16c4b8639cb8a164bcd8061dcafbc9b",
+            "path": "src/java.xml/share/legal/xhtml11.md",
+            "repositoryScope": "J8",
+            "sha256": "4f99a390896f0f55a0b78376de89bfd2ac845713de85e67e37f884b77e0c3122"
+          }
+        ],
+        "member": "legal/java.xml/xhtml11.md",
+        "sha256": "4f99a390896f0f55a0b78376de89bfd2ac845713de85e67e37f884b77e0c3122"
+      },
+      {
+        "bytes": 3224,
+        "exactSourceMatches": [
+          {
+            "bytes": 3224,
+            "gitBlob": "c7a2f0efda4f47698c1395846de5979d578cac4b",
+            "path": "src/java.xml/share/legal/xhtml11schema.md",
+            "repositoryScope": "J8",
+            "sha256": "8cd69b1392e286538008f4cb003f85caea3a375c619e697813d820b69857cf74"
+          }
+        ],
+        "member": "legal/java.xml/xhtml11schema.md",
+        "sha256": "8cd69b1392e286538008f4cb003f85caea3a375c619e697813d820b69857cf74"
+      },
+      {
+        "bytes": 2719,
+        "exactSourceMatches": [
+          {
+            "bytes": 2719,
+            "gitBlob": "bfb7d4f6ed380fcf54f70e9a8a862630203fa79f",
+            "path": "src/java.xml/share/legal/xmlspec.md",
+            "repositoryScope": "J8",
+            "sha256": "afec263bf5dc67697ee33734ee243f86a878161335ef6298273e4041673b0544"
+          }
+        ],
+        "member": "legal/java.xml/xmlspec.md",
+        "sha256": "afec263bf5dc67697ee33734ee243f86a878161335ef6298273e4041673b0544"
+      },
+      {
+        "bytes": 1951,
+        "exactSourceMatches": [
+          {
+            "bytes": 1951,
+            "gitBlob": "b752b10da2927dedbe7cdb7c2bb280b258e784d1",
+            "path": "src/java.xml/share/legal/xmlxsd.md",
+            "repositoryScope": "J8",
+            "sha256": "498a5fec63509a8f3949983bb6878ac5c95aaf1d5e3679272d93314371aa0211"
+          }
+        ],
+        "member": "legal/java.xml/xmlxsd.md",
+        "sha256": "498a5fec63509a8f3949983bb6878ac5c95aaf1d5e3679272d93314371aa0211"
+      },
+      {
+        "bytes": 4095,
+        "exactSourceMatches": [
+          {
+            "bytes": 4095,
+            "gitBlob": "7877f54fe6e39367b6b8c9673447b91573efc489",
+            "path": "src/jdk.crypto.cryptoki/share/legal/pkcs11cryptotoken.md",
+            "repositoryScope": "J8",
+            "sha256": "1f36ff1342a581142c858f90064e20633d43529ac82adb85345bd902a14e18b2"
+          }
+        ],
+        "member": "legal/jdk.crypto.cryptoki/pkcs11cryptotoken.md",
+        "sha256": "1f36ff1342a581142c858f90064e20633d43529ac82adb85345bd902a14e18b2"
+      },
+      {
+        "bytes": 2131,
+        "exactSourceMatches": [
+          {
+            "bytes": 2131,
+            "gitBlob": "9eb453bca8dcbe38a0da162f215c29c0ca21dff1",
+            "path": "src/jdk.crypto.cryptoki/share/legal/pkcs11wrapper.md",
+            "repositoryScope": "J8",
+            "sha256": "371974b1fca3744a3892c7ee1fcc593b8b4281fc218f4cafd2f709e9df5fd81d"
+          }
+        ],
+        "member": "legal/jdk.crypto.cryptoki/pkcs11wrapper.md",
+        "sha256": "371974b1fca3744a3892c7ee1fcc593b8b4281fc218f4cafd2f709e9df5fd81d"
+      },
+      {
+        "bytes": 1502,
+        "exactSourceMatches": [
+          {
+            "bytes": 1502,
+            "gitBlob": "309efc7cbd864a29ce63e846c6411c090f5a63a7",
+            "path": "src/jdk.dynalink/share/legal/dynalink.md",
+            "repositoryScope": "J8",
+            "sha256": "17312591cabee3ef6c34ed8897d92e4e361ba9cea41ec00dcd61a322a8fc2cdb"
+          }
+        ],
+        "member": "legal/jdk.dynalink/dynalink.md",
+        "sha256": "17312591cabee3ef6c34ed8897d92e4e361ba9cea41ec00dcd61a322a8fc2cdb"
+      },
+      {
+        "bytes": 20491,
+        "exactSourceMatches": [
+          {
+            "bytes": 20491,
+            "gitBlob": "ad4c4cba790f91e4b69f219ec0dc6a954104488e",
+            "path": "src/jdk.incubator.vector/linux/legal/sleef.md",
+            "repositoryScope": "J8",
+            "sha256": "ee27da65f6a1025fe5a4dc190c3ec3301876e4c0b4b37a7dcf0d104091d83191"
+          }
+        ],
+        "member": "legal/jdk.incubator.vector/sleef.md",
+        "sha256": "ee27da65f6a1025fe5a4dc190c3ec3301876e4c0b4b37a7dcf0d104091d83191"
+      },
+      {
+        "bytes": 1579,
+        "exactSourceMatches": [
+          {
+            "bytes": 1579,
+            "gitBlob": "17392e93659e1e3a1686bc494def99b39b48a42e",
+            "path": "src/jdk.internal.le/share/legal/jline.md",
+            "repositoryScope": "J8",
+            "sha256": "a6fb63a226b77b03cbd7559cce6cdc3e1ea8563af960b1dce2330c8e1dce1abf"
+          }
+        ],
+        "member": "legal/jdk.internal.le/jline.md",
+        "sha256": "a6fb63a226b77b03cbd7559cce6cdc3e1ea8563af960b1dce2330c8e1dce1abf"
+      },
+      {
+        "bytes": 1354,
+        "exactSourceMatches": [
+          {
+            "bytes": 1354,
+            "gitBlob": "1fd2d7eb01b1e4431d2893bf6e6a81f54799a554",
+            "path": "src/jdk.internal.md/share/legal/commonmark.md",
+            "repositoryScope": "J8",
+            "sha256": "23a6f08218b13b6dbe16410d11104d56d14861316dd3a064e1fbd5054b6f470c"
+          }
+        ],
+        "member": "legal/jdk.internal.md/commonmark.md",
+        "sha256": "23a6f08218b13b6dbe16410d11104d56d14861316dd3a064e1fbd5054b6f470c"
+      },
+      {
+        "bytes": 1122,
+        "exactSourceMatches": [
+          {
+            "bytes": 1122,
+            "gitBlob": "c08b3b4b94c59d8dc4fb8a31e574f08e62419d04",
+            "path": "src/jdk.internal.opt/share/legal/jopt-simple.md",
+            "repositoryScope": "J8",
+            "sha256": "99bc67f93cf57d6d20e6047731c93fbb267d70fbdd4115d119e0f85c6efe5c05"
+          }
+        ],
+        "member": "legal/jdk.internal.opt/jopt-simple.md",
+        "sha256": "99bc67f93cf57d6d20e6047731c93fbb267d70fbdd4115d119e0f85c6efe5c05"
+      },
+      {
+        "bytes": 8841,
+        "exactSourceMatches": [
+          {
+            "bytes": 8841,
+            "gitBlob": "8c9e3cf3e3ae6f73bc815ba1f6e2491e2a5f8651",
+            "path": "src/jdk.javadoc/share/legal/dejavufonts.md",
+            "repositoryScope": "J8",
+            "sha256": "bcec55913c89822a8292af4e97a5ad7a07aa920dbc49524439ff7c70638dd1e8"
+          }
+        ],
+        "member": "legal/jdk.javadoc/dejavufonts.md",
+        "sha256": "bcec55913c89822a8292af4e97a5ad7a07aa920dbc49524439ff7c70638dd1e8"
+      },
+      {
+        "bytes": 1573,
+        "exactSourceMatches": [
+          {
+            "bytes": 1573,
+            "gitBlob": "3dece23578ee0f0f22200c326b637f089985defe",
+            "path": "src/jdk.javadoc/share/legal/highlightjs.md",
+            "repositoryScope": "J8",
+            "sha256": "3e153ecf41179d31916d1e478e432541df8be58250624cab3a0e77c9b872e90d"
+          }
+        ],
+        "member": "legal/jdk.javadoc/highlightjs.md",
+        "sha256": "3e153ecf41179d31916d1e478e432541df8be58250624cab3a0e77c9b872e90d"
+      },
+      {
+        "bytes": 1157,
+        "exactSourceMatches": [
+          {
+            "bytes": 1157,
+            "gitBlob": "a763ec6f187407cc62d9e72441be5a2de664c577",
+            "path": "src/jdk.javadoc/share/legal/jquery.md",
+            "repositoryScope": "J8",
+            "sha256": "b68f454c2bd58959c862d94bf0f16c3f78a2d537388ca060d354344db80ee695"
+          }
+        ],
+        "member": "legal/jdk.javadoc/jquery.md",
+        "sha256": "b68f454c2bd58959c862d94bf0f16c3f78a2d537388ca060d354344db80ee695"
+      },
+      {
+        "bytes": 1871,
+        "exactSourceMatches": [
+          {
+            "bytes": 1871,
+            "gitBlob": "46bfbaa5c548a2e66714781a7b179557b3ea2acf",
+            "path": "src/jdk.javadoc/share/legal/jqueryUI.md",
+            "repositoryScope": "J8",
+            "sha256": "7854d2d568992ae25ff65867bd9021d655f70670142f0796b29a3b0621f19530"
+          }
+        ],
+        "member": "legal/jdk.javadoc/jqueryUI.md",
+        "sha256": "7854d2d568992ae25ff65867bd9021d655f70670142f0796b29a3b0621f19530"
+      },
+      {
+        "bytes": 1346,
+        "exactSourceMatches": [
+          {
+            "bytes": 1346,
+            "gitBlob": "f8b1133ca51d22ad995e6dd34c674f84f804461a",
+            "path": "src/jdk.localedata/share/legal/thaidict.md",
+            "repositoryScope": "J8",
+            "sha256": "c326144a2351c9608fa708b5d7d3c5a3da03e82b66479b128e9db4969539824a"
+          }
+        ],
+        "member": "legal/jdk.localedata/thaidict.md",
+        "sha256": "c326144a2351c9608fa708b5d7d3c5a3da03e82b66479b128e9db4969539824a"
+      }
+    ]
+  },
+  "noticeLinksScope": "The two J8 architectures have identical notice link rows. Each observed relative target was resolved within the original archive to one of the source-matched regular notices.",
+  "custodyReceipt": "temurin-shipped-notices-2026-12-07",
+  "completeMemberJoinReceipt": {
+    "name": "jdk-notice-commit-joins.json",
+    "bytes": 142238,
+    "sha256": "6310e614e2f432d8646350814fd47bcb2ee4435abc651ca24dbb7ed5e7aa6d5a"
+  }
+}
