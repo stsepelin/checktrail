@@ -227,11 +227,18 @@ The terminal result qualifies R1 for publisher attestation under section 2a.
 The original `dist` produced no completed distribution. Rust's signed dated
 manifest covers the three published macOS arm64 archives selected by Tree-sitter.
 Twelve of the 14 named notice occurrences in those archives match members of the
-signed source release, including all nine archive-root notices. The two
-copyright HTML reports are retained and await source reconciliation. The same
+signed source release, including all nine archive-root notices. The same
 12 of 14 count applies to the selected 1.97.1 bootstrap archives and their own
-signed source release. The SDK, tool, source and bootstrap obligations keep A06
-open.
+signed source release. The
+[copyright report comparison](measurements/rust-copyright-source-joins-2026-12-07.json)
+at SHA-256 `a75176dee9ea99af97205913117d26a7c8e217297d8c8e06d66df2457fef9c28` associates both generated reports for each release with the signed source. All 2,950
+Rust 1.98.0 vendor notice occurrences match, including 54 equal after the
+generator's line-ending normalization. All 2,706 occurrences in the 1.97.1
+reports match, including 51 after normalization. The in-tree path inventory
+resolves against the source archive and the release's GCC source Gitlink.
+The report's named SPDX texts are retained from the signed source. Independent
+REUSE assignment reconstruction and the SDK, tool, source and bootstrap
+obligations keep A06 open.
 
 For R7, the separately signed 1.98.1 manifest covers the three x86-64 Linux
 archives in the web Tree-sitter profile. The pinned Rust container's arm64
