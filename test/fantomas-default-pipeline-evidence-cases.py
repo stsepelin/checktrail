@@ -12,6 +12,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 
@@ -75,6 +76,26 @@ class Record(unittest.TestCase):
         record = copy.deepcopy(BASE)
         record['derived']['window']['runStepSeconds'] = 13920
         self.assertEqual(evidence.check_record(record)['classification'], 'source-built')
+
+    def test_retained_evidence_attribution_and_identity_are_rechecked(self):
+        self.refuses(lambda r: r['derived']['capture'].__setitem__('captureErrors', ['compileOutputs']), 'Retained-evidence claim')
+        self.refuses(lambda r: r['derived'].__setitem__('compileOutputs', 0), 'Retained-evidence claim')
+        self.refuses(lambda r: r['derived']['packages'].__setitem__('createdBy', {'default-pipeline': [], 'separate-pack': []}),
+                     'attribution differs')
+        self.refuses(lambda r: r['derived']['packages']['createdBy'].__setitem__('separate-pack', ['fantomas.8.0.7.nupkg']),
+                     'did not run')
+        self.refuses(lambda r: r['derived']['packages']['comparison']['builtFile'].__setitem__('bytes', 1), 'not the retained one')
+        self.refuses(lambda r: r.__setitem__('run', 47783297743), 'run identity')
+        self.refuses(lambda r: r.__setitem__('attempt', 2), 'run identity')
+        self.refuses(lambda r: r.__setitem__('head', 'HEAD'), 'not a commit id')
+        self.refuses(lambda r: r['derived']['initDownloads'].__setitem__('fcsCommit', '0' * 40), 'another FCS source')
+
+    def test_one_mismatching_document_unmatches_its_project(self):
+        def change(r):
+            row = [d for d in r['derived']['generatedDocuments']['documents'] if d['project'] == 'Fantomas.Core'][0]
+            row['sha256'] = '8' * 64
+            row['matchesProjection'] = False
+        self.refuses(change, 'Matched projects differ')
 
     def test_document_claims_are_recomputed_from_their_rows(self):
         self.refuses(lambda r: r['derived']['generatedDocuments'].__setitem__('documents', []), 'Matched projects differ')
@@ -140,43 +161,69 @@ class Readers(unittest.TestCase):
 
 class Classification(unittest.TestCase):
     JOB = {'conclusion': 'success', 'seconds': 554}
-    LIMIT = 235 * 60
+
+    def window(self, **change):
+        value = {'seconds': 13860, 'runStepSeconds': 314, 'runStepLimitSeconds': 235 * 60, 'jobBudgetMinutes': 300,
+                 'originalCommandExhausted': False}
+        value.update(change)
+        return value
 
     def phases(self, **change):
         rows = [{'name': 'init', 'kind': 'original', 'ran': True, 'observed': True, 'exitCode': 0, 'timedOut': False,
-                 'stoppedAtWindowEnd': False},
+                 'stoppedAtWindowEnd': False, 'ownedCleanupComplete': True},
                 {'name': 'default-pipeline', 'kind': 'original', 'ran': True, 'observed': True, 'exitCode': 0, 'timedOut': False,
-                 'stoppedAtWindowEnd': False},
+                 'stoppedAtWindowEnd': False, 'ownedCleanupComplete': True},
                 {'name': 'separate-pack', 'kind': 'separate-facet', 'ran': False},
                 {'name': 'package-signatures', 'kind': 'observation', 'ran': True, 'observed': True, 'exitCode': 0, 'timedOut': False,
                  'stoppedAtWindowEnd': False}]
         rows[1].update(change)
         return rows
 
-    def test_a_completed_original_inside_the_step_limit_is_a_source_build(self):
-        self.assertEqual(evidence.classify(self.JOB, self.phases(), 314, self.LIMIT, 300, False), 'source-built')
+    def stopped(self):
+        return self.phases(timedOut=True, stoppedAtWindowEnd=True, exitCode=1)
 
-    def test_an_observed_window_stop_is_measured_exhaustion(self):
-        stopped = self.phases(timedOut=True, stoppedAtWindowEnd=True, exitCode=1)
-        self.assertEqual(evidence.classify(self.JOB, stopped, self.LIMIT, self.LIMIT, 300, True), 'measured-exhaustion')
+    def test_a_completed_original_with_its_evidence_is_a_source_build(self):
+        self.assertEqual(evidence.classify(self.JOB, self.phases(), self.window(), True, True), 'source-built')
+
+    def test_near_miss_a_run_step_past_the_command_window_but_inside_its_limit_is_a_source_build(self):
+        self.assertEqual(evidence.classify(self.JOB, self.phases(), self.window(runStepSeconds=13920), True, True), 'source-built')
+
+    def test_completion_without_retained_evidence_or_a_whole_run_is_a_defect(self):
+        self.assertEqual(evidence.classify(self.JOB, self.phases(), self.window(), True, False), 'defect')
+        self.assertEqual(evidence.classify(self.JOB, self.phases(), self.window(), False, True), 'defect')
+
+    def test_an_observed_window_stop_the_clock_confirms_is_measured_exhaustion(self):
+        window = self.window(runStepSeconds=13860, originalCommandExhausted=True)
+        self.assertEqual(evidence.classify(self.JOB, self.stopped(), window, True, False), 'measured-exhaustion')
+        self.assertEqual(evidence.classify(self.JOB, self.stopped(), dict(window, runStepSeconds=13855), True, False),
+                         'measured-exhaustion')
+
+    def test_a_stop_flag_the_clock_contradicts_is_a_defect(self):
+        window = self.window(runStepSeconds=59, originalCommandExhausted=True)
+        self.assertEqual(evidence.classify(self.JOB, self.stopped(), window, True, False), 'defect')
+        self.assertEqual(evidence.classify(self.JOB, self.stopped(), dict(window, runStepSeconds=13854), True, False), 'defect')
+
+    def test_a_stop_without_completed_cleanup_is_not_a_stop(self):
+        phases = self.phases(timedOut=True, stoppedAtWindowEnd=True, exitCode=1, ownedCleanupComplete=False)
+        self.assertEqual(evidence.classify(self.JOB, phases, self.window(runStepSeconds=13860), True, False), 'defect')
 
     def test_an_exhaustion_claim_needs_its_stop_and_a_stop_needs_its_claim(self):
         with self.assertRaisesRegex(evidence.Refusal, 'Exhaustion claim'):
-            evidence.classify(self.JOB, self.phases(), 314, self.LIMIT, 300, True)
+            evidence.classify(self.JOB, self.phases(), self.window(originalCommandExhausted=True), True, True)
         with self.assertRaisesRegex(evidence.Refusal, 'Exhaustion claim'):
-            evidence.classify(self.JOB, self.phases(timedOut=True, stoppedAtWindowEnd=True, exitCode=1), self.LIMIT, self.LIMIT, 300, False)
-        # Near miss: a timeout that was not a window stop is neither exhaustion nor a build.
-        self.assertEqual(evidence.classify(self.JOB, self.phases(timedOut=True, exitCode=1), 314, self.LIMIT, 300, False), 'defect')
+            evidence.classify(self.JOB, self.stopped(), self.window(runStepSeconds=13860), True, False)
 
     def test_a_missing_original_is_a_defect(self):
-        phases = self.phases()[1:]
-        self.assertEqual(evidence.classify(self.JOB, phases, 314, self.LIMIT, 300, False), 'defect')
+        self.assertEqual(evidence.classify(self.JOB, self.phases()[1:], self.window(), True, True), 'defect')
 
     def test_everything_else_is_a_defect_never_a_build(self):
-        for job, phases, step in ((self.JOB, self.phases(exitCode=1), 314), (self.JOB, self.phases(observed=False), 314),
-                                  (self.JOB, self.phases(ran=False), 314), (dict(self.JOB, seconds=18001), self.phases(), 314),
-                                  (dict(self.JOB, conclusion='failure'), self.phases(), 314), (self.JOB, self.phases(), self.LIMIT + 1)):
-            self.assertEqual(evidence.classify(job, phases, step, self.LIMIT, 300, False), 'defect')
+        for job, phases, window in ((self.JOB, self.phases(exitCode=1), self.window()),
+                                    (self.JOB, self.phases(observed=False), self.window()),
+                                    (self.JOB, self.phases(ran=False), self.window()),
+                                    (dict(self.JOB, seconds=18001), self.phases(), self.window()),
+                                    (dict(self.JOB, conclusion='failure'), self.phases(), self.window()),
+                                    (self.JOB, self.phases(), self.window(runStepSeconds=235 * 60 + 1))):
+            self.assertEqual(evidence.classify(job, phases, window, True, True), 'defect')
 
 
 class RepositoryHead(unittest.TestCase):
@@ -191,6 +238,12 @@ class RepositoryHead(unittest.TestCase):
         with self.assertRaisesRegex(evidence.Refusal, 'differs from the recorded head'):
             evidence.cross_check(record, ROOT)
 
+
+    def test_a_restored_fsharp_core_other_than_the_selected_package_is_refused(self):
+        record = copy.deepcopy(BASE)
+        record['derived']['fsharpCoreRestored']['sha256'] = '5' * 64
+        with self.assertRaisesRegex(evidence.Refusal, 'Restored FSharp.Core'):
+            evidence.cross_check(record, ROOT)
 
     def test_a_record_of_another_published_package_is_refused(self):
         record = copy.deepcopy(BASE)
@@ -238,7 +291,7 @@ class Derive(unittest.TestCase):
         row.update(fields)
         return row
 
-    def build(self, phases, exhausted=False):
+    def build(self, phases, exhausted=False, run_seconds=59, write_run=True):
         sdk = self.profile['sdk']
         prepared = {'profileSha256': evidence.sha256(self.profile_path.read_bytes()), 'source': str(self.source),
                     'checkout': {'commit': self.profile['fantomas']['commit'], 'tree': self.profile['fantomas']['tree'],
@@ -249,7 +302,8 @@ class Derive(unittest.TestCase):
         window = self.controller.budget_plan(self.profile)['originalWindowSeconds']
         run = {'phases': phases, 'complete': True, 'phasesAccountedFor': True, 'windowSeconds': window,
                'originalCommandExhausted': exhausted, 'requiredEvidenceMissing': []}
-        (self.work / 'run.json').write_text(json.dumps(run))
+        if write_run:
+            (self.work / 'run.json').write_text(json.dumps(run))
         environment = {'GITHUB_RUN_ID': '137', 'GITHUB_RUN_ATTEMPT': '1', 'GITHUB_SHA': 'a' * 40, 'ImageOS': 'win25',
                        'ImageVersion': '1', 'GITHUB_REPOSITORY': 'synthetic/synthetic', 'GITHUB_WORKFLOW_REF': 'w'}
         saved = {key: os.environ.get(key) for key in environment}
@@ -266,10 +320,13 @@ class Derive(unittest.TestCase):
                     os.environ[key] = value
         steps = [{'name': 'Set up job', 'conclusion': 'success', 'started_at': '2026-12-07T08:00:00Z', 'completed_at': '2026-12-07T08:00:01Z'}]
         for name in evidence.STEPS.values():
-            steps.append({'name': name, 'conclusion': 'success', 'started_at': '2026-12-07T08:00:01Z', 'completed_at': '2026-12-07T08:01:00Z'})
+            end = '2026-12-07T08:01:00Z'
+            if name == evidence.STEPS['run']:
+                end = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(evidence.epoch('2026-12-07T08:00:01Z') + run_seconds))
+            steps.append({'name': name, 'conclusion': 'success', 'started_at': '2026-12-07T08:00:01Z', 'completed_at': end})
         jobs = {'jobs': [{'id': 9, 'run_id': 137, 'run_attempt': 1, 'head_sha': 'a' * 40, 'status': 'completed', 'conclusion': 'success',
                           'labels': [self.profile['runner']], 'runner_name': 'synthetic', 'started_at': '2026-12-07T08:00:00Z',
-                          'completed_at': '2026-12-07T08:10:00Z', 'steps': steps}]}
+                          'completed_at': '2026-12-07T12:10:00Z', 'steps': steps}]}
         (self.root / 'jobs.json').write_text(json.dumps(jobs))
 
     def derive(self):
@@ -281,15 +338,41 @@ class Derive(unittest.TestCase):
 
     INIT_DONE = '── STAGE #0 Download FCS files finished. 440ms. ──\nPIPELINE Init is finished in 446 ms\n'
 
-    def test_an_init_stopped_at_the_window_end_is_measured_exhaustion(self):
+    def stopped_init(self, run_seconds):
         self.build([self.phase('init', 'original', 'Run PIPELINE Init.\n', exitCode=1, timedOut=True, stoppedAtWindowEnd=True),
                     self.phase('default-pipeline', 'original'), self.phase('separate-pack', 'separate-facet'),
-                    self.phase('package-signatures', 'observation')], exhausted=True)
-        derived = self.derive()
+                    self.phase('package-signatures', 'observation')], exhausted=True, run_seconds=run_seconds)
+        return self.derive()
+
+    def test_an_init_stopped_at_the_window_end_is_measured_exhaustion(self):
+        derived = self.stopped_init(13860)
         self.assertEqual(derived['classification'], 'measured-exhaustion')
         self.assertFalse(derived['initStages']['completed'])
         self.assertIsNone(derived['tests']['format'])
         self.assertIsNone(derived['packages']['comparison'])
+
+    def test_an_early_stop_flag_without_the_window_on_the_job_clock_is_a_defect(self):
+        self.assertEqual(self.stopped_init(59)['classification'], 'defect')
+
+    def test_an_interrupted_run_without_a_run_record_is_a_defect(self):
+        self.build([], write_run=False)
+        derived = self.derive()
+        self.assertEqual(derived['classification'], 'defect')
+        self.assertFalse(derived['runComplete'])
+        self.assertEqual(derived['phases'], [])
+
+    def test_a_companion_package_both_packs_reported_is_counted_once(self):
+        package = self.source / 'artifacts' / 'package' / 'release' / 'Fantomas.Client.0.12.0-beta-003.nupkg'
+        package.parent.mkdir(parents=True)
+        with zipfile.ZipFile(package, 'w') as archive:
+            archive.writestr('lib/Fantomas.Client.dll', b'client-137')
+        made = "  Successfully created package 'D:\\a\\Fantomas.Client.0.12.0-beta-003.nupkg'.\n"
+        self.build([self.phase('init', 'original', self.INIT_DONE),
+                    self.phase('default-pipeline', 'original', '── STAGE #0 RestoreTools finished. 6607ms. ──\n' + made, exitCode=1),
+                    self.phase('separate-pack', 'separate-facet', made), self.phase('package-signatures', 'observation')])
+        derived = self.derive()
+        self.assertEqual(derived['packages']['createdBy']['default-pipeline'], derived['packages']['createdBy']['separate-pack'])
+        self.assertEqual(derived['classification'], 'defect')
 
     def test_a_failed_pipeline_is_a_defect_and_fallback_packages_are_attributed_to_the_fallback(self):
         package = self.source / 'artifacts' / 'package' / 'release' / 'Fantomas.Client.0.12.0-beta-003.nupkg'

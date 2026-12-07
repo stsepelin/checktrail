@@ -42,6 +42,7 @@ FCS_COMMIT = '5e9647f158fe282462aba57ed83ada910a91b90e'
 FCS_TREE = 'bfbc86020ff2a277c0d5912d6c4c6db6d563a28b'
 INIT_STAGES = ['Download FCS files']
 PHASES = ['init', 'default-pipeline', 'separate-pack', 'package-signatures']
+PUBLISHED_FILE = 'fantomas.8.0.7.nupkg'
 ORIGINAL_PHASES = ['init', 'default-pipeline']
 # build.fsx pipeline "Build" at 13099e46, in order.
 DEFAULT_STAGES = ['RestoreTools', 'Clean', 'CheckFormat', 'BuildDebug', 'CheckScripts', 'Build', 'CheckDocScripts',
@@ -88,7 +89,11 @@ def epoch(text):
     return calendar.timegm(time.strptime(text, '%Y-%m-%dT%H:%M:%SZ'))
 
 
-def load_controller(repository):
+TRUSTED_ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_controller(repository=TRUSTED_ROOT):
+    """The carrier's verifier, from the tree that holds this script; a checked repository is only ever read as data."""
     spec = importlib.util.spec_from_file_location('fantomas_carrier', Path(repository) / CONTROLLER_DIR / 'controller.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -171,17 +176,30 @@ def test_totals(tests):
     return {'format': None, 'passed': None, 'failed': None, 'skipped': None}
 
 
-def classify(job, phases, run_step_seconds, run_step_limit, budget_minutes, exhausted_claim):
-    """Exhaustion needs an observed original stopped at the window end; a source build needs both originals completed."""
+CLOCK_SLACK_SECONDS = 5
+
+
+def build_evidence_retained(derived_like):
+    """What a source-build facet needs retained beyond exit codes: outputs, the package, tests and a clean capture."""
+    packages = derived_like['packages']
+    return (not derived_like['capture']['captureErrors'] and derived_like['compileOutputs'] > 0
+            and derived_like['tests']['format'] is not None and packages['comparison'] is not None
+            and any(row['file'] == PUBLISHED_FILE for row in packages['created']))
+
+
+def classify(job, phases, window, run_complete, evidence_retained):
+    """Exhaustion needs an observed window stop the job clock confirms; a source build needs both originals and their evidence."""
     originals = [row for row in phases if row['kind'] == 'original']
     stopped = [row for row in originals if row['ran'] and row['timedOut'] and row['stoppedAtWindowEnd'] and row['observed']
-               and row['exitCode'] is not None]
-    need(bool(stopped) == bool(exhausted_claim), 'Exhaustion claim disagrees with the original phases')
-    if [row['name'] for row in originals] != ORIGINAL_PHASES:
+               and row['exitCode'] is not None and row.get('ownedCleanupComplete') is True]
+    need(bool(stopped) == bool(window['originalCommandExhausted']), 'Exhaustion claim disagrees with the original phases')
+    if not run_complete or [row['name'] for row in originals] != ORIGINAL_PHASES:
         return 'defect'
     if stopped:
-        return 'measured-exhaustion'
-    if (job['conclusion'] == 'success' and job['seconds'] <= budget_minutes * 60 and run_step_seconds <= run_step_limit
+        reached = window['runStepSeconds'] + CLOCK_SLACK_SECONDS >= window['seconds']
+        return 'measured-exhaustion' if reached else 'defect'
+    if (job['conclusion'] == 'success' and job['seconds'] <= window['jobBudgetMinutes'] * 60
+            and window['runStepSeconds'] <= window['runStepLimitSeconds'] and evidence_retained
             and all(row['ran'] and row['observed'] and row['exitCode'] == 0 and not row['timedOut'] for row in originals)):
         return 'source-built'
     return 'defect'
@@ -207,14 +225,14 @@ def derive_job(jobs, run, attempt, head, profile):
     for key, name in STEPS.items():
         need(name in by_name, 'Job lacks the step: ' + name)
         need(by_name[name]['seconds'] <= limits[key] * 60, 'Step exceeded its declared minutes: ' + name)
-    return {'id': job['id'], 'runner': job['runner_name'], 'label': job['labels'][0], 'conclusion': job['conclusion'],
+    return {'id': job['id'], 'run': job['run_id'], 'attempt': job['run_attempt'], 'head': job['head_sha'], 'runner': job['runner_name'], 'label': job['labels'][0], 'conclusion': job['conclusion'],
             'startedAt': job['started_at'], 'completedAt': job['completed_at'],
             'seconds': epoch(job['completed_at']) - epoch(job['started_at']), 'steps': steps}
 
 
 def derive(arguments):
     repository = Path(arguments.repository).resolve()
-    controller = load_controller(repository)
+    controller = load_controller()
     profile_raw = (repository / PROFILE_PATH).read_bytes()
     profile = json.loads(profile_raw)
     capture = Path(arguments.artifact).resolve(strict=True)
@@ -232,10 +250,12 @@ def derive(arguments):
          and host['GITHUB_SHA'] == arguments.head, 'Capture belongs to another run')
     job = derive_job(json.loads(Path(arguments.jobs).read_text()), arguments.run, arguments.attempt, arguments.head, profile)
     run_step = next(row for row in job['steps'] if row['step'] == STEPS['run'])
-    run_record = receipt['run']
-    need(run_record['complete'] is True and run_record['phasesAccountedFor'] is True, 'Run record is incomplete')
+    # An interrupted run step leaves an ordered prefix of phases, or no run record at all; both are recorded, as defects.
+    run_record = receipt.get('run') or {'phases': [], 'complete': False, 'originalCommandExhausted': False,
+                                         'requiredEvidenceMissing': None, 'windowSeconds': None}
+    run_complete = run_record.get('complete') is True and run_record.get('phasesAccountedFor') is True
     window = controller.budget_plan(profile)['originalWindowSeconds']
-    need(run_record['windowSeconds'] == window, 'Run used another window')
+    need(run_record['windowSeconds'] in (window, None), 'Run used another window')
 
     phases = []
     logs = {}
@@ -247,8 +267,11 @@ def derive(arguments):
             need(row['log']['file'] == row['name'] + '.log', 'Phase log is not at its verified path: ' + row['name'])
             logs[row['name']] = (capture / 'logs' / (row['name'] + '.log')).read_text(encoding='utf-8', errors='replace')
         phases.append(phase)
-    need([row['name'] for row in phases] == PHASES, 'Run phases differ from the carrier phases')
-    by_name = {row['name']: row for row in phases}
+    names = [row['name'] for row in phases]
+    need(names == PHASES if run_complete else names == PHASES[:len(names)], 'Run phases differ from the carrier phases')
+    absent = {'ran': False, 'exitCode': None}
+    by_name = {name: absent for name in PHASES}
+    by_name.update({row['name']: row for row in phases})
     init_stages = pipeline_stages(logs.get('init', ''), 'Init')
     init_completed = [row['name'] for row in init_stages['stages']] == INIT_STAGES and init_stages['pipelineFinishedMilliseconds'] is not None
     if by_name['init']['ran']:
@@ -265,7 +288,8 @@ def derive(arguments):
     created = {name: created_packages(logs.get(name, '')) for name in ('default-pipeline', 'separate-pack')}
     built_rows = receipt.get('builtPackages') or []
     captured = sorted(path.name for path in (capture / 'packages').iterdir()) if (capture / 'packages').is_dir() else []
-    need(sorted(created['default-pipeline'] + created['separate-pack']) == captured == sorted(row['file'] for row in built_rows),
+    # A fallback Pack can rewrite a companion package the default Pack already reported; the retained copy is the last one.
+    need(sorted(set(created['default-pipeline']) | set(created['separate-pack'])) == captured == sorted(row['file'] for row in built_rows),
          'Packaged files differ from those the Pack stages reported')
     for row in built_rows:
         need(controller.file_identity(capture / 'packages' / row['file']) == {k: row[k] for k in ('bytes', 'sha256')},
@@ -317,10 +341,11 @@ def derive(arguments):
     core_members = [row for row in comparison['members'] if row['member'].endswith('/FSharp.Core.dll')] if comparison else []
     run_step_limit = profile['budget']['runStepMinutes'] * 60
     budget_minutes = profile['budget']['jobTimeoutMinutes']
-    classification = classify(job, phases, run_step['seconds'], run_step_limit, budget_minutes, run_record['originalCommandExhausted'])
     expected = profile['generatedDocuments']
-    return {
-        'classification': classification,
+    document_rows = [{k: row[k] for k in ('path', 'project', 'bytes', 'sha256')} | {'matchesProjection': row.get('matchesProjection')}
+                     for row in (receipt.get('generatedDocuments') or {}).get('documents', []) if row['project'] in expected['projects']]
+    derived = {
+        'classification': None,
         'job': job,
         'window': {'seconds': window, 'runStepSeconds': run_step['seconds'], 'runStepLimitSeconds': run_step_limit,
                    'jobBudgetMinutes': budget_minutes,
@@ -333,6 +358,7 @@ def derive(arguments):
         'sdk': {'version': sdk['version'], 'rid': sdk['rid'], 'sha256': sdk['sha256'], 'listedSdks': prepared['sdk']['listedSdks'],
                 'listedRuntimes': prepared['listedRuntimes'], 'admittedImageDirectories': len(prepared['imageRuntimes'])},
         'checkout': {k: prepared['checkout'][k] for k in ('commit', 'tree', 'trackedFiles', 'clean', 'coreAutocrlf')},
+        'runComplete': run_complete,
         'phases': phases,
         'initStages': {**init_stages, 'completed': init_completed},
         'defaultPipeline': {'stages': default_stages['stages'], 'pipelineFinishedMilliseconds': default_stages['pipelineFinishedMilliseconds'],
@@ -348,10 +374,7 @@ def derive(arguments):
                          for row in comparison['members'] if row['relation'] != 'identical'],
                      'bundledFSharpCoreIdentical': len(core_members) == 1 and core_members[0]['relation'] == 'identical'},
         'generatedDocuments': {'projection': {k: expected[k] for k in ('fileName', 'projects', 'projectedBytes', 'projectedSha256')},
-                               'matchedProjects': verified['generatedDocumentsMatched'],
-                               'documents': [{k: row[k] for k in ('path', 'project', 'bytes', 'sha256')} | {'matchesProjection': row.get('matchesProjection')}
-                                             for row in (receipt.get('generatedDocuments') or {}).get('documents', [])
-                                             if row['project'] in expected['projects']]},
+                               'matchedProjects': fully_matched(document_rows), 'documents': document_rows},
         'initDownloads': {'files': len(rows), 'capturedMembers': len(members), 'fcsCommit': FCS_COMMIT, 'fcsTree': FCS_TREE,
                           'replayedFromUpstream': replayed, 'mismatched': mismatched},
         'signatures': signatures,
@@ -361,9 +384,18 @@ def derive(arguments):
         'nugetInputs': len(receipt.get('nugetInputs') or []),
         'compileOutputs': len(receipt.get('compileOutputs') or []),
     }
+    derived['buildEvidenceRetained'] = build_evidence_retained(derived)
+    derived['classification'] = classify(job, phases, derived['window'], run_complete, derived['buildEvidenceRetained'])
+    return derived
 
 
 # ------------------------------------------------------------ data-only checks
+
+def fully_matched(rows):
+    """Projects every one of whose documents matches the projection."""
+    projects = sorted({row['project'] for row in rows})
+    return [name for name in projects if all(row['matchesProjection'] is True for row in rows if row['project'] == name)]
+
 
 def check_record(record):
     need(record.get('schemaVersion') == 1 and record.get('workPackage') == 'A10', 'Unexpected record')
@@ -374,13 +406,18 @@ def check_record(record):
     need(job['id'] == record['job'] and record['terminalState'] == 'completed' and record['conclusion'] == job['conclusion'],
          'Record run fields disagree with the derived job')
     need(job['seconds'] == epoch(job['completedAt']) - epoch(job['startedAt']), 'Job duration disagrees with its clock')
+    need(re.fullmatch(r'[0-9a-f]{40}', record.get('head') or '') is not None, 'Recorded head is not a commit id')
+    need((job['run'], job['attempt'], job['head']) == (record['run'], record['attempt'], record['head'])
+         and record['url'].endswith('/actions/runs/%d' % record['run'])
+         and record['artifact']['name'].endswith('-%d-%d' % (record['run'], record['attempt'])), 'Record run identity disagrees with its evidence')
     phases = derived['phases']
-    need([row['name'] for row in phases] == PHASES, 'Record phases differ from the carrier phases')
-    window = derived['window']
-    expected = classify(job, phases, window['runStepSeconds'], window['runStepLimitSeconds'], window['jobBudgetMinutes'],
-                        window['originalCommandExhausted'])
+    names = [row['name'] for row in phases]
+    need(names == PHASES if derived['runComplete'] else names == PHASES[:len(names)], 'Record phases differ from the carrier phases')
+    need(derived['buildEvidenceRetained'] == build_evidence_retained(derived), 'Retained-evidence claim differs from its fields')
+    expected = classify(job, phases, derived['window'], derived['runComplete'], derived['buildEvidenceRetained'])
     need(derived['classification'] == expected, 'Classification disagrees with the derived outcomes')
-    by_name = {row['name']: row for row in phases}
+    by_name = {name: {'ran': False, 'exitCode': None} for name in PHASES}
+    by_name.update({row['name']: row for row in phases})
     init = derived['initStages']
     need(init['completed'] == ([row['name'] for row in init['stages']] == INIT_STAGES and init['pipelineFinishedMilliseconds'] is not None),
          'Init completion claim differs from its stages')
@@ -399,8 +436,18 @@ def check_record(record):
     need({k: tests[k] for k in recomputed} == recomputed, 'Test totals differ from their summaries')
     if 'UnitTests' in [row['name'] for row in pipeline['stages']]:
         need(recomputed['format'] is not None, 'UnitTests finished without test summaries')
-    comparison = derived['packages']['comparison']
+    packages = derived['packages']
+    created_files = sorted(row['file'] for row in packages['created'])
+    attributed = packages['createdBy']
+    need(sorted(set(attributed['default-pipeline']) | set(attributed['separate-pack'])) == created_files,
+         'Package attribution differs from the retained packages')
+    for name, files in attributed.items():
+        need(not files or by_name[name]['ran'], 'Packages attributed to a phase that did not run: ' + name)
+    comparison = packages['comparison']
+    need((comparison is not None) == (PUBLISHED_FILE in created_files), 'Package comparison presence differs from the retained packages')
     if comparison is not None:
+        built = [row for row in packages['created'] if row['file'] == PUBLISHED_FILE][0]
+        need(comparison['builtFile'] == {'bytes': built['bytes'], 'sha256': built['sha256']}, 'Compared package is not the retained one')
         need(comparison['substantiveAllIdentical'] == (comparison['substantiveIdentical'] == comparison['substantiveMembers']),
              'Package comparison flags disagree')
         need(comparison['wholeFileEqual'] == (comparison['builtFile'] == comparison['publishedFile']), 'Whole-file equality claim disagrees')
@@ -409,15 +456,13 @@ def check_record(record):
              'Differing members disagree with the comparison counts')
     documents = derived['generatedDocuments']
     projection = documents['projection']
-    matched = set()
     for row in documents['documents']:
         matches = (row['path'].endswith('/' + projection['fileName']) and row['bytes'] == projection['projectedBytes']
                    and row['sha256'] == projection['projectedSha256'])
         need(row['matchesProjection'] is matches, 'Document match claim differs from its identity: ' + row['path'])
-        if matches:
-            matched.add(row['project'])
-    need(sorted(matched) == documents['matchedProjects'], 'Matched projects differ from the document rows')
+    need(fully_matched(documents['documents']) == documents['matchedProjects'], 'Matched projects differ from the document rows')
     deps = derived['initDownloads']
+    need(deps['fcsCommit'] == FCS_COMMIT and deps['fcsTree'] == FCS_TREE, 'Init downloads were replayed against another FCS source')
     need(deps['replayedFromUpstream'] + deps['mismatched'] == deps['files'] == deps['capturedMembers'],
          'Init download replay does not account for every captured file')
     notices = derived['notices']
@@ -472,6 +517,10 @@ def cross_check(record, repository):
     need(derived['window']['seconds'] == budget['runStepMinutes'] * 60 - budget['runStepTeardownSeconds']
          and derived['window']['runStepLimitSeconds'] == budget['runStepMinutes'] * 60
          and derived['window']['jobBudgetMinutes'] == budget['jobTimeoutMinutes'], 'Record window differs from the carrier budget')
+    core = derived['fsharpCoreRestored']
+    selected = {k: profile['fsharpCorePackage'][k] for k in ('bytes', 'sha256')}
+    need(core is None or (core.get('matchesSelected') is True and {k: core[k] for k in ('bytes', 'sha256')} == selected),
+         'Restored FSharp.Core differs from the selected package')
     projection = derived['generatedDocuments']['projection']
     need(projection == {k: profile['generatedDocuments'][k] for k in ('fileName', 'projects', 'projectedBytes', 'projectedSha256')},
          'Record projection differs from the carrier profile')

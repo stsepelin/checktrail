@@ -20,10 +20,15 @@ const record = path.join(
 const head = (JSON.parse(readFileSync(record, "utf8")) as { head: string })
   .head;
 // Shallow CI clones lack the run's head, so the carrier cannot be bound there.
+// A complete clone must hold it: there a missing head is a failure, not a skip.
 const headPresent =
   spawnSync("git", ["-C", root, "cat-file", "-e", head + "^{commit}"], {
     stdio: "ignore",
   }).status === 0;
+const shallow =
+  spawnSync("git", ["-C", root, "rev-parse", "--is-shallow-repository"], {
+    encoding: "utf8",
+  }).stdout.trim() === "true";
 const posix = process.platform !== "win32";
 
 function python(args: string[]) {
@@ -71,9 +76,9 @@ test(
   {
     skip: !posix
       ? true
-      : headPresent
-        ? false
-        : "the run's head commit is not in this clone",
+      : shallow && !headPresent
+        ? "the run's head commit is not in this shallow clone"
+        : false,
   },
   () => {
     const result = python([

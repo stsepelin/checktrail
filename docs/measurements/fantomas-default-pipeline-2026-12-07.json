@@ -36,6 +36,7 @@
   },
   "conclusion": "success",
   "derived": {
+    "buildEvidenceRetained": true,
     "capture": {
       "captureErrors": [],
       "manifestSha256": "44e70c1f27d29634534ac4b95e578993089d97ea6a7def88b2423c5169da23e9",
@@ -178,10 +179,13 @@
       ]
     },
     "job": {
+      "attempt": 1,
       "completedAt": "2026-12-07T08:54:34Z",
       "conclusion": "success",
+      "head": "5fd7610fa2d80d5df444c6267c5e61cdeccef05e",
       "id": 146507234370,
       "label": "windows-2025",
+      "run": 47783297742,
       "runner": "GitHub Actions 1000073658",
       "seconds": 554,
       "startedAt": "2026-12-07T08:45:20Z",
@@ -440,6 +444,7 @@
         "timedOut": false
       }
     ],
+    "runComplete": true,
     "sdk": {
       "admittedImageDirectories": 85,
       "listedRuntimes": [
