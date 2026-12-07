@@ -291,10 +291,10 @@ Compare the digest with the context replay's `package.sha256`.
 ### December 7 current-source attempt runtime
 
 The [December 7 reconciliation](measurements/attempt-runtime-main-2026-12-07.json)
-replays the original successful attempt-runtime step in each of the eight
-selected slots on `a6313d31`, push run `47807959011`, attempt 1. The source and
-fresh offline installation each record nine passing archive callbacks per
-slot, for 144 total. The foundation ledgers record 718 passing callbacks.
+validates receipts from the original successful attempt-runtime step in each
+of the eight selected slots on `a6313d31`, push run `47807959011`, attempt 1.
+Those hosted steps recorded nine passing archive callbacks each from source and
+a fresh offline installation, for 144 total. The foundation ledgers record 718 passing callbacks.
 Windows has the one declared POSIX exclusion in each cohort. The replay
 rejects a skipped archive callback.
 
