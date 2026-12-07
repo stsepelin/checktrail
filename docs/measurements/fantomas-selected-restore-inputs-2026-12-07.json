@@ -148,12 +148,22 @@
       {
         "member": "src/fsharp/License.txt",
         "bytes": 1106,
-        "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201"
+        "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201",
+        "scope": "FSharp component license"
       },
       {
         "member": "THIRD-PARTY-NOTICES.txt",
         "bytes": 641802,
-        "sha256": "d8ba03a685423a9a5ce0a3c1366710f47d8ccf35e5a98729aa515b8df75b956b"
+        "sha256": "d8ba03a685423a9a5ce0a3c1366710f47d8ccf35e5a98729aa515b8df75b956b",
+        "scope": ".NET VMR repository-wide third-party notice"
+      },
+      {
+        "member": "src/fsharp/setup/resources/ThirdPartyNotices.txt",
+        "scope": "FSharp component third-party notice",
+        "bytes": 1452,
+        "sha256": "998d2cc11dbab57ff42f11fe0a5a2eab3262c8341310f21b3e83033a21ff5255",
+        "gitBlob": "cd3e0e3d04510767a5f5f9bc849cf10d95704350",
+        "retained": "docs/measurements/artifact-identities-2026-10-21/fantomas-fcs-upstream-ThirdPartyNotices.txt"
       }
     ]
   },
