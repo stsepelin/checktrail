@@ -298,7 +298,7 @@ does not add universal historical publisher/operating-system ancestry.
 | JVM                           | Scala 2, scala-asm, scala-diff-utils, JLine native/components, selected JDK 8 and JDK 25 inputs                                                        | A09, A12      |
 | .NET                          | Fantomas core/generated/reference/package graph and selected SDK 11 and SDK 10 producers                                                               | A05, A10, A12 |
 | Rust/bootstrap                | Selected Rust 1.98 source, bootstrap/native tooling, SDK and original notices                                                                          | A06, A12      |
-| WASI                          | Selected WASI SDK compiler graph, Wasmtime and component-linker resolution/build inputs                                                                | A08, A12      |
+| WASI                          | Selected WASI SDK compiler graph, Wasmtime, component-linker inputs and W13 build tools                                                                | A08, A12      |
 | Binaryen                      | Selected original Binaryen 132 source, hosted build/packaging and required compiler/SDK inputs                                                         | A07, A12      |
 | Tree-sitter/WASM              | Original 0.27.0 native stages, selected Rust/emsdk/WASI inputs, locked registry inputs and outputs                                                     | A11, A12      |
 | Shared notices/runtime inputs | Selected native loader/libedit inputs, declared copied/generated dependencies, container inputs and finite SDK notice unions                           | A02, A12      |
@@ -324,7 +324,12 @@ tools the original job installed on its runner: Rust 1.96.0, which builds
 `wasm-component-ld` (row W12), and CMake 4.3.4, Ninja 1.13.2 and ccache 4.14
 (row W13), each at the version of the original runner image as inferred from
 release order, not observed (see "Recorded deviations" under the A08 decisions
-below).
+below). The W13 receipt from the original WASI SDK replay confirms those three
+publisher tool archives and the hosted tools used in that replay. The ccache
+4.14 Darwin recipe selects xxHash 0.8.3, zstd 1.5.7, hiredis 1.4.1 and
+bundled components. Its compiler configuration can select system or bundled
+BLAKE3, cpp-httplib and tl::expected. W13 records the three exact download
+pins and keeps their producer joins, those remaining choices and notices open.
 
 **Revision (2026-12-03): Emscripten/tooling entries without a selection source.**
 This family no longer lists "selected emsdk 3 LLVM/Ninja, Binaryen,

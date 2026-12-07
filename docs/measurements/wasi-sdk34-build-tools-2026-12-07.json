@@ -76,10 +76,17 @@
         "sha256": "fdeff897b9eb49d764539f2b1edc6eb7e1440df325678a97c1978499e931adda"
       },
       "noticeMembers": {
-        "selectionRule": "Regular members with license, copying, copyright, notice, authors or recognized GPL license basenames",
-        "candidates": 9,
-        "matchedToSourceBytes": 9,
+        "selectionRule": "Regular members with license, copying, copyright, notice, authors or recognized GPL license basenames and the CONTRIBUTORS.rst file named by the root license.",
+        "candidates": 10,
+        "matchedToSourceBytes": 10,
         "members": {
+          "CMake.app/Contents/doc/cmake/CONTRIBUTORS.rst": {
+            "archive": {
+              "bytes": 4341,
+              "sha256": "d05690d0e1e3889a3f2f1800d7d0e8dd5e083f3ed7050f46d48aa1d80c2503a3"
+            },
+            "sourceExactMatches": ["CONTRIBUTORS.rst"]
+          },
           "CMake.app/Contents/doc/cmake/LICENSE.rst": {
             "archive": {
               "bytes": 1498,
@@ -168,6 +175,31 @@
         "binaryAndSourceListedByVerifiedChecksum": true,
         "changedChecksumList": "BADSIG",
         "restoredChecksumList": "VALIDSIG"
+      },
+      "observedPublicTagPipeline": {
+        "url": "https://gitlab.kitware.com/cmake/cmake/-/pipelines/500171",
+        "status": "manual",
+        "macosBuildJobs": [
+          {
+            "id": 12957035,
+            "name": "b:macos-x86_64-makefiles",
+            "status": "manual",
+            "web_url": "https://gitlab.kitware.com/cmake/cmake/-/jobs/12957035"
+          },
+          {
+            "id": 12957034,
+            "name": "b:macos-arm64-ninja",
+            "status": "manual",
+            "web_url": "https://gitlab.kitware.com/cmake/cmake/-/jobs/12957034"
+          },
+          {
+            "id": 12957033,
+            "name": "b:macos-x86_64-ninja",
+            "status": "manual",
+            "web_url": "https://gitlab.kitware.com/cmake/cmake/-/jobs/12957033"
+          }
+        ],
+        "scope": "The public tag pipeline lists manual macOS jobs. These rows do not establish which job produced the selected distribution."
       }
     },
     "ninja": {
@@ -317,7 +349,10 @@
         "head": "e256302fa60f897d6ac8a3df1bc5eddb7f4ccf02",
         "tag": "v4.14",
         "workflow": ".github/workflows/build.yaml",
-        "buildPackagingAndPublicationJobs": [
+        "darwinBuildLogHttpStatus": 410,
+        "currentlyRetainedRunArtifacts": 0,
+        "intermediateDarwinArchiveBytesVerified": false,
+        "buildPackagingAndDraftUploadJobs": [
           {
             "conclusion": "success",
             "id": 97169708793,
@@ -394,20 +429,137 @@
             ]
           }
         ],
-        "darwinBuildLogHttpStatus": 410,
-        "currentlyRetainedRunArtifacts": 0,
-        "intermediateDarwinArchiveBytesVerified": false
+        "draftUploadVerifiedFromWorkflowAndAssetMetadata": true,
+        "publishedAtFromReleaseMetadata": "2026-08-23T09:31:02Z",
+        "releaseFlagInTaggedWorkflow": "--draft",
+        "workflowPublishedRelease": false,
+        "draftPackagingScope": "The run built, signed and uploaded the assets to a draft. The later published release exposes the same asset records.",
+        "minisignReplayScript": {
+          "name": "verify-ccache-minisign.py",
+          "bytes": 2805,
+          "sha256": "c88312fbfe1d4b6f38db57f661322370131d37de8919198da8f5a3cad42f1563"
+        }
+      },
+      "darwinBuildChildren": {
+        "selection": "Both Darwin architectures use DEPS=DOWNLOAD. Redis and HTTP storage backends default to enabled. The script sets ENABLE_TESTING=OFF.",
+        "darwinBuildRecipe": {
+          "member": "ci/build-darwin-binary",
+          "bytes": 591,
+          "sha256": "9fca56ec5f19adab7d23ccdc04589443e7c6a797b2d92f52ba1c95aea63822aa"
+        },
+        "defaultOptions": {
+          "member": "CMakeLists.txt",
+          "bytes": 4469,
+          "sha256": "490fe59eea53a2c4287bdbd1890b4408bbaa7934916d47ef9bf1d8d79ff441a8"
+        },
+        "pinnedDownloadChildren": {
+          "xxHash": {
+            "version": "0.8.3",
+            "archive": {
+              "url": "https://github.com/Cyan4973/xxHash/archive/refs/tags/v0.8.3.tar.gz",
+              "bytes": 1147630,
+              "sha256": "aae608dfe8213dfd05d909a57718ef82f30722c392344583d3f39050c7f29a80"
+            },
+            "signedCcacheSelection": {
+              "member": "cmake/FindXxhash.cmake",
+              "bytes": 2733,
+              "sha256": "a2c334df62427a8c1b1abc0e43610dc53e7caa88d0dc08a8efd5600ced348860"
+            },
+            "namedSourceNotices": {
+              "xxHash-0.8.3/LICENSE": {
+                "bytes": 1389,
+                "sha256": "6ffedbc0f7878612d2b23589f1ff2ab15633e1df7963a5d9fc750ec5500c7e7a"
+              },
+              "xxHash-0.8.3/cli/COPYING": {
+                "bytes": 18092,
+                "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+              },
+              "xxHash-0.8.3/tests/bench/LICENSE": {
+                "bytes": 18092,
+                "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+              },
+              "xxHash-0.8.3/tests/collisions/LICENSE": {
+                "bytes": 18092,
+                "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+              }
+            },
+            "observedOriginalDownloadedBytesVerified": false
+          },
+          "zstd": {
+            "version": "1.5.7",
+            "archive": {
+              "url": "https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz",
+              "bytes": 2434947,
+              "sha256": "eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3"
+            },
+            "signedCcacheSelection": {
+              "member": "cmake/FindZstd.cmake",
+              "bytes": 2790,
+              "sha256": "85504f262c8bd6f15693cba99f68984e1b20f5d8f4efb452cfcdef38e7d1db5a"
+            },
+            "namedSourceNotices": {
+              "zstd-1.5.7/COPYING": {
+                "bytes": 18091,
+                "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505"
+              },
+              "zstd-1.5.7/LICENSE": {
+                "bytes": 1549,
+                "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+              },
+              "zstd-1.5.7/build/LICENSE": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            },
+            "observedOriginalDownloadedBytesVerified": false
+          },
+          "hiredis": {
+            "version": "1.4.1",
+            "archive": {
+              "url": "https://github.com/redis/hiredis/archive/refs/tags/v1.4.1.tar.gz",
+              "bytes": 175407,
+              "sha256": "ca3180359a8b1275838a45415851f8cd5c411e27bdbf18f4823012e45507d2e4"
+            },
+            "signedCcacheSelection": {
+              "member": "cmake/FindHiredis.cmake",
+              "bytes": 3156,
+              "sha256": "f64cc50cb22595f7000e05228896f9e660b76d1738c4a12bdf33f183c8bfde2e"
+            },
+            "namedSourceNotices": {
+              "hiredis-1.4.1/COPYING": {
+                "bytes": 1588,
+                "sha256": "dca05ce8fc87a8261783b4aed0deef8becc9350b6aa770bc714d0c1833b896eb"
+              }
+            },
+            "observedOriginalDownloadedBytesVerified": false
+          }
+        },
+        "vendoredBuildPaths": {
+          "forcedBundled": ["src/third_party/fmt"],
+          "recipeOwned": ["src/third_party/cxxurl"],
+          "systemOrVendoredChoiceUnverified": [
+            "src/third_party/blake3",
+            "src/third_party/cpp-httplib",
+            "src/third_party/tl-expected"
+          ]
+        },
+        "remaining": "Confirm package origins and tool versions from the original builder or equivalent retained evidence, and reconcile these producers and complete original notices.",
+        "expandedEvidence": {
+          "name": "ccache-child-inputs/verified-source-archive-pins.json",
+          "bytes": 3972,
+          "sha256": "e22b3b4b34712bb98acda79ea42a99b2d061d7a078db57fcefc46b04db6da5f4"
+        }
       }
     }
   },
   "noticeComparisonReceipt": {
     "name": "tool-notice-comparisons.json",
-    "bytes": 8680,
-    "sha256": "fc3190b36fdb635af574d6b51cefdb4bc7c7f9abd718d27d6a18dca0c753ec4e"
+    "bytes": 9106,
+    "sha256": "7527925a2b648b1f7705270528e982e997ecf8fedb30bbba02d5ae4804969315"
   },
   "custodyReceipt": "wasi-sdk34-build-tools-2026-12-07",
   "remaining": [
     "Qualify the original native build and child edges for the selected CMake and Ninja artifacts.",
-    "Reconcile the ccache historical Darwin builder environment, intermediate binary payload, generated license and authorship documents, and the host tools and their original notices."
+    "Reconcile the ccache historical Darwin builder environment, intermediate binary payload, exact dependency choices and child producers, generated license and authorship documents, and the host tools and their original notices."
   ]
 }
