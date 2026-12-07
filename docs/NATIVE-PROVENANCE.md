@@ -110,10 +110,14 @@ these receipts do not trace every loaded module or reproduce the source build.
 Receipts bind the source Git identity and cleanliness, complete declared harness
 bytes, current compiled engine before/after, selected runtime and Node executable,
 actual tarball SHA-256 and generated production-lock SHA-256. Unselected development
-receipts explicitly qualify no slot. Source/fresh receipts must be independently
-reconciled across all eight selected runtimes before native acceptance; this
-controller's implementation does not promote the pending profile, freeze the
-inventory, establish complete upstream license/build closure or close Gate A.
+receipts explicitly qualify no slot. The [December 7 reconciliation](measurements/native-provenance-runtime-main-2026-12-07.json)
+verifies the eight source and installed receipt pairs from the exact `a6313d31`
+main revision. Each pair accounts for all nine required callbacks in both
+cohorts. The replay compares the emitted engine and test trees with a fresh
+build of that revision, and binds each hosted image to its original job log.
+The ARM64 receipt's inner container is recorded separately from its Ubuntu
+host. Final candidate acceptance, upstream producer closure and original
+notice coverage are still open.
 
 The source controller now observes the repository's literal TypeScript build in a
 fresh temporary output directory before acceptance. It binds all current `src`

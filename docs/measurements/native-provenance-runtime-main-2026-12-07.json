@@ -1,0 +1,625 @@
+{
+  "schemaVersion": 1,
+  "profile": "checktrail-native-provenance-selected-main-runtime-reconciliation",
+  "analysisDate": "2026-12-07",
+  "custodyManifest": {
+    "bytes": 4921,
+    "sha256": "17bc15cf9cae3294fb5dadd74e13ae22c3e72c9b55842b642be647d8464417d2"
+  },
+  "replayProgram": {
+    "bytes": 8975,
+    "sha256": "257bcc5a3aa55fc574cf1a8c0a2a26a5e1f9cd2f7373b42f20b3501703ff6010"
+  },
+  "method": {
+    "githubArtifactTransportDigestRechecked": true,
+    "exactGitSourceAndBuildInputsRechecked": true,
+    "localTypeScriptBuildComparedToCapturedEngineAndTests": true,
+    "hostedImageVersionMatchedToOriginalJobLog": true,
+    "arm64ContainerIdentityMatchedToJobLog": true,
+    "changedSourceEventRejectedAsSkipped": true,
+    "changedInstalledEventRejectedAsSkipped": true,
+    "sourceAndFreshInstalledCallbacksPerSlot": 9
+  },
+  "run": {
+    "conclusion": null,
+    "event": "push",
+    "head_branch": "main",
+    "head_repository": {
+      "full_name": "stsepelin/checktrail",
+      "id": 1379231839
+    },
+    "head_sha": "a6313d31093601fc46b3488d627cc0dde790da25",
+    "id": 47807959011,
+    "path": ".github/workflows/ci.yml",
+    "repository": {
+      "full_name": "stsepelin/checktrail",
+      "id": 1379231839
+    },
+    "run_attempt": 1,
+    "status": "queued"
+  },
+  "sourceBinding": {
+    "gitHead": "a6313d31093601fc46b3488d627cc0dde790da25",
+    "worktreeClean": true,
+    "statusSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "compiledFromSourceVerified": false
+  },
+  "requirementsSha256": "0f73a8cb01089929a4c738d5a7789534556c1db61cb4804837888fdaab8e66ce",
+  "harnessSha256": "fd76a1850ad6ec3049645fa0a63c2b1e42b64685e8491381fc44fcbec2e9371e",
+  "engine": {
+    "schemaVersion": 1,
+    "fileCount": 1006,
+    "bytes": 16828660,
+    "treeSha256": "1b2f51573b53da1a6edba3f9171007997d8e17d2805ffd027c98d7bdafe8356b",
+    "manifestSha256": "3fd3db99e9b92d8cdf49b25657b9430945aca71677426a45db4767242a6856f1"
+  },
+  "emittedTests": {
+    "schemaVersion": 1,
+    "fileCount": 1354,
+    "bytes": 11240623,
+    "treeSha256": "79cbdb819331e205195cca4f7bc72cf8c8bea5b60b848779d46f5cfde3ea6332",
+    "manifestSha256": "3b8b6a3cd58dcf49a1681c965e0f2a7da723cbe8a67ec6947cf297cfaa785ce3"
+  },
+  "requirements": [
+    {
+      "file": "dist/test/gate-native-license-provenance.test.js",
+      "name": "native-license-provenance broken acceptance"
+    },
+    {
+      "file": "dist/test/gate-native-license-provenance.test.js",
+      "name": "native-license-provenance fixed acceptance"
+    },
+    {
+      "file": "dist/test/gate-native-license-provenance.test.js",
+      "name": "native-license-provenance near-miss acceptance"
+    },
+    {
+      "file": "dist/test/gate-native-license-provenance.test.js",
+      "name": "native-license-provenance prerequisite acceptance"
+    },
+    {
+      "file": "dist/test/gate-native-license-provenance.test.js",
+      "name": "native-license-provenance stale acceptance"
+    },
+    {
+      "file": "dist/test/gate-native-license-provenance.test.js",
+      "name": "native-license-provenance empty acceptance"
+    },
+    {
+      "file": "dist/test/gate-native-license-provenance.test.js",
+      "name": "native-license-provenance privacy acceptance"
+    },
+    {
+      "file": "dist/test/gate-native-license-provenance.test.js",
+      "name": "native-license-provenance lifecycle acceptance"
+    },
+    {
+      "file": "dist/test/gate-native-license-provenance.test.js",
+      "name": "native-license-provenance installed acceptance"
+    }
+  ],
+  "excludedClaims": {
+    "completeOriginalNoticeClosureVerified": false,
+    "upstreamProducerClosureVerified": false,
+    "gateAComplete": false
+  },
+  "slots": [
+    {
+      "artifact": {
+        "id": 16064183422,
+        "name": "native-provenance-runtime-tasks-runtime-ci-linux-node22-1",
+        "bytes": 180761,
+        "sha256": "6f217b7a4e4fa5c278f5a4e0abc2440b8ebb13bb3d18df110485ae6b061b395e"
+      },
+      "receipt": {
+        "bytes": 646380,
+        "sha256": "edee355a90f8730c6969b3c574730e9a0bf378b9ceb69170da6875c29448c408"
+      },
+      "job": {
+        "id": 146592711126,
+        "name": "tasks-runtime (ci-linux-node22)",
+        "finished": "2026-12-07T13:41:03Z",
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-linux-node22",
+        "node": "22.23.3",
+        "platform": "linux",
+        "architecture": "x64",
+        "osRelease": "7.0.0-1018-aws",
+        "osVersion": "#19-Ubuntu SMP PREEMPT Tue Nov 10 20:30:58 UTC 2026",
+        "distributionId": "ubuntu",
+        "distributionVersion": "26.04",
+        "distributionSha256": "cf72627ff81aef345d0a9f3807eb80f1035e0f80fe2932d12d94efc02fd68104",
+        "imageOS": "ubuntu26",
+        "imageVersion": "20261129.15.1",
+        "containerImageId": null,
+        "nodeExecutableSha256": "fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false,
+        "selectedRuntime": {
+          "id": "ci-linux-node22",
+          "platform": "linux",
+          "architecture": "x64",
+          "osFamily": "Ubuntu 26.04",
+          "node": "22.23.3",
+          "exactOsImageIdentityRequired": true,
+          "runnerLabel": "ubuntu-26.04"
+        }
+      },
+      "hostedImageLog": {
+        "jobId": 146592711126,
+        "image": "ubuntu-26.04",
+        "imageVersion": "20261129.15.1",
+        "log": {
+          "bytes": 2118712,
+          "sha256": "e6addded703a45d4a4505663e6a5fc97dd2912fe7305c9c5a789ab18abaedab0"
+        }
+      },
+      "source": {
+        "cases": 9,
+        "status": "passed",
+        "sourceInputSha256": "ab657fdb63ef1dcbf70a97c2fc110da8c15b4a6ccf5934a4bee727f56786e222"
+      },
+      "fresh": {
+        "cases": 9,
+        "status": "passed",
+        "tarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8",
+        "productionDependencyLockSha256": "0426f3b05302294278dafcf4e01ac54d722beb8f929eaef04a8abea1ecd8e9ec",
+        "offlineProductionInstall": true
+      }
+    },
+    {
+      "artifact": {
+        "id": 16064724571,
+        "name": "native-provenance-runtime-tasks-runtime-ci-linux-node24-1",
+        "bytes": 180762,
+        "sha256": "09d0273c814a03269251b89bc50fa0fdd6fbbb4b76e5fc3b35bca9446361c1b0"
+      },
+      "receipt": {
+        "bytes": 646384,
+        "sha256": "b9b87ea635982e405160d79088d366f10310f7fe485a0ca15d28129a98b055c3"
+      },
+      "job": {
+        "id": 146592711141,
+        "name": "tasks-runtime (ci-linux-node24)",
+        "finished": "2026-12-07T13:44:01Z",
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-linux-node24",
+        "node": "24.21.0",
+        "platform": "linux",
+        "architecture": "x64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+        "distributionId": "ubuntu",
+        "distributionVersion": "26.04",
+        "distributionSha256": "cf72627ff81aef345d0a9f3807eb80f1035e0f80fe2932d12d94efc02fd68104",
+        "imageOS": "ubuntu26",
+        "imageVersion": "20261129.15.1",
+        "containerImageId": null,
+        "nodeExecutableSha256": "7fde7b8afa198da66257f42ee2001d874c7355631e6d1579a5fb5ef1f246df4c",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false,
+        "selectedRuntime": {
+          "id": "ci-linux-node24",
+          "platform": "linux",
+          "architecture": "x64",
+          "osFamily": "Ubuntu 26.04",
+          "node": "24.21.0",
+          "exactOsImageIdentityRequired": true,
+          "runnerLabel": "ubuntu-26.04"
+        }
+      },
+      "hostedImageLog": {
+        "jobId": 146592711141,
+        "image": "ubuntu-26.04",
+        "imageVersion": "20261129.15.1",
+        "log": {
+          "bytes": 2118696,
+          "sha256": "47125533287f499b063baa6887809cfc294596468fe8829593e231b2d96840dc"
+        }
+      },
+      "source": {
+        "cases": 9,
+        "status": "passed",
+        "sourceInputSha256": "b5059d24eff8d16776d6e52e1f511c518c777f6e8c4dc204d5ed532b63d9a243"
+      },
+      "fresh": {
+        "cases": 9,
+        "status": "passed",
+        "tarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8",
+        "productionDependencyLockSha256": "546159c357b8a41a17f9a67ca66e63275ab5e0af3ed68ffe21c97d2f036b8643",
+        "offlineProductionInstall": true
+      }
+    },
+    {
+      "artifact": {
+        "id": 16065571315,
+        "name": "native-provenance-runtime-tasks-runtime-ci-linux-node26-1",
+        "bytes": 180759,
+        "sha256": "5c4af614792b51c7b61a99e38fe9b74021a463ed14b3b3c0b9fa39fcb92d21df"
+      },
+      "receipt": {
+        "bytes": 646387,
+        "sha256": "d796bc2a4b95d197bbe80342e88cb431fc0c6fbcfd8da6e337783f3608a0a2d8"
+      },
+      "job": {
+        "id": 146592711095,
+        "name": "tasks-runtime (ci-linux-node26)",
+        "finished": "2026-12-07T13:43:37Z",
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-linux-node26",
+        "node": "26.10.0",
+        "platform": "linux",
+        "architecture": "x64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+        "distributionId": "ubuntu",
+        "distributionVersion": "26.04",
+        "distributionSha256": "cf72627ff81aef345d0a9f3807eb80f1035e0f80fe2932d12d94efc02fd68104",
+        "imageOS": "ubuntu26",
+        "imageVersion": "20261129.15.1",
+        "containerImageId": null,
+        "nodeExecutableSha256": "ab9c8eecf9f82d6693cdc3accced17034065c8d96213b0aa76a7e803d20ae1da",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false,
+        "selectedRuntime": {
+          "id": "ci-linux-node26",
+          "platform": "linux",
+          "architecture": "x64",
+          "osFamily": "Ubuntu 26.04",
+          "node": "26.10.0",
+          "exactOsImageIdentityRequired": true,
+          "runnerLabel": "ubuntu-26.04"
+        }
+      },
+      "hostedImageLog": {
+        "jobId": 146592711095,
+        "image": "ubuntu-26.04",
+        "imageVersion": "20261129.15.1",
+        "log": {
+          "bytes": 2118658,
+          "sha256": "a9212a07fc901f08d5c7f0f3ed2120f0875146aa2cdacc3303c3d82e0b8bc8fe"
+        }
+      },
+      "source": {
+        "cases": 9,
+        "status": "passed",
+        "sourceInputSha256": "ba42bd6a98e2f35e43f669dd48ad9f2a53a7614c303fa9164d85ddc77dbdf0c5"
+      },
+      "fresh": {
+        "cases": 9,
+        "status": "passed",
+        "tarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8",
+        "productionDependencyLockSha256": "02cb411019ab3007222e2f975a81697d31c584e364a455f9d20a5e67953e5a02",
+        "offlineProductionInstall": true
+      }
+    },
+    {
+      "artifact": {
+        "id": 16059281814,
+        "name": "native-provenance-runtime-tasks-runtime-ci-macos-node22-1",
+        "bytes": 180743,
+        "sha256": "83291e3aa7dd4ee267f7904fd646a18035fddb42bb7c281b67c7d03174f598dc"
+      },
+      "receipt": {
+        "bytes": 646297,
+        "sha256": "150e45b89f33db13b9e483d9631a83589d40670316999cf0e42f13c9c0e10579"
+      },
+      "job": {
+        "id": 146592711253,
+        "name": "tasks-runtime (ci-macos-node22)",
+        "finished": "2026-12-07T12:24:25Z",
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-macos-node22",
+        "node": "22.23.3",
+        "platform": "darwin",
+        "architecture": "arm64",
+        "osRelease": "25.6.0",
+        "osVersion": "Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "macos26",
+        "imageVersion": "20261130.0538.1",
+        "containerImageId": null,
+        "nodeExecutableSha256": "68f4d07ca49e0500cc135c7e0a445093e228e42e126ac22306d045f0a8c2636b",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false,
+        "selectedRuntime": {
+          "id": "ci-macos-node22",
+          "platform": "darwin",
+          "architecture": "arm64",
+          "osFamily": "macOS 26",
+          "node": "22.23.3",
+          "exactOsImageIdentityRequired": true
+        }
+      },
+      "hostedImageLog": {
+        "jobId": 146592711253,
+        "image": "macos-26-arm64",
+        "imageVersion": "20261130.0538.1",
+        "log": {
+          "bytes": 2118996,
+          "sha256": "09c513c8dc9f6da340282c52a36c23a944a8e6442372245efa1a7f76cac2c477"
+        }
+      },
+      "source": {
+        "cases": 9,
+        "status": "passed",
+        "sourceInputSha256": "208b3d96b3b99e08b383c052f47f7590a939af782a846d39574576f86cb70395"
+      },
+      "fresh": {
+        "cases": 9,
+        "status": "passed",
+        "tarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8",
+        "productionDependencyLockSha256": "b946b46d72bd7c5b112b7245dca455b6382af6a3533a6d0bc3651c22c1ae348a",
+        "offlineProductionInstall": true
+      }
+    },
+    {
+      "artifact": {
+        "id": 16059681432,
+        "name": "native-provenance-runtime-tasks-runtime-ci-macos-node24-1",
+        "bytes": 180738,
+        "sha256": "841fb5a7ded9827686e4c9eb2a198caf2d25f9793e3e3fbc12f08fd88035cd3b"
+      },
+      "receipt": {
+        "bytes": 646301,
+        "sha256": "fb1562b0c8642c7e89721c78df8adbf1a3ad79d93a536dc2bc37521377c1e250"
+      },
+      "job": {
+        "id": 146592711066,
+        "name": "tasks-runtime (ci-macos-node24)",
+        "finished": "2026-12-07T12:33:13Z",
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-macos-node24",
+        "node": "24.20.0",
+        "platform": "darwin",
+        "architecture": "arm64",
+        "osRelease": "25.6.0",
+        "osVersion": "Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "macos26",
+        "imageVersion": "20261130.0538.1",
+        "containerImageId": null,
+        "nodeExecutableSha256": "9d050fd455b56426e25d4d603c7c501cbb2630348e836cf221dcce748e90588a",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false,
+        "selectedRuntime": {
+          "id": "ci-macos-node24",
+          "platform": "darwin",
+          "architecture": "arm64",
+          "osFamily": "macOS 26",
+          "node": "24.20.0",
+          "exactOsImageIdentityRequired": true
+        }
+      },
+      "hostedImageLog": {
+        "jobId": 146592711066,
+        "image": "macos-26-arm64",
+        "imageVersion": "20261130.0538.1",
+        "log": {
+          "bytes": 2118973,
+          "sha256": "9071b5de33dc36ae55a1a1c28ba09af21b91263a750f86cc7a5cde5cbcbc40a6"
+        }
+      },
+      "source": {
+        "cases": 9,
+        "status": "passed",
+        "sourceInputSha256": "b9db091adbd2e06ec0efe6584d5505874fa3c48412951f71ed13ac7b47c2325d"
+      },
+      "fresh": {
+        "cases": 9,
+        "status": "passed",
+        "tarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8",
+        "productionDependencyLockSha256": "fd884ea5b931bed3f984bc59571aaa2571f999e7271fbd6e305e93f2ec71b8cb",
+        "offlineProductionInstall": true
+      }
+    },
+    {
+      "artifact": {
+        "id": 16060375523,
+        "name": "native-provenance-runtime-tasks-runtime-ci-macos-node26-1",
+        "bytes": 180733,
+        "sha256": "06f90018783afb0c6ed4cba2606061a5e943e063683c45b0200054886d6e7ec0"
+      },
+      "receipt": {
+        "bytes": 646295,
+        "sha256": "cf655ce4d166b3c1f649f9ae6976d98066f33b83490627a89c016a7acc4b4777"
+      },
+      "job": {
+        "id": 146592711129,
+        "name": "tasks-runtime (ci-macos-node26)",
+        "finished": "2026-12-07T12:39:49Z",
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-macos-node26",
+        "node": "26.9.0",
+        "platform": "darwin",
+        "architecture": "arm64",
+        "osRelease": "25.6.0",
+        "osVersion": "Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "macos26",
+        "imageVersion": "20261130.0538.1",
+        "containerImageId": null,
+        "nodeExecutableSha256": "8bebc3d846767864093af8619b1a6dc2ff01dea4f643b8bdb5e8cbd51bf6756d",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false,
+        "selectedRuntime": {
+          "id": "ci-macos-node26",
+          "platform": "darwin",
+          "architecture": "arm64",
+          "osFamily": "macOS 26",
+          "node": "26.9.0",
+          "exactOsImageIdentityRequired": true
+        }
+      },
+      "hostedImageLog": {
+        "jobId": 146592711129,
+        "image": "macos-26-arm64",
+        "imageVersion": "20261130.0538.1",
+        "log": {
+          "bytes": 2119002,
+          "sha256": "d980840a43f65bbee973954f4163add04ff472bd980bdd1700e8171b1eca2113"
+        }
+      },
+      "source": {
+        "cases": 9,
+        "status": "passed",
+        "sourceInputSha256": "cf62b0382ff6736a24beddb315fa7683ff3d22841564c82b378694603a627722"
+      },
+      "fresh": {
+        "cases": 9,
+        "status": "passed",
+        "tarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8",
+        "productionDependencyLockSha256": "9f35361361632a92e75934792811c970b4e75fa2e0bf000520289b53bfba6baf",
+        "offlineProductionInstall": true
+      }
+    },
+    {
+      "artifact": {
+        "id": 16068730883,
+        "name": "native-provenance-runtime-tasks-runtime-arm64-native-linux-arm64-node22-1",
+        "bytes": 180840,
+        "sha256": "49c506f99d69e0f5993b8745a705645fe76b502516b07fee23a46e511ffd2a7e"
+      },
+      "receipt": {
+        "bytes": 646554,
+        "sha256": "5a1e4970d908798e2c5e70bd69fc73e31e2e2ce4cd6aede2dda35570b7e39804"
+      },
+      "job": {
+        "id": 146592711113,
+        "name": "tasks-runtime-arm64",
+        "finished": "2026-12-07T14:15:32Z",
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "native-linux-arm64-node22",
+        "node": "22.23.2",
+        "platform": "linux",
+        "architecture": "arm64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:39:34 UTC 2026",
+        "distributionId": "debian",
+        "distributionVersion": "13",
+        "distributionSha256": "14c430da04c2d571793fc68a8f5e17fce3d7a746e316c3f23192590861b18bd7",
+        "imageOS": null,
+        "imageVersion": null,
+        "containerImageId": "sha256:95e3a7648ec85b33e1c920f9cc7d7746615d2564d9870f5dae2492ac6e8a7269",
+        "nodeExecutableSha256": "f3f0ca97002a6c8da4bd66987911dcc6f61d88658e5aff9d596ec27e2fda1157",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false,
+        "selectedRuntime": {
+          "id": "native-linux-arm64-node22",
+          "platform": "linux",
+          "architecture": "arm64",
+          "node": "22.23.2",
+          "exactOsImageIdentityRequired": true,
+          "runnerLabel": "ubuntu-26.04-arm",
+          "hostOsFamily": "Ubuntu 26.04"
+        }
+      },
+      "hostedImageLog": {
+        "jobId": 146592711113,
+        "image": "ubuntu-26.04-arm",
+        "imageVersion": "20261129.201.1",
+        "log": {
+          "bytes": 2153781,
+          "sha256": "433d045972ef207f958bba2637a6827f2a1d511b7ab15d80fdddd2aa63244eb6"
+        }
+      },
+      "source": {
+        "cases": 9,
+        "status": "passed",
+        "sourceInputSha256": "cd348f32fcb5a0890f12e1c83b05e6bd9299ae7cb4e06c9b297208a6cf03779e"
+      },
+      "fresh": {
+        "cases": 9,
+        "status": "passed",
+        "tarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8",
+        "productionDependencyLockSha256": "23cf202f7c29407e063a8ea78d8e996a744bdce6b4f28f897b7a0d633446b98f",
+        "offlineProductionInstall": true
+      }
+    },
+    {
+      "artifact": {
+        "id": 16058088974,
+        "name": "native-provenance-runtime-tasks-runtime-windows-node22-1",
+        "bytes": 180538,
+        "sha256": "a00b40e16fc175aee6050a57efaff6807ed310c9c6f54fa184564fc7f88a1858"
+      },
+      "receipt": {
+        "bytes": 646131,
+        "sha256": "fe949da9d66f8e244d07637326949bcd4e8010fe417d45bf4b624967e013b596"
+      },
+      "job": {
+        "id": 146592711246,
+        "name": "tasks-runtime (windows-node22)",
+        "finished": "2026-12-07T12:32:06Z",
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "windows-node22",
+        "node": "22.23.3",
+        "platform": "win32",
+        "architecture": "x64",
+        "osRelease": "10.0.26100",
+        "osVersion": "Windows Server 2025 Datacenter",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "win25-vs2026",
+        "imageVersion": "20261129.326.1",
+        "containerImageId": null,
+        "nodeExecutableSha256": "9c9245166b4a8e182e0b797da9c20136117ff24368eaff1fec8343a123c8db0e",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false,
+        "selectedRuntime": {
+          "id": "windows-node22",
+          "platform": "win32",
+          "architecture": "x64",
+          "osFamily": "Windows Server 2025",
+          "node": "22.23.3",
+          "exactOsImageIdentityRequired": true
+        }
+      },
+      "hostedImageLog": {
+        "jobId": 146592711246,
+        "image": "windows-2025-vs2026",
+        "imageVersion": "20261129.326.1",
+        "log": {
+          "bytes": 2095774,
+          "sha256": "129212e00651e7e3c68a7078cd6e88c51846b90e0f2b33f1074212054e62763f"
+        }
+      },
+      "source": {
+        "cases": 9,
+        "status": "passed",
+        "sourceInputSha256": "a7e3a11855a616d71ac348097be2a6568d10d37d43d64266a2b4553267703c43"
+      },
+      "fresh": {
+        "cases": 9,
+        "status": "passed",
+        "tarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8",
+        "productionDependencyLockSha256": "aec11459b34cb8e0e4a95e9693be5e14fa5304e516ef45b978cf7045851021f4",
+        "offlineProductionInstall": true
+      }
+    }
+  ],
+  "scope": "The synthetic native license provenance profile on the captured main revision. This evidence does not establish final candidate acceptance, selected upstream producer closure or complete original notices."
+}
