@@ -1,0 +1,913 @@
+{
+  "schemaVersion": 1,
+  "profile": "checktrail-main-native-evidence-replay",
+  "runId": 47807959011,
+  "runAttempt": 1,
+  "sourceCommit": "a6313d31093601fc46b3488d627cc0dde790da25",
+  "custodyManifestSha256": "5378cdfb80993c823edadea7f1b515b4a988f103b68e49e1d834b9231fc7dc03",
+  "replayProgramSha256": "4b7c8a25d846f6e44909c6d2fd0ac287fdd698928727ed660a22fe5a62a21787",
+  "gateAComplete": false,
+  "originalHostedAggregateEstablished": false,
+  "nativeConsumer": {
+    "replaySha256": "6ac875f9235d8b2c4c2af32740cfbe0718b7b6343529331b674ce4706c31ebe2",
+    "result": {
+      "schemaVersion": 1,
+      "method": "operator replay from published capsule ZIPs, exact successful job logs and reconstructed FINISH fields",
+      "recordedHostedAggregate": false,
+      "runId": 47807959011,
+      "runAttempt": 1,
+      "scopeCount": 26,
+      "archiveCount": 25,
+      "jobs": [
+        {
+          "jobId": 146592711253,
+          "jobName": "tasks-runtime (ci-macos-node22)",
+          "logSha256": "09c513c8dc9f6da340282c52a36c23a944a8e6442372245efa1a7f76cac2c477",
+          "artifactId": "16059287630",
+          "scopes": ["consumer-impact:ci-macos-node22"]
+        },
+        {
+          "jobId": 146592711066,
+          "jobName": "tasks-runtime (ci-macos-node24)",
+          "logSha256": "9071b5de33dc36ae55a1a1c28ba09af21b91263a750f86cc7a5cde5cbcbc40a6",
+          "artifactId": "16059393876",
+          "scopes": ["consumer-impact:ci-macos-node24"]
+        },
+        {
+          "jobId": 146592711171,
+          "jobName": "tasks-runtime (windows-consumer-node22)",
+          "logSha256": "0beedb14388546fe89b5f4e996bb0caddb9c60a5b4571720a947e86e35a5822f",
+          "artifactId": "16059415064",
+          "scopes": ["consumer-impact:windows-node22"]
+        },
+        {
+          "jobId": 146592709278,
+          "jobName": "javascript-extensions-arm64",
+          "logSha256": "5e685097edde19402263886ef06917828c0a1876c41471f6dbf706a5e8568be0",
+          "artifactId": "16059447912",
+          "scopes": ["javascript-extensions:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592711129,
+          "jobName": "tasks-runtime (ci-macos-node26)",
+          "logSha256": "d980840a43f65bbee973954f4163add04ff472bd980bdd1700e8171b1eca2113",
+          "artifactId": "16060518536",
+          "scopes": ["consumer-impact:ci-macos-node26"]
+        },
+        {
+          "jobId": 146592710270,
+          "jobName": "vb-context-arm64",
+          "logSha256": "12ec2185fe2828729e2c9aafb9aff76794560a2b048c9ac919c8a8322b4aca61",
+          "artifactId": "16063738907",
+          "scopes": ["context-vb:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592710460,
+          "jobName": "scala-context-arm64",
+          "logSha256": "d95b6387d4b5dde2b1993b6317cf66882837695a99419abb250f00c414d3944e",
+          "artifactId": "16063759062",
+          "scopes": ["context-scala:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592709811,
+          "jobName": "java-context-arm64",
+          "logSha256": "9a8aeee0765520afd81f9b99679ebcee32154be44c56889bc24cf0fcb1262854",
+          "artifactId": "16063929708",
+          "scopes": ["context-java:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592710324,
+          "jobName": "csharp-context-arm64",
+          "logSha256": "79782aee8ecd2a6bbcfe95fe2be39e2f8e64bb73cacf3f4949cb8e17965061d1",
+          "artifactId": "16063983995",
+          "scopes": ["context-csharp:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592711313,
+          "jobName": "kotlin-context-arm64",
+          "logSha256": "ccf31efc6f43c41b39e4bb0f89e9bdbd04ead0ae7f560030b3d1e12736caef74",
+          "artifactId": "16064304933",
+          "scopes": ["context-kotlin:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592710554,
+          "jobName": "cpp-extensions (acceptance)",
+          "logSha256": "284111d87aa4916cc4cba616a581025dc7412827bf5b51c59eded7232e113f89",
+          "artifactId": "16064494649",
+          "scopes": ["selected-clang:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592711141,
+          "jobName": "tasks-runtime (ci-linux-node24)",
+          "logSha256": "47125533287f499b063baa6887809cfc294596468fe8829593e231b2d96840dc",
+          "artifactId": "16064508972",
+          "scopes": ["consumer-impact:ci-linux-node24"]
+        },
+        {
+          "jobId": 146592711126,
+          "jobName": "tasks-runtime (ci-linux-node22)",
+          "logSha256": "e6addded703a45d4a4505663e6a5fc97dd2912fe7305c9c5a789ab18abaedab0",
+          "artifactId": "16064947819",
+          "scopes": ["consumer-impact:ci-linux-node22"]
+        },
+        {
+          "jobId": 146592710365,
+          "jobName": "c-context-arm64",
+          "logSha256": "9439354ee898de027b3639194a156c4edc91b12a0e3ede0f6d752709b9c691d2",
+          "artifactId": "16065305677",
+          "scopes": ["context-c:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592710867,
+          "jobName": "rust-context-arm64",
+          "logSha256": "cba33ddc6bc336b6e880b764e594690144ac44100d850d35bd0109f1b9c331e4",
+          "artifactId": "16065849597",
+          "scopes": ["context-rust:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592710708,
+          "jobName": "fsharp-context-arm64",
+          "logSha256": "232cb1373e6b33326b197dc03aa069793f2aa6d3e88c01bab8636878b7180f4f",
+          "artifactId": "16066041135",
+          "scopes": ["context-fsharp:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592710517,
+          "jobName": "php-context-arm64",
+          "logSha256": "11b1ad4d5c47276c5d30128560f3fc6f17fb261d699ef8a2c3c90b4d52086582",
+          "artifactId": "16066251335",
+          "scopes": ["context-php:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592711095,
+          "jobName": "tasks-runtime (ci-linux-node26)",
+          "logSha256": "a9212a07fc901f08d5c7f0f3ed2120f0875146aa2cdacc3303c3d82e0b8bc8fe",
+          "artifactId": "16066310849",
+          "scopes": ["consumer-impact:ci-linux-node26"]
+        },
+        {
+          "jobId": 146592711112,
+          "jobName": "ruby-context-arm64",
+          "logSha256": "8afdeae1319e43d7171204609e02fd64434706a0c1f0d55e540c0d89126fa6d3",
+          "artifactId": "16066672423",
+          "scopes": ["context-ruby:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592710359,
+          "jobName": "go-workspaces-arm64",
+          "logSha256": "68e2c584fef595b6fed45e7a5f5a2fc28307a09baf1f7a562ca973a3c4788d61",
+          "artifactId": "16066716599",
+          "scopes": [
+            "context-python:native-linux-arm64-node22",
+            "context-go:native-linux-arm64-node22"
+          ]
+        },
+        {
+          "jobId": 146592722746,
+          "jobName": "hcl-context-arm64",
+          "logSha256": "6080208ee345a3ce26d4194188c0a9c13e1362aeb5a846bc8dec06c3c49ca578",
+          "artifactId": "16066874617",
+          "scopes": ["context-hcl:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592710898,
+          "jobName": "swift-context-arm64",
+          "logSha256": "08c8b54ddc217d1955db5ff4bd53997bef47653b2479a2400daaf747c99688e7",
+          "artifactId": "16067068320",
+          "scopes": ["context-swift:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592722698,
+          "jobName": "cpp-context-arm64",
+          "logSha256": "16280d1894e321f99d2204111e225ca846de3b49c29be28f9be77795d727c846",
+          "artifactId": "16067246422",
+          "scopes": ["context-cpp:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592711113,
+          "jobName": "tasks-runtime-arm64",
+          "logSha256": "433d045972ef207f958bba2637a6827f2a1d511b7ab15d80fdddd2aa63244eb6",
+          "artifactId": "16067418274",
+          "scopes": ["consumer-impact:native-linux-arm64-node22"]
+        },
+        {
+          "jobId": 146592722792,
+          "jobName": "yaml-context-arm64",
+          "logSha256": "c4d595160a03c6e81a1606fb781dd5b5f432e862e4009fa3f0cdf0ab6ffbf5dc",
+          "artifactId": "16068677725",
+          "scopes": ["context-yaml:native-linux-arm64-node22"]
+        }
+      ],
+      "report": {
+        "schemaVersion": 1,
+        "profile": "current-source-native-consumer-matrix-v1",
+        "source": {
+          "schemaVersion": 1,
+          "profile": "native-consumer-current-source-frame-v1",
+          "commit": "a6313d31093601fc46b3488d627cc0dde790da25",
+          "gitTree": "209f749c5870e391838edb3c65fb1a89a580f3b7",
+          "sourceManifestSha256": "c667c4b2727b4072decde3bc4bd833274dce06029c7058a3b1b91d386d826da2",
+          "sourceFiles": 3351,
+          "sourceBytes": 125850994,
+          "engineSha256": "1b2f51573b53da1a6edba3f9171007997d8e17d2805ffd027c98d7bdafe8356b",
+          "engineManifestSha256": "3fd3db99e9b92d8cdf49b25657b9430945aca71677426a45db4767242a6856f1",
+          "harnessSha256": "79cbdb819331e205195cca4f7bc72cf8c8bea5b60b848779d46f5cfde3ea6332",
+          "harnessManifestSha256": "3b8b6a3cd58dcf49a1681c965e0f2a7da723cbe8a67ec6947cf297cfaa785ce3",
+          "inventorySha256": "3d8a3ac78bc02af4228688ed23fcc6f4ef79769b9618257392a28f99283139be",
+          "inventoryScopeSha256": "533cd3c311de30ce505e99c776b41c583e1dc42981679d82d13626526a9c942f",
+          "requirementsSha256": "06acc1b811d341cf6782d212e2e0d12856715e8746453cb1b17561afc71f8316",
+          "packageManifestSha256": "aa34145a124b0040f28f805cddb51729e912f5d84e6cd9901f5def3a97f73103",
+          "packageLockSha256": "3d9c1ae8732307340d2de2343cb95efe9e98597a24fdee3f04d7bded8a6427bc",
+          "clean": true,
+          "hostAttestationPerformed": false,
+          "gateAComplete": false
+        },
+        "selectedScopes": [
+          "consumer-impact:ci-linux-node22",
+          "consumer-impact:ci-linux-node24",
+          "consumer-impact:ci-linux-node26",
+          "consumer-impact:ci-macos-node22",
+          "consumer-impact:ci-macos-node24",
+          "consumer-impact:ci-macos-node26",
+          "consumer-impact:native-linux-arm64-node22",
+          "consumer-impact:windows-node22",
+          "javascript-extensions:native-linux-arm64-node22",
+          "context-python:native-linux-arm64-node22",
+          "context-go:native-linux-arm64-node22",
+          "context-php:native-linux-arm64-node22",
+          "context-rust:native-linux-arm64-node22",
+          "context-java:native-linux-arm64-node22",
+          "context-kotlin:native-linux-arm64-node22",
+          "context-scala:native-linux-arm64-node22",
+          "context-csharp:native-linux-arm64-node22",
+          "context-fsharp:native-linux-arm64-node22",
+          "context-vb:native-linux-arm64-node22",
+          "context-ruby:native-linux-arm64-node22",
+          "context-swift:native-linux-arm64-node22",
+          "context-c:native-linux-arm64-node22",
+          "context-cpp:native-linux-arm64-node22",
+          "context-hcl:native-linux-arm64-node22",
+          "context-yaml:native-linux-arm64-node22",
+          "selected-clang:native-linux-arm64-node22"
+        ],
+        "unselectedScopes": [],
+        "scopeCapsules": [
+          {
+            "id": "consumer-impact:ci-linux-node22",
+            "sha256": "79b1f1789d35ffeca180cde3fa27d6792f4c165f7a029798b555b771d4488773"
+          },
+          {
+            "id": "consumer-impact:ci-linux-node24",
+            "sha256": "8e68b866ccf1c276087c919eb343be4e1521f325dd5275c94bbb0facf3a8d262"
+          },
+          {
+            "id": "consumer-impact:ci-linux-node26",
+            "sha256": "3c27f90a7380aff46e4a6b2c704ac863fd5817eec9a66d74289a70094c758416"
+          },
+          {
+            "id": "consumer-impact:ci-macos-node22",
+            "sha256": "da376311c84e6b5f8122b9ebf59b2b0c00af9a3351229caad6d924b273537ac2"
+          },
+          {
+            "id": "consumer-impact:ci-macos-node24",
+            "sha256": "4396ec6ac50ceaec5b6c3e3a026b9bb5dc018ecc1305e613eae7421ef9d4eb0f"
+          },
+          {
+            "id": "consumer-impact:ci-macos-node26",
+            "sha256": "b2d4ff4cba0369ca70db483998e0a876a08d94841eb60ee1aa3a8eb56358837d"
+          },
+          {
+            "id": "consumer-impact:native-linux-arm64-node22",
+            "sha256": "0d853c26c07ba658ed69bcdcfaf8e02c63b583e0125d3dbe44d85bf11ccfa08b"
+          },
+          {
+            "id": "consumer-impact:windows-node22",
+            "sha256": "adc062a74ffe862406cbef20c7ba8802f2d5dec1250717d21be394dd370e967a"
+          },
+          {
+            "id": "javascript-extensions:native-linux-arm64-node22",
+            "sha256": "b2b92dac6485f3311fea5ed60194a2dbf27e912a797857b435478cf5c6fe05e4"
+          },
+          {
+            "id": "context-python:native-linux-arm64-node22",
+            "sha256": "88d1f72df108f1771b0b5c642f67b32fb5b12461979fc5e287d73e324176635d"
+          },
+          {
+            "id": "context-go:native-linux-arm64-node22",
+            "sha256": "b7fe518d7a1a83a468792981a42a1752ee459492f85618754b00edf531422d0f"
+          },
+          {
+            "id": "context-php:native-linux-arm64-node22",
+            "sha256": "e2f4fffd99a4a29af82cb1646556455b32b0d5fafd838d698205a13ee7571d6f"
+          },
+          {
+            "id": "context-rust:native-linux-arm64-node22",
+            "sha256": "11ffc5749d5928c4fcc4a8e2a67359e3b9d35402da4a4dfc564efc314de41ee4"
+          },
+          {
+            "id": "context-java:native-linux-arm64-node22",
+            "sha256": "1a966b9dfe8c7db2a24ddd4ab505ec7a8486c7690b50ef0c681a5dcd7ce9ebed"
+          },
+          {
+            "id": "context-kotlin:native-linux-arm64-node22",
+            "sha256": "08a6e9e87eb8d6f66fa668f7f5071da3becfaa0c7a1547a70afde87192bfa1eb"
+          },
+          {
+            "id": "context-scala:native-linux-arm64-node22",
+            "sha256": "5ade129534047a6dabdddc95714adb7d3ad31f52a14bc5d7fd44346780c9b1d1"
+          },
+          {
+            "id": "context-csharp:native-linux-arm64-node22",
+            "sha256": "9ea5882f0558e667cacd6473add458b6e7b07e5646ff461112b764763d424d18"
+          },
+          {
+            "id": "context-fsharp:native-linux-arm64-node22",
+            "sha256": "a10b3c957a84027ae1ac94cdec4303827642482e9af98f9dec09626cc551f2e7"
+          },
+          {
+            "id": "context-vb:native-linux-arm64-node22",
+            "sha256": "72300861eaf7add6c5c87a3ea6b27ed65e9e850a5377c345c33f42b1ed02c532"
+          },
+          {
+            "id": "context-ruby:native-linux-arm64-node22",
+            "sha256": "fc20a02c6f590dba371211d6a1083a4dbd56dfeca1a93ac89c55d1d8af8320d7"
+          },
+          {
+            "id": "context-swift:native-linux-arm64-node22",
+            "sha256": "3bbed81700a3e81ed5b41f4fce47470572387a6a76f4c49c12b00c5ef6b1482e"
+          },
+          {
+            "id": "context-c:native-linux-arm64-node22",
+            "sha256": "8f5d9fcd65d0ad9c817869ef1c1eb1c7d2c747e00159a0e40848ea0916db0285"
+          },
+          {
+            "id": "context-cpp:native-linux-arm64-node22",
+            "sha256": "f833210c64e25224ba7e69acaa031b4bbc0bebce272becadc4e7e9900f748d33"
+          },
+          {
+            "id": "context-hcl:native-linux-arm64-node22",
+            "sha256": "a609f0eacc97a98a1e5a762c8d4ea17d2464bd208800fa4b5cf0652672740d17"
+          },
+          {
+            "id": "context-yaml:native-linux-arm64-node22",
+            "sha256": "55c4bd63172fde9da515ade5f763a554de924e6aa6d816b1f16ddd3a367a1811"
+          },
+          {
+            "id": "selected-clang:native-linux-arm64-node22",
+            "sha256": "d90784030987b48b2f2a826f563150b6efa3dee911b3cc4a3c2a6740c2837429"
+          }
+        ],
+        "producerArtifacts": [
+          {
+            "job": "tasks-runtime",
+            "lane": "ci-linux-node22",
+            "producerAttempt": "1",
+            "id": "16064947819",
+            "name": "native-consumer-tasks-runtime-ci-linux-node22-1",
+            "digest": "ff81337b56aefbf5999e498c12d0a5225791b93a0cfdb65ee4d564947515cca6"
+          },
+          {
+            "job": "tasks-runtime",
+            "lane": "ci-linux-node24",
+            "producerAttempt": "1",
+            "id": "16064508972",
+            "name": "native-consumer-tasks-runtime-ci-linux-node24-1",
+            "digest": "e67a57ab53229fdca8e3eec7e1ab9fa1fac0637f8f2de9db33231b1750e49008"
+          },
+          {
+            "job": "tasks-runtime",
+            "lane": "ci-linux-node26",
+            "producerAttempt": "1",
+            "id": "16066310849",
+            "name": "native-consumer-tasks-runtime-ci-linux-node26-1",
+            "digest": "5d7a87b4de211dec39ab024804660a2fadc9e92d9b5c74bc060fe9b52321b7a0"
+          },
+          {
+            "job": "tasks-runtime",
+            "lane": "ci-macos-node22",
+            "producerAttempt": "1",
+            "id": "16059287630",
+            "name": "native-consumer-tasks-runtime-ci-macos-node22-1",
+            "digest": "8dfeabedc65c819e13700815c901004a3884c7991f0904e3d7d9c7025534e3ce"
+          },
+          {
+            "job": "tasks-runtime",
+            "lane": "ci-macos-node24",
+            "producerAttempt": "1",
+            "id": "16059393876",
+            "name": "native-consumer-tasks-runtime-ci-macos-node24-1",
+            "digest": "aafc507ab1e061de9629327355a24b8da1e58b32bf5986b289798ed1ae14d3c0"
+          },
+          {
+            "job": "tasks-runtime",
+            "lane": "ci-macos-node26",
+            "producerAttempt": "1",
+            "id": "16060518536",
+            "name": "native-consumer-tasks-runtime-ci-macos-node26-1",
+            "digest": "84aba04c948f20e4e2c933a648e1a6b97febc6bed30c1d2c10e360e5f6964ff5"
+          },
+          {
+            "job": "tasks-runtime-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16067418274",
+            "name": "native-consumer-tasks-runtime-arm64-single-1",
+            "digest": "28215606cceb54ce5e69799ace1ae236772e3878baca5c397bd8027a36cc07ee"
+          },
+          {
+            "job": "tasks-runtime",
+            "lane": "windows-node22",
+            "producerAttempt": "1",
+            "id": "16059415064",
+            "name": "native-consumer-tasks-runtime-windows-node22-1",
+            "digest": "a841f4bb995cc925f7e7139def066d3e0c9ccc625ecadcabf33fe09f7850b0ef"
+          },
+          {
+            "job": "javascript-extensions-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16059447912",
+            "name": "native-consumer-javascript-extensions-arm64-single-1",
+            "digest": "d1229ffcf88d067871aa90e9d6d0ca665ea8d46d50989fea4c43c1575d38fc6c"
+          },
+          {
+            "job": "go-workspaces-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16066716599",
+            "name": "native-consumer-go-workspaces-arm64-single-1",
+            "digest": "331e968ef7f95d7161069cb3d98fdbbeb038a086f4147f31593548163dcf294b"
+          },
+          {
+            "job": "php-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16066251335",
+            "name": "native-consumer-php-context-arm64-single-1",
+            "digest": "05882c89658fa8f56785a8e4b6c6088e80c48cc609a50e7ed3940c4538ef0aba"
+          },
+          {
+            "job": "rust-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16065849597",
+            "name": "native-consumer-rust-context-arm64-single-1",
+            "digest": "6fbc1b79eb342cf69d7238fda0964d5829c2879efa8f390a86ac31b078b64b48"
+          },
+          {
+            "job": "java-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16063929708",
+            "name": "native-consumer-java-context-arm64-single-1",
+            "digest": "98b8c298531ec4dda35d87b1b96ceb9da420bce00a38639f97f6e8628c8f4eb4"
+          },
+          {
+            "job": "kotlin-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16064304933",
+            "name": "native-consumer-kotlin-context-arm64-single-1",
+            "digest": "27158148a543d5556c053798d9e043a58eed044bf17990f03261d1fadcb6eed6"
+          },
+          {
+            "job": "scala-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16063759062",
+            "name": "native-consumer-scala-context-arm64-single-1",
+            "digest": "6801877d3460a1eefe548809b2e2125280b68c45aeb411dec6846462c59bf05e"
+          },
+          {
+            "job": "csharp-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16063983995",
+            "name": "native-consumer-csharp-context-arm64-single-1",
+            "digest": "50b778194832531f58c3878ae7d54c6aeb72348d0c83415fe8673ac26c13e4d9"
+          },
+          {
+            "job": "fsharp-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16066041135",
+            "name": "native-consumer-fsharp-context-arm64-single-1",
+            "digest": "ac644f0fb9a854c524f2ab34d68d7c8e4c40a1d22bfa6a714468f86280b04fc5"
+          },
+          {
+            "job": "vb-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16063738907",
+            "name": "native-consumer-vb-context-arm64-single-1",
+            "digest": "9838a0448c46f5aed2991450f7fb9912926a427bb4dcd82fcee13f2ec9bde3e9"
+          },
+          {
+            "job": "ruby-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16066672423",
+            "name": "native-consumer-ruby-context-arm64-single-1",
+            "digest": "6fe5534210f53724868a0d572f0ebe791b2543c1cc27629faf875402ecaac51f"
+          },
+          {
+            "job": "swift-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16067068320",
+            "name": "native-consumer-swift-context-arm64-single-1",
+            "digest": "dcc77a68f0d3dd580fc436edc637ed258ed13baef17b7f36ea804329649d5c65"
+          },
+          {
+            "job": "c-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16065305677",
+            "name": "native-consumer-c-context-arm64-single-1",
+            "digest": "65d9fee1f4613af53300836bb6a4be651bd93e78fa0587a706c61610f2aaff60"
+          },
+          {
+            "job": "cpp-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16067246422",
+            "name": "native-consumer-cpp-context-arm64-single-1",
+            "digest": "b6229ceb4b5f186c617efc110d9a0e3842b3aab5c8cf69734cf15d958d4f951c"
+          },
+          {
+            "job": "hcl-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16066874617",
+            "name": "native-consumer-hcl-context-arm64-single-1",
+            "digest": "a331fa8ed073e164eeff4540558249e66b0d79a14565b3b151674f0798285338"
+          },
+          {
+            "job": "yaml-context-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16068677725",
+            "name": "native-consumer-yaml-context-arm64-single-1",
+            "digest": "14b3ff623585796d9ce168478e9b034b644b8c2823bc3aeaaca08a4e96994b67"
+          },
+          {
+            "job": "cpp-extensions-arm64",
+            "lane": "single",
+            "producerAttempt": "1",
+            "id": "16064494649",
+            "name": "native-consumer-cpp-extensions-arm64-single-1",
+            "digest": "9fa57492b7d17ecd562e67ad99baff9966e4ae721b9d4927b20ede4f8cdfb449"
+          }
+        ],
+        "allDeclaredScopesComplete": true,
+        "consumerProfileComplete": true,
+        "wholeUpstreamClosureVerified": false,
+        "hostAttestationPerformed": false,
+        "gateAComplete": false,
+        "inferenceInvoked": false,
+        "fieldEvaluationExecuted": false
+      }
+    }
+  },
+  "dotnetGenerator": {
+    "replaySha256": "4ed6466905512aad8b1c8f9dcc9d7209405daf47ec5c3847c630d06abefee3a1",
+    "result": {
+      "schemaVersion": 1,
+      "method": "operator replay from three original successful producer logs and ZIP evidence, with reconstructed FINISH values",
+      "recordedHostedAggregate": false,
+      "runId": 47807959011,
+      "runAttempt": 1,
+      "jobs": [
+        {
+          "jobId": 146592722910,
+          "name": "dotnet-generator-extensions-arm64 (0)",
+          "logSha256": "a5cc613c1ee943cca157a6e51e0bbdf8e6a66e93c4489155cfc2b09eec871205",
+          "shard": "0"
+        },
+        {
+          "jobId": 146592722976,
+          "name": "dotnet-generator-extensions-arm64 (2)",
+          "logSha256": "04956b59217df3a7273ab95b45c8280cfa74ff0b07376d1e80f19297ec9333e7",
+          "shard": "2"
+        },
+        {
+          "jobId": 146592723011,
+          "name": "dotnet-generator-extensions-arm64 (1)",
+          "logSha256": "74de97b7445e5abb78eca66d0f4d8b0fc175da77e9b301860a2de96b1a275a39",
+          "shard": "1"
+        }
+      ],
+      "report": {
+        "schemaVersion": 1,
+        "profile": "dotnet-generator-extensions",
+        "scope": "current-source-hosted-dotnet-generator-cohort",
+        "manifestSha256": "c6f3bc4329a579c517132f6789877bb34806850c116431b7c4a326edf986ba74",
+        "requirementsSha256": "06acc1b811d341cf6782d212e2e0d12856715e8746453cb1b17561afc71f8316",
+        "shards": [
+          {
+            "id": "0",
+            "context": {
+              "repository": "stsepelin/checktrail",
+              "runId": "47807959011",
+              "headSha": "a6313d31093601fc46b3488d627cc0dde790da25",
+              "checkoutSha": "a6313d31093601fc46b3488d627cc0dde790da25",
+              "jobId": "146592722910",
+              "jobAttempt": 1
+            }
+          },
+          {
+            "id": "1",
+            "context": {
+              "repository": "stsepelin/checktrail",
+              "runId": "47807959011",
+              "headSha": "a6313d31093601fc46b3488d627cc0dde790da25",
+              "checkoutSha": "a6313d31093601fc46b3488d627cc0dde790da25",
+              "jobId": "146592723011",
+              "jobAttempt": 1
+            }
+          },
+          {
+            "id": "2",
+            "context": {
+              "repository": "stsepelin/checktrail",
+              "runId": "47807959011",
+              "headSha": "a6313d31093601fc46b3488d627cc0dde790da25",
+              "checkoutSha": "a6313d31093601fc46b3488d627cc0dde790da25",
+              "jobId": "146592722976",
+              "jobAttempt": 1
+            }
+          }
+        ],
+        "baselineCaseKeys": [
+          "[\"dist/test/dotnet-build-surfaces.test.js\",\"native .NET build CLI and negotiated MCP preserve source failures privacy and operator-only trust\"]",
+          "[\"dist/test/dotnet-test-failures.test.js\",\"native .NET tests distinguish source compilation restore and fixture setup failures\"]",
+          "[\"dist/test/dotnet-build-disabled.test.js\",\"native .NET disabled compiler, omitted source and prebuild failures cannot pass\"]",
+          "[\"dist/test/dotnet-test-outputs.test.js\",\"native .NET tests preserve caller-owned outputs and do not honor project filters as complete coverage\"]",
+          "[\"dist/test/dotnet-build-evidence.test.js\",\"native .NET packet rejects omitted, forged, stale and disabled participation\"]",
+          "[\"dist/test/dotnet-generated.test.js\",\"native Roslyn packets reject omitted forged stale disabled and source-unbound generator evidence\"]",
+          "[\"dist/test/dotnet-build-scope.test.js\",\".NET planning rejects incomplete source, project, role and dependency identities\"]",
+          "[\"dist/test/dotnet-method-surfaces.test.js\",\"native NUnit custom-name CLI and negotiated MCP preserve source-bound assertion failures privacy and operator-only trust\"]",
+          "[\"dist/test/dotnet-method.test.js\",\"native NUnit duplicate custom full names remain ambiguous without assigning a guessed method\"]",
+          "[\"dist/test/dotnet-generated-surfaces.test.js\",\"native Roslyn CLI and negotiated MCP preserve generated regressions privacy and operator-only trust\"]",
+          "[\"dist/test/dotnet-method.test.js\",\"native NUnit custom-name parent fixture skips and setup failures retain promoted case counts source addresses and repair\"]",
+          "[\"dist/test/dotnet-method.test.js\",\"native NUnit method provenance reconciles C#/F#/VB custom names escaped literals broken boundaries and repair\"]",
+          "[\"dist/test/dotnet-generated.test.js\",\"native Roslyn missing extra and throwing outputs cannot pass and preserve caller-owned generated files\"]",
+          "[\"dist/test/dotnet-generated.test.js\",\"native Roslyn producer source errors retain the actual diagnostic and valid interface spelling near misses compile\"]",
+          "[\"dist/test/dotnet-build-generated.test.js\",\"native .NET records declared generated inputs and rejects their undeclared presence\"]",
+          "[\"dist/test/dotnet-method-surfaces.test.js\",\"native NUnit custom-name cancellation reaches the actual test body and reaps VSTest testhost descendants and temporary outputs\"]",
+          "[\"dist/test/dotnet-test-cancellation.test.js\",\"native .NET test cancellation reaches the actual test body and reaps VSTest testhost descendants and temporary outputs\"]",
+          "[\"dist/test/dotnet-build-environment.test.js\",\".NET protected environment cannot be overridden by project requirements\"]",
+          "[\"dist/test/dotnet-build-cache.test.js\",\"native .NET rejects unavailable locked restore and corrupt dependency bytes before a source allegation\"]",
+          "[\"dist/test/dotnet-test.test.js\",\"native .NET tests reconcile every C#/F#/VB parameterized case and detect repaired boundary regressions\"]",
+          "[\"dist/test/dotnet-test-surfaces.test.js\",\"native .NET tests CLI and negotiated MCP preserve assertion failures privacy and operator-only trust\"]",
+          "[\"dist/test/dotnet-test-scope.test.js\",\"native .NET test classes require exact declared source roles including newly compiled siblings\"]",
+          "[\"dist/test/dotnet-build.test.js\",\"native .NET builds C#/F#/VB in fresh outputs and rejects source errors in each language\"]",
+          "[\"dist/test/dotnet-test-lifecycle.test.js\",\"native .NET tests retain mixed and all-skipped cases and their repaired execution\"]",
+          "[\"dist/test/dotnet-test-names.test.js\",\"native .NET empty discovery and custom names without method provenance stay incomplete\"]",
+          "[\"dist/test/dotnet-generated.test.js\",\"native Roslyn C# and VB outputs participate in compilation symbols and repaired consumer boundary tests\"]",
+          "[\"dist/test/dotnet-build-analyzers.test.js\",\"native .NET classifies an enabled SDK analyzer's source error and preserves its repair\"]",
+          "[\"dist/test/dotnet-method.test.js\",\"native NUnit method evidence rejects missing forged stale duplicate hidden and mismatched XML and settings\"]",
+          "[\"dist/test/dotnet-test-evidence.test.js\",\"native .NET test packets reject omitted forged stale and mismatched lifecycle artifact and TRX evidence\"]",
+          "[\"dist/test/dotnet-build-outputs.test.js\",\"native .NET preserves inventoried near misses and caller-owned output trees\"]",
+          "[\"dist/test/dotnet-generated-surfaces.test.js\",\"native Roslyn cancellation reaches the original generator and reaps compiler descendants and temporary outputs\"]",
+          "[\"dist/test/dotnet-build-cancellation.test.js\",\"native .NET build cancellation reaches the owned MSBuild client and removes descendants and temporary outputs\"]",
+          "[\"dist/test/dotnet-generated.test.js\",\"native Roslyn planning retains invalid producers duplicate scope and unverified formatting without execution\"]",
+          "[\"dist/test/dotnet-build.test.js\",\".NET build is opt-in and incomplete prerequisites cannot execute\"]",
+          "[\"dist/test/dotnet-test.test.js\",\".NET tests are opt-in and missing declarations cannot execute during planning\"]",
+          "[\"dist/test/dotnet-generated.test.js\",\"Roslyn source-generator declarations reject foreign unknown and unbounded origins\"]",
+          "[\"dist/test/dotnet-method.test.js\",\"NUnit owned settings escape data and select complete native discovery without a result dump\"]"
+        ],
+        "sourceCaseKeys": [
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions installed acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions fixed acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions broken acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions privacy acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions lifecycle acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions stale acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions prerequisite acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions empty acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions near-miss acceptance\"]"
+        ],
+        "installedCaseKeys": [
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions broken acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions fixed acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions near-miss acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions prerequisite acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions stale acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions empty acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions privacy acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions lifecycle acceptance\"]",
+          "[\"dist/test/gate-dotnet-generator-extensions.test.js\",\"dotnet-generator-extensions installed acceptance\"]"
+        ],
+        "mutationControlIds": [
+          "cancelled-retained-packet",
+          "current-physical-input-bytes",
+          "complete-current-dependency-tree",
+          "raw-compiled-overload-signature",
+          "decoded-parameter-signatures",
+          "decoded-return-signature",
+          "current-native-helper-artifact",
+          "physical-method-build-metadata-join",
+          "complete-project-reference-graph",
+          "native-method-token",
+          "native-inheritance-chain",
+          "native-case-argument-retention"
+        ],
+        "nativeCompileProofIds": [
+          "native-method-token",
+          "native-inheritance-chain",
+          "native-case-argument-retention"
+        ],
+        "cohortEvidenceComplete": true,
+        "wholeProfileQualification": true,
+        "gateAComplete": false,
+        "inferenceInvoked": false,
+        "fieldEvaluationExecuted": false,
+        "source": {
+          "schemaVersion": 1,
+          "profile": "native-consumer-current-source-frame-v1",
+          "commit": "a6313d31093601fc46b3488d627cc0dde790da25",
+          "gitTree": "209f749c5870e391838edb3c65fb1a89a580f3b7",
+          "sourceManifestSha256": "c667c4b2727b4072decde3bc4bd833274dce06029c7058a3b1b91d386d826da2",
+          "sourceFiles": 3351,
+          "sourceBytes": 125850994,
+          "engineSha256": "1b2f51573b53da1a6edba3f9171007997d8e17d2805ffd027c98d7bdafe8356b",
+          "engineManifestSha256": "3fd3db99e9b92d8cdf49b25657b9430945aca71677426a45db4767242a6856f1",
+          "harnessSha256": "79cbdb819331e205195cca4f7bc72cf8c8bea5b60b848779d46f5cfde3ea6332",
+          "harnessManifestSha256": "3b8b6a3cd58dcf49a1681c965e0f2a7da723cbe8a67ec6947cf297cfaa785ce3",
+          "inventorySha256": "3d8a3ac78bc02af4228688ed23fcc6f4ef79769b9618257392a28f99283139be",
+          "inventoryScopeSha256": "533cd3c311de30ce505e99c776b41c583e1dc42981679d82d13626526a9c942f",
+          "requirementsSha256": "06acc1b811d341cf6782d212e2e0d12856715e8746453cb1b17561afc71f8316",
+          "packageManifestSha256": "aa34145a124b0040f28f805cddb51729e912f5d84e6cd9901f5def3a97f73103",
+          "packageLockSha256": "3d9c1ae8732307340d2de2343cb95efe9e98597a24fdee3f04d7bded8a6427bc",
+          "clean": true,
+          "hostAttestationPerformed": false,
+          "gateAComplete": false
+        },
+        "producerArtifacts": [
+          {
+            "shard": "0",
+            "producerExecutionJobId": "146592722910",
+            "producerExecutionAttempt": 1,
+            "latestObservedJobId": "146592722910",
+            "aggregateAttempt": 1,
+            "retainedAlias": false,
+            "artifactId": "16067674915",
+            "artifactDigest": "sha256:365d9f055f1a8c737b0e109303af641c0042aab8c6471a5697f772d6a7600660"
+          },
+          {
+            "shard": "2",
+            "producerExecutionJobId": "146592722976",
+            "producerExecutionAttempt": 1,
+            "latestObservedJobId": "146592722976",
+            "aggregateAttempt": 1,
+            "retainedAlias": false,
+            "artifactId": "16068077330",
+            "artifactDigest": "sha256:a9c906e64497c104e4dc4421ba6f4bddbd141747a3195a69116e904691dd3f68"
+          },
+          {
+            "shard": "1",
+            "producerExecutionJobId": "146592723011",
+            "producerExecutionAttempt": 1,
+            "latestObservedJobId": "146592723011",
+            "aggregateAttempt": 1,
+            "retainedAlias": false,
+            "artifactId": "16069567728",
+            "artifactDigest": "sha256:bad809696dc676307546a9fb1b5bb5a91ed12e1c3ec74baab8774da2d8b36560"
+          }
+        ],
+        "wholeUpstreamClosureVerified": false,
+        "hostAttestationPerformed": false
+      }
+    }
+  },
+  "contextRuntime": {
+    "replaySha256": "81be5419f82a214944f3520a22b8ca52075fedfb121a687df17bce55150c1306",
+    "result": {
+      "schemaVersion": 1,
+      "runId": 47807959011,
+      "runAttempt": 1,
+      "sourceCommit": "a6313d31093601fc46b3488d627cc0dde790da25",
+      "artifact": {
+        "id": 16066164325,
+        "bytes": 2586882,
+        "sha256": "5b200f0a6f40b5e41ef0e3676a1d843f9ed9bd2cc12e84447df54a4d3f86c093"
+      },
+      "jobLog": {
+        "id": 146592710359,
+        "bytes": 997732,
+        "sha256": "68e2c584fef595b6fed45e7a5f5a2fc28307a09baf1f7a562ca973a3c4788d61"
+      },
+      "compiledEngine": {
+        "fileCount": 1006,
+        "bytes": 16828660,
+        "treeSha256": "1b2f51573b53da1a6edba3f9171007997d8e17d2805ffd027c98d7bdafe8356b",
+        "manifestSha256": "3fd3db99e9b92d8cdf49b25657b9430945aca71677426a45db4767242a6856f1"
+      },
+      "compiledTests": [
+        {
+          "file": "dist/test/context-runtime-attestation-policy.test.js",
+          "sha256": "9e127965d3aff7e2743c88b67db2a756d004ef87a0401f2badd95313021dd161"
+        },
+        {
+          "file": "dist/test/context-runtime-proof.test.js",
+          "sha256": "82bf28ddab8962b04d0ca08e7deb06092c8098d6b03cdcfb27c4fc3ee1973770"
+        },
+        {
+          "file": "dist/test/context-runtime-proof-preparation.test.js",
+          "sha256": "cde0abb311a68ef236393635cc2e0001fa82b3eacf602b712cbf799427326ceb"
+        }
+      ],
+      "passingRequiredCallbacks": 29,
+      "package": {
+        "bytes": 12045235,
+        "sha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+      },
+      "runtimeTool": {
+        "node": "22.23.2",
+        "npm": "10.9.8"
+      },
+      "contextProof": {
+        "sha256": "fc6c171d2fa6657fe5da2cd15163977e0c8adb54cad8952ce6d67bd47ad787ec",
+        "bytes": 4678,
+        "policyId": "selected-context-runtime-attestation-v1",
+        "policySha256": "8fb1412004413977ee2a11765e54c75c5a890eba20dfefaa4070cc413cd50e5e",
+        "scope": "selected-context-runtime-release"
+      },
+      "cohorts": [
+        {
+          "mode": "source",
+          "cohorts": [
+            "families",
+            "mixed",
+            "cache",
+            "admission",
+            "transports",
+            "authority"
+          ],
+          "finalParserReceipts": 17
+        },
+        {
+          "mode": "installed",
+          "cohorts": [
+            "families",
+            "mixed",
+            "cache",
+            "admission",
+            "transports",
+            "authority"
+          ],
+          "finalParserReceipts": 17
+        }
+      ],
+      "publisher": {
+        "release": "v2.102.1",
+        "sourceCommit": "89d7dcec017194af1d6f8853176b2dae9c1da762",
+        "sourceTree": "8d290f21fbaf59dfb28d2f9694aac1e242917c37",
+        "signedArchive": {
+          "name": "gh_2.102.1_linux_arm64.tar.gz",
+          "bytes": 13922552,
+          "sha256": "5019b3cc6e8a03bb4d88600f8dbda2add8e6407705c159b0c63151036e77a1af"
+        },
+        "publisherRun": {
+          "conclusion": "success",
+          "event": "workflow_dispatch",
+          "head_branch": "bagtoad/go-1-27-3-patch-on-v2-102-0",
+          "head_sha": "89d7dcec017194af1d6f8853176b2dae9c1da762",
+          "html_url": "https://github.com/cli/cli/actions/runs/39482998765",
+          "id": 39482998765,
+          "path": ".github/workflows/deployment.yml",
+          "run_attempt": 1,
+          "status": "completed"
+        },
+        "signedWorkflow": "https://github.com/cli/cli/.github/workflows/deployment.yml@refs/heads/bagtoad/go-1-27-3-patch-on-v2-102-0",
+        "license": {
+          "bytes": 1068,
+          "sha256": "6da4adc42392c8485e40b4251c7e332fc3352df1947c9ffade71dd60b14a7a4f",
+          "gitBlob": "b6a58a9572cbd7e4550f8205a9c4fd199cd442f2"
+        },
+        "binary": {
+          "bytes": 39059616,
+          "sha256": "2a94934af93acc2161e165841559b532cce266c805a600b71392761941bed264"
+        },
+        "verificationBundle": {
+          "bytes": 14954,
+          "sha256": "76bf705198db77fb8342360854d567c3abb4db1487c16ff099c216f636cff30a"
+        },
+        "gzipHeaderMutationRefused": true
+      },
+      "fullProducerBuildClosureVerified": false,
+      "completeLicenseClosureVerified": false,
+      "gateAComplete": false
+    },
+    "repackEnvironment": {
+      "platform": "darwin-arm64",
+      "nodeArchive": {
+        "name": "node-v22.23.2-darwin-arm64.tar.xz",
+        "sha256": "5eff7a9011895aae3f29d06f167b84a62b028a591370c7cafb59103559fd26e1"
+      },
+      "nodeReleaseSigningFingerprint": "CC68F5A3106FF448322E48ED27F5E38D5B0A215F",
+      "npm": "10.9.8"
+    }
+  }
+}

@@ -214,6 +214,64 @@ capsule's canonical JSON-body digest and attempt identity against FINISH. The
 original uploaded ZIP is not retained and independently rehashed here; workflow
 metadata does not establish host or artifact-service attestation.
 
+## December 7 operator replay of the retained native run
+
+The [native replay measurement](measurements/main-native-replay-2026-12-07.json)
+uses the original Checktrail push run `47807959011`, attempt 1, on `a6313d31`.
+The replay rebuilds the exact source and independently checks the compiled engine,
+harness, preserved inventory and lockfile frame. It verifies the original ZIPs
+against the service digests and joins each publication to its successful job,
+logged START, immutable artifact identity and scope output.
+
+- **Consumer scopes.** All 26 declared scopes in 25 artifacts pass the
+  first-party capsule aggregator. The two Python and Go context scopes share
+  one artifact. The replay derives FINISH values from published artifact bytes and
+  the original logs. Removing a capsule or changing a successful outer job to
+  cancelled is refused. The original hosted `ci-complete` is still pending.
+- **.NET generator.** All three original shard envelopes reconcile against the
+  current source frame and mutation inputs. The union covers 37 preserved
+  baseline callbacks, nine source callbacks, nine fresh-installed callbacks,
+  12 mutation controls and three compiling controls. A duplicate envelope
+  replacing a required shard is refused. The result is an operator replay of the
+  shard evidence.
+- **Context runtime.** The original ARM64 Go workspace job log contains the same
+  result as the retained one-day context proof artifact. All 29 named callbacks
+  pass, and the 1,006 compiled engine files, three compiled test files and nine
+  harness files match a fresh build. The source and offline installed runs each
+  completed six cohorts with 17 final parser receipts. A skipped terminal event
+  is refused. Packing with the publisher-signed macOS ARM64 build of Node
+  `22.23.2` and its npm `10.9.8` produced the same 12,045,235-byte tarball and
+  SHA-256 as the original Ubuntu ARM64 job.
+- **GitHub CLI used by the context proof.** The exact Linux ARM64 `2.102.1`
+  archive passed offline Sigstore verification against the retained trust root.
+  The certificate identifies the hosted `cli/cli` `deployment.yml` workflow,
+  source commit `89d7dcec017194af1d6f8853176b2dae9c1da762` and release run
+  `39482998765`, attempt 1. The source ref is the release patch branch, and the
+  immutable `v2.102.1` tag resolves to the same commit. The archive's CLI binary
+  matches the original embedded verifier, and the LICENSE bytes match the source
+  Git blob and the retained Checktrail artifact. A one-byte gzip timestamp change
+  preserves the decompressed bytes and fails attestation verification. The
+  original verifies again.
+
+The complete original acceptance matrix, upstream producer and notice closure,
+and a final release candidate remain open. The replay contains only synthetic
+acceptance and reports no model or field execution.
+
+The operator retains the complete replay under `main-matrix-47807959011`.
+Verify `replay-all.sh` and `custody-manifest.json` against their recorded SHA-256
+values before use. Set `CUSTODY` to the verified bundle, `CUSTODY_MANIFEST_SHA256`
+to the recorded manifest SHA-256 and `RESULTS` to a private output directory.
+In a clean checkout at `a6313d31`, with the locked dependencies installed and
+GitHub CLI available for offline attestation verification, run:
+
+```sh
+node node_modules/typescript/bin/tsc
+bash "$CUSTODY/replay-all.sh" "$PWD" "$CUSTODY" "$CUSTODY_MANIFEST_SHA256" "$RESULTS"
+```
+
+Compare the emitted `consumer.json`, `generator.json` and `context.json` with the
+three recorded replay SHA-256 values.
+
 ## Attempt-archive acceptance records
 
 The [recorded hosted attempt-archive measurement](measurements/attempt-archives-hosted-2026-11-01.json)
