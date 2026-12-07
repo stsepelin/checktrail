@@ -250,9 +250,20 @@
       "publishedOutcomeScope": {
         "publicPrTarballTestRunUrl": "https://github.com/nodejs/node/actions/runs/27993588383",
         "publicPrTarballTestConclusion": "success",
-        "publicPostReleaseRunUrl": "https://github.com/nodejs/node/actions/runs/28063363435",
-        "publicPostReleaseConclusion": "success",
-        "originalReleaseBuildVerified": false
+        "originalReleaseBuildVerified": false,
+        "publicPostReleaseDispatchRunUrl": "https://github.com/nodejs/node/actions/runs/28063363435",
+        "publicPostReleaseDispatchConclusion": "success",
+        "dispatchedWorkflows": [
+          {
+            "repository": "nodejs/release-cloudflare-worker",
+            "file": "update-links.yml"
+          },
+          {
+            "repository": "nodejs/nodejs.org",
+            "file": "create-release-post.yml"
+          }
+        ],
+        "postReleaseDispatchRunArchiveChecks": false
       },
       "vendoredInputs": {
         "npm": {
@@ -300,7 +311,7 @@
         }
       },
       "notices": {
-        "namedBinaryFilesMatchedToSignedSource": 151,
+        "namedBinaryFilesMatchedToSignedSource": 149,
         "binaryRootLicense": {
           "binary": {
             "bytes": 157606,
@@ -320,7 +331,13 @@
         },
         "completeOriginalNoticeGraphReconciled": false,
         "binaryNoticeCandidates": 151,
-        "binaryNoticeCandidatesWithoutExactSourceMatch": 0
+        "binaryNoticeCandidatesWithoutExactSourceMatch": 0,
+        "excludedNonNoticeCandidates": [
+          "lib/node_modules/npm/node_modules/@npmcli/arborist/bin/license.js",
+          "lib/node_modules/npm/node_modules/@npmcli/package-json/lib/license.js"
+        ],
+        "noticeAndAttributionFiles": 149,
+        "classifiedNoticeFilesWithoutExactSourceMatch": 0
       },
       "originalReleaseInstructionsUrl": "https://github.com/nodejs/node/blob/20da4aeadabc5b0a01e3fcf520f91df8285c68a2/doc/contributing/releases.md"
     },
@@ -560,9 +577,20 @@
       "publishedOutcomeScope": {
         "publicPrTarballTestRunUrl": "https://github.com/nodejs/node/actions/runs/40424591745",
         "publicPrTarballTestConclusion": "success",
-        "publicPostReleaseRunUrl": "https://github.com/nodejs/node/actions/runs/40747109553",
-        "publicPostReleaseConclusion": "success",
-        "originalReleaseBuildVerified": false
+        "originalReleaseBuildVerified": false,
+        "publicPostReleaseDispatchRunUrl": "https://github.com/nodejs/node/actions/runs/40747109553",
+        "publicPostReleaseDispatchConclusion": "success",
+        "dispatchedWorkflows": [
+          {
+            "repository": "nodejs/release-cloudflare-worker",
+            "file": "update-links.yml"
+          },
+          {
+            "repository": "nodejs/nodejs.org",
+            "file": "create-release-post.yml"
+          }
+        ],
+        "postReleaseDispatchRunArchiveChecks": false
       },
       "vendoredInputs": {
         "npm": {
@@ -610,7 +638,7 @@
         }
       },
       "notices": {
-        "namedBinaryFilesMatchedToSignedSource": 151,
+        "namedBinaryFilesMatchedToSignedSource": 149,
         "binaryRootLicense": {
           "binary": {
             "bytes": 157609,
@@ -630,7 +658,13 @@
         },
         "completeOriginalNoticeGraphReconciled": false,
         "binaryNoticeCandidates": 151,
-        "binaryNoticeCandidatesWithoutExactSourceMatch": 0
+        "binaryNoticeCandidatesWithoutExactSourceMatch": 0,
+        "excludedNonNoticeCandidates": [
+          "lib/node_modules/npm/node_modules/@npmcli/arborist/bin/license.js",
+          "lib/node_modules/npm/node_modules/@npmcli/package-json/lib/license.js"
+        ],
+        "noticeAndAttributionFiles": 149,
+        "classifiedNoticeFilesWithoutExactSourceMatch": 0
       },
       "originalReleaseInstructionsUrl": "https://github.com/nodejs/node/blob/f7f273a9bb6445f6f7fb6349105e7532972045fb/doc/contributing/releases.md"
     }
@@ -638,7 +672,7 @@
   "archiveMemberSelection": {
     "noticeBasenamePattern": "^(?:licen[cs]es?|copying|copyright|notice|notices|authors|patents|third[-_. ]?party[-_. ]?notices?)(?:[-_.].*)?$",
     "noticeBasenameCaseInsensitive": true,
-    "noticeMembers": "Physical regular members of the selected binary archive, matched by path to the signed source. The binary lib/node_modules/npm and lib/node_modules/corepack prefixes map to deps/npm and deps/corepack.",
+    "noticeMembers": "Physical regular members matching the basename pattern, classified as notices or attribution files after excluding the two license.js code modules in each archive. The binary lib/node_modules/npm and lib/node_modules/corepack prefixes map to deps/npm and deps/corepack of the signed source.",
     "vendoredPackageMembers": "Every regular binary archive member under the relevant lib/node_modules package directory, compared by relative path, byte count and SHA-256 to the signed source vendored directory."
   }
 }

@@ -425,26 +425,27 @@ has the detail. No JVM row closes.
 | T4 | 16 grammar WASM outputs (15 grammar repositories) | `P:172-278`; `M/context-grammar-build-2026-10-08.json` | per-grammar source pins; tools as above | **verified-in-repo (scoped)**: independent byte-exact consumer rebuild on macOS 27, `qualifiesSelectedMacos26:false` (`AI/wasm-independent-rebuild.json`) | **verified-in-repo**: 16/16 shipped `assets/context-grammars/*.wasm` match | **missing** (partial): 16 grammar notices retained; compiler and optimizer transitive notices open (`AI/wasm-toolchain.json:229-231`) | W1, B2, T2; Swift generated parser and patch | `AI/wasm-independent-rebuild.json` | Join the tool producers in A12 |
 | T5 | Locked registry inputs for 0.27.0 (npm 245, cargo 288) | `TSB/native-inputs.json:2,8` | `Cargo.lock` `bf232390…`; `package-lock.json` `79e6bf76…` | n/a | n/a | **missing** | none | selection on `main` (#228) | Notices of the locked packages; join in A12 |
 | T6 | web-tree-sitter 0.27.0 grammar build-time runtime | `assets/context-grammars/manifest.json` (`runtime` 0.27.0) | as T2 | n/a | **verified-in-repo (identity)**: as T2 | as T1 | T1 | as T2 | Required output while the manifest records it (R-TS8) |
-| T7 | Node 24.18.0 darwin-arm64 and its npm 11.16.0 (T1 carrier input) | `TSB/native-inputs.json:7492-7501` (`primary`), `:7608-7609` (`versions`: `node`, `npm`) | 27,052,608 B `4477b9f7…`; the controller requires npm 11.16.0 (`TSB/native-controller.py:153-156`) | **missing**: the signed tag and release recipe are joined. Actual original release-build execution remains unverified. | **verified-in-repo (scoped delivery)**: exact selected archive and its corresponding source are listed in the same pinned Node-signed checksums. | **missing** (partial): 151 named binary notice bodies match the signed source. Source-only, copied and generated notice obligations remain open. | none recorded | [Node 24 input record](measurements/tree-sitter-node24-inputs-2026-12-07.json) | Qualify original release build and complete notice reconciliation. Join the input in A12 once a T1 run records its use. |
-| T8 | Node 24.22.2 linux-x64 and npm 11.19.1 (T3 build input) | `scripts/producer-qualification/web-runtime-acquisition.v1.json:6-12,73-77` | 32,039,312 B `48cc0e21…` | **missing**: the signed tag and release recipe are joined. Actual original release-build execution remains unverified. | **verified-in-repo (scoped delivery)**: exact selected archive and its corresponding source are listed in the same pinned Node-signed checksums. | **missing** (partial): 151 named binary notice bodies match the signed source. Source-only, copied and generated notice obligations remain open. | none recorded | [Node 24 input record](measurements/tree-sitter-node24-inputs-2026-12-07.json) | Qualify original release build and complete notice reconciliation. Join the input to the retained T3 run in A12. |
+| T7 | Node 24.18.0 darwin-arm64 and its npm 11.16.0 (T1 carrier input) | `TSB/native-inputs.json:7492-7501` (`primary`), `:7608-7609` (`versions`: `node`, `npm`) | 27,052,608 B `4477b9f7…`; the controller requires npm 11.16.0 (`TSB/native-controller.py:153-156`) | **missing**: the signed tag and release recipe are joined. Actual original release-build execution remains unverified. | **verified-in-repo (scoped delivery)**: exact selected archive and its corresponding source are listed in the same pinned Node-signed checksums. | **missing** (partial): 149 notice and attribution files match the signed source. Source-only, copied and generated notice obligations remain open. | none recorded | [Node 24 input record](measurements/tree-sitter-node24-inputs-2026-12-07.json) | Qualify original release build and complete notice reconciliation. Join the input in A12 once a T1 run records its use. |
+| T8 | Node 24.22.2 linux-x64 and npm 11.19.1 (T3 build input) | `scripts/producer-qualification/web-runtime-acquisition.v1.json:6-12,73-77` | 32,039,312 B `48cc0e21…` | **missing**: the signed tag and release recipe are joined. Actual original release-build execution remains unverified. | **verified-in-repo (scoped delivery)**: exact selected archive and its corresponding source are listed in the same pinned Node-signed checksums. | **missing** (partial): 149 notice and attribution files match the signed source. Source-only, copied and generated notice obligations remain open. | none recorded | [Node 24 input record](measurements/tree-sitter-node24-inputs-2026-12-07.json) | Qualify original release build and complete notice reconciliation. Join the input to the retained T3 run in A12. |
 | T9 | T1's host toolchain on `macos-15`: Xcode 16.4 (build 16F6), macOS SDK 15.5 and Apple clang 17.0.0, and the nine host tools the original stages run (`cmake`, `git`, `python3`, `jq`, `gzip`, `zip`, `make`, `gcc`, `ar`), resolved from `/opt/homebrew/bin` or the system paths. The host `cmake` is not E7's Linux bootstrap | `.github/workflows/native-tree027-producer.yml:16,21`; `.github/treesitter027-producer/admit.py:20-28,265`; `.github/treesitter027-producer/native-controller.py:72-77`; stages `TSB/original-stage-driver.py:24-29`; added to section 4 by this record | five Xcode file pins, including `usr/bin/clang` `4c458256…` and `SDKSettings.json` `58a13373…`; the host tools are hashed at run time only; runner-provided, no archive pin | n/a (runner-provided) | n/a | **missing**: no notice bodies retained; their collection was authorized on 2026-12-03, as for R4 | none | admission pins only; no run | Bind the observed host to the pins in T1's admission receipt and record the host tools' identities from it; collect and retain the Xcode 16.4 notice set (S4) and the host tools' notices |
 <!-- prettier-ignore-end -->
 
 The [Node 24 input record](measurements/tree-sitter-node24-inputs-2026-12-07.json)
-(SHA-256 `8469c0a890118fba9dcf55da8f3fcdba707b91970641deaa37780db59a5d05b0`) binds the exact T7 and T8 archive sizes and hashes
+(SHA-256 `2fa637825a758c630a09c2b57f51a680619b2c33e1aa94b0e6fd73151643b877`) binds the exact T7 and T8 archive sizes and hashes
 to the publisher's signed checksums. The same verified release key for each
 version signs its Git tag and checksums. The signed source archive's release
 instructions, Makefile, release script and selected version manifests match
 the commit tree. The record accounts for differing shared members and files
 present only in the signed source distribution.
 
-All 151 named binary notice occurrences in each selected archive match source
-files. The packaged npm and Corepack regular files also match byte for byte
-with their vendored source-archive counterparts. The publisher's public PR
-tarball and post-release checks succeeded. Both originally published native
-build environments and their output receipts remain open. The tagged release
-instructions identify a separate Jenkins build job whose anonymous API request
-returned HTTP 403.
+The name scan found 151 candidates per archive. It identified two JavaScript
+modules and 149 notice and attribution files. All 149 files match the signed
+source. The packaged npm and Corepack regular files match their vendored
+source-archive counterparts. The publisher's PR tarball tests passed. Each
+post-release run successfully dispatched the website link and release-post
+workflows. The original build job identified in the tagged instructions
+returned HTTP 403 to an anonymous API read. Its build environments and
+output receipts remain open.
 
 ## Shared notices/runtime inputs
 
