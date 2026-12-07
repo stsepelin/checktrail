@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "profile": "main-attempt-runtime-reconciliation",
+  "runId": 47807959011,
+  "runAttempt": 1,
+  "sourceCommit": "a6313d31093601fc46b3488d627cc0dde790da25",
+  "harnessSha256": "199669264511d854485b4baf94a41e71904a178f1bdc613bb1f549a93e1f4f64",
+  "requirementsSha256": "0c2879895584ae3b6ebb2d8f73b4d27c60f9532d5bbf64cbb8aeb84583364236",
+  "compiledEngine": {
+    "schemaVersion": 1,
+    "fileCount": 1006,
+    "bytes": 16828660,
+    "treeSha256": "1b2f51573b53da1a6edba3f9171007997d8e17d2805ffd027c98d7bdafe8356b",
+    "manifestSha256": "3fd3db99e9b92d8cdf49b25657b9430945aca71677426a45db4767242a6856f1",
+    "beforeAfterByteIdentitiesMatch": true,
+    "dependencyBytesCaptured": false,
+    "actualModuleLoadsTraced": false,
+    "producerSourceBuildVerified": false
+  },
+  "matchingReproducedPackage": {
+    "bytes": 12045235,
+    "sha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+  },
+  "archiveCallbackCount": 144,
+  "foundationCallbackCount": 718,
+  "measured": [
+    {
+      "slot": "native-linux-arm64-node22",
+      "job": {
+        "id": 146592709883,
+        "name": "attempt-runtime-arm64",
+        "packetLine": 521
+      },
+      "log": {
+        "bytes": 249137,
+        "sha256": "1b23a34e5417830d6df1826a5df700c09bc84bfe9d080d3a5049dae13d1d9d10"
+      },
+      "logPacket": {
+        "kind": "arm64-controller-summary",
+        "bytes": 57514,
+        "sha256": "a46129366fca2af5ce69bad29d5d17f72a4022789dd3f2cef6adab0da0d42796"
+      },
+      "hostedImage": {
+        "image": "ubuntu-26.04-arm",
+        "imageVersion": "20261129.201.1"
+      },
+      "runtime": {
+        "slot": "native-linux-arm64-node22",
+        "node": "22.23.2",
+        "platform": "linux",
+        "architecture": "arm64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:39:34 UTC 2026",
+        "distributionId": "debian",
+        "distributionVersion": "13",
+        "distributionSha256": "14c430da04c2d571793fc68a8f5e17fce3d7a746e316c3f23192590861b18bd7",
+        "imageOS": null,
+        "imageVersion": null,
+        "containerReference": "sha256:6a3c6646f982e1a800340fd40181b93673e4052cbcd175bdaafd65b7be534173",
+        "containerImageId": "sha256:6a3c6646f982e1a800340fd40181b93673e4052cbcd175bdaafd65b7be534173",
+        "baseNodeReference": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "baseSystemReference": "docker.io/library/golang@sha256:ae5a2316d12f3e78fd99177dad452e6ad4f240af2d71d57b480c3477f250fec6",
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.47.3",
+        "gitExecutableSha256": "a0e562e4bd3c4c79379e91d8c07a10104b2cefe8fac966dc6bd4874a57a807f3",
+        "goVersion": "go1.27.1",
+        "goPlatform": "linux",
+        "goArchitecture": "arm64",
+        "goExecutableSha256": "1675694ef690db0f18fbe7046a886170904bede1d9db6ec96ae27945c1705c64",
+        "nodeExecutableSha256": "f3f0ca97002a6c8da4bd66987911dcc6f61d88658e5aff9d596ec27e2fda1157",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "sourceArchiveCallbacks": 9,
+      "installedArchiveCallbacks": 9,
+      "sourceFoundationCallbacks": 45,
+      "installedFoundationCallbacks": 45,
+      "foundationExclusions": []
+    },
+    {
+      "slot": "ci-linux-node26",
+      "job": {
+        "id": 146592711156,
+        "name": "attempt-runtime (ci-linux-node26)",
+        "packetLine": 465
+      },
+      "log": {
+        "bytes": 243463,
+        "sha256": "b9285ea77edbc140f1d098551ad6a0aca6dab8a0832d0375d00c3e998153f628"
+      },
+      "logPacket": {
+        "kind": "attempt-runtime-receipt",
+        "bytes": 56170,
+        "sha256": "a0389fd6f0df8bdf71c98f336beeab56d04fd12203143154552919e57fcf1341"
+      },
+      "hostedImage": {
+        "image": "ubuntu-26.04",
+        "imageVersion": "20261129.15.1"
+      },
+      "runtime": {
+        "slot": "ci-linux-node26",
+        "node": "26.10.0",
+        "platform": "linux",
+        "architecture": "x64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+        "distributionId": "ubuntu",
+        "distributionVersion": "26.04",
+        "distributionSha256": "cf72627ff81aef345d0a9f3807eb80f1035e0f80fe2932d12d94efc02fd68104",
+        "imageOS": "ubuntu26",
+        "imageVersion": "20261129.15.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd",
+        "goVersion": "go1.27.1",
+        "goPlatform": "linux",
+        "goArchitecture": "amd64",
+        "goExecutableSha256": "30969f97169d7f43fe6a085873d75613adc21e30818a8c61d95bd27275df4624",
+        "nodeExecutableSha256": "ab9c8eecf9f82d6693cdc3accced17034065c8d96213b0aa76a7e803d20ae1da",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "sourceArchiveCallbacks": 9,
+      "installedArchiveCallbacks": 9,
+      "sourceFoundationCallbacks": 45,
+      "installedFoundationCallbacks": 45,
+      "foundationExclusions": []
+    },
+    {
+      "slot": "ci-macos-node24",
+      "job": {
+        "id": 146592711262,
+        "name": "attempt-runtime (ci-macos-node24)",
+        "packetLine": 474
+      },
+      "log": {
+        "bytes": 244781,
+        "sha256": "658963a9baa00564a5d72e18f43b0d2f1edf69587b8aa44d5405b16babd7f7f7"
+      },
+      "logPacket": {
+        "kind": "attempt-runtime-receipt",
+        "bytes": 56099,
+        "sha256": "8d026325f9193d91a3bf6c252d25bcc4143f67489de9c159d3ecc5baf89f17c0"
+      },
+      "hostedImage": {
+        "image": "macos-26-arm64",
+        "imageVersion": "20261130.0538.1"
+      },
+      "runtime": {
+        "slot": "ci-macos-node24",
+        "node": "24.20.0",
+        "platform": "darwin",
+        "architecture": "arm64",
+        "osRelease": "25.6.0",
+        "osVersion": "Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "macos26",
+        "imageVersion": "20261130.0538.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "b5eaefb829ec3b61176f83ed7fddc333a9d92e762ec4e558f55baadc4314297d",
+        "goVersion": "go1.27.1",
+        "goPlatform": "darwin",
+        "goArchitecture": "arm64",
+        "goExecutableSha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "nodeExecutableSha256": "9d050fd455b56426e25d4d603c7c501cbb2630348e836cf221dcce748e90588a",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "sourceArchiveCallbacks": 9,
+      "installedArchiveCallbacks": 9,
+      "sourceFoundationCallbacks": 45,
+      "installedFoundationCallbacks": 45,
+      "foundationExclusions": []
+    },
+    {
+      "slot": "ci-linux-node24",
+      "job": {
+        "id": 146592711353,
+        "name": "attempt-runtime (ci-linux-node24)",
+        "packetLine": 464
+      },
+      "log": {
+        "bytes": 243404,
+        "sha256": "16ff9a55126c83021e8e9e2462dce71729e029b63bf9c05ab0c6f2b43b0cd334"
+      },
+      "logPacket": {
+        "kind": "attempt-runtime-receipt",
+        "bytes": 56182,
+        "sha256": "1aeb43a3840799cf97f441de34c87e5ec0588e7f812d3df4f6b98f605214ef9b"
+      },
+      "hostedImage": {
+        "image": "ubuntu-26.04",
+        "imageVersion": "20261129.15.1"
+      },
+      "runtime": {
+        "slot": "ci-linux-node24",
+        "node": "24.21.0",
+        "platform": "linux",
+        "architecture": "x64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+        "distributionId": "ubuntu",
+        "distributionVersion": "26.04",
+        "distributionSha256": "cf72627ff81aef345d0a9f3807eb80f1035e0f80fe2932d12d94efc02fd68104",
+        "imageOS": "ubuntu26",
+        "imageVersion": "20261129.15.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd",
+        "goVersion": "go1.27.1",
+        "goPlatform": "linux",
+        "goArchitecture": "amd64",
+        "goExecutableSha256": "30969f97169d7f43fe6a085873d75613adc21e30818a8c61d95bd27275df4624",
+        "nodeExecutableSha256": "7fde7b8afa198da66257f42ee2001d874c7355631e6d1579a5fb5ef1f246df4c",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "sourceArchiveCallbacks": 9,
+      "installedArchiveCallbacks": 9,
+      "sourceFoundationCallbacks": 45,
+      "installedFoundationCallbacks": 45,
+      "foundationExclusions": []
+    },
+    {
+      "slot": "ci-macos-node26",
+      "job": {
+        "id": 146592711393,
+        "name": "attempt-runtime (ci-macos-node26)",
+        "packetLine": 467
+      },
+      "log": {
+        "bytes": 244363,
+        "sha256": "fffbfa340a180b72bfb9fc20a50492ab5c5294da5d43532a1889911f6d1425e6"
+      },
+      "logPacket": {
+        "kind": "attempt-runtime-receipt",
+        "bytes": 56100,
+        "sha256": "f974c83210932ff8dd0040b48d9ac09d1ec19104217b823012f4cf49a1eba061"
+      },
+      "hostedImage": {
+        "image": "macos-26-arm64",
+        "imageVersion": "20261130.0538.1"
+      },
+      "runtime": {
+        "slot": "ci-macos-node26",
+        "node": "26.9.0",
+        "platform": "darwin",
+        "architecture": "arm64",
+        "osRelease": "25.6.0",
+        "osVersion": "Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "macos26",
+        "imageVersion": "20261130.0538.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "b5eaefb829ec3b61176f83ed7fddc333a9d92e762ec4e558f55baadc4314297d",
+        "goVersion": "go1.27.1",
+        "goPlatform": "darwin",
+        "goArchitecture": "arm64",
+        "goExecutableSha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "nodeExecutableSha256": "8bebc3d846767864093af8619b1a6dc2ff01dea4f643b8bdb5e8cbd51bf6756d",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "sourceArchiveCallbacks": 9,
+      "installedArchiveCallbacks": 9,
+      "sourceFoundationCallbacks": 45,
+      "installedFoundationCallbacks": 45,
+      "foundationExclusions": []
+    },
+    {
+      "slot": "ci-linux-node22",
+      "job": {
+        "id": 146592711410,
+        "name": "attempt-runtime (ci-linux-node22)",
+        "packetLine": 464
+      },
+      "log": {
+        "bytes": 243403,
+        "sha256": "62909206504e38c711eb0ffc79e823188d296ba2bf521a26f467fea7c8204a43"
+      },
+      "logPacket": {
+        "kind": "attempt-runtime-receipt",
+        "bytes": 56177,
+        "sha256": "93dc57e83f8bde10de1c305a3a5c83eac890832bdb65c9b771c39329d5e8858f"
+      },
+      "hostedImage": {
+        "image": "ubuntu-26.04",
+        "imageVersion": "20261129.15.1"
+      },
+      "runtime": {
+        "slot": "ci-linux-node22",
+        "node": "22.23.3",
+        "platform": "linux",
+        "architecture": "x64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+        "distributionId": "ubuntu",
+        "distributionVersion": "26.04",
+        "distributionSha256": "cf72627ff81aef345d0a9f3807eb80f1035e0f80fe2932d12d94efc02fd68104",
+        "imageOS": "ubuntu26",
+        "imageVersion": "20261129.15.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd",
+        "goVersion": "go1.27.1",
+        "goPlatform": "linux",
+        "goArchitecture": "amd64",
+        "goExecutableSha256": "30969f97169d7f43fe6a085873d75613adc21e30818a8c61d95bd27275df4624",
+        "nodeExecutableSha256": "fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "sourceArchiveCallbacks": 9,
+      "installedArchiveCallbacks": 9,
+      "sourceFoundationCallbacks": 45,
+      "installedFoundationCallbacks": 45,
+      "foundationExclusions": []
+    },
+    {
+      "slot": "windows-node22",
+      "job": {
+        "id": 146592711455,
+        "name": "attempt-runtime (windows-node22)",
+        "packetLine": 460
+      },
+      "log": {
+        "bytes": 248918,
+        "sha256": "44ea1f7c8847d6f5d6a7dbc7ac8abad9fb7f3692ddff9da36185f67f9a47d94a"
+      },
+      "logPacket": {
+        "kind": "attempt-runtime-receipt",
+        "bytes": 55529,
+        "sha256": "bd1e4e165734f5b850e74df059d4458fcb019844c734d48a876bed16a6a69d8d"
+      },
+      "hostedImage": {
+        "image": "windows-2025-vs2026",
+        "imageVersion": "20261129.326.1"
+      },
+      "runtime": {
+        "slot": "windows-node22",
+        "node": "22.23.3",
+        "platform": "win32",
+        "architecture": "x64",
+        "osRelease": "10.0.26100",
+        "osVersion": "Windows Server 2025 Datacenter",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "win25-vs2026",
+        "imageVersion": "20261129.326.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1.windows.1",
+        "gitExecutableSha256": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48",
+        "goVersion": "go1.27.1",
+        "goPlatform": "windows",
+        "goArchitecture": "amd64",
+        "goExecutableSha256": "d3ccdb604eafa6031133aefe1a3db24f0bb7362b857bc2125ac4e4c178b4b490",
+        "nodeExecutableSha256": "9c9245166b4a8e182e0b797da9c20136117ff24368eaff1fec8343a123c8db0e",
+        "systemPowerShellSha256": "c604343dbc68f6c3816cb9595ef86cb39fdfbf5ee60342ca5349c9324767497e",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "sourceArchiveCallbacks": 9,
+      "installedArchiveCallbacks": 9,
+      "sourceFoundationCallbacks": 44,
+      "installedFoundationCallbacks": 44,
+      "foundationExclusions": [
+        {
+          "file": "dist/test/native-invoke.test.js",
+          "name": "native invocation closes ordinary descendants retaining output pipes after root exit without inventing a successful timeout",
+          "reason": "POSIX descendant ownership requires a native POSIX runtime"
+        }
+      ]
+    },
+    {
+      "slot": "ci-macos-node22",
+      "job": {
+        "id": 146592711927,
+        "name": "attempt-runtime (ci-macos-node22)",
+        "packetLine": 465
+      },
+      "log": {
+        "bytes": 244186,
+        "sha256": "0c48ef068a1aab2e6e4d8e88f5e3abbe138a9aaa5851899121905af963358277"
+      },
+      "logPacket": {
+        "kind": "attempt-runtime-receipt",
+        "bytes": 56080,
+        "sha256": "ae804f21b4d0e108e696756a911a4005d194255d7f0d0a456c6d30ffc233c4dd"
+      },
+      "hostedImage": {
+        "image": "macos-26-arm64",
+        "imageVersion": "20261130.0538.1"
+      },
+      "runtime": {
+        "slot": "ci-macos-node22",
+        "node": "22.23.3",
+        "platform": "darwin",
+        "architecture": "arm64",
+        "osRelease": "25.6.0",
+        "osVersion": "Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "macos26",
+        "imageVersion": "20261130.0538.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "b5eaefb829ec3b61176f83ed7fddc333a9d92e762ec4e558f55baadc4314297d",
+        "goVersion": "go1.27.1",
+        "goPlatform": "darwin",
+        "goArchitecture": "arm64",
+        "goExecutableSha256": "132b69336a1f809932a8a20b0201dbbb980e86e3a323ae32e893639d83d71598",
+        "nodeExecutableSha256": "68f4d07ca49e0500cc135c7e0a445093e228e42e126ac22306d045f0a8c2636b",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "sourceArchiveCallbacks": 9,
+      "installedArchiveCallbacks": 9,
+      "sourceFoundationCallbacks": 45,
+      "installedFoundationCallbacks": 45,
+      "foundationExclusions": []
+    }
+  ],
+  "gateAComplete": false,
+  "inferenceInvoked": false,
+  "fieldEvaluationExecuted": false,
+  "replaySha256": "f69e997492c071f76c140b4fca12bc417f11bd8ba3ae8b36acfde32a1e4adff6",
+  "replayProgramSha256": "18f46a1502d36015bfa1f750d4d03da61cdbbc59fd95f01d82a7f7c674fe1214",
+  "custodyManifestSha256": "92b11ae41e0c9214c776cf7653d2dca0893c69f0f4557569d982cda274ac422d"
+}

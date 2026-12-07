@@ -288,6 +288,37 @@ Compare the digest with the context replay's `package.sha256`.
 
 ## Attempt-archive acceptance records
 
+### December 7 current-source attempt runtime
+
+The [December 7 reconciliation](measurements/attempt-runtime-main-2026-12-07.json)
+replays the original successful attempt-runtime step in each of the eight
+selected slots on `a6313d31`, push run `47807959011`, attempt 1. The source and
+fresh offline installation each record nine passing archive callbacks per
+slot, for 144 total. The foundation ledgers record 718 passing callbacks.
+Windows has the one declared POSIX exclusion in each cohort. The replay
+rejects a skipped archive callback.
+
+The original job logs identify each image and runtime, and the Linux ARM64
+container image digest matches the separate BuildKit export line. The replay
+checks the compiled engine, harness, required case set, locked SDK client and
+all source/fresh case identities. All eight installed receipts match the same
+12,045,235-byte package reproduced in the native replay above. The review
+quality and full Gate A completion requirements remain open.
+
+The operator retains original jobs and logs under `attempt-runtime-47807959011`.
+Verify `replay.mjs` and the custody manifest against the two recorded SHA-256
+values. Set `CUSTODY` to the verified bundle, `CUSTODY_SHA256` to its manifest
+hash and `PACKAGE` to the exact reproduced tarball from `main-matrix-47807959011`.
+In a clean checkout at `a6313d31` with the locked dependencies installed, run:
+
+```sh
+node node_modules/typescript/bin/tsc
+node "$CUSTODY/replay.mjs" "$PWD" "$CUSTODY" "$PACKAGE" "$CUSTODY_SHA256"
+```
+
+Compare the emitted JSON to the checked-in record after removing
+`replaySha256`, `replayProgramSha256` and `custodyManifestSha256`.
+
 The [recorded hosted attempt-archive measurement](measurements/attempt-archives-hosted-2026-11-01.json)
 binds eight runtime slots with source and fresh-installed runs, 144 direct
 profile callbacks and 718 foundation callbacks at its exact recorded source and
