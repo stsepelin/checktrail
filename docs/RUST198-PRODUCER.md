@@ -295,9 +295,11 @@ reads the Intel macOS sccache 0.10.0 binary that the Rust carrier selects. The
 binary matches the publisher's archive member. The binary contains source
 paths for 127 crate name and version pairs. Each pair matches an exact registry
 entry in the tagged `Cargo.lock`. The replay checks every crate archive
-against that entry's SHA-256 and retains 235 named notices by path and digest.
+against that entry's SHA-256 and retains 236 named notices by path and digest.
 A changed gzip header preserves the decoded archive and fails the same
-checksum comparison used for the original.
+checksum comparison used for the original. The inventory includes the
+`security-framework` package's `THIRD_PARTY` body, which contains Apple
+documentation attribution and the Apple Public Source License 2.0.
 
 Five crate archives do not ship any files selected by the notice inventory.
 The package's VCS metadata identifies the exact source commit for each.
@@ -307,7 +309,7 @@ commits. Four source trees provide five named notice bodies. The
 Apache-2.0 or MIT. Its separate notice body remains unresolved.
 
 The binary's standard-library paths contain the Rust source commit
-`9fc6b43126469e3858e2fe86cafb4f0fd5068869` for Rust 1.84.0. All 21 selected
+`9fc6b43126469e3858e2fe86cafb4f0fd5068869` for Rust 1.84.0. All 46 selected
 paths occur both in signed Rust source and in the x86-64 macOS standard-library
 `rlib` files authenticated by the signed release manifest. Three named
 standard-library notice bodies match files in that source. The original

@@ -21,7 +21,7 @@
   "registryInputs": {
     "pinnedCrates": 127,
     "equivalentGzipHeaderMutationRefused": true,
-    "namedNotices": 235,
+    "namedNotices": 236,
     "withoutNamedNotices": [
       "backon@1.2.0",
       "bb8@0.8.1",
@@ -2438,6 +2438,11 @@
             "path": "LICENSE-MIT",
             "bytes": 1081,
             "sha256": "91e934255ba3b2f21103d68c5581c23ef34aa95c4628e4405b8c901935e11c69"
+          },
+          {
+            "path": "THIRD_PARTY",
+            "bytes": 20261,
+            "sha256": "522fccc56dcbadbe90ab5524a17b8127cde3f951c30c17002641caf44959c22a"
           }
         ]
       },
@@ -3606,10 +3611,11 @@
   },
   "rustStandardLibraryPaths": {
     "compilerSourceCommit": "9fc6b43126469e3858e2fe86cafb4f0fd5068869",
-    "sccacheStdPathCount": 21,
-    "pathsInSignedSource": 21,
-    "pathsInSignedStdRlibs": 21,
-    "unmatchedSignedSourcePaths": [],
+    "sccacheStdPathCount": 46,
+    "pathsInSignedSource": 46,
+    "pathsInSignedStdRlibs": 46,
+    "pathMarkerOccurrences": 46,
+    "unresolvedPathMarkers": 0,
     "namedStdNoticeCount": 3,
     "namedStdSourceMatches": 3,
     "namedStdNotices": [
@@ -3637,15 +3643,36 @@
     ],
     "sharedStdSourcePaths": [
       "library/alloc/src/boxed.rs",
+      "library/alloc/src/boxed/convert.rs",
       "library/alloc/src/collections/binary_heap/mod.rs",
+      "library/alloc/src/collections/btree/map.rs",
+      "library/alloc/src/collections/btree/map/entry.rs",
       "library/alloc/src/collections/btree/navigate.rs",
+      "library/alloc/src/collections/btree/node.rs",
+      "library/alloc/src/collections/vec_deque/mod.rs",
+      "library/alloc/src/raw_vec.rs",
+      "library/alloc/src/slice.rs",
+      "library/alloc/src/str.rs",
       "library/alloc/src/string.rs",
       "library/alloc/src/sync.rs",
+      "library/alloc/src/vec/mod.rs",
+      "library/alloc/src/vec/spec_from_iter_nested.rs",
+      "library/core/src/cell/once.rs",
+      "library/core/src/future/ready.rs",
+      "library/core/src/io/borrowed_buf.rs",
       "library/core/src/iter/traits/collect.rs",
       "library/core/src/iter/traits/iterator.rs",
       "library/core/src/num/wrapping.rs",
+      "library/core/src/ops/function.rs",
       "library/core/src/slice/index.rs",
+      "library/core/src/slice/iter.rs",
+      "library/core/src/slice/sort/stable/quicksort.rs",
+      "library/core/src/str/mod.rs",
+      "library/core/src/str/pattern.rs",
+      "library/core/src/time.rs",
       "library/std/src/io/buffered/linewritershim.rs",
+      "library/std/src/io/mod.rs",
+      "library/std/src/io/stdio.rs",
       "library/std/src/os/fd/owned.rs",
       "library/std/src/sync/mpmc/array.rs",
       "library/std/src/sync/mpmc/context.rs",
@@ -3654,9 +3681,13 @@
       "library/std/src/sync/mpmc/waker.rs",
       "library/std/src/sync/mpmc/zero.rs",
       "library/std/src/sync/once.rs",
+      "library/std/src/sys/os_str/bytes.rs",
       "library/std/src/sys/pal/unix/io.rs",
       "library/std/src/sys/pal/unix/os.rs",
-      "library/std/src/sys/sync/condvar/pthread.rs"
+      "library/std/src/sys/sync/condvar/pthread.rs",
+      "library/std/src/sys/sync/once/queue.rs",
+      "library/std/src/thread/local.rs",
+      "library/std/src/thread/mod.rs"
     ],
     "version": "1.84.0",
     "releaseManifest": {
@@ -3674,6 +3705,6 @@
     "releaseSignerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
   },
   "replayProgramSha256": "6f9aa3a0be10bf2c0b255327d27ee0b4dc0c448725e87156a91c72e97436ea8a",
-  "custodyManifestSha256": "b4ddcab3dbbaa74a8bf5a473f30ed9a64a23cdbc25f57d7b97f078c7836e5e60",
-  "replaySha256": "8038e2095b2d3e7f64ef7cbc4b595245b1edee4465771e376dfc529dd2489d12"
+  "custodyManifestSha256": "6fadc493baf558ddcf38b9fa5b2992e2f20a76460e1871fdcc13fed101f895bd",
+  "replaySha256": "f54602a857892bc9c3a6fdca14042abf55843c8a3319319774e51b629dfff32a"
 }
