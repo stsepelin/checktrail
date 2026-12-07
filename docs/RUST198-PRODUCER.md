@@ -226,9 +226,12 @@ cutoff is not a source build, and a source build is not a reproduction.
 The terminal result qualifies R1 for publisher attestation under section 2a.
 The original `dist` produced no completed distribution. Rust's signed dated
 manifest covers the three published macOS arm64 archives selected by Tree-sitter.
-All nine root notice occurrences in those archives match members of the signed
-source release. The complete notices and the remaining SDK, tools and bootstrap
-inputs still need reconciliation before A06 can close.
+Twelve of the 14 named notice occurrences in those archives match members of the
+signed source release, including all nine archive-root notices. The two
+copyright HTML reports are retained and await source reconciliation. The same
+12 of 14 count applies to the selected 1.97.1 bootstrap archives and their own
+signed source release. The SDK, tool, source and bootstrap obligations keep A06
+open.
 
 For R7, the separately signed 1.98.1 manifest covers the three x86-64 Linux
 archives in the web Tree-sitter profile. The pinned Rust container's arm64
