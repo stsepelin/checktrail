@@ -268,23 +268,22 @@ The operator retains the four bottles, original source archives and replay under
 `rust198-host-homebrew-2026-12-07`. Verify the SHA-256 of `replay.sh` and
 `custody-manifest.json` against the record. Set `CUSTODY` to the verified physical
 bundle path, `CUSTODY_SHA256` to its recorded manifest hash, and `RECEIPT_ZIP` to
-the retained original Rust receipt ZIP. Use a private `RESULTS` directory, the
+the retained original Rust receipt ZIP. Set `RESULTS_ROOT` to a private directory, use the
 pinned repository Sigstore root at `TRUSTED_ROOT`, the Ruby 4.0.7 executable at
 `RUBY_BIN` and the ruby-macho 7.0.0 library directory at `RUBY_MACHO`. The replay
 also uses GitHub CLI, GnuPG, `jq` and Python 3.9 or newer on `PATH`.
 
-```sh
-bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RECEIPT_ZIP" \
-  "$TRUSTED_ROOT" "$RUBY_BIN" "$RUBY_MACHO" "$RESULTS"
-```
-
-Compare the emitted `measurement.json` with the recorded replay SHA-256. Then compare
-its fields with the checked-in measurement after removing the replay pins and
-relocation environment fields that document the local replay.
+Run the replay and its digest and field comparisons together in a fresh directory.
 
 ```sh
-jq -S 'del(.replaySha256, .replayProgramSha256, .custodyManifestSha256, .relocationEnvironment)' \
-  docs/measurements/rust198-host-homebrew-2026-12-07.json > "$RESULTS/published.json" &&
+RECORD=docs/measurements/rust198-host-homebrew-2026-12-07.json
+RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-r5.XXXXXXXX") &&
+  bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RECEIPT_ZIP" \
+    "$TRUSTED_ROOT" "$RUBY_BIN" "$RUBY_MACHO" "$RESULTS" &&
+  REPLAY_SHA256=$(shasum -a 256 "$RESULTS/measurement.json" | cut -d' ' -f1) &&
+  test "$REPLAY_SHA256" = "$(jq -er .replaySha256 "$RECORD")" &&
+  jq -S 'del(.replaySha256, .replayProgramSha256, .custodyManifestSha256, .relocationEnvironment)' \
+    "$RECORD" > "$RESULTS/published.json" &&
   jq -S . "$RESULTS/measurement.json" > "$RESULTS/measured.json" &&
   cmp "$RESULTS/published.json" "$RESULTS/measured.json"
 ```
