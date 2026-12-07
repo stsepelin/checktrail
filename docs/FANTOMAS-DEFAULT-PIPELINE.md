@@ -87,6 +87,36 @@ the commit the debug documents' SourceLink names. The package declares the
 license expression `MIT` and ships no license file. N4 is therefore a copied
 package member. Its own producer (the FSharp.Core build) stays an open edge.
 
+## Assembly and notice follow-up
+
+The [follow-up measurement](measurements/fantomas-assembly-notices-2026-12-07.json)
+compares the five DLLs that differed between the replayed and the published
+Fantomas 8.0.7 packages. It reads the PE and CLI metadata according to ECMA-335
+and aligns methods by row, declaring type, name and signature. It compares each
+method's header, instruction bytes and exception sections at the recorded RVA.
+
+Four DLLs have identical method bodies. In Fantomas.FCS, 639 bodies have
+instruction byte differences. All of these differences are `ldstr` token
+operands. Resolving those operands in the user-string heap leaves two references
+to one changed `LexFilter.fs` source path. The whole DLL identities, metadata
+stream comparisons and PDB comparisons are recorded separately.
+
+The published and replayed Fantomas packages contain the same `.deps.json`.
+The 21 third-party runtime packages and FSharp.Core in that manifest each
+supply one exact DLL to both Fantomas packages. All 22 public NuGets passed
+`dotnet nuget verify --all` in the pinned SDK with network disabled and offline
+revocation mode. NuGet's content hash for each signed package equals the
+manifest's SHA-512. A one-byte change to EditorConfig's license kept the ZIP
+valid and failed signature verification with `NU3008`. The original verified
+again.
+
+The dependency packages contain nine named notice bodies. Five match a root
+notice at the source commit named by the signed package, with only CRLF-to-LF
+conversion for two. The measurement retains 19 root notice identities across
+16 source commits. It also retains the three Microsoft aggregate NOTICE files'
+identities and SemanticVersioning's package LICENSE identity. The aggregate
+notice sections and SemanticVersioning source commit remain open.
+
 ## Notices
 
 Each notice body below was fetched at its pinned commit. The record checks it
