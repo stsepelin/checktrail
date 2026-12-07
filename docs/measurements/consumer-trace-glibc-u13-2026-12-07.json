@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "profile": "glibc-u13",
+  "run": {
+    "url": "https://github.com/stsepelin/checktrail/actions/runs/47809418955",
+    "head": "a6313d31093601fc46b3488d627cc0dde790da25",
+    "githubAttempt": 1,
+    "conclusion": "failure",
+    "job": 146595682792,
+    "startedAt": "2026-12-07T13:38:22Z",
+    "completedAt": "2026-12-07T13:39:59Z"
+  },
+  "artifacts": [
+    {
+      "id": 16065493244,
+      "name": "original-glibc-u13-47809418955-1",
+      "bytes": 364521,
+      "sha256": "7edea74dafef72b8cf65af920d6c6128a21c7c307f3c12b2fb515f2efd830302"
+    },
+    {
+      "id": 16064933508,
+      "name": "consumer-trace-glibc-u13-47809418955-1",
+      "bytes": 10252,
+      "sha256": "d829766d630487fa6d8c6e3cbc86a5b3c4ac318a10f3a74c09002192e975c74e"
+    }
+  ],
+  "originalAttempt": {
+    "manifestSHA256": "5049d0db3bea31b1c97c91b66dccf87c15c766ce1617985648435d21eea98be6",
+    "manifestEntriesVerified": 45,
+    "unavailableEntries": 18,
+    "rawCommonReceiptSHA256": "68f107ebeb1b7abb712b6f9ca7d3b749f77ccc5855cf538e3cabd2683a3de2d2",
+    "rawJobLogSHA256": "126fc1e588cd2c2914d6363d8c3f64f03c5ef286883c2063fa72110873a83e31",
+    "binutilsDownloadStates": {
+      "matched": 22,
+      "failed": 1,
+      "cancelled": 3,
+      "unrun": 322
+    },
+    "failedDownload": "apt-archives/binutils/binutils-i686-linux-gnu_2.40-2_amd64.deb",
+    "boundedAttempts": 4,
+    "terminalTransportError": "UND_ERR_SOCKET (remote peer closed mid-response)",
+    "glibcProfileAdmissionCompleted": false,
+    "originalCommandStarted": false,
+    "replayComplete": false
+  },
+  "trace": {
+    "footerSHA256": "24cdb4810d6845f81bdb59afb1584180219a07f53be66ec8c6903e9c8786eef3",
+    "summarySHA256": "f89ff7c8715a4ae0a2f65a28dff7614356c19f477becbfc2e1343e98498b02c6",
+    "completeObserverCollection": true,
+    "scope": "Common preparation and observer probe containers. Three calls to Python and one unresolved process image in the observer control; no glibc package build invoked.",
+    "counts": {
+      "cgroups": 3,
+      "dockerEvents": 15,
+      "duplicates": 0,
+      "execs": 4,
+      "hashUnavailable": 15,
+      "hashed": 100,
+      "helperErrors": 0,
+      "lostEvents": 0,
+      "opens": 115,
+      "truncatedNames": 0,
+      "unexpectedTypes": 0,
+      "unparsed": 0
+    },
+    "qualifiesConsumerTrace": false
+  },
+  "classification": "Bounded retry stopped in common Binutils prerequisites. A04 stays open and no GCC 12 package selection follows from this trace.",
+  "gateAComplete": false
+}

@@ -390,7 +390,14 @@ from `snapshot.debian.org` was cut off mid-transfer on the hosted runner
 (`TypeError: terminated`), and the carrier refuses an incomplete batch. The
 observer's traces of both attempts are complete but cover only preparation
 containers, and a trace counts only with a successful native step, so none
-is bound.
+is bound. The bounded follow-up in
+[run 47809418955](https://github.com/stsepelin/checktrail/actions/runs/47809418955)
+also stopped in common input admission. The pinned Binutils i686 Debian package
+transfer disconnected in all four download attempts. No GLIBC preparation or
+build ran. Its two retained artifacts cover the setup probes and the failed input
+receipt. The [terminal record](measurements/consumer-trace-glibc-u13-2026-12-07.json)
+binds both archives by digest. A04 still requires equivalent evidence of the
+original u13 consumer.
 
 The other consumers have no trace yet, and their gaps stand:
 
