@@ -84,6 +84,12 @@ class Profiles(unittest.TestCase):
     def test_jline_native_without_its_engine_is_refused(self):
         self.refuses(lambda v: v['producers']['jline-native'].update(environment={}), 'jline-native OCI_EXE=docker only')
 
+    def test_dockcross_image_without_its_wrapper_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][1].pop('wrapper'), 'runs through its generated wrapper')
+
+    def test_direct_image_with_a_wrapper_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][0].update(wrapper='target/dockcross/x', wrapperSha256='a' * 64), 'only a dockcross image has one')
+
     def test_unpinned_dockcross_wrapper_is_refused(self):
         self.refuses(lambda v: v['producers']['jline-native']['images'][1].pop('wrapperSha256'), 'reviewed bytes')
 
@@ -506,22 +512,31 @@ class NativeTargets(unittest.TestCase):
         (self.work / 'bin').mkdir()
         for name in ('podman', 'docker'):
             tool = self.work / 'bin' / name; tool.write_text('#!/bin/sh\nexit 0\n'); tool.chmod(0o755)
-        self.invoked = []
-        saved = {k: getattr(C, k) for k in ('run_stage', 'quick', 'image_names', 'record_image')}
+        self.invoked = []; self.quick_calls = []; self.generated = self.WRAPPER; self.stops = {}
+        saved = {k: getattr(C, k) for k in ('run_stage', 'quick', 'image_names', 'record_image', 'build_environment')}
         self.addCleanup(lambda: [setattr(C, k, v) for k, v in saved.items()])
         reference = 'dockcross/linux-x86@sha256:' + 'f' * 64
         self.profile = {'environment': {}, 'outputs': [], 'images': [{'variable': 'linux-x86-digest', 'reference': reference,
                         'wrapper': 'target/dockcross/dockcross-linux-x86', 'targets': ['linux-x86'],
-                        'wrapperSha256': C.sha256_bytes(self.WRAPPER.encode())}]}
+                        'wrapperSha256': C.sha256_bytes(self.WRAPPER.encode())},
+                       {'variable': 'freebsd-crossbuild-digest', 'reference': 'empterdose/freebsd-cross-build@sha256:' + 'e' * 64,
+                        'targets': ['freebsd-x86']}]}
+        original = C.build_environment
+        C.build_environment = lambda profile, stage, roots, home: dict(original(profile, stage, roots, home), PATH=str(self.work / 'bin'))
 
         def run_stage(common, marker, name, argv, cwd, env, deadline, logs, budget, groups):
             self.invoked.append((name, env.get('OCI_EXE')))
             if name.startswith('wrapper-'):
                 target = self.copy / 'native' / self.profile['images'][0]['wrapper']
-                target.parent.mkdir(parents=True, exist_ok=True); target.write_text(self.WRAPPER)
-            return {'name': name, 'started': True, 'exitCode': 0, 'stopReason': None}
+                target.parent.mkdir(parents=True, exist_ok=True); target.write_text(self.generated)
+            return {'name': name, 'started': True, 'exitCode': 0, 'stopReason': self.stops.get(name)}
         C.run_stage = run_stage
-        C.quick = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, ('["' + reference + '"] sha256:4127').encode(), b'')
+
+        def quick(argv, **kw):
+            self.quick_calls.append(argv)
+            named = [a for a in argv if '@sha256:' in a]
+            return subprocess.CompletedProcess(argv, 0, ('["' + (named[0] if named else reference) + '"] sha256:4127').encode(), b'')
+        C.quick = quick
         C.image_names = lambda: set()
         C.record_image = lambda work, name: None
 
@@ -536,20 +551,42 @@ class NativeTargets(unittest.TestCase):
         return stages
 
     def test_wrapper_choosing_podman_never_runs_its_target(self):
-        original = C.build_environment
-        C.build_environment = lambda profile, stage, roots, home: dict(original(profile, stage, roots, home), PATH=str(self.work / 'bin'))
-        self.addCleanup(lambda: setattr(C, 'build_environment', original))
         stages = self.run_targets({})
         self.assertNotIn('target-linux-x86', [name for name, _ in self.invoked])
         row = [s for s in stages if s['name'] == 'target-linux-x86'][0]
         self.assertEqual((row['started'], row['stopReason']), (False, 'not-run')); self.assertIn('podman', row['notRunReason'])
 
     def test_wrapper_choosing_docker_runs_its_target(self):
-        original = C.build_environment
-        C.build_environment = lambda profile, stage, roots, home: dict(original(profile, stage, roots, home), PATH=str(self.work / 'bin'))
-        self.addCleanup(lambda: setattr(C, 'build_environment', original))
         self.run_targets({'OCI_EXE': 'docker'})
         self.assertIn(('target-linux-x86', 'docker'), self.invoked)
+        self.assertIn('target-freebsd-x86', [name for name, _ in self.invoked])
+
+    def test_malformed_wrapper_is_refused_and_later_images_still_run(self):
+        self.generated = '#!/usr/bin/env bash\necho no image line\n'
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        row = [s for s in stages if s['name'] == 'target-linux-x86'][0]
+        self.assertEqual((row['stopReason'], row['notRunReason']), ('not-run', 'wrapper differs from its reviewed bytes'))
+        self.assertIn('target-freebsd-x86', [name for name, _ in self.invoked])
+
+    def test_changed_wrapper_is_never_bound_to_an_image(self):
+        self.generated = self.WRAPPER.replace('if [ -z "$OCI_EXE" ]', 'OCI_EXE=\nif [ -z "$OCI_EXE" ]')
+        self.run_targets({'OCI_EXE': 'docker'})
+        self.assertFalse([argv for argv in self.quick_calls if argv[:2] == ['docker', 'tag']])
+        self.assertNotIn('target-linux-x86', [name for name, _ in self.invoked])
+
+    def test_deadline_during_wrapper_generation_keeps_the_window_reason(self):
+        self.stops['wrapper-linux-x86-digest'] = 'window-exhausted'
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        rows = {s['name']: s for s in stages if s['name'].startswith('target-')}
+        self.assertEqual({r['stopReason'] for r in rows.values()}, {'window-exhausted'})
+        self.assertEqual(set(rows), {'target-linux-x86', 'target-freebsd-x86'})
+        f = C.facet_outcomes(stages, outputs(present=False), WINDOW, ['target-linux-x86', 'target-freebsd-x86'])
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['controllerStoppedStages'], [])
+
+    def test_deadline_during_a_pull_keeps_the_window_reason(self):
+        self.stops['pull-linux-x86-digest'] = 'window-exhausted'
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        self.assertEqual({s['stopReason'] for s in stages if s['name'].startswith('target-')}, {'window-exhausted'})
 
 
 class Environment(unittest.TestCase):

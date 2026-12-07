@@ -1,7 +1,7 @@
 # Gate A A09: Scala, JDK, JLine, ASM and component producers
 
-Status: **open; three carriers dispatched, JLine native awaiting its bounded
-retry.** This is the A09 work package of the
+Status: **open; all four profiles dispatched once, JLine native awaiting its
+bounded retry.** This is the A09 work package of the
 [Gate A closure plan](GATE-A-CLOSURE-PLAN.md#3-ordered-work-ledger) for the JVM rows
 J1–J8 of the [A02 reconciliation](GATE-A-A02-RECONCILIATION.md#jvm). The
 `scala-asm`, `jline` and `scala` profiles ran once each on 2026-12-07; their run
@@ -15,11 +15,11 @@ section 5.5.
 
 | Row | Producer                   | Path to closure                                                        | State after this change                                                                                                                                 |
 | --- | -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| J1  | Scala 2.13.18              | Original release recipe in the `scala` carrier profile                 | Ready to dispatch. The ZIP's producer (scala/scala-dist) is a separate open edge.                                                                       |
-| J2  | scala-asm 9.9.0-scala-1    | Original `sbt` packaging in the `scala-asm` profile                    | Ready to dispatch.                                                                                                                                      |
+| J1  | Scala 2.13.18              | Original release recipe in the `scala` carrier profile                 | Ran once (run 47780107242); its run record is written separately. Do not dispatch again. The ZIP's producer (scala/scala-dist) is a separate open edge. |
+| J2  | scala-asm 9.9.0-scala-1    | Original `sbt` packaging in the `scala-asm` profile                    | Ran once (run 47778052079); its run record is written separately. Do not dispatch again.                                                                |
 | J3  | java-diff-utils 4.16       | Unchanged: scoped Temurin 8 facet, Zulu matrix open (R-JV3)            | Not touched by A09.                                                                                                                                     |
-| J4  | JLine 3.29.0 `jdk8` bundle | Original release build plus upstream CI tests in the `jline` profile   | Ready to dispatch.                                                                                                                                      |
-| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | Ready to dispatch.                                                                                                                                      |
+| J4  | JLine 3.29.0 `jdk8` bundle | Original release build plus upstream CI tests in the `jline` profile   | Ran once (run 47778499759); its run record is written separately. Do not dispatch again.                                                                |
+| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | First dispatch (run 47779230870) was a controller defect, not a measurement. One bounded retry remains under plan section 5.5.                          |
 | J6  | Scala bundled fonts        | Data-only binding and attribution                                      | All 27 members classified, none unbound ([record](measurements/scala-font-attribution-2026-12-03.json)). Source Code Pro's notice reference stays open. |
 | J7  | Temurin 8u504-b01          | Retained source build; consumed binary joined by publisher signature   | R-JV2 join verified ([record](TEMURIN-PUBLISHER-ATTESTATION.md)). Notice reconciliation and child edges stay open.                                      |
 | J8  | Temurin 25.0.4+7 Alpine    | Retained source build; consumed binaries joined by publisher signature | R-JV8 archive pinned, R-JV2 join verified, `legal/` inventoried, work volume disposed. Notice reconciliation and child edges stay open.                 |

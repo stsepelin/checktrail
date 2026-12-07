@@ -116,7 +116,10 @@ def validate_profiles(value):
             need(sorted(targets) == sorted(o['target'] for o in producer['outputs']), 'each target has exactly one output')
             need(all(re.fullmatch('[a-z0-9-]+(/[a-z0-9-]+)?@sha256:[0-9a-f]{64}', i['reference']) for i in producer['images']), 'images are pinned by digest')
             need(len(producer['headers']) == 3 and all(HEX64.fullmatch(h['sha256']) for h in producer['headers']), 'JNI header pins')
-            need(all(HEX64.fullmatch(i.get('wrapperSha256', '')) for i in producer['images'] if i.get('wrapper')), 'every dockcross wrapper is pinned to its reviewed bytes')
+            for i in producer['images']:
+                dockcross = i['reference'].startswith('dockcross/')
+                need(dockcross == bool(i.get('wrapper')), 'a dockcross image runs through its generated wrapper, and only a dockcross image has one: ' + i['variable'])
+                need(not dockcross or HEX64.fullmatch(i.get('wrapperSha256', '')), 'every dockcross wrapper is pinned to its reviewed bytes')
     return value
 
 
@@ -835,6 +838,12 @@ def run_profile(common, marker, profile, producer, deadline, logs, home, budget,
         native_targets(common, marker, profile, copy, deadline, logs, budget, groups, home, copies, stages)
 
 
+def remaining_targets(profile, image, after=None):
+    """This image's targets (those after `after`, if given) and every later image's."""
+    own = image['targets'][image['targets'].index(after) + 1:] if after else image['targets']
+    return own + [t for later in profile['images'][profile['images'].index(image) + 1:] for t in later['targets']]
+
+
 def not_run_targets(targets, reason, stop='not-run'):
     """Every selected target stays a required row, so an unrun target cannot read as complete.
 
@@ -874,6 +883,9 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
             record_image(marker['work'], image['reference']); created.append(image['reference'])
         pull = run_stage(common, marker, 'pull-' + image['variable'], ['docker', 'pull', image['reference']], copy / 'native', env, deadline, logs, budget, groups)
         pull['required'] = False; pull['image'] = image['reference']; stages.append(pull)
+        if pull['stopReason'] == 'window-exhausted':
+            stages += not_run_targets(remaining_targets(profile, image), 'the window ended during the image pull', 'window-exhausted')
+            return
         if pull['stopReason'] == 'teardown-incomplete':
             stages += not_run_targets(image['targets'], 'teardown of the pull did not complete')
             return
@@ -884,9 +896,24 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
         if blocked is None and image.get('wrapper'):
             gen = run_stage(common, marker, 'wrapper-' + image['variable'], ['make', image['wrapper']], copy / 'native', env, deadline, logs, budget, groups)
             gen['required'] = False; stages.append(gen)
+            if gen['stopReason'] == 'window-exhausted':
+                stages += not_run_targets(remaining_targets(profile, image), 'the window ended during wrapper generation', 'window-exhausted')
+                return
             blocked = 'wrapper image not bound to the declared digest'
-            if gen['exitCode'] == 0 and gen['stopReason'] is None and contained_regular(copy / 'native', image['wrapper']):
-                name = wrapper_image((copy / 'native' / image['wrapper']).read_text(errors='replace'))
+            body = (copy / 'native' / image['wrapper']).read_bytes() if contained_regular(copy / 'native', image['wrapper']) else None
+            if body is not None:
+                gen['wrapperIdentity'] = {'bytes': len(body), 'sha256': sha256_bytes(body)}
+            if body is not None and sha256_bytes(body) != image['wrapperSha256']:
+                # Unreviewed wrapper bytes are neither parsed nor bound to an image.
+                blocked = 'wrapper differs from its reviewed bytes'
+            elif gen['exitCode'] == 0 and gen['stopReason'] is None and body is not None:
+                try:
+                    name = wrapper_image(body.decode('utf-8', 'replace'))
+                except Refusal:
+                    name = None; blocked = 'reviewed wrapper names no single image'
+            else:
+                name = None
+            if blocked == 'wrapper image not bound to the declared digest' and body is not None and name:
                 registry = quick(['docker', 'buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest.Digest}}', name], timeout=120, check=False)
                 if name in image_names():
                     tagged = subprocess.CompletedProcess([], 1)
@@ -896,8 +923,6 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
                     tagged = quick(['docker', 'tag', image['reference'], name], check=False)
                 gen['wrapperImage'] = {'name': name, 'boundToDeclaredDigest': image['reference'], 'tagExit': tagged.returncode,
                                        'registryDigestOfName': registry.stdout.decode().strip().strip('"') if registry.returncode == 0 else None}
-                body = (copy / 'native' / image['wrapper']).read_bytes()
-                gen['wrapperIdentity'] = {'bytes': len(body), 'sha256': sha256_bytes(body)}
                 gen['wrapperEngine'] = wrapper_engine(body.decode('utf-8', 'replace'), env, lambda name: shutil.which(name, path=env['PATH']))
                 if tagged.returncode == 0:
                     blocked = wrapper_blocked(body, image['wrapperSha256'], env, lambda name: shutil.which(name, path=env['PATH']))
@@ -909,7 +934,7 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
             row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', 'make ' + target, '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
             row['required'] = True; row['target'] = target; row['prebuiltRemovedBeforeRun'] = removed; stages.append(row)
             if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
-                rest = image['targets'][image['targets'].index(target) + 1:] + [t for later in profile['images'][profile['images'].index(image) + 1:] for t in later['targets']]
+                rest = remaining_targets(profile, image, after=target)
                 stages += not_run_targets(rest, 'an earlier stage ' + row['stopReason'], 'window-exhausted' if row['stopReason'] == 'window-exhausted' else 'not-run')
                 return
         for name in created:
