@@ -10,8 +10,8 @@
   "historicalByteEqualityClaimed": false,
   "observedAt": "2026-12-04T22:53:56+00:00",
   "verifier": {
-    "bytes": 169226,
-    "sha256": "b643d07840207358abd92a91bd35449e16459d7efc7e554ec5b51d7f5133f8ef",
+    "bytes": 167415,
+    "sha256": "b7d77389fbe0307b71c0045e5fea7c78cbc9877445620f743c252cdbd047fb57",
     "path": "scripts/producer-qualification/gcc12-attestation.py"
   },
   "selectionRule": {
