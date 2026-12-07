@@ -1836,6 +1836,33 @@ class CommittedRecord(unittest.TestCase):
             del document['noticeChains']
         self.changed_repository(m.GCC_DEFAULTS_REFERENCE, change, 'Gcc-defaults wrapper and notice evidence differs from its pin')
 
+    def test_fresh_record_cannot_reclassify_a_selected_wrapper_as_gcc12(self):
+        path = '/usr/bin/g++'
+        self.assertTrue(self.outcome(self.record))
+        edge = next(edge for edge in self.record['childEdges'] if edge['path'] == path)
+        self.record['childEdges'].remove(edge)
+        package = next(row for row in self.record['packages'] if row['package'] == 'g++-12')
+        owner = {key: package[key] for key in ('package', 'source', 'version')}
+        package['consumedFiles'].append({'path':path,'physicalPath':path,'type':'symlink','linkname':edge['linkname'],
+                                         'targetMatches':True,'consumers':edge['consumers'],'use':['symlink-on-executed-path']})
+        package['consumedFiles'].sort(key=lambda row: row['path'])
+        package['consumerEdges'] = sorted(set(package['consumerEdges']) | set(edge['consumers']))
+        for consumer in self.record['consumers']:
+            for entry in consumer['executedEntryPoints'] + consumer['candidateEntryPoints']:
+                for hop in entry['symlinkHops']:
+                    if hop['physicalPath'] == path:
+                        hop['owner'] = owner
+        self.refused(self.record, 'Child edges must contain both selected GCC wrapper paths exactly once')
+
+    def test_historical_attestation_needs_the_repository_verifier(self):
+        historical = json.loads(RECORD_PATH.read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / m.VERIFIER_PATH
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'changed checkout 137')
+            self.refused(historical, 'Running verifier differs from the repository copy', root)
+
     def test_child_edge_bound_to_a_record_of_another_producer_is_refused(self):
         other = 'docs/measurements/binutils-original-producer-2026-11-16.json'
         source_identity = ('glibc', '2.36-9+deb12u13')

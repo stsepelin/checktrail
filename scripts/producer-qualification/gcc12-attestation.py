@@ -1422,6 +1422,11 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
         require(edge.get('archiveComparison') == CHILD_ARCHIVE_COMPARISON, 'Child edge claims an archive comparison A04 did not perform: ' + edge['path'])
         require(edge['consumers'], 'Child edge without a consumer')
 
+    if consumers is CONSUMERS:
+        wrappers = [edge['path'] for edge in record['childEdges'] if edge['path'] in GCC_DEFAULTS_LINKS]
+        require(sorted(wrappers) == sorted(GCC_DEFAULTS_LINKS),
+                'Child edges must contain both selected GCC wrapper paths exactly once')
+
     source = record['source']
     data, rows = source_files(source['sourcesStanza'])
     require(stanza_sha256(source['sourcesStanza']) == source['sourcesStanzaSha256'], 'Sources stanza hash differs')
@@ -2405,8 +2410,8 @@ def check_against_in_release(record, raw):
 def cross_check(record, root):
     """Bind the record to the repository records it reuses, and refuse a stale verifier."""
     root = Path(root)
-    verifier = (root / VERIFIER_PATH).read_bytes()
-    require(record['verifier'] == dict(identity(verifier), path=VERIFIER_PATH) or historical_attestation(record),
+    verifier = running_verifier(root)
+    require(record['verifier'] == dict(verifier, path=VERIFIER_PATH) or historical_attestation(record),
             'Record was produced by a different verifier revision')
     require(record['requirements']['a02DependencyClosed'] == a02_requirement((root / PLAN_PATH).read_text()),
             'A02 dependency differs from the closure plan ledger')
