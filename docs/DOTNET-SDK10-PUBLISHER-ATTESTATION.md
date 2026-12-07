@@ -405,11 +405,14 @@ With `--repository`, it also binds the record to:
 
 - the plan ledger. `verify` and `check-record` derive the A02 requirement from
   the A02 row of the [ordered work ledger](GATE-A-CLOSURE-PLAN.md#3-ordered-work-ledger),
-  and refuse a record that states another one. Only that row counts, and
-  only the first bold span of its work cell, so an open row that says when it
-  will be closed stays open. A closed A02 counts only when the
+  and refuse a record that states another one. Only that row of the one
+  section headed exactly `## 3. Ordered work ledger` counts, as rendered:
+  rows in HTML comments or fenced blocks are ignored. Its state is the first
+  bold span of its work cell, so an open row that says when it will be closed
+  stays open. A closed A02 counts only when the
   [A02 reconciliation record](GATE-A-A02-RECONCILIATION.md) has exactly one
-  N8 row and that row cites this record; otherwise the record is refused.
+  rendered N8 row and that row cites this record, as a code span holding its
+  repository path or its `PQ/` form; otherwise the record is refused.
   A ledger that lists A05 as closed is refused unless the record closes it;
 - the SDK 10 producer profile;
 - the retained arm64 archive selection and its notice copies;

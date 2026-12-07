@@ -10,8 +10,8 @@
   "historicalByteEqualityClaimed": false,
   "observedAt": "2026-12-07T08:24:28Z",
   "verifier": {
-    "bytes": 145480,
-    "sha256": "9a25c5b843c2c5862c1872438a30aa51cccbd3502040caec6cd4170170c49485",
+    "bytes": 146173,
+    "sha256": "fe331ba14069c62bb23cbb1cc38d9d1bdb45045a0a769732acbc5000e8b3cde6",
     "path": "scripts/producer-qualification/dotnet-sdk10-attestation.py"
   },
   "operatorExecution": {
@@ -325,7 +325,7 @@
       "purpose": "codesign",
       "opensslVersion": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)",
       "systemTrustStoreUsed": false,
-      "verifiedAt": "2026-12-07T08:24:39Z",
+      "verifiedAt": "2026-12-07T08:33:05Z",
       "meaning": "openssl cms -verify -binary over the exact bytes served, trusting only the pinned root; the signer certificate is pinned and must carry the code-signing purpose. Validity is checked at verifiedAt; revocation and the RFC 3161 timestamp token are not checked."
     },
     "openpgp": {

@@ -2398,8 +2398,29 @@ class LedgerControls(unittest.TestCase):
             m.a02_requirement(ledger().replace('| A02 | Reconcile', '| A2 | Reconcile'), A02_RECONCILIATION)
         with self.assertRaisesRegex(m.Refused, 'no single A02 row'):
             m.a02_requirement(ledger().replace('| A05 | Close', '| A02 | Close'), A02_RECONCILIATION)
-        with self.assertRaisesRegex(m.Refused, 'no ordered work ledger'):
+        with self.assertRaisesRegex(m.Refused, 'no single ordered work ledger'):
             m.a02_requirement(ledger().replace('## 3. Ordered work ledger', '## 3. Work'), A02_RECONCILIATION)
+        with self.assertRaisesRegex(m.Refused, 'no single ordered work ledger'):
+            m.a02_requirement(ledger() + '\n## 3. Ordered work ledger\n', A02_RECONCILIATION)
+        with self.assertRaisesRegex(m.Refused, 'no single A02 row'):
+            m.a02_requirement(ledger().replace('| A02 | Reconcile producer facets. **Closed** (2026-12-03): record checked. | A01 |',
+                                               '<!--\n| A02 | Reconcile producer facets. **Closed** (2026-12-03). | A01 |\n-->'), A02_RECONCILIATION)
+
+    def test_commented_fenced_and_archived_ledgers_do_not_close_a02(self):
+        closed_row = '| A02 | Reconcile producer facets. **Closed** (2026-12-03). | A01 |'
+        open_ledger = ledger('**Open.**')
+        variants = (
+            open_ledger.replace('| A05 |', '<!-- %s -->\n| A05 |' % closed_row),
+            open_ledger.replace('| A05 |', '```markdown\n%s\n```\n| A05 |' % closed_row),
+            open_ledger.replace('# Plan\n', '# Plan\n\n## 3. Ordered work ledger (archived)\n\n| ID | Work |\n| -- | ---- |\n%s\n' % closed_row),
+        )
+        for text in variants:
+            self.assertIn(closed_row, text)
+            self.assertEqual(m.a02_requirement(text, A02_RECONCILIATION), m.A02_OPEN)
+
+    def test_open_reason_keeps_the_v1_wording(self):
+        # The 2026-12-03 v1 record carries this reason and stays valid on its own.
+        self.assertEqual(m.A02_OPEN, {'state': 'not-verified', 'reason': 'The closure plan makes A05 closure depend on A02, which is open.'})
         with self.assertRaisesRegex(m.Refused, 'A02 ledger row states no state'):
             m.a02_requirement(ledger('Reconciled.'), A02_RECONCILIATION)
 
@@ -2408,6 +2429,9 @@ class LedgerControls(unittest.TestCase):
             ('| N8 | SDK', '| N9 | SDK'),
             ('dotnet-sdk10-publisher-attestation.v1.json`,', 'gcc12-publisher-attestation.v1.json`,'),
             ('| N6 | reference pack', '| N8 | reference pack'),
+            ('`PQ/dotnet-sdk10-publisher-attestation.v1.json`', '`PQ/dotnet-sdk10-publisher-attestation.v1.json.bak`'),
+            ('`PQ/dotnet-sdk10-publisher-attestation.v1.json`', 'PQ/dotnet-sdk10-publisher-attestation.v1.json'),
+            ('| N8 | SDK 10.0.401 |', '<!-- | N8 | SDK 10.0.401 | -->\n| N9 | SDK 10.0.401 |'),
         )
         for old, new in changes:
             self.assertIn(old, A02_RECONCILIATION)
