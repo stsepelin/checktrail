@@ -369,10 +369,16 @@
           "bytes": 30236164,
           "installedMatches": 66
         }
-      ]
+      ],
+      "comparisonCustody": "retained-elsewhere"
     },
     "scope": "Delivery evidence for the selected 1.98.1 compiler artifacts and the installed arm64 image toolchain.",
-    "gateARow": "R7"
+    "gateARow": "R7",
+    "separateGnuExtensionToolchain": {
+      "componentPins": "scripts/rust-extension-components.json",
+      "measurement": "docs/measurements/rust-extensions-2026-10-09.json",
+      "target": "aarch64-unknown-linux-gnu"
+    }
   },
   "remaining": [
     "Reconcile the complete notices and actual remaining SDK, tool, source and bootstrap child inputs before closing A06.",
