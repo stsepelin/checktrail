@@ -173,7 +173,20 @@
     "immutableRelease": {
       "predicateType": "https://in-toto.io/attestation/release/v0.2",
       "releaseId": "375958097",
-      "verifiedReceiptSha256": "5e5999ace8619d9464ce46208cebeba887ae024c3b23029e3d39450fccb947ce"
+      "verifiedReceiptSha256": "5e5999ace8619d9464ce46208cebeba887ae024c3b23029e3d39450fccb947ce",
+      "bundlePath": "docs/measurements/wasmtime48-c-api-attestations-2026-12-07/release.jsonl",
+      "bundleSha256": "0fe69df2d21da957a0c63e715e7ead9b74368f78ae226ee72a1c7a8e1ddadf85",
+      "replayArgv": [
+        "gh",
+        "release",
+        "verify-asset",
+        "v48.0.1",
+        "wasmtime-v48.0.1-aarch64-macos-c-api.tar.xz",
+        "--repo",
+        "bytecodealliance/wasmtime",
+        "--format",
+        "json"
+      ]
     },
     "signedBuild": {
       "predicateType": "https://slsa.dev/provenance/v1",
@@ -185,7 +198,29 @@
       "bundleSha256": "933e0241ed82af1d0301f26f4cb0c67f2bdabf4a224a39128f00b1b5a391cb64",
       "wrongSourceRejected": true,
       "changedArchiveRejectedWithSameBundle": true,
-      "restoredArchiveVerified": true
+      "restoredArchiveVerified": true,
+      "bundlePath": "docs/measurements/wasmtime48-c-api-attestations-2026-12-07/build.jsonl",
+      "replayArgv": [
+        "gh",
+        "attestation",
+        "verify",
+        "wasmtime-v48.0.1-aarch64-macos-c-api.tar.xz",
+        "--repo",
+        "bytecodealliance/wasmtime",
+        "--signer-workflow",
+        "bytecodealliance/wasmtime/.github/workflows/publish-artifacts.yml",
+        "--source-ref",
+        "refs/tags/v48.0.1",
+        "--source-digest",
+        "7bac2c2775808aaec5d4aa5627a5e447b51102cf",
+        "--deny-self-hosted-runners",
+        "--bundle",
+        "docs/measurements/wasmtime48-c-api-attestations-2026-12-07/build.jsonl",
+        "--custom-trusted-root",
+        "docs/measurements/artifact-identities-2026-10-21/sigstore-trusted-root.jsonl",
+        "--format",
+        "json"
+      ]
     }
   },
   "license": {
