@@ -402,7 +402,7 @@ has the detail. No JVM row closes.
 | W10 | Three LLVM patches applied to the sysroot runtimes: `llvm-pr-168449.patch`, `llvm-pr-186054.patch`, `llvm-undo-part-of-194317.patch` | wasi-sdk `5a0bf653` `cmake/wasi-sdk-sysroot.cmake:337-341`; blobs `f5b87384…`, `61ffe2ef…`, `a5c74c03…` in `src/`; added to section 4 by this record | Git blob identities only | n/a (part of W1's build) | n/a | **missing** | W4 | none on `main` | Retain the patch bytes with W1's build |
 | W11 | `wasi-preview1-component-adapter-provider` 46.0.3, a Wasmtime-project adapter embedded in `wasm-component-ld` | crates.io: `wasm-component-ld` 0.5.30 requires `^46.0.1`; the reconstructed lock selects 46.0.3 (`WSB/inputs.json:355-361`); added to section 4 by this record | registry checksum in the lock, as W5 | **missing**: the original build and crate publication job metadata are retained; detailed logs and build archive are unavailable | **verified-in-repo (scoped)**: all three crate WASM members match the publisher's signed v46.0.3 release assets | **missing** (partial): exact source LICENSE joins the crate's declared Apache-2.0 with LLVM exception; complete adapter notices open | W15 writes the three adapter variants | [`wasi-sdk34-selected-inputs-2026-12-07.json`](measurements/wasi-sdk34-selected-inputs-2026-12-07.json) | Reconcile the build environment and remaining notices |
 | W12 | Rust 1.96.0 aarch64-apple-darwin (rustc, cargo, rust-std; dist 2026-05-28), which builds W5 and resolves its crates | `WSB/inputs.json:819-857`; the Rust of the inferred original image (`:534-538`), with publisher archives standing in for the image install (`:500`); `WSB/cargo-resolution.json:35`; added to section 4 by this record | rustc 67,773,712 B `1bb7b0ba…`, cargo 8,865,716 B `c0428581…`, rust-std 27,477,148 B `439c4f71…` | n/a (publisher toolchain input to W1) | **verified-in-repo (delivery)**: all three acquired archives match the archived W1 receipt, the publisher's signed dated manifest and their detached signatures | **missing** (partial): 12 named notice occurrences match source; two generated copyright reports retained | Rust release signing key and signed source archive | [`wasi-sdk34-selected-inputs-2026-12-07.json`](measurements/wasi-sdk34-selected-inputs-2026-12-07.json) | Reconcile the two generated reports and complete notice attribution |
-| W13 | W1's carrier build tools: CMake 4.3.4 macos-universal, Ninja 1.13.2 mac and ccache 4.14 darwin, with the runner's `git`, `python3`, `pkg-config` and GNU tar 1.35 | `WSB/inputs.json:858-891` (archives), `:542-550` (host tools); the CMake and Ninja of the inferred original image (`:530-537`); ccache is upstream's darwin release, not the image's Homebrew bottle (`:499`); added to section 4 by this record | CMake 87,477,171 B `bf6647c7…`, Ninja 314,051 B `c9904867…`, ccache 2,203,957 B `353a81ea…`; the host tools are runner-provided | **missing** (partial): the ccache tagged Darwin build, signing and draft upload succeeded in run 32629401446. The intermediate bytes and original CMake/Ninja build evidence remain open. | **verified-in-repo (scoped delivery)**: all three archives rehash to W1’s actual receipts. CMake and ccache also verify under their publisher signature keys. The W1 receipt binds all four host tool identities. | **missing** (partial): ten CMake notice and attribution files and ccache’s GPL body match source. The ccache docs job uses Asciidoctor and Pandoc to generate the license and authorship files. Generator identities and host tool notices stay open. Ninja’s archive carries the binary and the release source carries COPYING. | ccache Darwin selects xxHash 0.8.3, zstd 1.5.7, hiredis 1.4.1 and bundled inputs. The record pins the three download sources and identifies system-or-vendored choices still to confirm. | [WASI build tool record](measurements/wasi-sdk34-build-tools-2026-12-07.json) | Qualify remaining producers, selected inputs and notice joins. |
+| W13 | W1's carrier build tools: CMake 4.3.4 macos-universal, Ninja 1.13.2 mac and ccache 4.14 darwin, with the runner's `git`, `python3`, `pkg-config` and GNU tar 1.35 | `WSB/inputs.json:858-891` (archives), `:542-550` (host tools); the CMake and Ninja of the inferred original image (`:530-537`); ccache is upstream's darwin release, not the image's Homebrew bottle (`:499`); added to section 4 by this record | CMake 87,477,171 B `bf6647c7…`, Ninja 314,051 B `c9904867…`, ccache 2,203,957 B `353a81ea…`; the host tools are runner-provided | **missing** (partial): the ccache tagged Darwin build, signing and draft upload succeeded in run 32629401446. The intermediate bytes and original CMake/Ninja build evidence remain open. | **verified-in-repo (scoped delivery)**: all three archives rehash to W1’s actual receipts. CMake and ccache also verify under their publisher signature keys. The W1 receipt binds all four host tool identities. | **missing** (partial): ten CMake notice and attribution files and ccache’s GPL body match source. The ccache docs job uses Asciidoctor and Pandoc to generate the license and authorship files. The signed release names Asciidoctor 2.0.20. The matched Ubuntu Asciidoctor and Pandoc 3.1.3 packages reproduce all nine documents and retain packaged copyright files. The original host package receipts and other host notices remain open. Ninja’s archive carries the binary and the release source carries COPYING. | ccache Darwin selects xxHash 0.8.3, zstd 1.5.7, hiredis 1.4.1 and bundled inputs. The record pins the three download sources and identifies system-or-vendored choices still to confirm. | [WASI build tool record](measurements/wasi-sdk34-build-tools-2026-12-07.json); [ccache documentation replay](measurements/ccache414-signed-doc-replay-2026-12-07.json) | Qualify remaining producers, selected inputs and notice joins. |
 | W14 | Wasm Tools 1.257.0 aarch64-macos | Run 47463490759 observed five unpinned URL downloads by wasi-libc `2e6fb9d8` for component embedding; added to section 4 on 2026-12-07 | archive 5,149,129 B `f0a585f2…`, source `4a81bc1c` | **missing**: successful original macOS build metadata; logs and original job archive unavailable | **verified-in-repo (delivery)**: exact immutable release archive with build-publication and release signatures; historical receipt bytes unavailable | **missing** (partial): the three original archive license bodies match the tagged source | Original Wasm Tools macOS build inputs remain open | [`wasi-sdk34-selected-inputs-2026-12-07.json`](measurements/wasi-sdk34-selected-inputs-2026-12-07.json) | Join original build environment, download bodies and remaining notices |
 | W15 | Wasm Tools 1.0.27 x86_64-linux | Original Wasmtime adapter job 96503028523's `Install wasm-tools` before `metadata add` | current archive 5,269,822 B `12876322…`; source `861bfaa8` | **missing**: original Wasm Tools source build | **missing** (partial): current archive retained. The older mutable release has no asset digest and attestation lookup returned 404 | **missing** (partial): exact archive LICENSE matches tagged source | Original Wasm Tools Linux build inputs remain open | [`wasi-sdk34-selected-inputs-2026-12-07.json`](measurements/wasi-sdk34-selected-inputs-2026-12-07.json) | Join historical consumption, source build and complete notices |
 <!-- prettier-ignore-end -->
@@ -422,6 +422,49 @@ All three independently acquired source archives match those pins. Their
 original builder and complete notice joins remain open.
 Ninja's current publisher asset digest matches the exact W1 acquisition
 receipt. Its original build and publisher signature evidence remain open.
+
+### ccache 4.14 documentation generators
+
+The [ccache documentation replay](measurements/ccache414-signed-doc-replay-2026-12-07.json)
+binds the signed source and Darwin archives to the
+[original documentation job](https://github.com/ccache/ccache/actions/runs/32629401446/job/97169708748).
+The tagged workflow installs Asciidoctor and Pandoc on Ubuntu 24.04. Retained
+job metadata records successful preparation, document generation and upload.
+The original job-log endpoint returned HTTP 410.
+
+Four HTML documents and the man page name Asciidoctor 2.0.20. The HTML footer
+timestamp matches the original preparation step's start. Signed Ubuntu
+indexes at that timestamp list Asciidoctor 2.0.20-1 and Pandoc 3.1.3+ds-2.
+The replay verifies the exact packages and retains their packaged copyright
+files. It uses Asciidoctor with the measured local Ruby runtime and the
+verified Ubuntu AMD64 Pandoc executable in an offline container.
+
+All four HTML documents, the man page and all four Markdown documents
+reproduce byte for byte from the signed source archive. Changing the supplied
+release revision to 4.15 produces a different license document. The document
+generated with revision 4.14 matches again. The original host's installed
+package receipts, linked ccache inputs and complete notice coverage remain open.
+
+The operator retains the signed releases, Ubuntu snapshot indexes, packages
+and replay under `ccache414-signed-doc-replay-2026-12-07`. Set `CUSTODY` to
+the verified physical bundle and `RESULTS_ROOT` to a private directory. The
+replay uses the recorded Ubuntu AMD64 Docker image, Ruby 2.6.10,
+`/opt/homebrew/opt/openssl@4/bin/openssl`, GnuPG, Python 3.9 or newer and `jq`.
+
+```sh
+RECORD=docs/measurements/ccache414-signed-doc-replay-2026-12-07.json
+RESULTS=$(mktemp -d "$RESULTS_ROOT/ccache414-docs.XXXXXXXX") &&
+  CUSTODY_SHA256=$(jq -er .custodyManifestSha256 "$RECORD") &&
+  PROGRAM_SHA256=$(shasum -a 256 "$CUSTODY/replay.sh" | cut -d' ' -f1) &&
+  test "$PROGRAM_SHA256" = "$(jq -er .replayProgramSha256 "$RECORD")" &&
+  bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RESULTS" &&
+  REPLAY_SHA256=$(shasum -a 256 "$RESULTS/measurement.json" | cut -d' ' -f1) &&
+  test "$REPLAY_SHA256" = "$(jq -er .replaySha256 "$RECORD")" &&
+  jq -S 'del(.replaySha256, .replayProgramSha256, .custodyManifestSha256)' \
+    "$RECORD" > "$RESULTS/published.json" &&
+  jq -S . "$RESULTS/measurement.json" > "$RESULTS/measured.json" &&
+  cmp "$RESULTS/published.json" "$RESULTS/measured.json"
+```
 
 ## Binaryen
 
