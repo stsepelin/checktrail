@@ -83,13 +83,14 @@ def run(selection,selection_body,output,opener=None,clock=None,token=None):
  raw_directory=top.root/'raw-commits';raw_directory.mkdir(mode=0o700)
  allowed={url for row in selection['sources'] for url in urls(row)}
  m.need(len(allowed)==24,'Selected requests are not unique')
- parent_client=m.Client(parent,budget,allowed,opener,token);nested_client=m.Client(nested,budget,allowed,opener,token)
  def authentication():
   rows=parent.request_rows+nested.request_rows
   return {'scheme':'bearer-token' if token else 'none','authenticatedRequests':sum(1 for x in rows if x.get('authenticated')),'unauthenticatedRequests':sum(1 for x in rows if not x.get('authenticated')),'tokenRetained':False}
  raw_rows=[];cohort={'schemaVersion':1,'selectionSHA256':m.digest(selection_body),'state':'incomplete','sourceCodeExecuted':False,'producerComplete':False,'fullOriginalNoticeClosure':False,'publisherSignaturesLocallyVerified':False,'gateAComplete':False}
  top.json('INTAKE-PENDING.json',cohort);top.json('INTAKE.json',cohort)
  try:
+  # Token validation runs inside the guarded operation so a refusal keeps its receipt.
+  parent_client=m.Client(parent,budget,allowed,opener,token);nested_client=m.Client(nested,budget,allowed,opener,token)
   roots=[]
   for row in selection['sources'][:7]:roots.append(source(row,parent,budget,parent_client,raw_directory,raw_rows))
   m.need({x['path']:x['commit'] for x in roots[0]['typedGitlinkInventory']}=={r['mountPath']:r['commit'] for r in selection['sources'][1:7]},'Selected main recursive Gitlink inventory differs')

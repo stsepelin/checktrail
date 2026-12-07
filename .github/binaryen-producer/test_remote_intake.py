@@ -144,12 +144,22 @@ class TokenScope(unittest.TestCase):
   policy,body,bodies=fixture();opener=Opener(bodies);result=r.run(policy,body,self.root/'out',opener)
   self.assertTrue(all('Authorization' not in h for h in opener.headers))
   self.assertEqual(result['apiAuthentication'],{'scheme':'none','authenticatedRequests':0,'unauthenticatedRequests':24,'tokenRetained':False})
- def test_malformed_token_refuses_before_any_request(self):
+ def test_malformed_token_refuses_before_any_request_and_keeps_a_receipt(self):
   policy,body,bodies=fixture()
   for token in ['short','ghs_'+'a'*30+'\nX-Injected: 1','ghs_ '+'a'*30,'']:
-   opener=Opener(bodies)
-   with self.subTest(token=token),self.assertRaisesRegex(ValueError,'Malformed API token'):r.run(policy,body,self.root/('out-'+str(len(token))),opener,token=token)
-   self.assertEqual(opener.calls,[])
+   opener=Opener(bodies);out=self.root/('out-'+str(len(token)))
+   with self.subTest(token=token):
+    with self.assertRaisesRegex(ValueError,'Malformed API token'):r.run(policy,body,out,opener,token=token)
+    self.assertEqual(opener.calls,[])
+    receipt=json.loads((out/'INTAKE.json').read_bytes())
+    self.assertEqual((receipt['state'],receipt['failure'],receipt['actualRequestsAndBytes']['requests']),('incomplete','ValueError: Malformed API token',0))
+    if token:self.assertNotIn(token.encode(),(out/'INTAKE.json').read_bytes())
+ def test_worker_hands_the_environment_token_to_the_first_metadata_request(self):
+  policy,body,bodies=fixture();opener=Opener(bodies)
+  with mock.patch.object(r,'load_selection',return_value=(policy,body)),mock.patch.object(m,'opener_chain',return_value=opener),mock.patch.dict(os.environ,{'CHECKTRAIL_GITHUB_API_TOKEN':TOKEN}):
+   result=r.worker('synthetic-selection.json',self.root/'out')
+  self.assertTrue(opener.calls[0].startswith('https://api.github.com/'));self.assertEqual(opener.headers[0].get('Authorization'),'Bearer '+TOKEN)
+  self.assertEqual(result['apiAuthentication']['authenticatedRequests'],16)
  def redirecting(self):
   seen=[]
   class Fake(urllib.request.HTTPSHandler):

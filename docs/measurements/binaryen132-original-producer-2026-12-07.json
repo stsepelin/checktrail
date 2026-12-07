@@ -21,13 +21,20 @@
     "stage": "Acquire exact official source inputs as inert data",
     "originalCommandsStarted": false,
     "section2aMeasurement": false,
-    "refusal": "HTTPError: HTTP Error 403: rate limit exceeded",
+    "refusal": {
+      "category": "http-error",
+      "httpStatus": 403,
+      "reason": "rate limit exceeded"
+    },
     "sourceBuildFacetEstablished": false,
     "dispatchedAgain": false
   },
   "jobs": [
     {
       "name": "producer",
+      "runId": 47777798831,
+      "runAttempt": 1,
+      "headSha": "aadf33471a920594031ae1c5ca0c7a463209658e",
       "runner": "GitHub Actions 1000073642",
       "labels": ["macos-15"],
       "conclusion": "failure",
@@ -131,7 +138,11 @@
   ],
   "intake": {
     "state": "incomplete",
-    "failure": "HTTPError: HTTP Error 403: rate limit exceeded",
+    "failure": {
+      "category": "http-error",
+      "httpStatus": 403,
+      "reason": "rate limit exceeded"
+    },
     "requests": 1,
     "archiveRequests": 0,
     "archiveBytes": 0,
