@@ -1,0 +1,419 @@
+{
+  "schemaVersion": 1,
+  "scope": "A08 WASI SDK 34 arm64-macos original producer, attempt 2 (the bounded retry); aggregate public record",
+  "selection": "wasi-sdk-34.0-arm64-macos",
+  "run": 47463490759,
+  "attempt": 1,
+  "job": 145494472280,
+  "head": "5887862377284518b3606df8b00e9b15b70b1326",
+  "url": "https://github.com/stsepelin/checktrail/actions/runs/47463490759",
+  "runner": {
+    "label": "macos-15",
+    "image": "macos-15-arm64",
+    "imageVersion": "20261130.0572.1",
+    "name": "GitHub Actions 1000072310"
+  },
+  "queuedAt": "2026-12-05T01:46:35Z",
+  "startedAt": "2026-12-05T01:46:37Z",
+  "completedAt": "2026-12-05T03:37:26Z",
+  "terminalState": "completed",
+  "conclusion": "success",
+  "stages": [
+    {
+      "step": "Set up job",
+      "conclusion": "success",
+      "seconds": 1
+    },
+    {
+      "step": "Record the job clock before any preparation",
+      "conclusion": "success",
+      "seconds": 0
+    },
+    {
+      "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "conclusion": "success",
+      "seconds": 5
+    },
+    {
+      "step": "Install the frozen first-party controller as root-owned data",
+      "conclusion": "success",
+      "seconds": 0
+    },
+    {
+      "step": "Run the first-party synthetic controls without any upstream execution",
+      "conclusion": "success",
+      "seconds": 24
+    },
+    {
+      "step": "Run the original build and finalize sequentially in this one job",
+      "conclusion": "success",
+      "seconds": 6556
+    },
+    {
+      "step": "Remove the owned build tree and record when, before the evidence is retained",
+      "conclusion": "success",
+      "seconds": 53
+    },
+    {
+      "step": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "conclusion": "success",
+      "seconds": 3
+    },
+    {
+      "step": "Discard the retained evidence copy and the controller",
+      "conclusion": "success",
+      "seconds": 0
+    },
+    {
+      "step": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "conclusion": "success",
+      "seconds": 1
+    },
+    {
+      "step": "Complete job",
+      "conclusion": "success",
+      "seconds": 4
+    }
+  ],
+  "artifact": {
+    "name": "wasi-sdk34-producer-evidence-47463490759-1",
+    "zipSHA256": "a1c9f2b53297491aab081000ce51a17b6ceaf8ec80ec2203d55731b392c71cc9",
+    "zipBytes": 3048845,
+    "githubDigestMatches": true,
+    "retainedPrivately": true
+  },
+  "verifier": {
+    "script": "scripts/producer-qualification/wasi-sdk34-evidence.py",
+    "sha256": "2599dbdbd0830aab9849f208611718d5a4c35f8751b171cc66712455a4e2b6f3",
+    "inputs": "the carrier inputs.json, workflow and lock at the run head, and the GitHub jobs response",
+    "method": "every outcome derived from receipts, inventories, pins and the GitHub job clock; controller flags compared as claims",
+    "reproduces": "the derived field only: run the verifier on the retained artifact with the carrier inputs, workflow and lock at the head and the GitHub jobs response",
+    "separatelyCollected": [
+      "stages",
+      "artifact",
+      "classification",
+      "newEdges",
+      "privateEvidence"
+    ]
+  },
+  "derived": {
+    "attempt": 1,
+    "buildLog": {
+      "cargoCompiledCrates": 55,
+      "cargoLockPackages": 63,
+      "ctest": {
+        "allExecutedAndPassed": true,
+        "failed": 0,
+        "notRun": 0,
+        "total": 348
+      },
+      "logComplete": true,
+      "observedBytes": 13769733,
+      "recipeDownloads": [
+        {
+          "hashVerificationFromLog": "unknown",
+          "pinnedByCarrier": false,
+          "times": 5,
+          "url": "https://github.com/bytecodealliance/wasm-tools/releases/download/v1.257.0/wasm-tools-1.257.0-aarch64-macos.tar.gz"
+        }
+      ],
+      "retainedBytes": 13769733,
+      "seededArchivesReused": 2
+    },
+    "cleanup": {
+      "seconds": 51.25451612472534,
+      "secondsBeforeLimit": 10581.755206823349,
+      "workTreeRemoved": true
+    },
+    "failureCategory": null,
+    "head": "5887862377284518b3606df8b00e9b15b70b1326",
+    "host": {
+      "cpus": 3,
+      "imageVersion": "20261130.0572.1",
+      "macos": "15.8.2",
+      "tools": {
+        "git": "git version 2.56.1",
+        "gtar": "tar (GNU tar) 1.35",
+        "pkg-config": "3.0.11",
+        "python3": "Python 3.15.2"
+      }
+    },
+    "job": {
+      "completedEpoch": 1796441846,
+      "conclusion": "success",
+      "id": 145494472280,
+      "labels": ["macos-15"],
+      "runner": "GitHub Actions 1000072310",
+      "startedEpoch": 1796435197
+    },
+    "measurement": {
+      "cleanupConfirmed": true,
+      "counts": true,
+      "kind": "source-build-completed-in-window"
+    },
+    "ninjaProgress": {
+      "entries": 91332,
+      "logs": 34
+    },
+    "outcome": "completed",
+    "outputs": {
+      "archive": {
+        "bytes": 176850612,
+        "digestSource": "producer-reported",
+        "name": "wasi-sdk-34.0-arm64-macos.tar.gz",
+        "retainedInArtifact": false,
+        "sha256": "e6d942b59605511b2222898046a8b0eb8de4bf27bc7ec45cc91d6a0371bd0a21"
+      },
+      "builtMembers": 18244,
+      "complete": true,
+      "componentLinker": {
+        "bodyEqualToPublisher": false,
+        "bytes": 7337552,
+        "sha256": "3f98f7d0016bf71058823639583372b80e0a0360aad0f20d8e26384793917cdc"
+      },
+      "differingEntriesByKindAndArea": {
+        "content:bin/clang-23": 1,
+        "content:bin/clang-apply-replacements": 1,
+        "content:bin/clang-format": 1,
+        "content:bin/clang-scan-deps": 1,
+        "content:bin/clang-tidy": 1,
+        "content:bin/lld": 1,
+        "content:bin/lldb": 1,
+        "content:bin/llvm-ar": 1,
+        "content:bin/llvm-config": 1,
+        "content:bin/llvm-cxxfilt": 1,
+        "content:bin/llvm-dwarfdump": 1,
+        "content:bin/llvm-dwp": 1,
+        "content:bin/llvm-mc": 1,
+        "content:bin/llvm-nm": 1,
+        "content:bin/llvm-objcopy": 1,
+        "content:bin/llvm-objdump": 1,
+        "content:bin/llvm-size": 1,
+        "content:bin/llvm-strings": 1,
+        "content:bin/llvm-symbolizer": 1,
+        "content:bin/wasm-component-ld": 1,
+        "content:bin/xml2-config": 1,
+        "content:lib/clang": 6,
+        "content:lib/libLLVM.23.1-wasi-sdk.dylib": 1,
+        "content:lib/libclang-cpp.23.1-wasi-sdk.dylib": 1,
+        "content:lib/libclang.dylib": 1,
+        "content:lib/libedit.0.dylib": 1,
+        "content:lib/libedit.la": 1,
+        "content:lib/liblldb.23.1.0-wasi-sdk.dylib": 1,
+        "content:lib/libxml2.16.1.2.dylib": 1,
+        "content:lib/pkgconfig": 2,
+        "content:share/wasi-sysroot": 100,
+        "mode-only:bin/ar": 1,
+        "mode-only:bin/c++filt": 1,
+        "mode-only:bin/clang": 1,
+        "mode-only:bin/clang++": 1,
+        "mode-only:bin/clang-cl": 1,
+        "mode-only:bin/clang-cpp": 1,
+        "mode-only:bin/ld.lld": 1,
+        "mode-only:bin/ld64.lld": 1,
+        "mode-only:bin/lld-link": 1,
+        "mode-only:bin/llvm-addr2line": 1,
+        "mode-only:bin/llvm-ranlib": 1,
+        "mode-only:bin/llvm-strip": 1,
+        "mode-only:bin/nm": 1,
+        "mode-only:bin/objcopy": 1,
+        "mode-only:bin/objdump": 1,
+        "mode-only:bin/ranlib": 1,
+        "mode-only:bin/size": 1,
+        "mode-only:bin/strings": 1,
+        "mode-only:bin/strip": 1,
+        "mode-only:bin/wasm-ld": 1,
+        "mode-only:bin/wasm32-wasip1-clang": 1,
+        "mode-only:bin/wasm32-wasip1-clang++": 1,
+        "mode-only:bin/wasm32-wasip1-threads-clang": 1,
+        "mode-only:bin/wasm32-wasip1-threads-clang++": 1,
+        "mode-only:bin/wasm32-wasip2-clang": 1,
+        "mode-only:bin/wasm32-wasip2-clang++": 1,
+        "mode-only:bin/wasm32-wasip3-clang": 1,
+        "mode-only:bin/wasm32-wasip3-clang++": 1,
+        "mode-only:lib/libLLVM-23-wasi-sdk.dylib": 1,
+        "mode-only:lib/libLLVM.dylib": 1,
+        "mode-only:lib/libclang-cpp.dylib": 1,
+        "mode-only:lib/libedit.dylib": 1,
+        "mode-only:lib/liblldb.23.1-wasi-sdk.dylib": 1,
+        "mode-only:lib/liblldb.dylib": 1,
+        "mode-only:lib/libxml2.16.dylib": 1,
+        "mode-only:lib/libxml2.dylib": 1,
+        "mode-only:share/man": 40
+      },
+      "identicalFileBodies": 17059,
+      "identicalInventoryEntries": 18032,
+      "publisherMembers": 18244,
+      "regularFilesCompared": 17195,
+      "requiredMembers": 20,
+      "requiredMissing": [],
+      "samePathSet": true,
+      "versionMatches": true
+    },
+    "phases": {
+      "cargo-resolution-control": {
+        "cleanupComplete": true,
+        "elapsedSeconds": 1.1270568370819092,
+        "exitCode": 0,
+        "log": {
+          "bytes": 122,
+          "observedBytes": 122,
+          "sha256": "49e951d7161e4d3cb52dc76a4f7ea8bce4e276c2bc96357ab3e6d9aa4d85b5ea"
+        },
+        "outcome": "exited-zero"
+      },
+      "git-checkout": {
+        "cleanupComplete": true,
+        "elapsedSeconds": 0.10134601593017578,
+        "exitCode": 0,
+        "log": {
+          "bytes": 66,
+          "observedBytes": 66,
+          "sha256": "e07969c328cacd6fd6df5b698f1048b6bb8660d30c1fe7da6c8191b667680ecb"
+        },
+        "outcome": "exited-zero"
+      },
+      "git-clone": {
+        "cleanupComplete": true,
+        "elapsedSeconds": 0.638484001159668,
+        "exitCode": 0,
+        "log": {
+          "bytes": 70,
+          "observedBytes": 70,
+          "sha256": "0e924556bac93f1ab956988ed3cb4c768b2eba9c8e8479a24d69a8a3f925da68"
+        },
+        "outcome": "exited-zero"
+      },
+      "git-fetch-tags": {
+        "cleanupComplete": true,
+        "elapsedSeconds": 0.3555750846862793,
+        "exitCode": 0,
+        "log": {
+          "bytes": 0,
+          "observedBytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "outcome": "exited-zero"
+      },
+      "git-submodules": {
+        "cleanupComplete": true,
+        "elapsedSeconds": 129.31316900253296,
+        "exitCode": 0,
+        "log": {
+          "bytes": 1026,
+          "observedBytes": 1026,
+          "sha256": "6da54d04447a43bdadfa670ff70f4b81e8a31cc289a64c0f66439af405407085"
+        },
+        "outcome": "exited-zero"
+      },
+      "original-build": {
+        "cleanupComplete": true,
+        "elapsedSeconds": 6345.96043920517,
+        "exitCode": 0,
+        "log": {
+          "bytes": 13769733,
+          "observedBytes": 13769733,
+          "sha256": "c009d53ad35c5104e88d2fd2515d512775e38869591c2e06cfbce289e01ca2f3"
+        },
+        "outcome": "exited-zero"
+      },
+      "original-finalize": {
+        "cleanupComplete": true,
+        "elapsedSeconds": 34.64447903633118,
+        "exitCode": 0,
+        "log": {
+          "bytes": 1665,
+          "observedBytes": 1665,
+          "sha256": "cf44f8d00b3b37823f2065b83e40edf769afd91eb0f42e2190940833fc181efa"
+        },
+        "outcome": "exited-zero"
+      }
+    },
+    "preparation": {
+      "acquiredInputs": 75,
+      "acquisitionRetries": 0,
+      "cargoResolution": {
+        "observedLockSHA256": "00e5c92cbabc815991fc46535df32cac055b6c59e5b8a20259eeb472c0aabfa8",
+        "packagedLockUsed": false
+      },
+      "checkout": "pinned commit, tree, annotated tag, describe and submodules",
+      "notices": {
+        "a08BodiesEqualToInputs": 7,
+        "binaryenHeldByHash": 4,
+        "discoveredBodies": 136,
+        "discoveredByRoot": {
+          "libedit": 1,
+          "libxml2": 1,
+          "vendor": 134
+        },
+        "retained": 11
+      }
+    },
+    "run": 47463490759,
+    "window": {
+      "finalizationReserveSeconds": 1500,
+      "jobDeadlineEpoch": 1796453018,
+      "jobStartEpoch": 1796435198,
+      "preparationSeconds": 199.076416015625,
+      "windowEndEpoch": 1796451518,
+      "windowSeconds": 16120.923583984375,
+      "windowStartEpoch": 1796435397.076416
+    }
+  },
+  "classification": {
+    "wasiSdk34Arm64Macos": "source-built (section 2a): the original build.sh, including its 348 tests, and merge-artifacts.sh completed in one budget-aligned hosted job",
+    "scope": [
+      "macos-15 with Xcode 16.4 (the original macos-14 image is retired)",
+      "empty ccache",
+      "Rust 1.96.0, CMake 4.3.4, Ninja 1.13.2 and ccache 4.14 from publisher archives with the original image versions",
+      "Cargo offline against the reconstructed 2026-08-24 crate set",
+      "finalize with GNU tar 1.35 in the same job"
+    ],
+    "outputFacet": "same 18244 member paths as the publisher archive; 17059 of 17195 regular files byte-identical; 18032 of 18244 inventory entries identical including modes and link targets; historical byte equality not claimed",
+    "notJoined": [
+      "Wasmtime 48.0.1 C API producer facet",
+      "complete notice closure (A12)",
+      "rows for the newly found edges below"
+    ]
+  },
+  "newEdges": [
+    {
+      "input": "wasm-tools 1.257.0 aarch64-macos (Bytecode Alliance release asset)",
+      "via": "wasi-libc cmake/wasm-tools.cmake and ba-download.cmake at 2e6fb9d8",
+      "use": "component embed of crt1-command.o for the wasip2 and wasip3 sysroots",
+      "fetchedTimes": 5,
+      "pinnedByCarrier": false,
+      "currentAssetDigest": "sha256:f0a585f21ad3b1e8dedec2226fb5decebc2f0be20569b5372c7ce7ee30be23d5",
+      "assetUpdatedAt": "2026-08-19T16:32:47Z",
+      "consumedBytesRetained": false,
+      "outputsEqualToPublisher": "all five crt1-command.o members byte-identical",
+      "hashVerification": "none: wasi-libc ba-download.cmake declares the URL without URL_HASH (separately read from the pinned source, not from the log)"
+    },
+    {
+      "input": "wit-bindgen 0.60.0 and wkg 0.15.0",
+      "via": "wasi-libc ba-download.cmake",
+      "use": "declared only; not downloaded or run by this build",
+      "fetchedTimes": 0
+    }
+  ],
+  "privateEvidence": [
+    {
+      "file": "run.log",
+      "sha256": "c27ce248814f11bf97a0b4dc076fb321749cf2ebbda93042c07ce49899b675e9"
+    },
+    {
+      "file": "run.json",
+      "sha256": "4aff638fc1ad6667500e2dfd964cd1143f1f02c5090695300805b8075530b341"
+    },
+    {
+      "file": "jobs.json",
+      "sha256": "4586c302eebe870080753b31d0f9295c36f3244c1fc5b3c740a19ad311fb9871"
+    },
+    {
+      "file": "artifact.zip",
+      "sha256": "a1c9f2b53297491aab081000ce51a17b6ceaf8ec80ec2203d55731b392c71cc9"
+    }
+  ],
+  "a08State": "open",
+  "gateAComplete": false
+}
