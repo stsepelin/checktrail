@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-07",
+  "scope": "Material identity and scoped build and delivery evidence for W5, W11 and W12. A08 stays open.",
+  "wasiSdkObservation": {
+    "run": 47463490759,
+    "attempt": 1,
+    "head": "5887862377284518b3606df8b00e9b15b70b1326",
+    "artifactSHA256": "a1c9f2b53297491aab081000ce51a17b6ceaf8ec80ec2203d55731b392c71cc9",
+    "record": "docs/measurements/wasi-sdk34-producer-2026-12-05.json"
+  },
+  "w5": {
+    "cargoResolutionSha256": "0db2eb68c4d690c30f4f43abd67e3b9696e6e844d05bb5034696336312149543",
+    "noticesSha256": "33943cc7a739ea595f227d944863d63d9775e3980a0ff7179f6710df256c9e7e",
+    "lockSha256": "00e5c92cbabc815991fc46535df32cac055b6c59e5b8a20259eeb472c0aabfa8",
+    "packageCount": 63,
+    "vendorNoticeFiles": 134,
+    "packagesWithNamedNotices": 61,
+    "packagesWithoutNamedNotices": [
+      "wasi-preview1-component-adapter-provider-46.0.3",
+      "winsplit-0.1.0"
+    ],
+    "outputsReceiptSha256": "9fa522785998f9f65c3814355b968f8102d84472abcfdb1e808a1d75f4d055cb",
+    "installedBinary": {
+      "target": "aarch64-apple-darwin",
+      "compiler": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+      "replay": {
+        "bytes": 7337552,
+        "sha256": "3f98f7d0016bf71058823639583372b80e0a0360aad0f20d8e26384793917cdc"
+      },
+      "publisher": {
+        "bytes": 7337568,
+        "sha256": "c80998bcce912d0f8683be24d07f3cfeeda8d756cf0b2468d248c933338815fa"
+      }
+    },
+    "embeddedCrateIdentitiesMatchingPublisher": 23,
+    "unlockedInstallScope": "The original command reran with Checktrail's offline registry. Its lock agrees with the reconstructed set. The historical publisher lock is unavailable.",
+    "winsplitWindowsOnly": {
+      "rootCrateSHA256": "baf08212b996e5acc1338cb354247de0d7cd82ada2e6568cdc5a662a998fddbd",
+      "manifestSHA256": "e509760a0af251e2f3ec92b616a8759c60329f45598d96db2ff2afff6dbea013",
+      "condition": "cfg(windows)",
+      "hostedTarget": "aarch64-apple-darwin"
+    },
+    "remainingNoticeScope": "Inline and copied notices, and the complete notice set for the selected wasm-component-ld binary, remain open. See W11 for the adapter notice."
+  },
+  "w11": {
+    "repository": "bytecodealliance/wasmtime",
+    "tag": "v46.0.3",
+    "commit": "c5569e6aa03be8ac1a9343d39685a844155a2fc1",
+    "releaseId": 373901637,
+    "build": {
+      "run": 32392901041,
+      "attempt": 1,
+      "adapterJob": 96503028523,
+      "providerJob": 96503403627
+    },
+    "signedRelease": {
+      "run": 32395711966,
+      "attempt": 1,
+      "job": 96511911418,
+      "workflow": ".github/workflows/publish-artifacts.yml"
+    },
+    "cratePublication": {
+      "run": 32395711973,
+      "attempt": 1,
+      "job": 96511910909
+    },
+    "crateSHA256": "adc4fda540d3cc95a4a61737f4fedf8c266a41d711efa64b7288597a94c5f452",
+    "sourceNotice": {
+      "path": "LICENSE",
+      "gitBlob": "f9d81955f4bcb8f96a025e2ecc46f39ec536d465",
+      "bytes": 12243,
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+    },
+    "buildRecipes": [
+      {
+        "path": "ci/build-wasi-preview1-component-adapter.sh",
+        "sha256": "c4f1e10745070424920c33d915eddc42fb2cae37110e7436aa83716e7b278191"
+      },
+      {
+        "path": "ci/build-wasi-preview1-component-adapter-provider.sh",
+        "sha256": "573c7c8cf3f675939c6a6b03b4f464ff946963c858dc88ec335d87f8f9256b80"
+      }
+    ],
+    "members": [
+      {
+        "member": "wasi-preview1-component-adapter-provider-46.0.3/artefacts/wasi_snapshot_preview1.command.wasm",
+        "releaseAssetId": 522546250,
+        "sha256": "fb2c64f9a431177f75246896bf92ea646eebf40e31a7b7aafd98e3989f34e8c1",
+        "bytes": 52870,
+        "bundleSHA256": "7d9be3406af6ff68237a5ed15c912a85669ed07d53742302f99feccb8865c287",
+        "bundleFile": "wasi-sdk34-input-attestations-2026-12-07/command.jsonl"
+      },
+      {
+        "member": "wasi-preview1-component-adapter-provider-46.0.3/artefacts/wasi_snapshot_preview1.proxy.wasm",
+        "releaseAssetId": 522546253,
+        "sha256": "67643ca97ba48d3df368824b15b531c0d375d677af66e70b02be0d5ad79505ef",
+        "bytes": 17255,
+        "bundleSHA256": "efc8811ad2d63c32bb2fba578e2d04b7e83fad5b7d9351d180aaecbe4d7d7a31",
+        "bundleFile": "wasi-sdk34-input-attestations-2026-12-07/proxy.jsonl"
+      },
+      {
+        "member": "wasi-preview1-component-adapter-provider-46.0.3/artefacts/wasi_snapshot_preview1.reactor.wasm",
+        "releaseAssetId": 522546251,
+        "sha256": "758dfcc14d67a5dd323f1481111db4848d2e93154eb5cefdad685dd665ce7427",
+        "bytes": 52675,
+        "bundleSHA256": "bae9aa33688bef033543f1a8fb24f67f26e62261e9b8f18680d9cc9204c0229c",
+        "bundleFile": "wasi-sdk34-input-attestations-2026-12-07/reactor.jsonl"
+      }
+    ],
+    "scope": "Successful original build and publication job metadata at the release commit, three exact immutable release asset digest matches, and three independently verified publication attestations. Logs and original build archive are unavailable. The exact build environment and complete adapter notices remain open.",
+    "attestationReplay": {
+      "artifact": "Use the named release asset or the exact regular WASM member from the checksum-pinned crate.",
+      "command": "gh attestation verify <wasm-file> --repo bytecodealliance/wasmtime --bundle <bundle-file> --predicate-type https://slsa.dev/provenance/v1 --source-ref refs/tags/v46.0.3 --source-digest c5569e6aa03be8ac1a9343d39685a844155a2fc1 --signer-workflow bytecodealliance/wasmtime/.github/workflows/publish-artifacts.yml --deny-self-hosted-runners",
+      "negativeControl": "A one-byte change to the command adapter was rejected. The original verified again."
+    }
+  },
+  "w12": {
+    "sourceCommit": "ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96",
+    "manifest": {
+      "url": "https://static.rust-lang.org/dist/2026-05-28/channel-rust-1.96.0.toml",
+      "sha256": "9af50610e1d82699f78a40b985c9277ae1a2c5a0bec86ae430cfe58832038285",
+      "signatureSha256": "f1a44cb1c41bf4bf4fc47a531d2cf49f09726bc440e4b0454d1d20fc14a54d1a",
+      "fingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+    },
+    "acquisitionSha256": "cbf4dfe3cabb7505c302a09dbd2d9ae1ca87de2283eafe0becc7b64abc45d8bf",
+    "selectionSha256": "fd09fa4c643fd69bc5b0ed002463036b0d9f7b075ff623ffc43939e3b9f292c8",
+    "archives": [
+      {
+        "id": "cargo",
+        "file": "cargo-1.96.0-aarch64-apple-darwin.tar.xz",
+        "url": "https://static.rust-lang.org/dist/2026-05-28/cargo-1.96.0-aarch64-apple-darwin.tar.xz",
+        "bytes": 8865716,
+        "sha256": "c042858192b7b6d66fe59b3bbbbd0f6e3cac6e8a478dc4cc091cde9eddea3c8b"
+      },
+      {
+        "id": "rust-std",
+        "file": "rust-std-1.96.0-aarch64-apple-darwin.tar.xz",
+        "url": "https://static.rust-lang.org/dist/2026-05-28/rust-std-1.96.0-aarch64-apple-darwin.tar.xz",
+        "bytes": 27477148,
+        "sha256": "439c4f71060b913e00db3a2e01340b2da0aa49978b843e36871f3250267c63f8"
+      },
+      {
+        "id": "rustc",
+        "file": "rustc-1.96.0-aarch64-apple-darwin.tar.xz",
+        "url": "https://static.rust-lang.org/dist/2026-05-28/rustc-1.96.0-aarch64-apple-darwin.tar.xz",
+        "bytes": 67773712,
+        "sha256": "1bb7b0bad1d2a42fc4173ede6dd460de2774fc1858a8369329d3e081e4e3426c"
+      }
+    ],
+    "source": {
+      "file": "rustc-1.96.0-src.tar.xz",
+      "url": "https://static.rust-lang.org/dist/2026-05-28/rustc-1.96.0-src.tar.xz",
+      "sha256": "b99ce16cdf0ecfc761b585ac84d131b46733465a02f8ecd0ff2de9713c62ee09",
+      "bytes": 241429160
+    },
+    "namedNoticeAssociations": [
+      {
+        "member": "cargo-1.96.0-aarch64-apple-darwin/LICENSE-APACHE",
+        "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+        "bytes": 10860,
+        "sourceMember": "rustc-1.96.0-src/src/tools/cargo/LICENSE-APACHE"
+      },
+      {
+        "member": "cargo-1.96.0-aarch64-apple-darwin/cargo/share/doc/cargo/LICENSE-APACHE",
+        "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+        "bytes": 10860,
+        "sourceMember": "rustc-1.96.0-src/src/tools/cargo/LICENSE-APACHE"
+      },
+      {
+        "member": "cargo-1.96.0-aarch64-apple-darwin/LICENSE-MIT",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "bytes": 1023,
+        "sourceMember": "rustc-1.96.0-src/src/tools/cargo/LICENSE-MIT"
+      },
+      {
+        "member": "cargo-1.96.0-aarch64-apple-darwin/cargo/share/doc/cargo/LICENSE-MIT",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "bytes": 1023,
+        "sourceMember": "rustc-1.96.0-src/src/tools/cargo/LICENSE-MIT"
+      },
+      {
+        "member": "cargo-1.96.0-aarch64-apple-darwin/LICENSE-THIRD-PARTY",
+        "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+        "bytes": 68430,
+        "sourceMember": "rustc-1.96.0-src/src/tools/cargo/LICENSE-THIRD-PARTY"
+      },
+      {
+        "member": "cargo-1.96.0-aarch64-apple-darwin/cargo/share/doc/cargo/LICENSE-THIRD-PARTY",
+        "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+        "bytes": 68430,
+        "sourceMember": "rustc-1.96.0-src/src/tools/cargo/LICENSE-THIRD-PARTY"
+      },
+      {
+        "member": "rust-std-1.96.0-aarch64-apple-darwin/LICENSE-APACHE",
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "bytes": 9723,
+        "sourceMember": "rustc-1.96.0-src/LICENSE-APACHE"
+      },
+      {
+        "member": "rust-std-1.96.0-aarch64-apple-darwin/COPYRIGHT",
+        "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+        "bytes": 1571,
+        "sourceMember": "rustc-1.96.0-src/COPYRIGHT"
+      },
+      {
+        "member": "rust-std-1.96.0-aarch64-apple-darwin/LICENSE-MIT",
+        "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+        "bytes": 1068,
+        "sourceMember": "rustc-1.96.0-src/LICENSE-MIT"
+      },
+      {
+        "member": "rustc-1.96.0-aarch64-apple-darwin/LICENSE-APACHE",
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "bytes": 9723,
+        "sourceMember": "rustc-1.96.0-src/LICENSE-APACHE"
+      },
+      {
+        "member": "rustc-1.96.0-aarch64-apple-darwin/COPYRIGHT",
+        "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+        "bytes": 1571,
+        "sourceMember": "rustc-1.96.0-src/COPYRIGHT"
+      },
+      {
+        "member": "rustc-1.96.0-aarch64-apple-darwin/LICENSE-MIT",
+        "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+        "bytes": 1068,
+        "sourceMember": "rustc-1.96.0-src/LICENSE-MIT"
+      },
+      {
+        "member": "rustc-1.96.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
+        "sha256": "139ebc62da648fa8dfea9d11ca6919ac417e8bfaffa08795341a414097a1fe24",
+        "bytes": 15404403,
+        "sourceMember": null
+      },
+      {
+        "member": "rustc-1.96.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
+        "sha256": "78c163fcec50e64bfd85fedb850c273595602fafa2b41f30f75d4e410b80ee83",
+        "bytes": 425651,
+        "sourceMember": null
+      }
+    ],
+    "noticeScope": "Two generated copyright reports and complete inline notice attribution remain open.",
+    "controls": "Changing the signed manifest date invalidated the signature. Restored bytes verified against the pinned Rust signing key."
+  }
+}
