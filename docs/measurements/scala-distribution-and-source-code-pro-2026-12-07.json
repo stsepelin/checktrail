@@ -293,9 +293,22 @@
       "head": "9b55b99e17348107ef91986d2c9e7bdd7eb3c7e6",
       "artifact": "a09-jvm-scala-47780107242-1",
       "receiptName": "RESULT.json",
-      "receiptSha256": "b25ce09a8646439962f9e56ea16c04095b499b65206c4340b1617aff631df5dc"
+      "receiptSha256": "b25ce09a8646439962f9e56ea16c04095b499b65206c4340b1617aff631df5dc",
+      "artifactSha256": "04273bd2f1905e5cb77342cf47df030a6227b4102d152a3a44392f8cab12a6d2",
+      "packagingInputs": [
+        {
+          "member": "files/captured/original-bootstrap-release/target/sona-staging/org/scala-lang/scala-dist/2.13.18/scala-dist-2.13.18.jar",
+          "sha256": "97bf86e4548027062fb5d2d325051879ca7a0b81fe3b3115359db34843595ebe",
+          "bytes": 76327
+        },
+        {
+          "member": "files/captured/original-bootstrap-release/target/sona-staging/org/scala-lang/scalap/2.13.18/scalap-2.13.18.jar",
+          "sha256": "278216a595f34d0cfb78ae710cb487f31d468fa5e883ffae8af0947b6f67c517",
+          "bytes": 527412
+        }
+      ]
     },
-    "remaining": "Qualify the original complete ZIP packaging run and retain its exact output and remaining selected producer evidence."
+    "remaining": "Qualify the original complete ZIP packaging run, retain its exact output and reconcile the remaining transitive producer inputs and notices."
   },
   "sourceCodePro": {
     "sourceRepository": "https://github.com/adobe-fonts/source-code-pro",
@@ -359,5 +372,53 @@
       "scala/tools/nsc/doc/html/resource/lib/source-code-pro-v6-latin-regular.woff"
     ],
     "binding": "The exact Adobe source and binaries carry the retained OFL text. Both official faces carry the same vendor URL as the selected payloads. The existing font attribution record covers the related derived formats."
-  }
+  },
+  "otherHostedResults": [
+    {
+      "producer": "scala-asm",
+      "run": "https://github.com/stsepelin/checktrail/actions/runs/47778052079",
+      "attempt": 1,
+      "head": "9b55b99e17348107ef91986d2c9e7bdd7eb3c7e6",
+      "artifact": "a09-jvm-scala-asm-47778052079-1",
+      "artifactSha256": "7f7920136e8da67827428e65c6b07ee61174383c496ac6f9a64ac60ca407b147",
+      "receiptName": "RESULT.json",
+      "receiptSha256": "5e18c1dd7c2cacf7093c763d64ee8a521947e7c0d20782cf3f7e191fac858349",
+      "sourceBuildFacet": true,
+      "byteEqualOutputs": 2,
+      "missingOutputs": 0
+    },
+    {
+      "producer": "jline",
+      "run": "https://github.com/stsepelin/checktrail/actions/runs/47778499759",
+      "attempt": 1,
+      "head": "9b55b99e17348107ef91986d2c9e7bdd7eb3c7e6",
+      "artifact": "a09-jvm-jline-47778499759-1",
+      "artifactSha256": "69e2c43970cd53bcd2b32ba7e4926c1e0e55c436b67b07bb040ab68ac6dd8e91",
+      "receiptName": "RESULT.json",
+      "receiptSha256": "85c7b086f29f9f985523aa9e1154cf2804ac8cfda28662e0515481e6bd451c3b",
+      "sourceBuildFacet": true,
+      "byteEqualOutputs": 2,
+      "missingOutputs": 0,
+      "originalTestCounts": {
+        "tests": 441,
+        "passed": 435,
+        "skipped": 6,
+        "failures": 0,
+        "errors": 0
+      }
+    },
+    {
+      "producer": "jline-native",
+      "run": "https://github.com/stsepelin/checktrail/actions/runs/47779230870",
+      "attempt": 1,
+      "head": "9b55b99e17348107ef91986d2c9e7bdd7eb3c7e6",
+      "artifact": "a09-jvm-jline-native-47779230870-1",
+      "artifactSha256": "a0ad53437c0a27f08b1c88a5bf196ac2cf42e00745a2c0475d4acd4c28860e49",
+      "receiptName": "RESULT.json",
+      "receiptSha256": "a64d944bc5da2206cfb9a02c4126889803950c3c62f84a46735ee9d08dcc08a5",
+      "sourceBuildFacet": false,
+      "byteEqualOutputs": 11,
+      "missingOutputs": 4
+    }
+  ]
 }
