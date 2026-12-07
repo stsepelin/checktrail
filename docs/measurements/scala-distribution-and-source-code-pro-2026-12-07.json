@@ -288,7 +288,12 @@
         "lib/scala-compiler.jar",
         "lib/scala-library.jar",
         "lib/scala-reflect.jar"
-      ]
+      ],
+      "attempt": 1,
+      "head": "9b55b99e17348107ef91986d2c9e7bdd7eb3c7e6",
+      "artifact": "a09-jvm-scala-47780107242-1",
+      "receiptName": "RESULT.json",
+      "receiptSha256": "b25ce09a8646439962f9e56ea16c04095b499b65206c4340b1617aff631df5dc"
     },
     "remaining": "Qualify the original complete ZIP packaging run and retain its exact output and remaining selected producer evidence."
   },

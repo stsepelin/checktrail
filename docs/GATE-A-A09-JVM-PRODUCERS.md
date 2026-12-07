@@ -1,23 +1,24 @@
 # Gate A A09: Scala, JDK, JLine, ASM and component producers
 
-Status: **open, carriers ready to dispatch.** This is the A09 work package of the
+Status **open.** This is the A09 work package of the
 [Gate A closure plan](GATE-A-CLOSURE-PLAN.md#3-ordered-work-ledger) for the JVM rows
-J1–J8 of the [A02 reconciliation](GATE-A-A02-RECONCILIATION.md#jvm). No row closes
-here: the carriers below are prepared and not yet run, and a prepared workflow is
-not a build facet.
+J1–J8 of the [A02 reconciliation](GATE-A-A02-RECONCILIATION.md#jvm). All four
+carriers ran. The retained outcomes cover the Scala, scala-asm and JLine JARs
+and 11 native JLine targets. ZIP packaging, the native retry and the remaining
+notices and component inputs keep A09 open.
 
 ## Rows and their paths
 
-| Row | Producer                   | Path to closure                                                        | State after this change                                                                                                                                                                 |
-| --- | -------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| J1  | Scala 2.13.18              | Original release recipe in the `scala` carrier profile                 | Ready to dispatch. The ZIP's producer (scala/scala-dist) is a separate open edge.                                                                                                       |
-| J2  | scala-asm 9.9.0-scala-1    | Original `sbt` packaging in the `scala-asm` profile                    | Ready to dispatch.                                                                                                                                                                      |
-| J3  | java-diff-utils 4.16       | Unchanged: scoped Temurin 8 facet, Zulu matrix open (R-JV3)            | Not touched by A09.                                                                                                                                                                     |
-| J4  | JLine 3.29.0 `jdk8` bundle | Original release build plus upstream CI tests in the `jline` profile   | Ready to dispatch.                                                                                                                                                                      |
-| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | Ready to dispatch.                                                                                                                                                                      |
-| J6  | Scala bundled fonts        | Data-only binding and attribution                                      | All 27 members classified, none unbound ([record](measurements/scala-font-attribution-2026-12-03.json)). The 2026-12-07 evidence below reconciles the Source Code Pro notice reference. |
-| J7  | Temurin 8u504-b01          | Retained source build; consumed binary joined by publisher signature   | R-JV2 join verified ([record](TEMURIN-PUBLISHER-ATTESTATION.md)). Notice reconciliation and child edges stay open.                                                                      |
-| J8  | Temurin 25.0.4+7 Alpine    | Retained source build; consumed binaries joined by publisher signature | R-JV8 archive pinned, R-JV2 join verified, `legal/` inventoried, work volume disposed. Notice reconciliation and child edges stay open.                                                 |
+| Row | Producer                   | Path to closure                                                        | State after this change                                                                                                                                                                    |
+| --- | -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| J1  | Scala 2.13.18              | Original release recipe in the `scala` carrier profile                 | The [original job](https://github.com/stsepelin/checktrail/actions/runs/47780107242) produced three byte-equal JARs. The separate scala-dist ZIP packaging run stays open.                 |
+| J2  | scala-asm 9.9.0-scala-1    | Original `sbt` packaging in the `scala-asm` profile                    | The [original job](https://github.com/stsepelin/checktrail/actions/runs/47778052079) produced the publisher-identical JAR. The remaining producer inputs and notices stay open.            |
+| J3  | java-diff-utils 4.16       | Unchanged: scoped Temurin 8 facet, Zulu matrix open (R-JV3)            | Not touched by A09.                                                                                                                                                                        |
+| J4  | JLine 3.29.0 `jdk8` bundle | Original release build plus upstream CI tests in the `jline` profile   | The [original job](https://github.com/stsepelin/checktrail/actions/runs/47778499759) produced byte-equal JLine and JLine Native JARs. The remaining producer inputs and notices stay open. |
+| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | The [first run](https://github.com/stsepelin/checktrail/actions/runs/47779230870) matched 11 targets. Four dockcross targets need the reviewed Docker repair and a bounded retry.          |
+| J6  | Scala bundled fonts        | Data-only binding and attribution                                      | All 27 members classified, none unbound ([record](measurements/scala-font-attribution-2026-12-03.json)). The 2026-12-07 evidence below reconciles the Source Code Pro notice reference.    |
+| J7  | Temurin 8u504-b01          | Retained source build; consumed binary joined by publisher signature   | R-JV2 join verified ([record](TEMURIN-PUBLISHER-ATTESTATION.md)). Notice reconciliation and child edges stay open.                                                                         |
+| J8  | Temurin 25.0.4+7 Alpine    | Retained source build; consumed binaries joined by publisher signature | R-JV8 archive pinned, R-JV2 join verified, `legal/` inventoried, work volume disposed. Notice reconciliation and child edges stay open.                                                    |
 
 ## Section 2a decision for the JDKs
 
@@ -180,8 +181,9 @@ Adobe source and binary release license files match the retained OFL body.
 
 ### Dispatch order and expected durations
 
-Cheapest first. None has been dispatched. Each needs a producer slot from the
-parent (at most two long producer jobs at once, plan section 5.2).
+The table preserves the initial scheduling order and estimates. Each carrier
+ran once. The JLine native retry and a future ZIP packaging run each require a
+producer slot under plan section 5.2.
 
 | Order | Input `producer` | Expected job time | Basis                                                                                                                                                                                                                                                      |
 | ----- | ---------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -245,6 +247,5 @@ the original 1.017 release. Font conversion and subsetting remain unmeasured.
   exhaustion makes the producer eligible for section 2a attestation. Notices of
   each output still need reconciling. J1 also needs the scala-dist ZIP edge, and
   J5 the macOS SDK and toolchain edges inside the containers.
-- **J6:** the exact Source Code Pro notice reference is reconciled above.
 - **J7, J8:** reconcile each archive's notice inventory with the notices of its
   source release, and record the build child edges.
