@@ -258,7 +258,39 @@
     "registryLockEntriesWithIntegrity": 470,
     "lockEntriesWithoutDevFlag": 215,
     "optionalLockEntries": 56,
-    "installedRegistrySetObserved": false
+    "installedRegistrySetObserved": false,
+    "declaredBootstrapGitlinks": {
+      "publishedRootTree": "8f1512c6695a875ec990270ac70308cbfc3df222",
+      "treeEntries": 11873,
+      "recomputedTrees": 677,
+      "gitmodules": {
+        "gitBlob": "dae9c901f1a0b5cbab92fff99d4831a6dee10ce9",
+        "bytes": 410,
+        "sha256": "c77801619889b42d5255ef32b827afe0c6a6c2e26f0d7eb450ae5d2fa79193dd"
+      },
+      "bindings": [
+        {
+          "path": "test/third_party/googletest",
+          "commit": "b514bdc898e2951020cbdca1304b75f5950d1f59",
+          "declaredUrl": "https://github.com/google/googletest"
+        },
+        {
+          "path": "test/third_party/posixtestsuite",
+          "commit": "869e266b090a8d44e51bb040904c942556b1e4ab",
+          "declaredUrl": "https://github.com/emscripten-core/posixtestsuite"
+        },
+        {
+          "path": "test/third_party/wasi-test-suite",
+          "commit": "ac9371207fc61972a21d7d086074ca690a99d14d",
+          "declaredUrl": "https://github.com/khronosproject/wasi-test-suite"
+        }
+      ],
+      "oneByteEditedGitlinkStatus": "Git tree bytes mismatch: test/third_party",
+      "restoredTreeVerified": true,
+      "bootstrapInvokesSubmoduleUpdateInit": true,
+      "installScriptExcludesTestThirdParty": true,
+      "originalBootstrapExecutionVerified": false
+    }
   },
   "clangBootstrap": {
     "name": "bootstrap-clang-linux-x64.tar.xz",
@@ -272,7 +304,17 @@
     "declaredUpdaterCommit": "8e6c4696e2aee88cf2c60c1e6a527069fb735c14",
     "declaredV8DepotToolsCommit": "35982166cc6ed8b6e9e3ff37ac419bae28e4951f",
     "updaterClosureVerified": false,
-    "originalCallerDepotToolsRevisionVerified": false
+    "originalCallerDepotToolsRevisionVerified": false,
+    "generationVerification": {
+      "requestUrl": "https://commondatastorage.googleapis.com/chromium-browser-clang/Linux_x64/clang-llvmorg-22-init-6852-g2384a6a2-1.tar.xz?generation=1757353529940089",
+      "httpStatus": 200,
+      "observedGeneration": "1757353529940089",
+      "responseHeaderReceipt": {
+        "name": "bootstrap-clang-generation.headers",
+        "bytes": 722,
+        "sha256": "492c2e41b2d37ecb8961dac3389e6430e99e3fe93afc016ddf4426154d65e68d"
+      }
+    }
   },
   "debianStretchSysroot": {
     "archive": {

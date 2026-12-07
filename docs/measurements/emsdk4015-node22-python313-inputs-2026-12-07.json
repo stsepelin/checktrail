@@ -353,12 +353,14 @@
     "bundledEnsurepipWheel": {
       "bytes": 1841526,
       "differentOrAbsentSamePath": [],
-      "installedPipFiles": 431,
-      "installedPipFilesMatchWheel": 431,
       "path": "Lib/ensurepip/_bundled/pip-25.0.1-py3-none-any.whl",
       "sha256": "c46efd13b6aa8279f33f2864459c8ce587ea6a1a59ee20de055868d8f7688f7f",
       "distInfoNamedNoticesMatch": true,
-      "vendoredNamedNoticeFilesMatching": 0
+      "vendoredNamedNoticeFilesMatching": 0,
+      "installedPipRegularMembers": 842,
+      "excludedPycMembers": 411,
+      "installedPipNonPycMembersCompared": 431,
+      "installedPipNonPycMembersMatchingWheel": 431
     },
     "observedStaticLibraryVersions": [
       {
@@ -382,7 +384,7 @@
           "pinnedKeyUrl": "https://openssl-library.org/source/pubkeys.asc",
           "verifiedPrimaryFingerprint": "BA5473A2B0587B07FB27CF2D216094DFD0CB81EF",
           "oneByteEditedArchiveStatus": "BADSIG",
-          "restoredArchiveStatus": "VALIDSIG",
+          "restoredArchiveStatus": ["KEYEXPIRED", "EXPKEYSIG", "VALIDSIG"],
           "namedSourceNotices": {
             "ACKNOWLEDGEMENTS.md": {
               "bytes": 159,
@@ -399,14 +401,17 @@
             "external/perl/Text-Template-1.56/LICENSE": {
               "bytes": 18412,
               "sha256": "9837f05336ef3cbacb6a96e1672a0426d81ad01191f214b8d48e22ca62338181"
-            },
-            "external/perl/Text-Template-1.56/t/author-pod-syntax.t": {
-              "bytes": 300,
-              "sha256": "305c657c6b73f10767a0ea286b8a73d693940f4cbb8b6a0a4d34e2b5a1c04635"
-            },
-            "external/perl/Text-Template-1.56/t/author-signature.t": {
-              "bytes": 431,
-              "sha256": "9a339818bc8fe7f23595b06538321f26436cb3318c81446d88cd8af2d2ff4806"
+            }
+          },
+          "signingKeyExpiredAtObservation": true,
+          "replayAtSigningEra": {
+            "verificationClockUnixSeconds": 1744118168,
+            "status": "VALIDSIG",
+            "noExpiryStatusAtHistoricalClock": true,
+            "receipt": {
+              "name": "openssl-signing-era.status",
+              "bytes": 380,
+              "sha256": "1edab53a157c0e83214506eff73527568a53442203c27534794b611a101a5304"
             }
           }
         },
@@ -475,9 +480,10 @@
     "actualHomebrewBuildInputsVerified": false,
     "comparisonReceipt": {
       "name": "python-installed-notice-joins.json",
-      "bytes": 9271,
-      "sha256": "6ce54fec62204dfa2108112249eacea9b2830768ffab93abd7668991b374c101"
-    }
+      "bytes": 9368,
+      "sha256": "0bcd286811fa9a1fbe11aa97f282db0da84201b13258dfc689318eecef9394ae"
+    },
+    "historicalWheelArchiveConsumptionVerified": false
   },
   "gateAComplete": false
 }
