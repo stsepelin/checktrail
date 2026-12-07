@@ -116,6 +116,7 @@ def validate_profiles(value):
             need(sorted(targets) == sorted(o['target'] for o in producer['outputs']), 'each target has exactly one output')
             need(all(re.fullmatch('[a-z0-9-]+(/[a-z0-9-]+)?@sha256:[0-9a-f]{64}', i['reference']) for i in producer['images']), 'images are pinned by digest')
             need(len(producer['headers']) == 3 and all(HEX64.fullmatch(h['sha256']) for h in producer['headers']), 'JNI header pins')
+            need(all(HEX64.fullmatch(i.get('wrapperSha256', '')) for i in producer['images'] if i.get('wrapper')), 'every dockcross wrapper is pinned to its reviewed bytes')
     return value
 
 
@@ -350,6 +351,16 @@ def wrapper_engine(text, env, which):
         if which(engine):
             return engine
     return None
+
+
+def wrapper_blocked(body, pin, env, which):
+    """Run a wrapper target only for the reviewed wrapper bytes and only with Docker.
+
+    The engine selection is read from wrapper text, so it is trusted only for the
+    exact wrapper each pinned image generated when it was reviewed."""
+    if sha256_bytes(body) != pin:
+        return 'wrapper differs from its reviewed bytes'
+    return engine_blocked(wrapper_engine(body.decode('utf-8', 'replace'), env, which))
 
 
 def engine_blocked(engine):
@@ -824,8 +835,11 @@ def run_profile(common, marker, profile, producer, deadline, logs, home, budget,
         native_targets(common, marker, profile, copy, deadline, logs, budget, groups, home, copies, stages)
 
 
-def not_run_targets(targets, reason, stop=None):
-    """Every selected target stays a required row, so an unrun target cannot read as complete."""
+def not_run_targets(targets, reason, stop='not-run'):
+    """Every selected target stays a required row, so an unrun target cannot read as complete.
+
+    A target the controller did not run is a controller stop, so a later cutoff in the
+    same run cannot make it a measured exhaustion; only the window's end is not."""
     return [{'name': 'target-' + t, 'target': t, 'started': False, 'exitCode': None, 'stopReason': stop, 'required': True, 'notRunReason': reason}
             for t in targets]
 
@@ -882,11 +896,11 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
                     tagged = quick(['docker', 'tag', image['reference'], name], check=False)
                 gen['wrapperImage'] = {'name': name, 'boundToDeclaredDigest': image['reference'], 'tagExit': tagged.returncode,
                                        'registryDigestOfName': registry.stdout.decode().strip().strip('"') if registry.returncode == 0 else None}
-                engine = wrapper_engine((copy / 'native' / image['wrapper']).read_text(errors='replace'), env,
-                                        lambda name: shutil.which(name, path=env['PATH']))
-                gen['wrapperEngine'] = engine
+                body = (copy / 'native' / image['wrapper']).read_bytes()
+                gen['wrapperIdentity'] = {'bytes': len(body), 'sha256': sha256_bytes(body)}
+                gen['wrapperEngine'] = wrapper_engine(body.decode('utf-8', 'replace'), env, lambda name: shutil.which(name, path=env['PATH']))
                 if tagged.returncode == 0:
-                    blocked = engine_blocked(engine)
+                    blocked = wrapper_blocked(body, image['wrapperSha256'], env, lambda name: shutil.which(name, path=env['PATH']))
         for target in image['targets']:
             if blocked:
                 stages += not_run_targets([target], blocked)
@@ -896,7 +910,7 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
             row['required'] = True; row['target'] = target; row['prebuiltRemovedBeforeRun'] = removed; stages.append(row)
             if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
                 rest = image['targets'][image['targets'].index(target) + 1:] + [t for later in profile['images'][profile['images'].index(image) + 1:] for t in later['targets']]
-                stages += not_run_targets(rest, 'an earlier stage ' + row['stopReason'], 'window-exhausted' if row['stopReason'] == 'window-exhausted' else None)
+                stages += not_run_targets(rest, 'an earlier stage ' + row['stopReason'], 'window-exhausted' if row['stopReason'] == 'window-exhausted' else 'not-run')
                 return
         for name in created:
             quick(['docker', 'image', 'rm', '-f', name], timeout=300, check=False)

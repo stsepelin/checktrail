@@ -84,6 +84,9 @@ class Profiles(unittest.TestCase):
     def test_jline_native_without_its_engine_is_refused(self):
         self.refuses(lambda v: v['producers']['jline-native'].update(environment={}), 'jline-native OCI_EXE=docker only')
 
+    def test_unpinned_dockcross_wrapper_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][1].pop('wrapperSha256'), 'reviewed bytes')
+
     def test_changed_wording_stays_valid(self):
         C.validate_profiles(self.mutated(lambda v: v['producers']['scala'].update(originalRecipe='reworded but same pins')))
 
@@ -255,6 +258,15 @@ class Facets(unittest.TestCase):
         self.assertTrue(C.output_creditable(o, {'started': True, 'prebuiltRemovedBeforeRun': [o['path']]}))
         self.assertTrue(C.output_creditable({'path': 'target/a.jar'}, None))
 
+    def test_controller_refused_target_blocks_a_later_cutoff_from_counting(self):
+        rows = [stage('download-includes'), stage('target-linux-x86', exit_code=None, stop='not-run', started=False),
+                stage('target-freebsd-x86', exit_code=-15, stop='window-exhausted')]
+        f = C.facet_outcomes(rows, outputs(present=False), WINDOW, ['download-includes', 'target-linux-x86', 'target-freebsd-x86'])
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['controllerStoppedStages'], ['target-linux-x86'])
+
+    def test_unrun_target_rows_are_controller_stops(self):
+        self.assertEqual({r['stopReason'] for r in C.not_run_targets(['linux-x86', 'win-x86'], 'wrapper would run podman')}, {'not-run'})
+
     def test_no_facet_claims_publisher_attestation(self):
         f = C.facet_outcomes([stage('build')], outputs(equal=True), WINDOW, EXPECTED)
         self.assertFalse(f['publisherAttestationClaimed']); self.assertFalse(f['gateAComplete'])
@@ -423,6 +435,20 @@ class Data(unittest.TestCase):
     def test_wrapper_without_podman_on_path_chooses_docker(self):
         self.assertEqual(C.wrapper_engine(self.PODMAN_FIRST, {}, lambda name: '/usr/bin/docker' if name == 'docker' else None), 'docker')
 
+    def test_reviewed_wrapper_with_docker_is_run(self):
+        body = self.PODMAN_FIRST.encode()
+        self.assertIsNone(C.wrapper_blocked(body, C.sha256_bytes(body), {'OCI_EXE': 'docker'}, lambda name: '/usr/bin/' + name))
+
+    def test_wrapper_that_overrides_the_selection_is_refused_by_its_bytes(self):
+        reviewed = self.PODMAN_FIRST.encode(); changed = b'OCI_EXE=\n' + reviewed
+        self.assertEqual(C.wrapper_engine(changed.decode(), {'OCI_EXE': 'docker'}, lambda name: '/usr/bin/' + name), 'docker')
+        self.assertEqual(C.wrapper_blocked(changed, C.sha256_bytes(reviewed), {'OCI_EXE': 'docker'}, lambda name: '/usr/bin/' + name),
+                         'wrapper differs from its reviewed bytes')
+
+    def test_reviewed_wrapper_without_the_selection_is_refused(self):
+        body = self.PODMAN_FIRST.encode()
+        self.assertIn('podman', C.wrapper_blocked(body, C.sha256_bytes(body), {}, lambda name: '/usr/bin/' + name))
+
     def test_wrapper_with_two_images_is_refused(self):
         with self.assertRaisesRegex(C.Refusal, 'exactly one'):
             C.wrapper_image('DEFAULT_DOCKCROSS_IMAGE=a/b:1\nDEFAULT_DOCKCROSS_IMAGE=a/c:2\n')
@@ -465,6 +491,65 @@ class Data(unittest.TestCase):
         else:
             with self.assertRaisesRegex(C.Refusal, 'extraction filters required'):
                 C.extract(archive, self.root / 'out', 'jdk-x')
+
+
+class NativeTargets(unittest.TestCase):
+    """Drive native_targets with recorded stand-ins for Docker and the stage runner."""
+
+    WRAPPER = ('#!/usr/bin/env bash\nDEFAULT_DOCKCROSS_IMAGE=dockcross/linux-x86:20240529-0dade71\n'
+               'if [ -z "$OCI_EXE" ]; then\n    if which podman >/dev/null 2>/dev/null; then\n        OCI_EXE=podman\n'
+               '    elif which docker >/dev/null 2>/dev/null; then\n        OCI_EXE=docker\n    fi\nfi\n')
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.work = pathlib.Path(self.tmp.name)
+        self.copy = self.work / 'copies' / 'download-includes'; (self.copy / 'native').mkdir(parents=True)
+        (self.work / 'bin').mkdir()
+        for name in ('podman', 'docker'):
+            tool = self.work / 'bin' / name; tool.write_text('#!/bin/sh\nexit 0\n'); tool.chmod(0o755)
+        self.invoked = []
+        saved = {k: getattr(C, k) for k in ('run_stage', 'quick', 'image_names', 'record_image')}
+        self.addCleanup(lambda: [setattr(C, k, v) for k, v in saved.items()])
+        reference = 'dockcross/linux-x86@sha256:' + 'f' * 64
+        self.profile = {'environment': {}, 'outputs': [], 'images': [{'variable': 'linux-x86-digest', 'reference': reference,
+                        'wrapper': 'target/dockcross/dockcross-linux-x86', 'targets': ['linux-x86'],
+                        'wrapperSha256': C.sha256_bytes(self.WRAPPER.encode())}]}
+
+        def run_stage(common, marker, name, argv, cwd, env, deadline, logs, budget, groups):
+            self.invoked.append((name, env.get('OCI_EXE')))
+            if name.startswith('wrapper-'):
+                target = self.copy / 'native' / self.profile['images'][0]['wrapper']
+                target.parent.mkdir(parents=True, exist_ok=True); target.write_text(self.WRAPPER)
+            return {'name': name, 'started': True, 'exitCode': 0, 'stopReason': None}
+        C.run_stage = run_stage
+        C.quick = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, ('["' + reference + '"] sha256:4127').encode(), b'')
+        C.image_names = lambda: set()
+        C.record_image = lambda work, name: None
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_targets(self, environment):
+        self.profile['environment'] = environment
+        marker = {'work': str(self.work), 'toolRoots': {}}
+        stages = []; copies = {}
+        C.native_targets(None, marker, self.profile, self.copy, time.monotonic() + 60, self.work, {}, [], self.work, copies, stages)
+        return stages
+
+    def test_wrapper_choosing_podman_never_runs_its_target(self):
+        original = C.build_environment
+        C.build_environment = lambda profile, stage, roots, home: dict(original(profile, stage, roots, home), PATH=str(self.work / 'bin'))
+        self.addCleanup(lambda: setattr(C, 'build_environment', original))
+        stages = self.run_targets({})
+        self.assertNotIn('target-linux-x86', [name for name, _ in self.invoked])
+        row = [s for s in stages if s['name'] == 'target-linux-x86'][0]
+        self.assertEqual((row['started'], row['stopReason']), (False, 'not-run')); self.assertIn('podman', row['notRunReason'])
+
+    def test_wrapper_choosing_docker_runs_its_target(self):
+        original = C.build_environment
+        C.build_environment = lambda profile, stage, roots, home: dict(original(profile, stage, roots, home), PATH=str(self.work / 'bin'))
+        self.addCleanup(lambda: setattr(C, 'build_environment', original))
+        self.run_targets({'OCI_EXE': 'docker'})
+        self.assertIn(('target-linux-x86', 'docker'), self.invoked)
 
 
 class Environment(unittest.TestCase):

@@ -1,10 +1,15 @@
 # Gate A A09: Scala, JDK, JLine, ASM and component producers
 
-Status: **open, carriers ready to dispatch.** This is the A09 work package of the
+Status: **open; three carriers dispatched, JLine native awaiting its bounded
+retry.** This is the A09 work package of the
 [Gate A closure plan](GATE-A-CLOSURE-PLAN.md#3-ordered-work-ledger) for the JVM rows
-J1–J8 of the [A02 reconciliation](GATE-A-A02-RECONCILIATION.md#jvm). No row closes
-here: the carriers below are prepared and not yet run, and a prepared workflow is
-not a build facet.
+J1–J8 of the [A02 reconciliation](GATE-A-A02-RECONCILIATION.md#jvm). The
+`scala-asm`, `jline` and `scala` profiles ran once each on 2026-12-07; their run
+records are written separately, and no row closes in this document. The first
+`jline-native` dispatch (run 47779230870) hit the controller defect described
+under its profile: it is kept as evidence of that defect, not as a measurement,
+and the next `jline-native` dispatch is its single bounded retry under plan
+section 5.5.
 
 ## Rows and their paths
 
@@ -172,7 +177,8 @@ producer this carrier does not cover; J1 keeps it as an open child edge.
 
 ### Dispatch order and expected durations
 
-Cheapest first. None has been dispatched. Each needs a producer slot from the
+Cheapest first, as planned before the first dispatches; the status above says
+which have run. Each needs a producer slot from the
 parent (at most two long producer jobs at once, plan section 5.2).
 
 | Order | Input `producer` | Expected job time | Basis                                                                                                                                                                                                                                                      |
