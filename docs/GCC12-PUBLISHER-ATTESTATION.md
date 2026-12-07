@@ -267,9 +267,10 @@ variable or file, and no process in it is ptraced.
   show `/etc/debian_version`.
 
 The traced carriers are
-[consumer-trace-go-bootstrap.yml](../.github/workflows/consumer-trace-go-bootstrap.yml)
+[consumer-trace-go-bootstrap.yml](../.github/workflows/consumer-trace-go-bootstrap.yml),
+[consumer-trace-glibc-u13.yml](../.github/workflows/consumer-trace-glibc-u13.yml)
 and
-[consumer-trace-glibc-u13.yml](../.github/workflows/consumer-trace-glibc-u13.yml).
+[consumer-trace-glibc-u14.yml](../.github/workflows/consumer-trace-glibc-u14.yml).
 Each runs its original carrier's steps unchanged, timeouts included, and a
 test compares the two step lists. The observer steps add 13 declared
 minutes, so a carrier that used every declared minute would reach the
@@ -277,6 +278,11 @@ minutes, so a carrier that used every declared minute would reach the
 the original runs took 23 minutes (Go C-root) and 59 minutes (u13 GLIBC).
 [consumer-trace-calibration.yml](../.github/workflows/consumer-trace-calibration.yml)
 runs only the observer and the control container, with no compiler.
+
+The u14 carrier prepares the original glibc build and retains its trace and
+producer archive. Qualifying that trace for the attestation requires binding
+the observer and recipe inputs to the retained run. Package selection also
+needs evidence for any relevant symlink hops beyond the traced regular files.
 
 `summarize` reduces a finished trace to one set per container: the programs
 it executed, the `/usr` files it opened with read access or for execution,

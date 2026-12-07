@@ -61,6 +61,15 @@ const traced = [
     delivered: "Prepare the exact original GLIBC inputs without compilation",
     native: "Observe the original four-hour GLIBC profile and physical outputs",
   },
+  {
+    trace: "consumer-trace-glibc-u14.yml",
+    traceJob: "glibc-u14-consumer-trace",
+    original: "upstream-glibc.yml",
+    originalJob: "original-glibc-observation",
+    branch: "pr/consumer-trace/glibc-u14-*",
+    delivered: "Prepare the exact original GLIBC inputs without compilation",
+    native: "Observe the original four-hour GLIBC profile and physical outputs",
+  },
 ];
 const observerSteps = {
   start: "Attach the host exec and open observer before any consumer container",
