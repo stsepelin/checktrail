@@ -122,6 +122,51 @@ custody manifest binds the scripts, retained inputs, logs and container
 execution settings from this local analysis. The original run supplies the
 replayed package.
 
+## Generated dependency notices
+
+The [generated notice measurement](measurements/fantomas-generated-notices-2026-12-07.json)
+reconciles embedded SPDX documents and exact source recipes for three of the
+previously verified NuGets. At each commit named by the signed nuspec, the
+Azure pipeline declares a Component Governance scan and a `notice@0` task that
+writes `obj/NOTICE`. `Directory.Build.props` packs that file at the NuGet root
+when it exists. The replay verifies those recipe blobs against their Git trees
+and retains each archive's notice fingerprint and section count.
+
+| NuGet                                          | Notice sections | Embedded SPDX file evidence                                                                                                                                    |
+| ---------------------------------------------- | --------------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Microsoft.VisualStudio.Threading.Only 17.14.15 |             109 | Four per-target manifests each list one `.lce` path absent from the archive.                                                                                   |
+| Microsoft.VisualStudio.Validation 17.13.22     |              26 | Two per-target manifests each list one `.lce` path absent from the archive.                                                                                    |
+| StreamJsonRpc 2.25.29                          |             157 | All 67 listed files match SHA-1 and SHA-256, including `NOTICE` and the selected `lib/net9.0/StreamJsonRpc.dll`. The manifest's separate SHA-256 file matches. |
+
+Each embedded document describes only its root package. The package verification
+codes reproduce with uppercase SHA-1 strings, and the computation using the
+[SPDX 2.2 lowercase rule](https://spdx.github.io/spdx-spec/v2.2.2/package-information/#79-package-verification-code-field)
+yields different values. The StreamJsonRpc byte joins use the per-file checksums.
+A CRC-valid one-byte change to `NOTICE` fails its manifest checksum, and the
+original returns all 67 matches again. The exact scanned input graph and the
+section-to-source mapping remain open.
+
+SemanticVersioning 3.0.0's 1,049-byte `LICENSE` matches the file at the public
+`3.0.0` tag's commit `cbd74616bb01348f596715d6d22479106d04dda7`. The signed
+NuGet's nuspec still omits the producer commit. The license byte join is bound to
+the tag, and original producer execution remains open.
+
+The operator retains the source archives, Git objects and replay program under
+`fantomas-generated-notices-2026-12-07`. Verify its custody manifest and program
+hash against the measurement and verify the referenced previous measurement.
+Set `CUSTODY` to the verified bundle and `PACKAGES` to the prior
+`fantomas-807-assembly-and-notices-2026-12-07` bundle, which contains the signed
+`packages/` directory. From a Checktrail checkout with both measurements:
+
+```sh
+python3 -I "$CUSTODY/replay.py" \
+  docs/measurements/fantomas-assembly-notices-2026-12-07.json \
+  "$PACKAGES" "$CUSTODY/source" "$CUSTODY/semanticversioning"
+```
+
+The replay emits the measured fields. The published record also pins the
+program and custody manifest.
+
 ## Notices
 
 Each notice body below was fetched at its pinned commit. The record checks it

@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 1,
+  "previousMeasurementSha256": "616ab651b1a1ca7826818739e6c81e65ffb3f86c0479ba7043e6eaf2e56c2a5b",
+  "generatedNotices": {
+    "Microsoft.VisualStudio.Threading.Only/17.14.15": {
+      "signedArchive": {
+        "bytes": 1701151,
+        "file": "microsoft.visualstudio.threading.only.17.14.15.nupkg",
+        "sha256": "a35e4f24aa08ab27e03f68eac9b824c9d73c6ca55952908272b3d1d39aceee4e",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.visualstudio.threading.only/17.14.15/microsoft.visualstudio.threading.only.17.14.15.nupkg"
+      },
+      "repository": "microsoft/vs-threading",
+      "source": {
+        "commit": "a6094b6fea9846b21867b5c18f1c2c798caa0e24",
+        "gitTree": "5e604eeaa30f90b4c578be2daf84029ed0f01665",
+        "recipe": {
+          "Directory.Build.props": {
+            "bytes": 3029,
+            "sha256": "c82d775cedfc3350ade1a8527ea004463cb598c450ebfe43cb99e4ca34dba386",
+            "gitBlob": "dad792fbad47dd327cf405a0ed5e6b784a44319d"
+          },
+          "azure-pipelines/microbuild.before.yml": {
+            "bytes": 1902,
+            "sha256": "891db1ffd85750fa140723e5cb65264cdbf406aeedbc3c4416db2aec2031f2a4",
+            "gitBlob": "05acd319476bc9cf76ab525ff396d854a8651b54"
+          },
+          "azure-pipelines/NuGetSbom.targets": {
+            "bytes": 384,
+            "sha256": "0c6d2de210647c15a19afa796db82c817450d28414983a88e4e6a8d6b3d2450d",
+            "gitBlob": "a2599e8826a116880abe02f49067652f357da73d"
+          }
+        }
+      },
+      "notice": {
+        "bytes": 466200,
+        "sha256": "d352d9d955a210ea1644f0222a37c9ebd405364d53d31b4dd6d096335c8d6b28",
+        "sections": 109
+      },
+      "selectedDll": {
+        "bytes": 441888,
+        "fantomasPath": "tools/net10.0/any/Microsoft.VisualStudio.Threading.dll",
+        "packagePath": "lib/net8.0/Microsoft.VisualStudio.Threading.dll",
+        "sha256": "138e3548e487152de355b81303ae98e1bb52a31fe5c9107fa81a15f66404f426"
+      },
+      "embeddedManifests": {
+        "lib/net472/manifest.spdx.json": {
+          "bytes": 2156,
+          "sha256": "18a43cb9670d2999093a5e964a24d4237cb9b2b88d6bcea5960cca28d3514d61",
+          "listedFiles": 1,
+          "matchedFiles": 0,
+          "missingFiles": [
+            "lib/net472/Microsoft.VisualStudio.Threading.dll.lce"
+          ],
+          "noticeCovered": false,
+          "selectedDllCovered": false,
+          "dependencyPackages": 0,
+          "publisherPackageCode": "36413af99c6284974e4983e7200265e5cb12525c",
+          "lowercaseSpdxCode": "7e1975a226070e0090e58bc77dfb99ba50130b19",
+          "manifestSidecar": null
+        },
+        "lib/net8.0-windows7.0/manifest.spdx.json": {
+          "bytes": 2156,
+          "sha256": "ee0a17ac249f55400d486d20e57a118fbed514703b48a6820c10e24e4aff7be2",
+          "listedFiles": 1,
+          "matchedFiles": 0,
+          "missingFiles": [
+            "lib/net8.0-windows7.0/Microsoft.VisualStudio.Threading.dll.lce"
+          ],
+          "noticeCovered": false,
+          "selectedDllCovered": false,
+          "dependencyPackages": 0,
+          "publisherPackageCode": "36413af99c6284974e4983e7200265e5cb12525c",
+          "lowercaseSpdxCode": "7e1975a226070e0090e58bc77dfb99ba50130b19",
+          "manifestSidecar": null
+        },
+        "lib/net8.0/manifest.spdx.json": {
+          "bytes": 2156,
+          "sha256": "8d6b35abeb036f06bc79fef3f759f99b8859e6282be22d7e3635785d10a26789",
+          "listedFiles": 1,
+          "matchedFiles": 0,
+          "missingFiles": [
+            "lib/net8.0/Microsoft.VisualStudio.Threading.dll.lce"
+          ],
+          "noticeCovered": false,
+          "selectedDllCovered": false,
+          "dependencyPackages": 0,
+          "publisherPackageCode": "36413af99c6284974e4983e7200265e5cb12525c",
+          "lowercaseSpdxCode": "7e1975a226070e0090e58bc77dfb99ba50130b19",
+          "manifestSidecar": null
+        },
+        "lib/netstandard2.0/manifest.spdx.json": {
+          "bytes": 2156,
+          "sha256": "c72b50ef6e695832390c6b11db13c2b835fb5f167ccd7ed59a8002db98dbe39d",
+          "listedFiles": 1,
+          "matchedFiles": 0,
+          "missingFiles": [
+            "lib/netstandard2.0/Microsoft.VisualStudio.Threading.dll.lce"
+          ],
+          "noticeCovered": false,
+          "selectedDllCovered": false,
+          "dependencyPackages": 0,
+          "publisherPackageCode": "36413af99c6284974e4983e7200265e5cb12525c",
+          "lowercaseSpdxCode": "7e1975a226070e0090e58bc77dfb99ba50130b19",
+          "manifestSidecar": null
+        }
+      }
+    },
+    "Microsoft.VisualStudio.Validation/17.13.22": {
+      "signedArchive": {
+        "bytes": 352573,
+        "file": "microsoft.visualstudio.validation.17.13.22.nupkg",
+        "sha256": "02b20da01cbb43c6d30953ccf7fcbc307d297bc4e485a62b1fd3e3ad98a39d8d",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.visualstudio.validation/17.13.22/microsoft.visualstudio.validation.17.13.22.nupkg"
+      },
+      "repository": "microsoft/vs-validation",
+      "source": {
+        "commit": "fd7027e236db97b472614237b1453022e24ef146",
+        "gitTree": "1a77924aa1eb76489daff171fd7adbe91818e095",
+        "recipe": {
+          "Directory.Build.props": {
+            "bytes": 3249,
+            "sha256": "82fe08b8cf5815f1bba63099f8c78174f7def2b2eb42e7d6d643cc924572f575",
+            "gitBlob": "8d649c7ea33d0d92d853dc866060ed405abea7a4"
+          },
+          "azure-pipelines/microbuild.before.yml": {
+            "bytes": 1902,
+            "sha256": "891db1ffd85750fa140723e5cb65264cdbf406aeedbc3c4416db2aec2031f2a4",
+            "gitBlob": "05acd319476bc9cf76ab525ff396d854a8651b54"
+          },
+          "azure-pipelines/NuGetSbom.targets": {
+            "bytes": 384,
+            "sha256": "0c6d2de210647c15a19afa796db82c817450d28414983a88e4e6a8d6b3d2450d",
+            "gitBlob": "a2599e8826a116880abe02f49067652f357da73d"
+          }
+        }
+      },
+      "notice": {
+        "bytes": 124382,
+        "sha256": "b41966cd7e2f0de93e95e85905bbedea928acbcc03655bac565b67db41613fe0",
+        "sections": 26
+      },
+      "selectedDll": {
+        "bytes": 37392,
+        "fantomasPath": "tools/net10.0/any/Microsoft.VisualStudio.Validation.dll",
+        "packagePath": "lib/net8.0/Microsoft.VisualStudio.Validation.dll",
+        "sha256": "59cd5e953cce597847e515a73a1c0975cd5a6b94921a7b91e81045fa9922f57c"
+      },
+      "embeddedManifests": {
+        "lib/net8.0/manifest.spdx.json": {
+          "bytes": 2162,
+          "sha256": "d449d064112796a3d85b6a8564284e9e0cad5eda41d2750311e22fb98c0f8622",
+          "listedFiles": 1,
+          "matchedFiles": 0,
+          "missingFiles": [
+            "lib/net8.0/Microsoft.VisualStudio.Validation.dll.lce"
+          ],
+          "noticeCovered": false,
+          "selectedDllCovered": false,
+          "dependencyPackages": 0,
+          "publisherPackageCode": "52ee4c29faf883d8794691392b16fe759edf2e3b",
+          "lowercaseSpdxCode": "35d5d54a3b7be9610926ccb318019bda514bf64f",
+          "manifestSidecar": null
+        },
+        "lib/netstandard2.0/manifest.spdx.json": {
+          "bytes": 2162,
+          "sha256": "63ec56431845f95f83a9c73ad68c3723c3a40a6cfc991f3b998adb14ca2f1965",
+          "listedFiles": 1,
+          "matchedFiles": 0,
+          "missingFiles": [
+            "lib/netstandard2.0/Microsoft.VisualStudio.Validation.dll.lce"
+          ],
+          "noticeCovered": false,
+          "selectedDllCovered": false,
+          "dependencyPackages": 0,
+          "publisherPackageCode": "52ee4c29faf883d8794691392b16fe759edf2e3b",
+          "lowercaseSpdxCode": "35d5d54a3b7be9610926ccb318019bda514bf64f",
+          "manifestSidecar": null
+        }
+      }
+    },
+    "StreamJsonRpc/2.25.29": {
+      "signedArchive": {
+        "bytes": 2229588,
+        "file": "streamjsonrpc.2.25.29.nupkg",
+        "sha256": "d0f7be6b1b623df638a35371eb297aa0f7df18ff50555fc9448573e7a5c1111b",
+        "url": "https://api.nuget.org/v3-flatcontainer/streamjsonrpc/2.25.29/streamjsonrpc.2.25.29.nupkg"
+      },
+      "repository": "microsoft/vs-streamjsonrpc",
+      "source": {
+        "commit": "332cc170a82fa424e0b4f902ab9f9a876e827f38",
+        "gitTree": "02d883b472f1882952ef0be9291168727465116e",
+        "recipe": {
+          "Directory.Build.props": {
+            "bytes": 4759,
+            "sha256": "c782dbe82afecfb8b51c2f42c33d934f62422cb992d589bda1a7f67662ca41cc",
+            "gitBlob": "a7be406756b533b38379ac78b84c6227b1f3ae73"
+          },
+          "azure-pipelines/microbuild.before.yml": {
+            "bytes": 914,
+            "sha256": "27f78e3d827b09cc169b7c4a1d0d84d1959d23e0e0f2453e293d35caca76d385",
+            "gitBlob": "298235321be589fa3a9263a79061183270d6eaa8"
+          },
+          "azure-pipelines/NuGetSbom.props": {
+            "bytes": 189,
+            "sha256": "e5ee402126d46877d4d46417253df706b1bbe6c21c06ae967892f72a1820ab03",
+            "gitBlob": "dbfee864b62b0196909538fc0c603fd392d5f5a5"
+          }
+        }
+      },
+      "notice": {
+        "bytes": 481172,
+        "sha256": "398758d9e312d3070dcb15d19fdfdc9c699635dceeedf8037c1c703405bbe19e",
+        "sections": 157
+      },
+      "selectedDll": {
+        "bytes": 647048,
+        "fantomasPath": "tools/net10.0/any/StreamJsonRpc.dll",
+        "packagePath": "lib/net9.0/StreamJsonRpc.dll",
+        "sha256": "ddc6a4d60e6cc940aae31faafc1fdcdbe520dfa51bec8dfc7f505449291536d5"
+      },
+      "embeddedManifests": {
+        "_manifest/spdx_2.2/manifest.spdx.json": {
+          "bytes": 52771,
+          "sha256": "5ea2e8fdfb862a4eb9a2cce1b4dbef58cd4c758d42d23b811002d74450f9a7d7",
+          "listedFiles": 67,
+          "matchedFiles": 67,
+          "missingFiles": [],
+          "noticeCovered": true,
+          "selectedDllCovered": true,
+          "dependencyPackages": 0,
+          "publisherPackageCode": "5923946d7058fae8399cfa6e9cce60fc10526149",
+          "lowercaseSpdxCode": "a8b00eaeefda3226dbd2ea2c3f56a2beb188e808",
+          "manifestSidecar": {
+            "bytes": 64,
+            "sha256": "df316949cf027fa05e45f8be95fee4442185c177f44cff980bf0afa5d139918c"
+          }
+        }
+      }
+    }
+  },
+  "semanticVersioningTaggedLicense": {
+    "repository": "adamreeve/semver.net",
+    "tag": "3.0.0",
+    "tagCommit": "cbd74616bb01348f596715d6d22479106d04dda7",
+    "gitTree": "a3c38777816c6398aae84f668326e1498c27627f",
+    "license": {
+      "bytes": 1049,
+      "sha256": "536a6bd5a788737753071389b6da75e79dc9f10f5dadff134d92400b0c50764d",
+      "gitBlob": "fedb8452cc63029089794c75786a1b46a4fed6cc"
+    },
+    "signedArchive": {
+      "bytes": 32447,
+      "file": "semanticversioning.3.0.0.nupkg",
+      "sha256": "40152a64c5cd8adb21741a154286b7691b4cb18bcf08bea718b2b47d2889e5b6",
+      "url": "https://api.nuget.org/v3-flatcontainer/semanticversioning/3.0.0/semanticversioning.3.0.0.nupkg"
+    },
+    "packageProducerCommitEstablished": false
+  },
+  "generatedNoticeSectionSourceClosure": false,
+  "originalProducerExecutionEstablished": false,
+  "replayProgramSha256": "041d6650a51039d44b315aa77b9f9cd503c8653a3022f460a5a8c1eac90dde85",
+  "custodyManifestSha256": "64b71377eee51b23be0b3fc70de5560610e0125aa5129853dafecc4bf100113f"
+}
