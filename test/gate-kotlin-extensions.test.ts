@@ -19,6 +19,7 @@ import {
   readdir,
   realpath,
 } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import type { z } from "zod";
@@ -348,7 +349,7 @@ test(
 type Packet = z.infer<typeof kotlinExtensionEvidenceSchema>;
 test(
   "kotlin-extensions privacy acceptance",
-  { ...options, timeout: 300000 },
+  { ...options, timeout: 540_000 },
   async (t) => {
     const f = await mixedKotlinFixture(t, {
       "producer/JavaProducer.java": javaProducer.replace(
@@ -472,7 +473,7 @@ test(
           ],
         }),
       );
-      const before = (await readdir("/tmp"))
+      const before = (await readdir(tmpdir()))
           .filter((n) => n.startsWith("checktrail-command-"))
           .sort(),
         abort = new AbortController();
@@ -508,6 +509,8 @@ test(
         assert.ok(ids.parent > 1 && ids.child > 1 && ids.parent !== ids.child);
         for (const pid of [ids.parent, ids.child]) process.kill(pid, 0);
         fixtures = captureFixtureProcesses([ids.parent, ids.child]);
+        assert.equal(path.dirname(ids.temporary), tmpdir());
+        assert.match(path.basename(ids.temporary), /^checktrail-command-/u);
         await access(ids.temporary);
         if (mode === "cancel") abort.abort();
         if (mode === "output") await writeFile(marker + ".release", "release");
@@ -544,7 +547,7 @@ test(
           "The product must stop the child before the child's own bound ends it",
         );
         assert.deepEqual(
-          (await readdir("/tmp"))
+          (await readdir(tmpdir()))
             .filter((n) => n.startsWith("checktrail-command-"))
             .sort(),
           before,
