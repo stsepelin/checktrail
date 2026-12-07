@@ -8,16 +8,16 @@ not a build facet.
 
 ## Rows and their paths
 
-| Row | Producer                   | Path to closure                                                        | State after this change                                                                                                                                 |
-| --- | -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| J1  | Scala 2.13.18              | Original release recipe in the `scala` carrier profile                 | Ready to dispatch. The ZIP's producer (scala/scala-dist) is a separate open edge.                                                                       |
-| J2  | scala-asm 9.9.0-scala-1    | Original `sbt` packaging in the `scala-asm` profile                    | Ready to dispatch.                                                                                                                                      |
-| J3  | java-diff-utils 4.16       | Unchanged: scoped Temurin 8 facet, Zulu matrix open (R-JV3)            | Not touched by A09.                                                                                                                                     |
-| J4  | JLine 3.29.0 `jdk8` bundle | Original release build plus upstream CI tests in the `jline` profile   | Ready to dispatch.                                                                                                                                      |
-| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | Ready to dispatch.                                                                                                                                      |
-| J6  | Scala bundled fonts        | Data-only binding and attribution                                      | All 27 members classified, none unbound ([record](measurements/scala-font-attribution-2026-12-03.json)). Source Code Pro's notice reference stays open. |
-| J7  | Temurin 8u504-b01          | Retained source build; consumed binary joined by publisher signature   | R-JV2 join verified ([record](TEMURIN-PUBLISHER-ATTESTATION.md)). Notice reconciliation and child edges stay open.                                      |
-| J8  | Temurin 25.0.4+7 Alpine    | Retained source build; consumed binaries joined by publisher signature | R-JV8 archive pinned, R-JV2 join verified, `legal/` inventoried, work volume disposed. Notice reconciliation and child edges stay open.                 |
+| Row | Producer                   | Path to closure                                                        | State after this change                                                                                                                                                                 |
+| --- | -------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| J1  | Scala 2.13.18              | Original release recipe in the `scala` carrier profile                 | Ready to dispatch. The ZIP's producer (scala/scala-dist) is a separate open edge.                                                                                                       |
+| J2  | scala-asm 9.9.0-scala-1    | Original `sbt` packaging in the `scala-asm` profile                    | Ready to dispatch.                                                                                                                                                                      |
+| J3  | java-diff-utils 4.16       | Unchanged: scoped Temurin 8 facet, Zulu matrix open (R-JV3)            | Not touched by A09.                                                                                                                                                                     |
+| J4  | JLine 3.29.0 `jdk8` bundle | Original release build plus upstream CI tests in the `jline` profile   | Ready to dispatch.                                                                                                                                                                      |
+| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | Ready to dispatch.                                                                                                                                                                      |
+| J6  | Scala bundled fonts        | Data-only binding and attribution                                      | All 27 members classified, none unbound ([record](measurements/scala-font-attribution-2026-12-03.json)). The 2026-12-07 evidence below reconciles the Source Code Pro notice reference. |
+| J7  | Temurin 8u504-b01          | Retained source build; consumed binary joined by publisher signature   | R-JV2 join verified ([record](TEMURIN-PUBLISHER-ATTESTATION.md)). Notice reconciliation and child edges stay open.                                                                      |
+| J8  | Temurin 25.0.4+7 Alpine    | Retained source build; consumed binaries joined by publisher signature | R-JV8 archive pinned, R-JV2 join verified, `legal/` inventoried, work volume disposed. Notice reconciliation and child edges stay open.                                                 |
 
 ## Section 2a decision for the JDKs
 
@@ -163,6 +163,21 @@ with the sbt-launch 1.11.7 pin.
 The distribution ZIP (`9c90562f…`) is built by scala/scala-dist, a separate
 producer this carrier does not cover; J1 keeps it as an open child edge.
 
+### Scala ZIP input and notice evidence (2026-12-07)
+
+The [new record](measurements/scala-distribution-and-source-code-pro-2026-12-07.json)
+identifies the tagged `scala/scala-dist` recipe and the signed Maven inputs
+selected by `Universal / packageBin`. All 33 files contributed by the Maven
+`scala-dist` JAR match the published ZIP. Its six library members are mapped
+separately. The Scala compiler, reflect and library members also match the
+three outputs of the original Scala job. The complete ZIP packaging run stays
+open.
+
+The original Adobe Source Code Pro 1.017 release identifies the license for the
+six bound Scala members. Its Bold and Regular fonts carry the same embedded
+vendor URL and exact face/version names seen in the selected payloads. The
+Adobe source and binary release license files match the retained OFL body.
+
 ### Dispatch order and expected durations
 
 Cheapest first. None has been dispatched. Each needs a producer slot from the
@@ -220,9 +235,8 @@ classifies all 27 font members of `scala-compiler-2.13.18.jar`; none is unbound.
   embedded Apache-2.0 name records.
 
 The Apache-2.0 text and the Lato and Source Code Pro OFL texts are retained by
-hash. Still open: the Source Code Pro members embed
-`http://www.adobe.com/type/legal.html`, not the OFL that google/fonts publishes
-for the family. Font conversion and subsetting are not reproduced.
+hash. The 2026-12-07 evidence binds the embedded Adobe URL to the OFL text in
+the original 1.017 release. Font conversion and subsetting remain unmeasured.
 
 ## What closes each row
 
@@ -231,6 +245,6 @@ for the family. Font conversion and subsetting are not reproduced.
   exhaustion makes the producer eligible for section 2a attestation. Notices of
   each output still need reconciling. J1 also needs the scala-dist ZIP edge, and
   J5 the macOS SDK and toolchain edges inside the containers.
-- **J6:** reconcile the Source Code Pro license reference.
+- **J6:** the exact Source Code Pro notice reference is reconciled above.
 - **J7, J8:** reconcile each archive's notice inventory with the notices of its
   source release, and record the build child edges.
