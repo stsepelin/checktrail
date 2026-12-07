@@ -19,6 +19,7 @@ they are not described as a sandbox.
 """
 import argparse
 import base64
+import copy
 import datetime
 import gzip
 import hashlib
@@ -115,6 +116,16 @@ SDK_ARCHIVES = {
 }
 SDK_ROLES = {'linux-musl-arm64': 'selected-arm64', 'linux-musl-x64': 'selected-amd64'}
 ARM64_COMPARISON_RECORD = 'docs/measurements/artifact-identities-2026-10-21/fantomas.json'
+RECORD_PATH = 'scripts/producer-qualification/dotnet-sdk10-publisher-attestation.v1.json'
+# A05 closure depends on A02. Its state is the A02 row of the closure plan's
+# ordered work ledger; a closed A02 counts for this producer only when the A02
+# reconciliation record holds this producer's row and that row cites this record.
+PLAN_PATH = 'docs/GATE-A-CLOSURE-PLAN.md'
+A02_RECORD_PATH = 'docs/GATE-A-A02-RECONCILIATION.md'
+A02_PRODUCER_ROW = 'N8'
+A02_CLOSED_EVIDENCE = {'document': PLAN_PATH, 'ledgerRow': 'A02', 'state': 'Closed',
+                       'reconciliation': {'document': A02_RECORD_PATH, 'row': A02_PRODUCER_ROW, 'cites': RECORD_PATH}}
+A02_OPEN = {'state': 'not-verified', 'reason': 'The closure plan makes A05 closure depend on A02, which its ordered work ledger does not list as closed.'}
 
 METADATA_ROOT = 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/'
 METADATA = (
@@ -1437,6 +1448,40 @@ def running_verifier(repository):
     return identity(running)
 
 
+def ledger_closed(plan_text, row_id):
+    """Whether the closure plan's ordered work ledger lists row_id as closed.
+
+    Only the row of section 3 counts, since the same ID appears in other tables
+    of the plan. Its state is the first bold span of its work cell, so an open
+    row that says when it will be **Closed** stays open.
+    """
+    start = plan_text.find('\n## 3. Ordered work ledger')
+    require(start >= 0, 'The closure plan has no ordered work ledger')
+    end = plan_text.find('\n## ', start + 1)
+    ledger = plan_text[start:end if end >= 0 else len(plan_text)]
+    rows = [line for line in ledger.split('\n') if re.match(r'\|\s*%s\s*\|' % re.escape(row_id), line)]
+    require(len(rows) == 1, 'The ordered work ledger has no single %s row' % row_id)
+    state = re.search(r'\*\*(.+?)\*\*', rows[0].split('|')[2])
+    require(state is not None, 'The %s ledger row states no state' % row_id)
+    return state.group(1) == 'Closed'
+
+
+def a02_requirement(plan_text, reconciliation_text):
+    """A05's A02 dependency as the closure plan ledger and the A02 reconciliation record state it."""
+    if not ledger_closed(plan_text, 'A02'):
+        return dict(A02_OPEN)
+    rows = [line for line in reconciliation_text.split('\n') if re.match(r'\|\s*%s\s*\|' % A02_PRODUCER_ROW, line)]
+    cited = [line for line in rows if RECORD_PATH in line or 'PQ/' + Path(RECORD_PATH).name in line]
+    require(len(rows) == 1 and len(cited) == 1,
+            'A02 is closed, but its reconciliation record has no single %s row citing %s' % (A02_PRODUCER_ROW, RECORD_PATH))
+    return {'state': 'verified', 'evidence': copy.deepcopy(A02_CLOSED_EVIDENCE)}
+
+
+def repository_a02_requirement(root):
+    root = Path(root)
+    return a02_requirement((root / PLAN_PATH).read_text(), (root / A02_RECORD_PATH).read_text())
+
+
 def verify(arguments):
     downloads = Path(arguments.downloads).resolve()
     scratch = Path(arguments.scratch).resolve()
@@ -1779,8 +1824,9 @@ def assemble(source, binary, components, notices, keys, gpgv, observed_at, repos
                 unresolved.append({'id': 'notice:%s:%s' % (archive['rid'], row['member']), 'reason': notice_gap_reason(row, origins.get(row['member']))})
     requirements['completeNoticesReconciledWithSource'] = {'state': 'verified', 'route': notices_route(notices)} if notices_ok else {
         'state': 'not-verified', 'reason': 'Some archive notices are not reconciled with the notices of the signed source releases.'}
-    requirements['a02DependencyClosed'] = {'state': 'not-verified', 'reason': 'The closure plan makes A05 closure depend on A02, which is open.'}
-    unresolved.append({'id': 'a02', 'reason': 'A02 is open; A05 closure depends on it.'})
+    requirements['a02DependencyClosed'] = repository_a02_requirement(repository)
+    if requirements['a02DependencyClosed']['state'] != 'verified':
+        unresolved.append({'id': 'a02', 'reason': 'A02 is open; A05 closure depends on it.'})
     closed = not unresolved and all(value['state'] == 'verified' for value in requirements.values())
     verifier = Path(os.path.realpath(__file__)).read_bytes()
     return {
@@ -2095,11 +2141,14 @@ def check_record(record):
                 'Notice route differs from the matches recorded')
     if not verified:
         require('binary-publisher-signature' in unresolved_ids, 'Blocked binary half is not an unresolved input')
-    # This profile holds no A02 closure evidence, so it cannot report A02 closed.
-    require(requirements['a02DependencyClosed']['state'] == 'not-verified', 'A02 closure is not evidenced by this record')
-    require('a02' in unresolved_ids, 'Open A02 dependency is not an unresolved input')
+    # Without the repository, the A02 state can only be one of the two the
+    # ledger yields; cross_check compares it with the ledger itself.
+    require(requirements['a02DependencyClosed'] in ({'state': 'verified', 'evidence': A02_CLOSED_EVIDENCE}, A02_OPEN),
+            'A02 dependency differs from both closure plan ledger states')
     # The unresolved list is the operator's work list: exactly the failed checks, once each.
-    expected_unresolved.add('a02')
+    if requirements['a02DependencyClosed']['state'] != 'verified':
+        require('a02' in unresolved_ids, 'Open A02 dependency is not an unresolved input')
+        expected_unresolved.add('a02')
     if not verified:
         expected_unresolved.add('binary-publisher-signature')
     if not source_equal(source):
@@ -2230,6 +2279,9 @@ def cross_check(record, root):
     root = Path(root)
     verifier = (root / VERIFIER_PATH).read_bytes()
     require(record['verifier'] == dict(identity(verifier), path=VERIFIER_PATH), 'Record was produced by a different verifier revision')
+    require(record['requirements']['a02DependencyClosed'] == repository_a02_requirement(root), 'A02 dependency differs from the closure plan ledger')
+    require(record['a05Closed'] is True or not ledger_closed((root / PLAN_PATH).read_text(), 'A05'),
+            'The closure plan ledger lists A05 as closed, but this record does not close it')
     profile = json.loads((root / SOURCE_PROFILE_PATH).read_text())
     require(profile['source']['commit'] == COMMIT and profile['source']['tag'] == TAG, 'Source pins differ from the SDK 10 producer profile')
     require({k: profile['source']['archive'][k] for k in ('url', 'bytes', 'sha256')} == COMMIT_ARCHIVE, 'Commit archive pin differs from the SDK 10 producer profile')

@@ -33,13 +33,13 @@ test(
       { cwd: root, timeout: 60000, maxBuffer: 65536 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 369 tests/u);
+    assert.match(result.stderr, /Ran 389 tests/u);
     assert.match(result.stderr, /\nOK\s*$/u);
   },
 );
 
 test(
-  "Committed .NET SDK 10 attestation record keeps A05 open and is bound to the records it reuses",
+  "Committed .NET SDK 10 attestation record closes A05 under the ledger's A02 state and is bound to the records it reuses",
   { skip: process.platform === "win32" },
   async () => {
     const result = await exec(
@@ -57,16 +57,34 @@ test(
       { cwd: root, timeout: 60000, maxBuffer: 65536 },
     );
     const summary = JSON.parse(result.stdout) as Record<string, unknown>;
-    assert.equal(summary.a05Closed, false);
+    assert.equal(summary.a05Closed, true);
     assert.equal(summary.binaryStatus, "verified");
     assert.equal(summary.repositoryCrossCheck, true);
-    assert.ok((summary.unresolved as number) > 0);
+    assert.equal(summary.unresolved, 0);
     const value = JSON.parse(await readFile(record, "utf8")) as Record<
       string,
       unknown
     >;
     assert.equal(value.classification, "publisher-attested");
-    assert.equal(value.classificationAttained, false);
+    assert.equal(value.classificationAttained, true);
+    assert.deepEqual(value.unresolvedInputs, []);
+    assert.deepEqual(
+      (value.requirements as Record<string, unknown>).a02DependencyClosed,
+      {
+        state: "verified",
+        evidence: {
+          document: "docs/GATE-A-CLOSURE-PLAN.md",
+          ledgerRow: "A02",
+          state: "Closed",
+          reconciliation: {
+            document: "docs/GATE-A-A02-RECONCILIATION.md",
+            row: "N8",
+            cites:
+              "scripts/producer-qualification/dotnet-sdk10-publisher-attestation.v1.json",
+          },
+        },
+      },
+    );
     assert.equal(value.sourceBuildClaimed, false);
     assert.equal(value.gateAComplete, false);
     assert.deepEqual(value.publisherAttestations, []);

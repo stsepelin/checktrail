@@ -9,10 +9,10 @@ The record is
 and the verifier is
 [dotnet-sdk10-attestation.py](../scripts/producer-qualification/dotnet-sdk10-attestation.py).
 
-**Outcome: A05 stays open, one step from closure.** A02 is the record's only
-unresolved input: it was open when the record was made and has since closed
-on `main`. Both halves of the publisher attestation are verified, and every
-archive notice is reconciled:
+**Outcome: A05 is closed** (2026-12-07). The record lists no unresolved
+input, every requirement is verified and `a05Closed` is `true`. Both halves of
+the publisher attestation are verified, every archive notice is reconciled,
+and A02, on which A05 closure depends, is closed in the plan ledger:
 
 - **Source.** The `dotnet/dotnet` `v10.0.401` source release is signed by the
   pinned .NET release key, and it is identical to the commit archive the
@@ -29,20 +29,31 @@ archive notice is reconciled:
   two signed source releases. The two third-party notice files are identical
   to the files the publisher's build ships under their names.
 
+- **A02.** The A02 row of the plan's
+  [ordered work ledger](GATE-A-CLOSURE-PLAN.md#3-ordered-work-ledger) is
+  Closed (2026-12-03), and row N8 of the
+  [A02 reconciliation record](GATE-A-A02-RECONCILIATION.md), the SDK 10.0.401
+  row, cites this record. The verifier reads both; it does not assume them.
+
+The record was regenerated from a new acquisition on 2026-12-07. Apart from
+the A02 requirement, the closure flags, the verifier identity and the three
+observation times, it is identical to the record made on 2026-12-03 from the
+earlier acquisition. Every download that record used had the same bytes again,
+except the two GitHub release API responses, whose recorded fields are
+unchanged. So the notice reconciliation was derived again from the archive and
+source bytes, not carried over.
+
 The OpenPGP route for the binaries stays broken (reported upstream as
 [dotnet/core#10730](https://github.com/dotnet/core/issues/10730), open with no
-replies when observed), but the CMS route does not depend on it. The record
-lists one unresolved input, `a02`, so `a05Closed` is `false`. That is A02's
-state when the record was made. A02 has since closed on `main` (2026-12-03,
-in the [ledger](GATE-A-CLOSURE-PLAN.md)), but the verifier still writes and
-requires the A02 requirement as not verified, so it cannot record that
-closure until it reads A02's state from the plan ledger. Closing A05 is a
-separate follow-up that does that and regenerates the record.
+replies when observed), but the CMS route does not depend on it.
 
 `classification: "publisher-attested"` names the path this producer is on.
-`classificationAttained` equals `a05Closed`, so the attestation is not yet
-attained. The record claims no source build, reproduction or historical byte
-equality, and `gateAComplete` is `false`.
+`classificationAttained` equals `a05Closed`, so the attestation is attained.
+The record claims no source build, reproduction or historical byte equality,
+and `gateAComplete` is `false`. The signed release metadata expires on
+2027-02-08 (below), so a re-run of `verify` after that date leaves the binary
+half blocked unless the publisher re-signs; the committed record and
+`check-record` are not affected.
 
 ## What is verified
 
@@ -378,8 +389,10 @@ access. It re-checks:
 - that the unresolved inputs are exactly the failed checks, each listed once.
 
 It derives each requirement's state and the closure flag from that evidence.
-This profile holds no A02 closure evidence, so a record that reports A02
-closed is refused.
+The A02 requirement is one of exactly two values. It is verified, with the
+ledger row and the reconciliation row as its evidence, or not verified with
+`a02` as an unresolved input. Which of the two holds is a repository fact,
+checked with `--repository` (below).
 
 For the OpenPGP route, `verify` records only the blocked snapshot. If any
 OpenPGP outcome changes, or a re-encoded metadata copy verifies, or an archive
@@ -390,6 +403,14 @@ blocked. Redirect locations are kept without their query strings, which carry
 short-lived signed grants.
 With `--repository`, it also binds the record to:
 
+- the plan ledger. `verify` and `check-record` derive the A02 requirement from
+  the A02 row of the [ordered work ledger](GATE-A-CLOSURE-PLAN.md#3-ordered-work-ledger),
+  and refuse a record that states another one. Only that row counts, and
+  only the first bold span of its work cell, so an open row that says when it
+  will be closed stays open. A closed A02 counts only when the
+  [A02 reconciliation record](GATE-A-A02-RECONCILIATION.md) has exactly one
+  N8 row and that row cites this record; otherwise the record is refused.
+  A ledger that lists A05 as closed is refused unless the record closes it;
 - the SDK 10 producer profile;
 - the retained arm64 archive selection and its notice copies;
 - the current pin sets;
