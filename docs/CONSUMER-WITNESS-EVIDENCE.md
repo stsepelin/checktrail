@@ -247,7 +247,7 @@ logged START, immutable artifact identity and scope output.
   The certificate identifies the hosted `cli/cli` `deployment.yml` workflow,
   source commit `89d7dcec017194af1d6f8853176b2dae9c1da762` and release run
   `39482998765`, attempt 1. The source ref is the release patch branch, and the
-  immutable `v2.102.1` tag resolves to the same commit. The archive's CLI binary
+  public `v2.102.1` tag resolved to the same commit when checked. The archive's CLI binary
   matches the original embedded verifier, and the LICENSE bytes match the source
   Git blob and the retained Checktrail artifact. A one-byte gzip timestamp change
   preserves the decompressed bytes and fails attestation verification. The
@@ -270,7 +270,19 @@ bash "$CUSTODY/replay-all.sh" "$PWD" "$CUSTODY" "$CUSTODY_MANIFEST_SHA256" "$RES
 ```
 
 Compare the emitted `consumer.json`, `generator.json` and `context.json` with the
-three recorded replay SHA-256 values.
+three recorded replay SHA-256 values. The replay hashes the tarball retained from the
+macOS reproduction. To repeat the pack step on an ARM64 Mac, verify the retained
+Node archive against its signed `SHASUMS256.txt`, extract it to a private
+directory and set `PACK_NODE` to the extracted `node-v22.23.2-darwin-arm64` root.
+From the same compiled checkout, run:
+
+```sh
+"$PACK_NODE/bin/node" "$PACK_NODE/lib/node_modules/npm/bin/npm-cli.js" \
+  pack --ignore-scripts --offline --json --pack-destination "$RESULTS"
+shasum -a 256 "$RESULTS/stsepelin-checktrail-0.1.0-alpha.5.tgz"
+```
+
+Compare the digest with the context replay's `package.sha256`.
 
 ## Attempt-archive acceptance records
 
