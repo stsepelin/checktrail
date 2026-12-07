@@ -1714,6 +1714,7 @@ class CommittedRecord(unittest.TestCase):
             references |= {name.split('#', 1)[0] for row in self.record['consumers'] for name in row['records']}
             references |= {item['producerRecord'].split('#', 1)[0] for row in self.record['consumers'] for item in row['sourceBuiltInputs']}
             references |= {trace['observation']['path'] for trace in self.record['consumerTraces']}
+            references |= {edge['producerRecord'] for edge in self.record['childEdges'] if edge['producerRecord']}
             for reference in references:
                 (root / reference).parent.mkdir(parents=True, exist_ok=True)
                 (root / reference).write_bytes((REPOSITORY / reference).read_bytes())
@@ -1801,6 +1802,20 @@ class CommittedRecord(unittest.TestCase):
             next(row for row in document['profiles']['glibc-u13']['files'] if row.get('package') == 'lib32asan8')['sha256'] = '137' + '0' * 61
         self.changed_repository('scripts/producer-qualification/c-producer-profiles.v1.json', change,
                                 'lib32asan8 differs from the transaction pin of profile glibc-u13')
+
+    def test_fresh_records_bind_both_exact_gcc_defaults_wrappers(self):
+        wrappers = [edge for edge in self.record['childEdges'] if edge['path'] in ('/usr/bin/gcc', '/usr/bin/g++')]
+        self.assertEqual(len(wrappers), 2)
+        self.record['observedAt'] = '2026-12-07T16:11:07+00:00'
+        self.refused(self.record, 'Child edge producer record differs from the expected binding')
+        for edge in wrappers:
+            self.assertIsNone(m.child_producer_reference(dict(edge, linkname=edge['linkname'] + '0')))
+            edge.update(m.child_edge_row(edge))
+            self.assertEqual(edge['producerRecord'], m.GCC_DEFAULTS_REFERENCE)
+        self.assertTrue(self.outcome(self.record, REPOSITORY))
+        def change(document):
+            document['selectedWrapperLinks'][0]['target'] += '0'
+        self.changed_repository(m.GCC_DEFAULTS_REFERENCE, change, 'Gcc-defaults measurement differs from the selected wrapper')
 
     def test_child_edge_bound_to_a_record_of_another_producer_is_refused(self):
         other = 'docs/measurements/binutils-original-producer-2026-11-16.json'

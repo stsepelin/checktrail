@@ -153,6 +153,9 @@ IMAGE_GCC12_PACKAGES = (
 
 # Child edges bind to an existing producer record only by source and version;
 # byte equality between that build and the image file is not claimed.
+GCC_DEFAULTS_REFERENCE = 'docs/measurements/gcc-defaults-1203-publisher-inputs-2026-12-07.json'
+GCC_DEFAULTS_LEGACY_OBSERVED_AT = '2026-12-04T22:53:56+00:00'
+
 CHILD_PRODUCER_RECORDS = {
     ('glibc', '2.36-9+deb12u13'): 'docs/measurements/glibc-u13-original-producer-2026-11-17.json',
     ('binutils', '2.40-2'): 'docs/measurements/binutils-original-producer-2026-11-16.json',
@@ -162,6 +165,10 @@ CHILD_PRODUCER_RECORDS = {
 # carry: a reference that keeps its file but changes what it describes is
 # refused. Keys are field paths; integers index lists.
 REFERENCED_RECORD_IDENTITIES = {
+    GCC_DEFAULTS_REFERENCE: {
+        ('sourcePackage',): 'gcc-defaults', ('sourceVersion',): '1.203', ('row',): 'G4',
+        ('a04SourceRecord', 'imageManifestSha256'): IMAGE_MANIFEST_SHA256,
+        ('checkedOriginalPublisherBuildExecution',): False},
     'scripts/producer-qualification/node-original.v1.json': {
         ('profile',): 'fresh-original-node2216-official-source-archive-build', ('image',): IMAGE,
         ('compilerEnvironment', 'CC'): 'unset', ('compilerEnvironment', 'CXX'): 'unset',
@@ -1404,8 +1411,11 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
         owner = edge['owner']
         require(owner is None or owner['source'] != SOURCE_PACKAGE, 'A gcc-12 file is recorded as a child edge instead of being attested')
         require('producerRecord' in edge and edge.get('producerBinding'), 'Child edge without a producer binding')
-        expected = None if owner is None else CHILD_PRODUCER_RECORDS.get((owner.get('source'), owner.get('sourceVersion')))
-        require(edge['producerRecord'] == expected, 'Child edge producer record differs from the expected binding: ' + edge['path'])
+        expected = child_producer_reference(edge)
+        legacy_unbound_wrapper = (expected == GCC_DEFAULTS_REFERENCE and edge['producerRecord'] is None and
+                                  record.get('observedAt') == GCC_DEFAULTS_LEGACY_OBSERVED_AT)
+        require(edge['producerRecord'] == expected or legacy_unbound_wrapper,
+                'Child edge producer record differs from the expected binding: ' + edge['path'])
         require(edge.get('archiveComparison') == CHILD_ARCHIVE_COMPARISON, 'Child edge claims an archive comparison A04 did not perform: ' + edge['path'])
         require(edge['consumers'], 'Child edge without a consumer')
 
@@ -2341,6 +2351,18 @@ def running_verifier(repository):
     return identity(running)
 
 
+def child_producer_reference(edge):
+    owner = edge['owner']
+    if owner is None:
+        return None
+    package = owner.get('package')
+    if (owner.get('source'), owner.get('sourceVersion'), owner.get('architecture'), owner.get('version')) == (
+            'gcc-defaults', '1.203', 'amd64', '4:12.2.0-3') and package in ('gcc', 'g++') and (
+            edge.get('type'), edge['path'], edge.get('linkname')) == ('symlink', '/usr/bin/' + package, package + '-12'):
+        return GCC_DEFAULTS_REFERENCE
+    return CHILD_PRODUCER_RECORDS.get((owner.get('source'), owner.get('sourceVersion')))
+
+
 def child_edge_row(edge):
     row = dict(edge, consumers=sorted(edge['consumers']), via=sorted(edge['via']))
     row['archiveComparison'] = CHILD_ARCHIVE_COMPARISON
@@ -2350,9 +2372,12 @@ def child_edge_row(edge):
         row['producerBinding'] = ('not in the image; installed by the consumer transaction, whose package database is not retained here' if edge['type'] == 'absent'
                                   else 'not owned by any package; dpkg alternatives registration recorded where present')
     else:
-        row['producerRecord'] = CHILD_PRODUCER_RECORDS.get((owner['source'], owner['sourceVersion']))
-        row['producerBinding'] = ('same source and version as that producer record; byte equality with its output is not claimed'
-                                  if row['producerRecord'] else 'no producer record for this source and version in the repository')
+        row['producerRecord'] = child_producer_reference(row)
+        if row['producerRecord'] == GCC_DEFAULTS_REFERENCE:
+            row['producerBinding'] = 'scoped archive symlink and shared notice evidence for the selected image wrapper'
+        else:
+            row['producerBinding'] = ('same source and version as that producer record; byte equality with its output is not claimed'
+                                      if row['producerRecord'] else 'no producer record for this source and version in the repository')
     return row
 
 
@@ -2423,6 +2448,11 @@ def cross_check(record, root):
         if edge['producerRecord']:
             document = check_referenced_record(root, edge['producerRecord'])
             check_producer_names(document, edge['owner'], edge['producerRecord'])
+            if edge['producerRecord'] == GCC_DEFAULTS_REFERENCE:
+                rows = [row for row in document['selectedWrapperLinks'] if row['path'] == edge['path']]
+                require(len(rows) == 1 and rows[0]['owner'] == edge['owner'] and rows[0]['target'] == edge['linkname'] and
+                        rows[0]['matchesRetainedA04ImageLink'] is True,
+                        'Gcc-defaults measurement differs from the selected wrapper: ' + edge['path'])
     for consumer, expected in zip(record['consumers'], CONSUMERS):
         require(consumer['records'] == expected['records'] and consumer['sourceBuiltInputs'] == expected.get('sourceBuiltInputs', []),
                 'Consumer references differ from the fixed consumer list for ' + consumer['id'])
