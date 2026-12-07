@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "profile": "dotnet11-seed-exact-testhost-transport",
+  "workPackage": "A10",
+  "gateARow": "N7",
+  "gateAComplete": false,
+  "embeddedSeedCommit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4",
+  "transportFeed": {
+    "name": "dotnet11-transport",
+    "index": {
+      "bytes": 2036,
+      "sha256": "338532405e93cc27d5e4b1edab288555ea864249180eb3f4a67350357940e8fb"
+    }
+  },
+  "priorSourcePinRecord": {
+    "bytes": 14594,
+    "sha256": "4e7e061ce8d568c04e8ef4e12589dc1084d42054035797010164fbf6ba6b71ad"
+  },
+  "runtimeSourceNotice": {
+    "path": "src/runtime/THIRD-PARTY-NOTICES.TXT",
+    "bytes": 91918,
+    "sha256": "4790bb15f0edd1b105aecb05174fc6c589d4d9fad0c50616ef5f7dc365f1c8a6"
+  },
+  "verifier": {
+    "imageId": "sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+    "platform": "linux/arm64",
+    "network": "none",
+    "revocationMode": "offline",
+    "authorCertificateSha256": "566A31882BE208BE4422F7CFD66ED09F5D4524A5994F50CCC8B05EC0528C1353",
+    "negativeControl": {
+      "changedRegularMember": "THIRD-PARTY-NOTICES.TXT",
+      "changedBodyBytes": 1,
+      "validZip": true,
+      "nugetError": "NU3008",
+      "originalsRestored": true
+    }
+  },
+  "packages": [
+    {
+      "id": "Microsoft.NETCore.TestHost",
+      "version": "11.0.0-rc.1.26420.103",
+      "package": {
+        "bytes": 34625,
+        "sha256": "e1fc19c84754d85bb37537eb008412a557b27caf86d6ce8b8b06a57f337ea54e"
+      },
+      "url": "https://pkgs.dev.azure.com/dnceng/9ee6d478-d288-47f7-aacc-f6e6d082ae6d/_packaging/a57d0dd1-b586-4233-8880-21626fab1f1a/nuget/v3/flat2/microsoft.netcore.testhost/11.0.0-rc.1.26420.103/microsoft.netcore.testhost.11.0.0-rc.1.26420.103.nupkg",
+      "packageRepository": {
+        "type": "git",
+        "url": "https://github.com/dotnet/dotnet",
+        "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+      },
+      "authorSignatureContentHash": "BU/JUZZ+qWWnICK0U2mtWQDN7QJm+aAHBXItpiOM9GG3bk1iDsdQmphOOQJ6kylMbBDsjreeF8/Lz4fGdz7P+g==",
+      "authorSignatureVerified": true,
+      "notice": {
+        "member": "THIRD-PARTY-NOTICES.TXT",
+        "bytes": 93617,
+        "sha256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+        "sourceRelation": "CRLF-to-LF"
+      },
+      "regularMembers": {
+        "_rels/.rels": {
+          "bytes": 520,
+          "sha256": "23ad5430377ed295825d0417c3b86d6d00f040a5f380aa9b79f7db50edca939a"
+        },
+        "Microsoft.NETCore.TestHost.nuspec": {
+          "bytes": 1107,
+          "sha256": "07fcd69b8321407a330a4c5a65ce0269937f5f5fb5f21b365bb4c365b8b7e73a"
+        },
+        "runtime.json": {
+          "bytes": 3576,
+          "sha256": "29a643f321267224c1c0e56bca96f229067f9746d684e5de83b69e60689389d1"
+        },
+        "Icon.png": {
+          "bytes": 2140,
+          "sha256": "8fcf6f6cd575c0f8c643691765a7db2a4b3b104bfbff34646555f5ccffdb2895"
+        },
+        "THIRD-PARTY-NOTICES.TXT": {
+          "bytes": 93617,
+          "sha256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407"
+        },
+        "[Content_Types].xml": {
+          "bytes": 592,
+          "sha256": "45022eab3ae1b35854dbafb12367733fa912b92ff3338a94377e9f2edd538327"
+        },
+        "package/services/metadata/core-properties/c251a6ed8c5a4cce83a2454d64f2764d.psmdcp": {
+          "bytes": 675,
+          "sha256": "57b9f2b3a0093e92306a5615985abf8adc9a38fa6d2f18b4c5651785b3b94e95"
+        },
+        ".signature.p7s": {
+          "bytes": 12872,
+          "sha256": "4a72d308abd7653ae2f0112e6fc8eeea2f52328f3aca8fd288ee22bca8fa396e"
+        }
+      }
+    },
+    {
+      "id": "runtime.linux-arm64.Microsoft.NETCore.TestHost",
+      "version": "11.0.0-rc.1.26420.103",
+      "package": {
+        "bytes": 334548,
+        "sha256": "0f8559d28220d84e1e715a108e9022202a1847acae8668c152d25816d76af502"
+      },
+      "url": "https://pkgs.dev.azure.com/dnceng/9ee6d478-d288-47f7-aacc-f6e6d082ae6d/_packaging/a57d0dd1-b586-4233-8880-21626fab1f1a/nuget/v3/flat2/runtime.linux-arm64.microsoft.netcore.testhost/11.0.0-rc.1.26420.103/runtime.linux-arm64.microsoft.netcore.testhost.11.0.0-rc.1.26420.103.nupkg",
+      "packageRepository": {
+        "type": "git",
+        "url": "https://github.com/dotnet/dotnet",
+        "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+      },
+      "authorSignatureContentHash": "BGM27fPnAtWuWkwlF8xKf/64SxlTmiN0aHs0ANT9eUJqpveWpwRdzCoMqh6ymtgPbalwZ9SvRh3IDU5CFYAriw==",
+      "authorSignatureVerified": true,
+      "notice": {
+        "member": "THIRD-PARTY-NOTICES.TXT",
+        "bytes": 91918,
+        "sha256": "4790bb15f0edd1b105aecb05174fc6c589d4d9fad0c50616ef5f7dc365f1c8a6",
+        "sourceRelation": "exact"
+      },
+      "regularMembers": {
+        "_rels/.rels": {
+          "bytes": 536,
+          "sha256": "a8426c5db53a4fe40030a49153a11a8abdeb106dd17033f6d31cea04e8ffa40f"
+        },
+        "runtime.linux-arm64.Microsoft.NETCore.TestHost.nuspec": {
+          "bytes": 1228,
+          "sha256": "ef8e321d4c1630997052e4c5a49f8bb4cb936f78f1e284ea5ac032ab735077f0"
+        },
+        "Icon.png": {
+          "bytes": 2140,
+          "sha256": "8fcf6f6cd575c0f8c643691765a7db2a4b3b104bfbff34646555f5ccffdb2895"
+        },
+        "runtimes/linux-arm64/native/corerun": {
+          "bytes": 933648,
+          "sha256": "bbfea7e1beb54988e43aa967fa9851988bc8e76b446d0dfc6c044606dd3e64a7"
+        },
+        "THIRD-PARTY-NOTICES.TXT": {
+          "bytes": 91918,
+          "sha256": "4790bb15f0edd1b105aecb05174fc6c589d4d9fad0c50616ef5f7dc365f1c8a6"
+        },
+        "[Content_Types].xml": {
+          "bytes": 616,
+          "sha256": "f40d8dd3884bcfd30629a924a8013dfcfd49858d14da94199d2c91fb969999cd"
+        },
+        "package/services/metadata/core-properties/f326b57756be4ff99e4af6fced1ca71b.psmdcp": {
+          "bytes": 788,
+          "sha256": "9e77b0bd0dd7aae4857a1a8c63efcaa8b794061a7d439ae38ca2aa7313158086"
+        },
+        ".signature.p7s": {
+          "bytes": 12872,
+          "sha256": "5df77fb41c11abc8deaddacfa9020099d5eeace20695e9c8c967b5c6231bd368"
+        }
+      }
+    }
+  ],
+  "sourceBuiltArm64Companion": {
+    "delivery": {
+      "url": "https://ci.dot.net/public/source-build/Private.SourceBuilt.Artifacts.11.0.100-rc.1.26420.103.ubuntu.24.04-arm64.tar.gz",
+      "bytes": 833074164,
+      "sha256": "9df42a0cd3f2c9298f8aa1f000cf78a8212fea154ae129d73b15390b5fd0744f",
+      "sidecarHttpStatus": {
+        "sig": "404",
+        "sha512": "404",
+        "sha256": "404"
+      }
+    },
+    "inventory": {
+      "tarMembers": 386,
+      "regularMembers": 379,
+      "nugetPackages": 373,
+      "directoryEntries": 7,
+      "otherRegularMembers": 6
+    },
+    "versionLines": [
+      "1d599674e31ad86ca9e6e1dad7055b531e4d58e4",
+      "11.0.100-rc.1.26420.103",
+      "ubuntu.24.04-arm64",
+      "11.0.100-rc.1.26420.103",
+      "11.0.100"
+    ],
+    "selectedMetadata": {
+      ".version": {
+        "bytes": 117,
+        "sha256": "c439e036183c99050d5adfba4f712d1d026632db93ba88f0b047b82bc0a5df3f"
+      },
+      "VerticalManifest.xml": {
+        "bytes": 141380,
+        "sha256": "0f66bff93ff2c573d436fdfb661d16fcdf276a75cf2ac574bb54dfce69ba087d"
+      },
+      "PackageVersions.props": {
+        "bytes": 83965,
+        "sha256": "eb8ffe817212cf45ac34bc28a80ec78d43b93c227192f8e7581c28ee4c9c1b63"
+      }
+    },
+    "declaredBuild": {
+      "number": "20260820.3",
+      "id": 3052696,
+      "definitionId": 1330,
+      "branch": "refs/heads/release/11.0.1xx-rc1",
+      "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4",
+      "vertical": "SB_Ubuntu2404Arm64_Offline_MsftSdk_arm64"
+    },
+    "selectedTestHostPackages": [
+      {
+        "id": "Microsoft.NETCore.TestHost",
+        "version": "11.0.0-rc.1.26420.103",
+        "member": "Microsoft.NETCore.TestHost.11.0.0-rc.1.26420.103.nupkg",
+        "companionPackage": {
+          "bytes": 21199,
+          "sha256": "03efa76142cc28cb6c7129d997131e95786e185a631ef0159f4a39e9448c473a"
+        },
+        "containsNuGetEmbeddedSignature": false,
+        "companionNoticeMatchesPinnedSource": true,
+        "transportPackageId": "Microsoft.NETCore.TestHost",
+        "transportWholePackageMatches": false
+      },
+      {
+        "id": "runtime.ubuntu.24.04-arm64.Microsoft.NETCore.TestHost",
+        "version": "11.0.0-rc.1.26420.103",
+        "member": "runtime.ubuntu.24.04-arm64.Microsoft.NETCore.TestHost.11.0.0-rc.1.26420.103.nupkg",
+        "companionPackage": {
+          "bytes": 283046,
+          "sha256": "172d69a017b901c83133ce7ea5967e40fec502bc53f1ee539fa4d7f4651f5bba"
+        },
+        "containsNuGetEmbeddedSignature": false,
+        "companionNoticeMatchesPinnedSource": true,
+        "transportPackageId": "runtime.linux-arm64.Microsoft.NETCore.TestHost",
+        "transportWholePackageMatches": false,
+        "corerun": {
+          "companion": {
+            "member": "runtimes/ubuntu.24.04-arm64/native/corerun",
+            "bytes": 858936,
+            "sha256": "bc9c9fb50f19d5f216f4919230b6920ce84332b2f85d957c20224c805303961f"
+          },
+          "transport": {
+            "member": "runtimes/linux-arm64/native/corerun",
+            "bytes": 933648,
+            "sha256": "bbfea7e1beb54988e43aa967fa9851988bc8e76b446d0dfc6c044606dd3e64a7"
+          },
+          "bytesEqual": false
+        }
+      }
+    ],
+    "originalBuildCommandReceiptsVerified": false
+  },
+  "withPreviouslyVerifiedReplacements": 15,
+  "originalSeedProducerExecutionVerified": false,
+  "completeComponentSourceAttributionVerified": false,
+  "replayProgramSha256": "1612c336866122690b39d34dd56db8a77a1da7f7c236d6187d26341d1aab8622",
+  "custodyManifestSha256": "a56da8e5610b96a37d6372232d6e89e625539012b76e8f3a000015b0e0e49179",
+  "replaySha256": "3df73ddabf9724a4040611a2b2b26b7af9395f5158531186b3e90b77c9e35711"
+}
