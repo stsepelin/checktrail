@@ -385,6 +385,20 @@ has the detail. No JVM row closes.
 | R7 | Rust 1.98.1 prebuilt: the x86_64-linux archives consumed by the retained web-tree-sitter 0.27.1 build, and the `rust` image of the Rust tool images | `P:71`; `scripts/producer-qualification/web-runtime-acquisition.v1.json:76`; `docker.io/library/rust@sha256:c913be57…` in 3 tool Dockerfiles under `scripts/` and `.github/workflows/ci.yml:2696` | x86_64-linux rustc, cargo and rust-std archives pinned in the acquisition profile (`components`); the image by its index digest only. Its consumers run on `ubuntu-26.04-arm` (`.github/workflows/ci.yml:2670-2673`), so they use the image's aarch64 toolchain, which the x86_64 pins cannot identify; the aarch64 rustc archive is pinned in `M/rust-extensions-2026-10-09.json:1720-1721` | **missing**: R1 builds 1.98.0 darwin and does not cover 1.98.1 (R-RS2) | **missing**: the acquisition controller refuses unless `gpg` reports `VALIDSIG` from the pinned Rust signer `108F6620…` over `channel-rust-1.98.1.toml` and each component's URL and hash appear in it (`PQ/web-runtime-inputs.mjs:293-336`), and T3's runs passed that step, but no proof is retained or cited | **missing** | Rust 1.98.1 source and bootstrap | none | Retain the publisher-signature proof for the x86_64 archives as delivery evidence; bind the `rust` image's aarch64 toolchain to the aarch64 archives; producer path for 1.98.1 (R-RS2) |
 <!-- prettier-ignore-end -->
 
+### A06 update (2026-12-07)
+
+[Rust run 47777785353](measurements/rust198-original-producer-2026-12-07.json)
+measured budget exhaustion of R1's original `dist`. It completed configure and
+prepare, reached its declared cutoff in `dist`, and finalized the receipts and
+cleanup inside the five-hour deadline. R1 is eligible for publisher attestation.
+The signed 1.98.0 manifest covers the three selected published archives. Root
+notices match signed source members. The complete notices and remaining child
+inputs keep A06 open.
+
+R7 now has publisher delivery evidence for the selected x86-64 Linux archives
+and a byte-for-byte match from the signed arm64 musl packages to all 165 selected
+files in the pinned container layer. Its source-build facet remains open.
+
 ## WASI
 
 <!-- prettier-ignore-start -->
