@@ -32,6 +32,13 @@
   ],
   "rules": [
     {
+      "match": "^(?:url:https://static\\.crates\\.io/crates/openssl/openssl-0\\.10\\.64\\.crate|url:https://static\\.crates\\.io/crates/openssl-macros/openssl-macros-0\\.1\\.1\\.crate|url:https://static\\.crates\\.io/crates/openssl-src/openssl-src-300\\.2\\.1\\+3\\.2\\.0\\.crate|url:https://static\\.crates\\.io/crates/openssl-sys/openssl-sys-0\\.9\\.101\\.crate)$",
+      "source": "scripts/producer-qualification/sccache010-openssl-inputs\\.v1\\.json:",
+      "row": ["R3"],
+      "count": 8,
+      "keysSha256": "3f62ea02c98fe050baa8e8b0ee0d1a8981898c2709e691208fc81f26d8816ab4"
+    },
+    {
       "match": "^url:https?://(bugs\\.debian\\.org|www\\.debian\\.org|hub\\.docker\\.com|learn\\.microsoft\\.com|cli\\.github\\.com|www\\.scala-lang\\.org|scripts\\.sil\\.org|www\\.apache\\.org|www\\.adobe\\.com|llvm\\.org|discuss\\.hashicorp\\.com|gcc\\.gnu\\.org)/",
       "exclusion": {
         "ruling": "R-SH14",

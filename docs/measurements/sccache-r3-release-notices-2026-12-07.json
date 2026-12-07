@@ -11,13 +11,14 @@
     "sha256": "6d4a77802ec83607478df7b6338be28171e65e58a38a49497ebec1fbb300fce4",
     "checksumAssetId": 232160373,
     "checksumUrl": "https://github.com/mozilla/sccache/releases/download/v0.10.0/sccache-v0.10.0-x86_64-apple-darwin.tar.gz.sha256",
-    "checksumListsExactArchive": true,
     "publisherSignatureVerified": false,
     "selectedMirrorBinary": {
       "bytes": 15340648,
       "sha256": "0925fe78012c21e39790653b5e6b20b7498441718cb8bb3a043866896f378568"
     },
-    "matchesArchiveBinaryMember": true
+    "matchesArchiveBinaryMember": true,
+    "checksumMatchesArchiveDigest": true,
+    "checksumAssociation": "The named .sha256 sidecar contains only the 64 hexadecimal digest characters."
   },
   "source": {
     "tag": "v0.10.0",
@@ -65,7 +66,7 @@
     }
   },
   "vendoredOpenssl": {
-    "selection": "The tagged x86_64 build recipe enables openssl/vendored. Cargo.lock pins these three crates.",
+    "selection": "The tagged x86_64 macOS recipe enables openssl/vendored, which selects openssl-sys and its vendored openssl-src build dependency. The openssl crate requires openssl-macros unconditionally.",
     "cargoLock": {
       "path": "Cargo.lock",
       "bytes": 96766,
@@ -90,6 +91,28 @@
           }
         }
       },
+      "openssl-macros": {
+        "lock": {
+          "version": "0.1.1",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "a948666b637a0f465e8564c73e89d4dde00d72d4d473cc972f390fc3dcee7d9c"
+        },
+        "archive": {
+          "bytes": 5601,
+          "sha256": "a948666b637a0f465e8564c73e89d4dde00d72d4d473cc972f390fc3dcee7d9c",
+          "url": "https://static.crates.io/crates/openssl-macros/openssl-macros-0.1.1.crate"
+        },
+        "namedNoticeMembers": {
+          "openssl-macros-0.1.1/LICENSE-APACHE": {
+            "bytes": 11358,
+            "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+          },
+          "openssl-macros-0.1.1/LICENSE-MIT": {
+            "bytes": 1058,
+            "sha256": "ea5ab440900ab271811d5c2dc02a9de6e03a6956ac5727e85c11d76df5883d30"
+          }
+        }
+      },
       "openssl-src": {
         "lock": {
           "version": "300.2.1+3.2.0",
@@ -109,6 +132,14 @@
           "openssl-src-300.2.1+3.2.0/LICENSE-MIT": {
             "bytes": 1057,
             "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+          },
+          "openssl-src-300.2.1+3.2.0/openssl/ACKNOWLEDGEMENTS.md": {
+            "bytes": 159,
+            "sha256": "58dee45791f007ced048114717f86672778fe75c551827c57e760861446ce3c3"
+          },
+          "openssl-src-300.2.1+3.2.0/openssl/AUTHORS.md": {
+            "bytes": 990,
+            "sha256": "5076ca441daef7fb35e904c2ac070880c7b3d58300a5a6aecac41e8f525f4412"
           },
           "openssl-src-300.2.1+3.2.0/openssl/LICENSE.txt": {
             "bytes": 10175,
@@ -139,7 +170,37 @@
         }
       }
     },
-    "actualOriginalBuildInputsVerified": false
+    "actualOriginalBuildInputsVerified": false,
+    "opensslProbeTargetCheck": {
+      "lockedVersion": "0.1.5",
+      "selectedByTaggedMacosRecipe": false,
+      "lockedDependents": {
+        "native-tls": {
+          "version": "0.2.11",
+          "archive": {
+            "bytes": 29008,
+            "sha256": "07226173c32f2926027b63cce4bcd8076c3552846cbe7925f3aaffeac0a3b92e"
+          },
+          "manifest": {
+            "bytes": 2182,
+            "sha256": "71f6d31fc79fd032f3920999e255f62020554bae57022fd44d444afdf131b988"
+          },
+          "condition": "cfg(not(any(target_os = \"windows\", target_os = \"macos\", target_os = \"ios\")))"
+        },
+        "rustls-native-certs": {
+          "version": "0.7.0",
+          "archive": {
+            "bytes": 25071,
+            "sha256": "8f1fb85efa936c42c6d5fc28d2629bb51e4b2f4b8a5211e297d599cc5a093792"
+          },
+          "manifest": {
+            "bytes": 1596,
+            "sha256": "d3e745471414dc7b1d8c21abc1eb988f696a274b44436b88e6d040d252509755"
+          },
+          "condition": "cfg(all(unix, not(target_os = \"macos\")))"
+        }
+      }
+    }
   },
   "custodyReceipt": "sccache-r3-release-notices-2026-12-07",
   "archiveComparisonReceipt": {
@@ -149,8 +210,8 @@
   },
   "crateNoticeReceipt": {
     "name": "openssl-source-notice-joins.json",
-    "bytes": 1842,
-    "sha256": "31f1b749a8076f6d5d1b7f9bd91a9c4288acf2677c4fcbaa950c0b5f10209efd"
+    "bytes": 2799,
+    "sha256": "572d5f98ed43a076a965fa96be8274a64b5624d668f8ad8ef762f49081d3e1ec"
   },
-  "remaining": "Original producer execution and selected environment, complete selected dependencies and notices including vendored OpenSSL."
+  "remaining": "Original producer execution and toolchain, the remaining transitive build inputs, and the complete notice set for the selected binary, including inline vendored OpenSSL notices."
 }
