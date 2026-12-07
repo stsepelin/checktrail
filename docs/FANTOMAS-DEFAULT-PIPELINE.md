@@ -118,8 +118,9 @@ conversion for two. The measurement retains 19 root notice identities across
 16 source commits. It also retains the three Microsoft aggregate NOTICE files'
 identities and SemanticVersioning's package LICENSE identity. The aggregate
 notice sections and SemanticVersioning source commit remain open. The follow-up
-custody manifest binds the scripts, logs and retained inputs from this local
-analysis. The original run supplies the replayed package.
+custody manifest binds the scripts, retained inputs, logs and container
+execution settings from this local analysis. The original run supplies the
+replayed package.
 
 ## Notices
 

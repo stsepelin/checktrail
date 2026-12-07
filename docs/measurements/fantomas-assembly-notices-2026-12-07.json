@@ -5,8 +5,8 @@
   "runAttempt": 1,
   "originalRunRecord": "fantomas-default-pipeline-2026-12-07.json",
   "followUpCustody": {
-    "bytes": 17268,
-    "sha256": "6563364de9bab43fd98c65f9cd16f4192197611ad6c83657965d63e50d867011",
+    "bytes": 17766,
+    "sha256": "a3cd816906fedace74c7900fe2c38ac97dc6cf26786cfb369f2d9023ad2b10ea",
     "covers": "Local follow-up inputs, comparison scripts, verification logs and source notice blobs."
   },
   "qualification": {
@@ -20,7 +20,26 @@
     "specification": "https://ecma-international.org/publications-and-standards/standards/ecma-335/",
     "opcodeTable": "https://github.com/dotnet/runtime/blob/v10.0.0/src/coreclr/inc/opcode.def",
     "opcodeTableSha256": "53da8edf795fef2ae49f363b3681548ee7ae9e8428f2b319870127d896f6bdec",
-    "nugetVerifierImage": "mcr.microsoft.com/dotnet/sdk@sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+    "nugetVerifierExecution": {
+      "image": "mcr.microsoft.com/dotnet/sdk@sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+      "imageId": "sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+      "platform": "linux/arm64",
+      "networkMode": "none",
+      "certificateRevocationMode": "offline",
+      "exitCode": 0,
+      "bytes": 779,
+      "sha256": "adb3a7f93792a234141490c5edab861e78155c2222dd0adecc83b70d42cc558b"
+    },
+    "noticeControlExecution": {
+      "image": "mcr.microsoft.com/dotnet/sdk@sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+      "imageId": "sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+      "platform": "linux/arm64",
+      "networkMode": "none",
+      "certificateRevocationMode": "offline",
+      "exitCode": 0,
+      "bytes": 779,
+      "sha256": "adb3a7f93792a234141490c5edab861e78155c2222dd0adecc83b70d42cc558b"
+    },
     "nugetVerifierSdkVersion": "10.0.401",
     "nugetVerifier": "dotnet nuget verify --all PACKAGE, network disabled and revocation mode offline",
     "nugetContentHash": "NuGet.Packaging.PackageArchiveReader.GetContentHash",
@@ -301,9 +320,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 1260,
@@ -394,9 +411,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 1143,
@@ -443,9 +458,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 3156,
@@ -492,9 +505,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [
         {
           "bytes": 1988,
@@ -555,9 +566,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [
         {
           "bytes": 466200,
@@ -613,9 +622,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [
         {
           "bytes": 124382,
@@ -671,9 +678,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [
         {
           "bytes": 571,
@@ -733,9 +738,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [
         {
           "bytes": 1236,
@@ -797,9 +800,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [
         {
           "bytes": 1104,
@@ -860,9 +861,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 1969,
@@ -909,9 +908,7 @@
           "value": "LICENSE"
         }
       ],
-      "licenseUrl": [
-        "https://aka.ms/deprecateLicenseUrl"
-      ],
+      "licenseUrl": ["https://aka.ms/deprecateLicenseUrl"],
       "noticeFiles": [
         {
           "bytes": 1049,
@@ -964,9 +961,7 @@
           "value": "Apache-2.0"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/Apache-2.0"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/Apache-2.0"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 1971,
@@ -1014,9 +1009,7 @@
           "value": "Apache-2.0"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/Apache-2.0"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/Apache-2.0"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 2337,
@@ -1064,9 +1057,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 1233,
@@ -1113,9 +1104,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 1830,
@@ -1162,9 +1151,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [
         {
           "bytes": 481172,
@@ -1220,9 +1207,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 2850,
@@ -1269,9 +1254,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 2345,
@@ -1318,9 +1301,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 2126,
@@ -1367,9 +1348,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [],
       "nuspec": {
         "bytes": 1189,
@@ -1416,9 +1395,7 @@
           "value": "MIT"
         }
       ],
-      "licenseUrl": [
-        "https://licenses.nuget.org/MIT"
-      ],
+      "licenseUrl": ["https://licenses.nuget.org/MIT"],
       "noticeFiles": [
         {
           "bytes": 1078,
