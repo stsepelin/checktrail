@@ -123,15 +123,16 @@ notice coverage are still open.
 The Checktrail operator retains the original receipt ZIPs, job logs, replay
 program and digest-pinned manifest under evidence ID
 `native-provenance-runtime-47807959011`. The Actions artifacts expire after
-seven days. To replay from operator custody, verify the supplied manifest and
-program hashes against the measurement and put the retained bundle in `CUSTODY`.
-Use a clean worktree at the measurement's `sourceBinding.gitHead` with its exact
-locked dependencies installed. Build the first-party code and read the retained
-packets with these commands.
+seven days. Check the replay program's SHA-256 against the measurement and
+put the retained bundle in `CUSTODY`. Set `MANIFEST_SHA256` to the
+measurement's `custodyManifest.sha256`. The replay checks every retained
+input against the pinned manifest and re-reads the runner image name and
+version from each original job log. Use a clean worktree at the measurement's
+`sourceBinding.gitHead` with its exact locked dependencies installed.
 
 ```sh
 node node_modules/typescript/bin/tsc
-node "$CUSTODY/ct-codex-native-provenance-replay.mjs" "$PWD" "$CUSTODY"
+node "$CUSTODY/ct-codex-native-provenance-replay.mjs" "$PWD" "$CUSTODY" "$MANIFEST_SHA256"
 ```
 
 The source controller now observes the repository's literal TypeScript build in a

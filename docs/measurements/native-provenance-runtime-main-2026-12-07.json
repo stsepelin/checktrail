@@ -4,13 +4,13 @@
   "analysisDate": "2026-12-07",
   "custodyManifest": {
     "bytes": 4922,
-    "sha256": "e54e4acd4bc1a99d78cc3ba0e5017e7bd494d947fb3ea615edc70cab76456c2c",
+    "sha256": "80c77449e853f72be58f85474238cbc720812add0180b00dbdc85dcb186203a9",
     "access": "Checktrail operator-held evidence",
     "evidenceId": "native-provenance-runtime-47807959011"
   },
   "replayProgram": {
-    "bytes": 10275,
-    "sha256": "1203facc034e1f02ef3e10eac58d40c562d94368a714a7a41f863eb6dcfd5552",
+    "bytes": 11798,
+    "sha256": "13499aaffb6e4b4ca1a9da2ec09aa2ff3759a023c4ed04ae4dbe7c7d8ed21cdc",
     "file": "ct-codex-native-provenance-replay.mjs"
   },
   "method": {
@@ -22,7 +22,9 @@
     "changedInstalledEventRejectedAsSkipped": true,
     "sourceAndFreshInstalledCallbacksPerSlot": 9,
     "arm64BuildKitImageExportMatchedToReceipt": true,
-    "changedBuildKitImageExportRejectedWithReceiptEchoUnchanged": true
+    "changedBuildKitImageExportRejectedWithReceiptEchoUnchanged": true,
+    "retainedInputsVerifiedAgainstCustodyManifest": true,
+    "changedJobMetadataRejectedAgainstCustodyManifest": true
   },
   "run": {
     "conclusion": null,
