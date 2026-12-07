@@ -267,8 +267,7 @@ and actual transitive use remain open.
 The operator retains the four bottles, original source archives and replay under
 `rust198-host-homebrew-2026-12-07`. Verify the SHA-256 of `replay.sh` and
 `custody-manifest.json` against the record. Set `CUSTODY` to the verified physical
-bundle path, `CUSTODY_SHA256` to its recorded manifest hash, and `RECEIPT_ZIP` to
-the retained original Rust receipt ZIP. Set `RESULTS_ROOT` to a private directory, use the
+bundle path and `RECEIPT_ZIP` to the retained original Rust receipt ZIP. Set `RESULTS_ROOT` to a private directory, use the
 pinned repository Sigstore root at `TRUSTED_ROOT`, the Ruby 4.0.7 executable at
 `RUBY_BIN` and the ruby-macho 7.0.0 library directory at `RUBY_MACHO`. The replay
 also uses GitHub CLI, GnuPG, `jq` and Python 3.9 or newer on `PATH`.
@@ -278,6 +277,7 @@ Run the replay and its digest and field comparisons together in a fresh director
 ```sh
 RECORD=docs/measurements/rust198-host-homebrew-2026-12-07.json
 RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-r5.XXXXXXXX") &&
+  CUSTODY_SHA256=$(jq -er .custodyManifestSha256 "$RECORD") &&
   bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RECEIPT_ZIP" \
     "$TRUSTED_ROOT" "$RUBY_BIN" "$RUBY_MACHO" "$RESULTS" &&
   REPLAY_SHA256=$(shasum -a 256 "$RESULTS/measurement.json" | cut -d' ' -f1) &&
@@ -319,13 +319,13 @@ recorded states.
 
 The operator retains the four signed inputs, staged and published archives
 and replay under `rust1980-1971-publisher-staging-2026-12-07`. Set `CUSTODY`
-to its verified physical path, `CUSTODY_SHA256` to the recorded manifest SHA-256,
-and `RESULTS_ROOT` to a private directory. Use GnuPG, `jq` and Python 3.9 or
+to its verified physical path and `RESULTS_ROOT` to a private directory. Use GnuPG, `jq` and Python 3.9 or
 newer.
 
 ```sh
 RECORD=docs/measurements/rust1980-1971-publisher-staging-2026-12-07.json
 RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-predecessors.XXXXXXXX") &&
+  CUSTODY_SHA256=$(jq -er .custodyManifestSha256 "$RECORD") &&
   PROGRAM_SHA256=$(shasum -a 256 "$CUSTODY/replay.sh" | cut -d' ' -f1) &&
   test "$PROGRAM_SHA256" = "$(jq -er .replayProgramSha256 "$RECORD")" &&
   bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RESULTS" &&
@@ -390,13 +390,14 @@ describes the publication flow from CI builds to the signed release.
 The operator retains the source archives, original staging and release
 archives, and replay under `rust1981-original-publisher-ci-2026-12-07`.
 Verify the SHA-256 of `replay.sh` and `custody-manifest.json` against the record.
-Set `CUSTODY` to the verified physical bundle path, `CUSTODY_SHA256` to the
-recorded manifest hash and `RESULTS_ROOT` to a private directory. The replay
+Set `CUSTODY` to the verified physical bundle path and `RESULTS_ROOT` to
+a private directory. The replay
 uses GnuPG, `jq` and Python 3.9 or newer.
 
 ```sh
 RECORD=docs/measurements/rust1981-original-publisher-ci-2026-12-07.json
 RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-r7.XXXXXXXX") &&
+  CUSTODY_SHA256=$(jq -er .custodyManifestSha256 "$RECORD") &&
   PROGRAM_SHA256=$(shasum -a 256 "$CUSTODY/replay.sh" | cut -d' ' -f1) &&
   test "$PROGRAM_SHA256" = "$(jq -er .replayProgramSha256 "$RECORD")" &&
   bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RESULTS" &&

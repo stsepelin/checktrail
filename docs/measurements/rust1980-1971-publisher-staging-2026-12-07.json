@@ -49,16 +49,20 @@
         "aarch64-apple-darwin": {
           "jobId": 95850139717,
           "name": "auto - dist-aarch64-apple",
+          "status": "completed",
+          "conclusion": "success",
           "startedAt": "2026-08-18T20:01:07Z",
           "completedAt": "2026-08-18T22:22:30Z",
           "recordedSteps": {
             "run the build": {
               "start": "2026-08-18T20:04:25Z",
-              "end": "2026-08-18T22:22:00Z"
+              "end": "2026-08-18T22:22:00Z",
+              "conclusion": "success"
             },
             "upload artifacts to S3": {
               "start": "2026-08-18T22:22:02Z",
-              "end": "2026-08-18T22:22:21Z"
+              "end": "2026-08-18T22:22:21Z",
+              "conclusion": "success"
             }
           },
           "logsHttpStatus": 410,
@@ -102,6 +106,8 @@
         "aarch64-apple-darwin": {
           "jobId": 87124376151,
           "name": "auto - dist-aarch64-apple",
+          "status": "completed",
+          "conclusion": "success",
           "startedAt": "2026-07-14T15:14:33Z",
           "completedAt": "2026-07-14T17:56:37Z",
           "recordedSteps": {},
@@ -111,6 +117,8 @@
         "aarch64-unknown-linux-gnu": {
           "jobId": 87124375811,
           "name": "auto - dist-aarch64-linux",
+          "status": "completed",
+          "conclusion": "success",
           "startedAt": "2026-07-14T15:14:31Z",
           "completedAt": "2026-07-14T17:39:39Z",
           "recordedSteps": {},
@@ -120,6 +128,8 @@
         "x86_64-unknown-linux-gnu": {
           "jobId": 87124375926,
           "name": "auto - dist-x86_64-linux",
+          "status": "completed",
+          "conclusion": "success",
           "startedAt": "2026-07-14T15:16:59Z",
           "completedAt": "2026-07-14T18:23:18Z",
           "recordedSteps": {},
@@ -409,6 +419,6 @@
   ],
   "matchedDecompressedArchiveCount": 12,
   "replayProgramSha256": "41ca5944bec0159b773d0b80b26cf32b46a48de7d0074127398f2ca4b931c101",
-  "custodyManifestSha256": "6fbc380862246144ad15c25713c6d3fd9dac75c9643f5047099361cf18924540",
-  "replaySha256": "d9bd573a2b893426dfee71daec8417ae39f94667078b288b35aff3ee009a62ae"
+  "custodyManifestSha256": "a875917b75ba3510eb313b2932501824325fb001e987bb44156115fb9bd57aab",
+  "replaySha256": "7769fd3b84bf7829d02efe56176b284489957ca45d0a1a42ed72e9078d85bf81"
 }
