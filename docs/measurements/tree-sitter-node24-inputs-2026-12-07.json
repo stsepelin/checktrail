@@ -1,0 +1,626 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A11",
+  "custodyReceipt": "node24-tree-inputs-2026-12-07",
+  "keyring": {
+    "url": "https://raw.githubusercontent.com/nodejs/release-keys/481637f813e912c4aa3622d7964ab426c97b8e8d/gpg/pubring.kbx",
+    "bytes": 95960,
+    "sha256": "610b8d249da3d5733f5a128def2dd0294dbbf5b5713e6ca2529db8db419dee00"
+  },
+  "originalReleaseJob": {
+    "jobUrl": "https://ci-release.nodejs.org/job/iojs+release/",
+    "anonymousReadOnlyApiStatus": 403,
+    "scope": "The release documentation names the job. No original per-platform publication build execution or job output receipts were verified."
+  },
+  "releases": [
+    {
+      "row": "T7",
+      "version": "v24.18.0",
+      "platform": "darwin-arm64",
+      "releaseUrl": "https://github.com/nodejs/node/releases/tag/v24.18.0",
+      "releaseId": 343805824,
+      "binaryArchive": {
+        "url": "https://nodejs.org/dist/v24.18.0/node-v24.18.0-darwin-arm64.tar.xz",
+        "bytes": 27052608,
+        "sha256": "4477b9f78efb77744cf5eb57a0e9594dba66466b38b4e93fa9f35cb907a095a6"
+      },
+      "sourceArchive": {
+        "url": "https://nodejs.org/dist/v24.18.0/node-v24.18.0.tar.xz",
+        "bytes": 55425872,
+        "sha256": "e94afde24db08e0c564ee7110a2d5aab51ee0059382c9fd8233c54eec47b28f9"
+      },
+      "openPgp": {
+        "checksums": {
+          "url": "https://nodejs.org/dist/v24.18.0/SHASUMS256.txt",
+          "bytes": 2967,
+          "sha256": "3927bab574a00ca0560c9583fe19655ba19603a1c5851414e4325d34ac50e469"
+        },
+        "checksumsSignature": {
+          "url": "https://nodejs.org/dist/v24.18.0/SHASUMS256.txt.sig",
+          "bytes": 566,
+          "sha256": "d771440acfe010e7510a3c01d248525f771daa9cf75dae5784c97ea2b08d9393"
+        },
+        "verifiedChecksumSignerFingerprint": "C82FA3AE1CBEDC6BE46B9360C43CEC45C17AB93C",
+        "verifiedTagSignerFingerprint": "C82FA3AE1CBEDC6BE46B9360C43CEC45C17AB93C",
+        "oneByteChangedChecksumStatus": "BADSIG",
+        "restoredChecksumStatus": "VALIDSIG",
+        "oneByteChangedTagTargetStatus": "BADSIG",
+        "restoredTagStatus": "VALIDSIG"
+      },
+      "signedTag": {
+        "gitTagObject": "b881107b8f7b03347c32fad94b053b61d0e249ae",
+        "gitTagApiUrl": "https://api.github.com/repos/nodejs/node/git/tags/b881107b8f7b03347c32fad94b053b61d0e249ae",
+        "gitCommit": "20da4aeadabc5b0a01e3fcf520f91df8285c68a2",
+        "gitTree": "515c00a783c4f746708b922f421c848c98422f0b",
+        "retainedTreeListing": {
+          "name": "signed-commit-tree.z",
+          "bytes": 4748405,
+          "sha256": "6605de5e312a8e0e6e5b482bcbc575e28e5fd02e2004ce27841a6bd03c92e5df"
+        }
+      },
+      "sourceTreeComparison": {
+        "fileAndSymlinkMembersInGitTree": 45131,
+        "fileAndSymlinkMembersInSignedSource": 32143,
+        "exactGitObjectAndModeMatches": 32001,
+        "differentSharedMembers": [
+          {
+            "archive": {
+              "bytes": 5644,
+              "gitId": "90e26fccc32a0ab3d02c91be0be0e4de48375613",
+              "gitMode": "100644",
+              "sha256": "eaed39ab35d6284f447f3fb96572acd80ac9b226ec6221d65a6eaef77f11ae1a",
+              "type": "regular"
+            },
+            "commitTree": {
+              "gitId": "6938ac40a21374bf5b1d3a47b7fbb913e478f43c",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "doc/api/documentation.md"
+          },
+          {
+            "archive": {
+              "bytes": 2101,
+              "gitId": "16aa6f9a29dc19cf3ec46e9862cbcea0cd586e06",
+              "gitMode": "100644",
+              "sha256": "28813d86603f9713e66c1847c8c132021a8a6960a3470f594684d0ba574f839b",
+              "type": "regular"
+            },
+            "commitTree": {
+              "gitId": "17874580cb13c58fd2783d8ab3a376b4e4443ec8",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "tools/msvs/find_python.cmd"
+          },
+          {
+            "archive": {
+              "bytes": 40068,
+              "gitId": "9b35de801adeb3da54b9fab056de95c873a4e582",
+              "gitMode": "100644",
+              "sha256": "6a3217bbec8cb9356ce20465f8ec2926e4571927b9c1e01586ab0a8eb751a55f",
+              "type": "regular"
+            },
+            "commitTree": {
+              "gitId": "9e1f7136393000bbf270f23cbd2853d4b71559bd",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "vcbuild.bat"
+          }
+        ],
+        "crlfMembers": {
+          "tools/msvs/find_python.cmd": {
+            "lineEndingNormalization": "CRLF to LF",
+            "normalizedGitBlob": "17874580cb13c58fd2783d8ab3a376b4e4443ec8",
+            "equalsCommitBlobAfterNormalization": true,
+            "gitattributes": "https://github.com/nodejs/node/blob/20da4aeadabc5b0a01e3fcf520f91df8285c68a2/.gitattributes"
+          },
+          "vcbuild.bat": {
+            "lineEndingNormalization": "CRLF to LF",
+            "normalizedGitBlob": "9e1f7136393000bbf270f23cbd2853d4b71559bd",
+            "equalsCommitBlobAfterNormalization": true,
+            "gitattributes": "https://github.com/nodejs/node/blob/20da4aeadabc5b0a01e3fcf520f91df8285c68a2/.gitattributes"
+          }
+        },
+        "sourceOnlyDocumentationFiles": 139,
+        "gitOnlyFilesAndSymlinks": 13127,
+        "selectedRecipeAndVersionMembers": [
+          {
+            "commitTree": {
+              "gitId": "61380c5b824ea09b65721a4736673cdce7f05232",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "Makefile",
+            "sourceArchive": {
+              "bytes": 60792,
+              "gitId": "61380c5b824ea09b65721a4736673cdce7f05232",
+              "gitMode": "100644",
+              "sha256": "52e7afaaa4ab588f66305ed9ac6d31f7244e2e20bb57fa7adef64420d99558fd",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "b54a167b0f89404a1784517ad03282cd514f4014",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "BUILDING.md",
+            "sourceArchive": {
+              "bytes": 38739,
+              "gitId": "b54a167b0f89404a1784517ad03282cd514f4014",
+              "gitMode": "100644",
+              "sha256": "f77e6a28ffd03ff93f05c116fc70a795ff348f7ef4ad4669abcdf7d97e310a1c",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "cc941d300b627961d41505fda0b320628efee802",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "doc/contributing/releases.md",
+            "sourceArchive": {
+              "bytes": 53836,
+              "gitId": "cc941d300b627961d41505fda0b320628efee802",
+              "gitMode": "100644",
+              "sha256": "807a9cce2f91c2e0217c5672fcddea96956b99212c3037e7461685b56081e831",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "a40035cb7427fc19b35b79c3458e7779a36dedf6",
+              "gitMode": "100755",
+              "type": "blob"
+            },
+            "name": "tools/release.sh",
+            "sourceArchive": {
+              "bytes": 7011,
+              "gitId": "a40035cb7427fc19b35b79c3458e7779a36dedf6",
+              "gitMode": "100755",
+              "sha256": "f2e7a706e04fc79792b9f415bff87b6693431ee6539267605fcaa79643b65594",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "8459345c294e9a7176d45727431dc5c7450af942",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "src/node_version.h",
+            "sourceArchive": {
+              "bytes": 4247,
+              "gitId": "8459345c294e9a7176d45727431dc5c7450af942",
+              "gitMode": "100644",
+              "sha256": "ff277a53d85a4ab9a5f1a731229e7e4aa8c834813de1e6007d810582c0f7b628",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "e600a3c0095246a77b2d6f32509e0008de08270f",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "deps/npm/package.json",
+            "sourceArchive": {
+              "bytes": 6595,
+              "gitId": "e600a3c0095246a77b2d6f32509e0008de08270f",
+              "gitMode": "100644",
+              "sha256": "60ff022e32b5d8291d3e09849fd0cee6bbbff4e4d8352ad258214b1adf070714",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "279475fb9cec6ed05603404afd2f7a045b5944fd",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "deps/corepack/package.json",
+            "sourceArchive": {
+              "bytes": 2830,
+              "gitId": "279475fb9cec6ed05603404afd2f7a045b5944fd",
+              "gitMode": "100644",
+              "sha256": "1aff4cc6115c15ce4c51c5a3b8d20912c525e295cb09e1a70c4a27998db43fa2",
+              "type": "regular"
+            }
+          }
+        ],
+        "fullComparisonReceipt": {
+          "name": "release-source-commit-joins.json",
+          "bytes": 826612,
+          "sha256": "b809d6afa479b32b4b267b680ac7f18849f512546609774b83df4370119825ab"
+        },
+        "documentationStabilitySlotComparison": {
+          "member": "doc/api/documentation.md",
+          "tagCommitBlob": "6938ac40a21374bf5b1d3a47b7fbb913e478f43c",
+          "outsideStabilityOverviewSlotMatches": true,
+          "archiveStabilityOverviewSlotBytes": 2071,
+          "tagStabilityOverviewSlotBytes": 2,
+          "receiptSha256": "39c83faf428e85794f78b8a0f6b96bd6feee25f0e106bbdd91da7df8b1da4a8c"
+        }
+      },
+      "publishedOutcomeScope": {
+        "publicPrTarballTestRunUrl": "https://github.com/nodejs/node/actions/runs/27993588383",
+        "publicPrTarballTestConclusion": "success",
+        "publicPostReleaseRunUrl": "https://github.com/nodejs/node/actions/runs/28063363435",
+        "publicPostReleaseConclusion": "success",
+        "originalReleaseBuildVerified": false
+      },
+      "vendoredInputs": {
+        "npm": {
+          "manifest": {
+            "binary": {
+              "bytes": 6595,
+              "sha256": "60ff022e32b5d8291d3e09849fd0cee6bbbff4e4d8352ad258214b1adf070714",
+              "version": "11.16.0"
+            },
+            "sourcePath": "deps/npm/package.json",
+            "source": {
+              "bytes": 6595,
+              "sha256": "60ff022e32b5d8291d3e09849fd0cee6bbbff4e4d8352ad258214b1adf070714",
+              "version": "11.16.0"
+            },
+            "matches": true
+          },
+          "binaryRegularFilesMatchingSignedSource": 1916
+        },
+        "corepack": {
+          "manifest": {
+            "binary": {
+              "bytes": 2830,
+              "sha256": "1aff4cc6115c15ce4c51c5a3b8d20912c525e295cb09e1a70c4a27998db43fa2",
+              "version": "0.35.0"
+            },
+            "sourcePath": "deps/corepack/package.json",
+            "source": {
+              "bytes": 2830,
+              "sha256": "1aff4cc6115c15ce4c51c5a3b8d20912c525e295cb09e1a70c4a27998db43fa2",
+              "version": "0.35.0"
+            },
+            "matches": true
+          },
+          "binaryRegularFilesMatchingSignedSource": 54
+        },
+        "fullMemberComparisonReceipt": {
+          "name": "vendor-file-joins.json",
+          "bytes": 704840,
+          "sha256": "85fca0f60144e6533f1a176384ed43f77f23409850efcfe5c94106d073f1e9c7"
+        }
+      },
+      "notices": {
+        "namedBinaryFilesMatchedToSignedSource": 151,
+        "binaryRootLicense": {
+          "binary": {
+            "bytes": 157606,
+            "sha256": "148eacf7863ef4329224a29398623077200a27194aa075569faf4a0a85566ca5"
+          },
+          "sourcePath": "LICENSE",
+          "source": {
+            "bytes": 157606,
+            "sha256": "148eacf7863ef4329224a29398623077200a27194aa075569faf4a0a85566ca5"
+          },
+          "matches": true
+        },
+        "fullComparisonReceipt": {
+          "name": "named-source-notice-joins.json",
+          "bytes": 66250,
+          "sha256": "b449f1d2b6375557259b130a109c0544183964eb2f0aeff32c8cae365fd2929a"
+        },
+        "completeOriginalNoticeGraphReconciled": false
+      },
+      "originalReleaseInstructionsUrl": "https://github.com/nodejs/node/blob/20da4aeadabc5b0a01e3fcf520f91df8285c68a2/doc/contributing/releases.md"
+    },
+    {
+      "row": "T8",
+      "version": "v24.22.2",
+      "platform": "linux-x64",
+      "releaseUrl": "https://github.com/nodejs/node/releases/tag/v24.22.2",
+      "releaseId": 427049383,
+      "binaryArchive": {
+        "url": "https://nodejs.org/dist/v24.22.2/node-v24.22.2-linux-x64.tar.xz",
+        "bytes": 32039312,
+        "sha256": "48cc0e21e048790e54c0cf5749c2725005313d652651c40b7a21feb9697aaf75"
+      },
+      "sourceArchive": {
+        "url": "https://nodejs.org/dist/v24.22.2/node-v24.22.2.tar.xz",
+        "bytes": 57673000,
+        "sha256": "8fe2ec1723bb9f8d0b683907c82708debbeda64af21cb2aa214c4241eed0a061"
+      },
+      "openPgp": {
+        "checksums": {
+          "url": "https://nodejs.org/dist/v24.22.2/SHASUMS256.txt",
+          "bytes": 3171,
+          "sha256": "aec92ae945293821c22aed4c37b97741688254bac353b861fc9fb25b81ce4567"
+        },
+        "checksumsSignature": {
+          "url": "https://nodejs.org/dist/v24.22.2/SHASUMS256.txt.sig",
+          "bytes": 119,
+          "sha256": "0dc0feb73ffcafe5875a7f34f3aa9a51787f68d85a1bde8a49e27257ad74ea07"
+        },
+        "verifiedChecksumSignerFingerprint": "5BE8A3F6C8A5C01D106C0AD820B1A390B168D356",
+        "verifiedTagSignerFingerprint": "5BE8A3F6C8A5C01D106C0AD820B1A390B168D356",
+        "oneByteChangedChecksumStatus": "BADSIG",
+        "restoredChecksumStatus": "VALIDSIG",
+        "oneByteChangedTagTargetStatus": "BADSIG",
+        "restoredTagStatus": "VALIDSIG"
+      },
+      "signedTag": {
+        "gitTagObject": "15227f63813695fde0387a53342d16788d611392",
+        "gitTagApiUrl": "https://api.github.com/repos/nodejs/node/git/tags/15227f63813695fde0387a53342d16788d611392",
+        "gitCommit": "f7f273a9bb6445f6f7fb6349105e7532972045fb",
+        "gitTree": "5f62a9f6a645a5391090ed384056e4e06b80c73c",
+        "retainedTreeListing": {
+          "name": "signed-commit-tree.z",
+          "bytes": 4892642,
+          "sha256": "89f28acf1d8e7f95bb68ccd2d1f61d94c710911a973f59be9a54fe779a5f26bd"
+        }
+      },
+      "sourceTreeComparison": {
+        "fileAndSymlinkMembersInGitTree": 46486,
+        "fileAndSymlinkMembersInSignedSource": 33488,
+        "exactGitObjectAndModeMatches": 33344,
+        "differentSharedMembers": [
+          {
+            "archive": {
+              "bytes": 5776,
+              "gitId": "a0a9ce7fb2c3eb9b75fb686582c64db90268f44d",
+              "gitMode": "100644",
+              "sha256": "b62cbe4666f24216cadf22c023b8cafaa59f9897c4670cbd550124bc2c111fc4",
+              "type": "regular"
+            },
+            "commitTree": {
+              "gitId": "6938ac40a21374bf5b1d3a47b7fbb913e478f43c",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "doc/api/documentation.md"
+          },
+          {
+            "archive": {
+              "bytes": 2101,
+              "gitId": "16aa6f9a29dc19cf3ec46e9862cbcea0cd586e06",
+              "gitMode": "100644",
+              "sha256": "28813d86603f9713e66c1847c8c132021a8a6960a3470f594684d0ba574f839b",
+              "type": "regular"
+            },
+            "commitTree": {
+              "gitId": "17874580cb13c58fd2783d8ab3a376b4e4443ec8",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "tools/msvs/find_python.cmd"
+          },
+          {
+            "archive": {
+              "bytes": 40068,
+              "gitId": "9b35de801adeb3da54b9fab056de95c873a4e582",
+              "gitMode": "100644",
+              "sha256": "6a3217bbec8cb9356ce20465f8ec2926e4571927b9c1e01586ab0a8eb751a55f",
+              "type": "regular"
+            },
+            "commitTree": {
+              "gitId": "9e1f7136393000bbf270f23cbd2853d4b71559bd",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "vcbuild.bat"
+          }
+        ],
+        "crlfMembers": {
+          "tools/msvs/find_python.cmd": {
+            "lineEndingNormalization": "CRLF to LF",
+            "normalizedGitBlob": "17874580cb13c58fd2783d8ab3a376b4e4443ec8",
+            "equalsCommitBlobAfterNormalization": true,
+            "gitattributes": "https://github.com/nodejs/node/blob/f7f273a9bb6445f6f7fb6349105e7532972045fb/.gitattributes"
+          },
+          "vcbuild.bat": {
+            "lineEndingNormalization": "CRLF to LF",
+            "normalizedGitBlob": "9e1f7136393000bbf270f23cbd2853d4b71559bd",
+            "equalsCommitBlobAfterNormalization": true,
+            "gitattributes": "https://github.com/nodejs/node/blob/f7f273a9bb6445f6f7fb6349105e7532972045fb/.gitattributes"
+          }
+        },
+        "sourceOnlyDocumentationFiles": 141,
+        "gitOnlyFilesAndSymlinks": 13139,
+        "selectedRecipeAndVersionMembers": [
+          {
+            "commitTree": {
+              "gitId": "3672ac9be0428e8f45acbb56a26241eb6da600a1",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "Makefile",
+            "sourceArchive": {
+              "bytes": 60652,
+              "gitId": "3672ac9be0428e8f45acbb56a26241eb6da600a1",
+              "gitMode": "100644",
+              "sha256": "8d90c42e994f6f624f75a0a30104200e79ec3af773d21e8690ec18151662b2e4",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "6770bd3711b5d9925def5596dcb97f95f3fe13d7",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "BUILDING.md",
+            "sourceArchive": {
+              "bytes": 38475,
+              "gitId": "6770bd3711b5d9925def5596dcb97f95f3fe13d7",
+              "gitMode": "100644",
+              "sha256": "01647fa20b9ddab794898f5e49c76d332fe5e7ea1c9765c526bc162685119096",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "4ff4fc17913e8644975f4ad14fa01108f6f4804f",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "doc/contributing/releases.md",
+            "sourceArchive": {
+              "bytes": 57891,
+              "gitId": "4ff4fc17913e8644975f4ad14fa01108f6f4804f",
+              "gitMode": "100644",
+              "sha256": "20f30b51f540002d20b30cd2fa1452cea83a051d99a8e6c094f1ac7e001e14e3",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "a40035cb7427fc19b35b79c3458e7779a36dedf6",
+              "gitMode": "100755",
+              "type": "blob"
+            },
+            "name": "tools/release.sh",
+            "sourceArchive": {
+              "bytes": 7011,
+              "gitId": "a40035cb7427fc19b35b79c3458e7779a36dedf6",
+              "gitMode": "100755",
+              "sha256": "f2e7a706e04fc79792b9f415bff87b6693431ee6539267605fcaa79643b65594",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "d7ec88222ccd779465c7bdc9b793503a3ffbaae0",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "src/node_version.h",
+            "sourceArchive": {
+              "bytes": 4247,
+              "gitId": "d7ec88222ccd779465c7bdc9b793503a3ffbaae0",
+              "gitMode": "100644",
+              "sha256": "1953b72e1b8cbb0ccc8d77b4a81e4334a6830459660939fb971f758976271ada",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "a67f3456955853817f9bcb39470672ec0d06f045",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "deps/npm/package.json",
+            "sourceArchive": {
+              "bytes": 6597,
+              "gitId": "a67f3456955853817f9bcb39470672ec0d06f045",
+              "gitMode": "100644",
+              "sha256": "f6478d5600180a23f73e4217610c7709a71cedb4ae13f6c3e15ecb457f5d4fd6",
+              "type": "regular"
+            }
+          },
+          {
+            "commitTree": {
+              "gitId": "170b48449fc71c2d68c0b3576289a5623ec1b6ea",
+              "gitMode": "100644",
+              "type": "blob"
+            },
+            "name": "deps/corepack/package.json",
+            "sourceArchive": {
+              "bytes": 2808,
+              "gitId": "170b48449fc71c2d68c0b3576289a5623ec1b6ea",
+              "gitMode": "100644",
+              "sha256": "6f431b9a91afe6b4757f4b5a3855e2f79e2f366dd4242fd397713932aa3a2714",
+              "type": "regular"
+            }
+          }
+        ],
+        "fullComparisonReceipt": {
+          "name": "release-source-commit-joins.json",
+          "bytes": 827365,
+          "sha256": "9dd6094a8cb21fc5d2dfb4b84579083132924830dc62065e65ac90b3f02ca151"
+        },
+        "documentationStabilitySlotComparison": {
+          "member": "doc/api/documentation.md",
+          "tagCommitBlob": "6938ac40a21374bf5b1d3a47b7fbb913e478f43c",
+          "outsideStabilityOverviewSlotMatches": true,
+          "archiveStabilityOverviewSlotBytes": 2203,
+          "tagStabilityOverviewSlotBytes": 2,
+          "receiptSha256": "f686ef15434a71ff46c64ccac2b306a34a9ba702492edff781dc279f88ed423a"
+        }
+      },
+      "publishedOutcomeScope": {
+        "publicPrTarballTestRunUrl": "https://github.com/nodejs/node/actions/runs/40424591745",
+        "publicPrTarballTestConclusion": "success",
+        "publicPostReleaseRunUrl": "https://github.com/nodejs/node/actions/runs/40747109553",
+        "publicPostReleaseConclusion": "success",
+        "originalReleaseBuildVerified": false
+      },
+      "vendoredInputs": {
+        "npm": {
+          "manifest": {
+            "binary": {
+              "bytes": 6597,
+              "sha256": "f6478d5600180a23f73e4217610c7709a71cedb4ae13f6c3e15ecb457f5d4fd6",
+              "version": "11.19.1"
+            },
+            "sourcePath": "deps/npm/package.json",
+            "source": {
+              "bytes": 6597,
+              "sha256": "f6478d5600180a23f73e4217610c7709a71cedb4ae13f6c3e15ecb457f5d4fd6",
+              "version": "11.19.1"
+            },
+            "matches": true
+          },
+          "binaryRegularFilesMatchingSignedSource": 1926
+        },
+        "corepack": {
+          "manifest": {
+            "binary": {
+              "bytes": 2808,
+              "sha256": "6f431b9a91afe6b4757f4b5a3855e2f79e2f366dd4242fd397713932aa3a2714",
+              "version": "0.36.0"
+            },
+            "sourcePath": "deps/corepack/package.json",
+            "source": {
+              "bytes": 2808,
+              "sha256": "6f431b9a91afe6b4757f4b5a3855e2f79e2f366dd4242fd397713932aa3a2714",
+              "version": "0.36.0"
+            },
+            "matches": true
+          },
+          "binaryRegularFilesMatchingSignedSource": 54
+        },
+        "fullMemberComparisonReceipt": {
+          "name": "vendor-file-joins.json",
+          "bytes": 708796,
+          "sha256": "4c80f627a6a6116bcd3185869d9f4261f07fee83a1a359040f4eb06a886d304f"
+        }
+      },
+      "notices": {
+        "namedBinaryFilesMatchedToSignedSource": 151,
+        "binaryRootLicense": {
+          "binary": {
+            "bytes": 157609,
+            "sha256": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace"
+          },
+          "sourcePath": "LICENSE",
+          "source": {
+            "bytes": 157609,
+            "sha256": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace"
+          },
+          "matches": true
+        },
+        "fullComparisonReceipt": {
+          "name": "named-source-notice-joins.json",
+          "bytes": 66250,
+          "sha256": "4dfd4910d00620b973d2f51c379931d9ebee76b22f81422af3448ddaf1e69b7a"
+        },
+        "completeOriginalNoticeGraphReconciled": false
+      },
+      "originalReleaseInstructionsUrl": "https://github.com/nodejs/node/blob/f7f273a9bb6445f6f7fb6349105e7532972045fb/doc/contributing/releases.md"
+    }
+  ]
+}
