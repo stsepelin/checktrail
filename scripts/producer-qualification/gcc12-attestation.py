@@ -989,6 +989,9 @@ TRACE_RESOLVES = ('headers-read', 'linked-objects', 'driver-subprograms', 'execu
                   'compile-and-link-tools', 'linker-selection')
 # The carrier that runs each consumer's original recipe under the observer.
 TRACE_CARRIERS = {
+    'glibc-2.36-9+deb12u14-debian-build': {'workflowFile': '.github/workflows/consumer-trace-glibc-u14.yml', 'job': 'glibc-u14-consumer-trace',
+                                           'workflowName': 'u14 GLIBC consumer exec and open trace',
+                                           'nativeStep': 'Observe the original four-hour GLIBC profile and physical outputs'},
     'go-c-root-bootstrap': {'workflowFile': '.github/workflows/consumer-trace-go-bootstrap.yml', 'job': 'go-bootstrap-consumer-trace',
                             'workflowName': 'Go C-root consumer exec and open trace',
                             'nativeStep': 'Observe the closed original source chain within its startup window'},
@@ -1081,21 +1084,22 @@ def observed_identity(entries):
     return seen.pop() if len(seen) == 1 else None
 
 
-def trace_consumption(observation, index):
+def trace_consumption(observation, index, build_container=None):
     """gcc-12 member files a traced consumer run opened or executed, and the
     files of other packages the toolchain opened or executed.
 
     ``index`` maps a physical path in the consumer's filesystem to its package,
-    listed path and authenticated member identity. Every container of the run
-    counts except the observer's control container. A trace row is a permitted
-    open, so this can only over-include."""
+    listed path and authenticated member identity. An independently bound
+    build container limits consideration to that container. Legacy observations
+    cover all containers except calibration. A trace row is a permitted open,
+    so this can only over-include."""
     control = observation['control']['container']
     written = {}
     for row in observation['writes']:
         written.setdefault((row['container'], row['file']['dev'], row['file']['ino']), []).append(row)
     files, executions, problems, children = {}, {}, [], {}
     for container in observation['summary']['containers']:
-        if container['container'] == control:
+        if container['container'] == control or (build_container is not None and container['container'] != build_container):
             continue
         toolchain = toolchain_programs(container, index)
         for entry in container['opened']:
@@ -1214,11 +1218,66 @@ def workflow_at_head(head, path, objects):
     require(False, 'The workflow objects end before the file')
 
 
+U14_CONSUMER = 'glibc-2.36-9+deb12u14-debian-build'
+U14_WORKFLOW_SHA256 = '3dd6d9b74370fada8b791ab6085645ec8355ef67a5c32e01bbcb47b8c82b744d'
+U14_OBSERVER_FILES = {
+    'observer': ('scripts/producer-qualification/consumer-trace.py', '228e80a3aa149ab475402246d4a36517c0670bcc02a2f75f08a5cf0f790897ba'),
+    'program': ('scripts/producer-qualification/consumer-trace.bt', 'd995ccf364a18e487ad65bd73ce402fb174611f51872cd783b3dc58bba6125f8'),
+}
+
+
+def u14_build_container(observation):
+    run = observation['run']
+    require(run['workflowFileSha256AtRun'] == U14_WORKFLOW_SHA256 and
+            run.get('event') == 'workflow_dispatch' and run.get('headBranch') == 'main' and
+            run.get('jobConclusion') == 'success', 'u14 trace did not run the reviewed manual main workflow')
+    build = observation.get('originalBuild')
+    require(type(build) is dict and build.get('sourceHead') == run['headSha'] and
+            build.get('replayState') == 'retained-original-glibc-observation-replayed' and
+            type(build.get('originalCommandExitCode')) is int and build['originalCommandExitCode'] == 0,
+            'u14 trace has no replayed original build from its exact head')
+    for key in ('innerArchive', 'startup', 'receipt', 'installedPackageIdentities'):
+        pin = build.get(key)
+        require(type(pin) is dict and set(pin) == {'bytes', 'sha256'} and type(pin['bytes']) is int and
+                pin['bytes'] > 0 and type(pin['sha256']) is str and re.fullmatch(r'[0-9a-f]{64}', pin['sha256']),
+                'u14 original build has no physical %s identity' % key)
+    original = build['artifact']
+    require(type(original.get('id')) is int and original['id'] > 0 and original['id'] != observation['artifact']['id'] and
+            original['name'] == 'original-glibc-%d-%d' % (run['runId'], run['runAttempt']) and
+            type(original.get('bytes')) is int and original['bytes'] > 0 and
+            re.fullmatch(r'sha256:[0-9a-f]{64}', original.get('githubDigest', '')) and
+            original['githubDigest'] == 'sha256:' + original['sha256'],
+            'u14 original build artifact identity differs from its trace attempt')
+    def timestamp(value):
+        require(type(value) is str and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', value),
+                'u14 original build has a non-UTC upload or job timestamp')
+        return datetime.datetime.fromisoformat(value[:-1] + '+00:00')
+
+    require(timestamp(run['jobStartedAt']) <= timestamp(original['recordedCreatedAt']) <= timestamp(run['jobCompletedAt']),
+            'u14 original build upload is outside its trace job')
+    for key, (path, approved_digest) in U14_OBSERVER_FILES.items():
+        proved = build['observerFiles'][key]
+        proved_bytes = workflow_at_head(run['headSha'], path, proved.get('gitObjects'))
+        pin = dict(identity(proved_bytes), path=path)
+        require(pin == {key: value for key, value in proved.items() if key != 'gitObjects'} and
+                pin == observation['header']['host'].get(key) and pin['sha256'] == approved_digest,
+                'u14 %s differs from the reviewed trace observer source' % key)
+    container = build['container']
+    container_id, name = container.get('id'), container.get('name')
+    require(type(container_id) is str and re.fullmatch(r'[0-9a-f]{64}', container_id) and
+            container_id != observation['control']['container'] and type(name) is str and
+            re.fullmatch(r'checktrail-producer-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', name),
+            'u14 original build container has an invalid identity')
+    observed = [row for row in observation['summary']['containers'] if row['container'] == container_id]
+    require(len(observed) == 1 and observed[0]['name'] == name and observed[0]['cgroups'],
+            'u14 trace does not cover the original build container')
+    return container_id
+
+
 def traced_consumer_row(consumer, relative, raw, packages):
     observation = json.loads(raw)
     require(observation.get('profile') == TRACE_OBSERVATION_PROFILE and observation.get('consumer') == consumer['id'],
             'Trace observation is not a %s observation of %s' % (TRACE_OBSERVATION_PROFILE, consumer['id']))
-    files, executions, problems, child_files = trace_consumption(observation, consumer_index(packages, consumer.get('transactionPackages', [])))
     run = observation['run']
     carrier = TRACE_CARRIERS.get(consumer['id'])
     require(carrier is not None and run['workflowFile'] == carrier['workflowFile'] and run['jobName'] == carrier['job']
@@ -1227,6 +1286,9 @@ def traced_consumer_row(consumer, relative, raw, packages):
     # The carrier's workflow is the file at the run's exact head, not a copy named after it.
     require(sha256(workflow_at_head(run['headSha'], run['workflowFile'], run.get('workflowFileObjectsAtRun'))) == run['workflowFileSha256AtRun'],
             'Trace of %s records a workflow digest other than that of %s at its run head' % (consumer['id'], run['workflowFile']))
+    build_container = u14_build_container(observation) if consumer['id'] == U14_CONSUMER else None
+    files, executions, problems, child_files = trace_consumption(
+        observation, consumer_index(packages, consumer.get('transactionPackages', [])), build_container)
     native = [step for step in run['steps'] if step['name'] == carrier['nativeStep']]
     native_ok = len(native) == 1 and native[0]['conclusion'] == 'success'
     # Evidence that the recipe ran: a GCC 12 program executed outside the control container.

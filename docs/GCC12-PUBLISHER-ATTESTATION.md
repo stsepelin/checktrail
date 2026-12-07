@@ -271,6 +271,22 @@ The traced carriers are
 [consumer-trace-glibc-u13.yml](../.github/workflows/consumer-trace-glibc-u13.yml)
 and
 [consumer-trace-glibc-u14.yml](../.github/workflows/consumer-trace-glibc-u14.yml).
+
+Retain both the u14 trace ZIP and the original build ZIP from the same GitHub
+run and attempt. The original build export expires after one day. Run the
+[data-only u14 intake](../scripts/producer-qualification/consumer-trace-original-build.py)
+with the trace inputs used by `consumer-trace.py bind`, plus
+`--original-artifact-zip` and an exact checkout of the run head. Its `--help`
+lists the required paths. It verifies both transport identities and replays the
+inner C build export. It then joins the native build container from the C
+receipt to the trace's container name and cgroups, and checks both observer
+source blobs against the Git objects at the run head.
+
+The GCC verifier uses opens and executions from that bound container for u14.
+An original build replay or a successful workflow without the container join
+leaves the u14 trace unavailable for consumption accounting. An absence of
+regular-file opens can still leave package symlink use unresolved.
+
 Each runs its original carrier's steps unchanged, timeouts included, and a
 test compares the two step lists. The observer steps add 13 declared
 minutes, so a carrier that used every declared minute would reach the

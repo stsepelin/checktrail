@@ -886,5 +886,123 @@ class OperatorTrust(unittest.TestCase):
             self.assertEqual(m.main(['control', '--output', '/x', '--image', 'i', '--record', 'r']), 2)
 
 
+
+class OriginalU14Intake(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('original_glibc_trace', DIRECTORY / 'consumer-trace-original-build.py')
+        self.intake = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.intake)
+        self.control = '09' * 32
+        self.build = '37' * 32
+        self.name = 'checktrail-producer-79d1173a-b788-45e8-a114-05deca47cfa4'
+
+    def test_artifact_attempt_head_digest_and_ownership_are_exact(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            archive = Path(temporary) / 'original.zip'
+            archive.write_bytes(b'synthetic archive 7134')
+            pin = self.intake.file_identity(archive)
+            run = {'runId': 7134, 'runAttempt': 4, 'headSha':'31' * 20,
+                   'jobStartedAt': '2026-12-07T11:01:00Z', 'jobCompletedAt': '2026-12-07T12:23:00Z'}
+            item = {'name': 'original-glibc-7134-4', 'id': 9174, 'digest': 'sha256:' + pin['sha256'],
+                    'size_in_bytes': pin['bytes'], 'workflow_run': {'id':7134,'head_sha': run['headSha']},
+                    'created_at':'2026-12-07T12:20:00Z'}
+            self.assertEqual(self.intake.original_artifact(archive,[item],run)['id'], 9174)
+            for change, reason in (({'name':'original-glibc-7134-1'}, 'one original build artifact'),
+                                   ({'size_in_bytes': pin['bytes'] + 1}, 'bytes differ'),
+                                   ({'digest':'sha256:' + '98' * 32}, 'bytes differ'),
+                                   ({'workflow_run':{'id':7134,'head_sha':'79' * 20}}, 'another run or head'),
+                                   ({'created_at':'2026-12-07T11:00:59Z'}, 'outside the trace job')):
+                with self.subTest(change=change), self.assertRaisesRegex(self.intake.TRACE['Refused'],reason):
+                    self.intake.original_artifact(archive,[dict(item,**change)],run)
+
+    def test_single_inner_archive_extraction_refuses_foreign_members(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            outer = Path(temporary) / 'original.zip'
+            inner = Path(temporary) / 'inner.zip'
+            contents = b'opaque native archive 7134'
+            with zipfile.ZipFile(outer, 'w') as archive:
+                archive.writestr('glibc-evidence.zip',contents)
+            self.intake.extract_original(outer,inner)
+            self.assertEqual(inner.read_bytes(),contents)
+            inner.unlink()
+            with zipfile.ZipFile(outer, 'w') as archive:
+                archive.writestr('glibc-evidence.zip',contents)
+                archive.writestr('another-glibc-evidence.zip',contents)
+            with self.assertRaisesRegex(self.intake.TRACE['Refused'], 'single inner original build archive'):
+                self.intake.extract_original(outer,inner)
+            self.assertFalse(inner.exists())
+
+    def test_build_container_binding_refuses_setup_and_calibration_owners(self):
+        samples = [{'id':None,'name':self.name,'nativeStarted':False},
+                   {'id':self.build,'name':self.name,'nativeStarted':True},
+                   {'id':None,'name':self.name,'nativeStarted':True}]
+        containers = [{'container': self.build, 'name':self.name, 'cgroups':[7142]},
+                      {'container':self.control, 'name':'synthetic-control', 'cgroups':[1831]}]
+        self.assertEqual(self.intake.build_container(samples,containers,self.control),{'id':self.build,'name':self.name})
+        for changed_samples, changed_containers, reason in (
+                (samples[:1],containers,'no unique native container'),
+                (samples+[{'id':self.control,'name':self.name,'nativeStarted':True}],containers,'no unique native container'),
+                ([{'id':self.control,'name':self.name,'nativeStarted':True}],containers,'calibration container'),
+                (samples,containers[1:],'no matching traced name and cgroup')):
+            with self.subTest(reason=reason), self.assertRaisesRegex(self.intake.TRACE['Refused'],reason):
+                self.intake.build_container(changed_samples,changed_containers,self.control)
+
+    def test_only_the_replayed_original_container_counts_as_u14_consumption(self):
+        spec = importlib.util.spec_from_file_location('gcc12_u14_trace', DIRECTORY / 'gcc12-attestation.py')
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        carrier = verifier.TRACE_CARRIERS[verifier.U14_CONSUMER]
+        consumer = next(row for row in verifier.CONSUMERS if row['id'] == verifier.U14_CONSUMER)
+        workflow = b'name: synthetic glibc carrier 7314\n'
+        tools = {key: (path, ('synthetic ' + key + ' 7314\n').encode())
+                 for key, (path, _) in verifier.U14_OBSERVER_FILES.items()}
+        with tempfile.TemporaryDirectory() as temporary:
+            repository = Path(temporary)
+            head = commit(repository, {carrier['workflowFile']:workflow, **{path:body for path,body in tools.values()}})
+            tool_pins = {key: dict(verifier.identity(body), path=path) for key,(path,body) in tools.items()}
+            identities = {key: dict(tool_pins[key],gitObjects=m.workflow_objects(repository,head,path))
+                          for key,(path,_) in tools.items()}
+            object_path = '/usr/lib/gcc/x86_64-linux-gnu/12/cc1'
+            checked = {'path':object_path,'file':{'dev':59,'ino':21793},'content':{'bytes':37,'sha256':'4f' * 32},
+                       'exec':True,'openers':[]}
+            packages = [{'package':'cpp-12','installedInImage':True,'memberFiles':[{'path':object_path,'bytes':37,'sha256':'4f' * 32}]}]
+            compiled = {'container':self.build,'name':self.name,'cgroups':[7142],
+                        'executed':[{'path':object_path,'invoked':[object_path],'nameTruncated':False}],'opened':[checked]}
+            setup = dict(compiled,container='41' * 32,name='setup',cgroups=[1807])
+            original = {'sourceHead':head,'replayState':'retained-original-glibc-observation-replayed', 'originalCommandExitCode':0,
+                        'artifact':{'id':9470,'name':'original-glibc-7134-1','recordedCreatedAt':'2026-12-07T12:20:00Z',
+                                    'githubDigest':'sha256:' + '4a' * 32,'sha256':'4a' * 32,'bytes':1793},
+                        'observerFiles':identities,'container':{'id':self.build,'name':self.name}}
+            original.update({key:{'bytes':373,'sha256':'41' * 32} for key in ('innerArchive','startup','receipt','installedPackageIdentities')})
+            observation = {'consumer':verifier.U14_CONSUMER,'profile':verifier.TRACE_OBSERVATION_PROFILE,'complete':True,
+                           'control':{'container':self.control},'header':{'host':tool_pins},'originalBuild':original,
+                           'artifact':{'id':9740},'writes':[],'footer':{'complete':True,'incompleteReasons':[]},
+                           'summary':{'complete':True,'incompleteReasons':[],'containers':[setup,compiled]},
+                           'run':{'runId':7134,'runAttempt':1,'runUrl':'synthetic','headSha':head,'headBranch':'main',
+                                  'event':'workflow_dispatch','conclusion':'success','jobConclusion':'success','jobName':carrier['job'],
+                                  'jobStartedAt':'2026-12-07T11:01:00Z','jobCompletedAt':'2026-12-07T12:23:00Z',
+                                  'workflowFile':carrier['workflowFile'],'workflowName':carrier['workflowName'],
+                                  'workflowFileSha256AtRun':verifier.sha256(workflow),'workflowFileObjectsAtRun':m.workflow_objects(repository,head,carrier['workflowFile']),
+                                  'steps':[{'name':carrier['nativeStep'],'conclusion':'success'}]}}
+            with mock.patch.object(verifier, 'U14_WORKFLOW_SHA256',verifier.sha256(workflow)), mock.patch.object(
+                    verifier,'U14_OBSERVER_FILES',{key:(path,verifier.sha256(body)) for key,(path,body) in tools.items()}):
+                def inspect(value):
+                    return verifier.traced_consumer_row(consumer, 'synthetic.json', json.dumps(value).encode(), packages)
+                self.assertIs(inspect(observation)['complete'],True)
+                missing = copy.deepcopy(observation)
+                missing.pop('originalBuild')
+                with self.assertRaisesRegex(verifier.Refused,'no replayed original build'):
+                    inspect(missing)
+                replaced = copy.deepcopy(observation)
+                replaced['header']['host']['program']['sha256'] = '09' * 32
+                with self.assertRaisesRegex(verifier.Refused,'differs from the reviewed trace observer source'):
+                    inspect(replaced)
+                preflight_only = copy.deepcopy(observation)
+                preflight_only['summary']['containers'][-1].update(executed=[],opened=[])
+                row = inspect(preflight_only)
+                self.assertIs(row['complete'],False)
+                self.assertEqual(row['tracedFiles'],[])
+                self.assertIs(inspect(observation)['complete'],True)
+
 if __name__ == '__main__':
     unittest.main(argv=[sys.argv[0], '-v'] if os.environ.get('VERBOSE') else [sys.argv[0]])
