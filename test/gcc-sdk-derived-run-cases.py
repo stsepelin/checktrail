@@ -191,7 +191,7 @@ class NativeBoundary(unittest.TestCase):
                 holder.wait(timeout=5)
             holder.stdout.close()
 
-    def invoke(self,script,expect_error=None,stdout_limit=None,seconds=2,*,prestarted=False,signal_failure=False,eof_skew=None,operation_seconds=3):
+    def invoke(self,script,expect_error=None,stdout_limit=None,seconds=2,*,prestarted=False,signal_failure=False,eof_skew=None,expire_after_poll=False,operation_seconds=3):
         self.wait_timeouts=[]
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name).resolve();records=root/'commands'
         real_popen=subprocess.Popen;children=[]
@@ -240,6 +240,29 @@ class NativeBoundary(unittest.TestCase):
                         return chunk
                 patches.enter_context(mock.patch.object(m,'time',types.SimpleNamespace(monotonic=lambda:real_clock()+skew[0])))
                 patches.enter_context(mock.patch.object(m,'os',EofClockedOS()))
+            elif expire_after_poll:
+                # Arm the timeout only after the actual pipe poll. These cases
+                # exercise cleanup of a started child, independently of fsync.
+                now = [time.monotonic()]
+                make_selector = m.selectors.DefaultSelector
+
+                def deadline_selector():
+                    selector = make_selector()
+                    real_select = selector.select
+
+                    def select(timeout=None):
+                        events = real_select(timeout)
+                        now[0] += seconds + 0.01
+                        return events
+
+                    selector.select = select
+                    return selector
+
+                patches.enter_context(mock.patch.object(m,'time',types.SimpleNamespace(monotonic=lambda:now[0])))
+                selectors_with_deadline = types.SimpleNamespace(
+                    DefaultSelector=deadline_selector, EVENT_READ=m.selectors.EVENT_READ
+                )
+                patches.enter_context(mock.patch.object(m,'selectors',selectors_with_deadline))
             for patch in (mock.patch.object(m.subprocess,'Popen',side_effect=synthetic_popen),mock.patch.object(m.sys,'stdout',stream),
                           mock.patch.object(m,'COMMAND_SECONDS',seconds),mock.patch.object(m,'STDOUT_BYTES',stdout_limit or m.STDOUT_BYTES)):
                 patches.enter_context(patch)
@@ -264,7 +287,7 @@ class NativeBoundary(unittest.TestCase):
     def test_stdout_overflow_and_timeout_are_charged_no_success(self):
         _,_,row,_=self.invoke("print('Synthetic overflowing output')",'stdout retention bound',stdout_limit=3)
         self.assertFalse(row['stdoutComplete']);self.assertIn('retention bound',row['error'])
-        _,_,row,_=self.invoke('import time;time.sleep(8)','timeout',seconds=0.05)
+        _,_,row,_=self.invoke('import time;time.sleep(8)','timeout',seconds=0.05,expire_after_poll=True)
         self.assertFalse(row['stdoutComplete']);self.assertEqual(row['signal'],signal.SIGKILL);self.assertIsNone(row['exitCode'])
 
     def test_signal_denial_keeps_original_overflow_and_genuine_terminal_in_receipt(self):
@@ -325,7 +348,7 @@ class NativeBoundary(unittest.TestCase):
         # The descendant marks a natural end, so a cutoff that missed it cannot pass as one that stopped it.
         descendant="import time;time.sleep(10);open('descendant-slept-through','w').write('slept')"
         script="import subprocess,sys;child=subprocess.Popen([sys.executable,'-c',"+repr(descendant)+",sys.argv[1]]);print(child.pid,flush=True)"
-        root,_,row,raw=self.invoke(script,'timeout',seconds=0.1,prestarted=True)
+        root,_,row,raw=self.invoke(script,'timeout',seconds=0.1,prestarted=True,expire_after_poll=True)
         self.assertEqual(row['exitCode'],0);self.assertFalse(row['stdoutComplete']);pid=int(raw.strip())
         deadline=time.monotonic()+2
         while time.monotonic()<deadline:
