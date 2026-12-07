@@ -348,8 +348,10 @@ qualification covers three shards, 37 baseline callbacks, nine source and
 nine fresh-installed callbacks, 12 mutation controls and three compiling
 controls. The generator replay matches every field after sorting the three
 producer artifact references by shard. Removing one hosted producer artifact
-causes the comparison to fail. The final Gate A candidate and upstream
-producer and notice closure remain open.
+causes the comparison to fail. Each `hostedLine` digest covers the UTF-8 JSON
+payload after the log timestamp and separating space, followed by one LF.
+The final Gate A candidate and upstream producer and notice closure remain
+open.
 
 The operator retains the original log and job inventory under
 `main-aggregate-47807959011`. Use the exact clean `a6313d31` checkout with locked
