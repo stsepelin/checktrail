@@ -255,12 +255,23 @@ def request_deadline(seconds):
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, prior)
 
+API_HOST = 'api.github.com'
+TOKEN = re.compile(r'[A-Za-z0-9_.-]{20,512}')
+
+def opener_chain(https_handler=None):
+    """No proxy, verified TLS, and no redirect is ever followed."""
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}),
+        https_handler or urllib.request.HTTPSHandler(context=ssl.create_default_context()), NoRedirect())
+
 class Client:
-    def __init__(self, store, budget, allowed, opener=None):
+    def __init__(self, store, budget, allowed, opener=None, token=None):
         self.store, self.budget, self.allowed = store, budget, set(allowed)
         self.seen = set()
-        self.opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),
-            urllib.request.HTTPSHandler(context=ssl.create_default_context()), NoRedirect())
+        # A shared hosted egress address exhausts the anonymous REST limit; the
+        # job's read-only token is sent to the metadata host only.
+        need(token is None or (isinstance(token, str) and TOKEN.fullmatch(token)), 'Malformed API token')
+        self.token = token
+        self.opener = opener or opener_chain()
 
     def get(self, url, kind):
         need(url in self.allowed and url not in self.seen, 'Undeclared or repeated request')
@@ -275,6 +286,10 @@ class Client:
         sha = hashlib.sha256()
         try:
             request = urllib.request.Request(url, method='GET', headers={'User-Agent': 'Checktrail-data-only-custody', 'Accept-Encoding': 'identity'})
+            row['authenticated'] = self.token is not None and parsed.netloc == API_HOST
+            if row['authenticated']:
+                # Unredirected: urllib never copies it onto a redirected request.
+                request.add_unredirected_header('Authorization', 'Bearer ' + self.token)
             timeout = min(self.budget.limits['perRequestWallSeconds'],
                           self.budget.limits['wholeWallSeconds'] - self.budget.limits['reserveSecondsForTerminalReceipts'] - self.budget.elapsed())
             with os.fdopen(descriptor, 'wb') as sink:
