@@ -357,6 +357,8 @@ test(
       ),
     });
     const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+    const buildTimeoutMs = 120_000,
+      requestTimeoutMs = 150_000;
     const run = (trust: boolean, detailed: boolean) =>
       spawnSync(
         process.execPath,
@@ -365,10 +367,12 @@ test(
           "run",
           "--root",
           f.root,
+          "--timeout-ms",
+          String(buildTimeoutMs),
           ...(trust ? ["--trust-project"] : []),
           ...(detailed ? ["--detailed"] : []),
         ],
-        { encoding: "utf8", timeout: 120000, maxBuffer: 2 * 1048576 },
+        { encoding: "utf8", timeout: requestTimeoutMs, maxBuffer: 2 * 1048576 },
       );
     const denied = run(false, false);
     assert.equal(denied.status, 2);
@@ -417,10 +421,10 @@ test(
           ).isError,
           true,
         );
-        const result = await client.callTool({
-          name: "validation_run",
-          arguments: {},
-        });
+        const result = await client.callTool(
+          { name: "validation_run", arguments: { timeoutMs: buildTimeoutMs } },
+          { timeout: requestTimeoutMs },
+        );
         if (!allow) assert.equal(result.isError, true);
         else {
           assert.notEqual(result.isError, true);
@@ -474,7 +478,7 @@ test(
         abort = new AbortController();
       const pending = validate(f.root, {
         trusted: true,
-        timeoutMs: mode === "timeout" ? 10000 : 60000,
+        timeoutMs: mode === "timeout" ? 50_000 : 60_000,
         signal: abort.signal,
         environment: { CHECKTRAIL_KOTLIN_WAITING: marker },
       });
@@ -484,7 +488,9 @@ test(
         | { parent: number; child: number; temporary: string; token: string }
         | undefined;
       try {
-        const deadline = performance.now() + 8000;
+        // The generator and its detached child must both start before the
+        // engine's timeout fires.
+        const deadline = performance.now() + 45_000;
         while (performance.now() < deadline) {
           try {
             ids = JSON.parse(await readFile(marker + ".ready", "utf8"));
