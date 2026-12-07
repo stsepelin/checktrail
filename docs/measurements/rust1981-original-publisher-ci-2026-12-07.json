@@ -1,0 +1,958 @@
+{
+  "schemaVersion": 1,
+  "profile": "rust1981-original-publisher-ci-staging",
+  "sourceCommit": "48a229ceaefd4985c50990b14116b6d856af0985",
+  "publisherRun": {
+    "conclusion": "success",
+    "created_at": "2026-09-01T06:56:13Z",
+    "event": "push",
+    "head_branch": "automation/bors/auto",
+    "head_sha": "48a229ceaefd4985c50990b14116b6d856af0985",
+    "html_url": "https://github.com/rust-lang/rust/actions/runs/33479775149",
+    "id": 33479775149,
+    "name": "CI",
+    "path": ".github/workflows/ci.yml",
+    "run_attempt": 1,
+    "status": "completed"
+  },
+  "release": {
+    "html_url": "https://github.com/rust-lang/rust/releases/tag/1.98.1",
+    "immutable": false,
+    "published_at": "2026-09-03T13:14:07Z",
+    "tag_name": "1.98.1",
+    "target_commitish": "main"
+  },
+  "observedTag": {
+    "tag": "1.98.1",
+    "tagObject": "18ed059b1465ce6195154de3250a668f1dd3b1fa",
+    "commit": "48a229ceaefd4985c50990b14116b6d856af0985",
+    "signatureVerified": false
+  },
+  "signedSourceArchive": {
+    "bytes": 244440824,
+    "sha256": "be1816e7f6c40abb90245ad6e024bed2a7e88d7dda4561e4d5470207df616b9f"
+  },
+  "releaseManifest": {
+    "bytes": 898637,
+    "sha256": "a7c8774a5fd8441c997d94c029776cbc5eb111e9d72ab5d256fa69866644347e"
+  },
+  "bootstrapManifest": {
+    "bytes": 845916,
+    "sha256": "03569b1886ceb5c05276b50c8431ab111de944cd6140fe1fa7d821dd8e0f29cf"
+  },
+  "bootstrapSignedSourceArchive": {
+    "bytes": 242787896,
+    "sha256": "0ed06fdaffd4722a7702e0b4eebfafc897ab8f513e8e1b247cdd7e5c6df6ded2"
+  },
+  "bootstrapNamedNoticeCount": 26,
+  "bootstrapNamedNoticeSourceMatches": 24,
+  "stage0": {
+    "bytes": 54643,
+    "sha256": "ced7cab1a4af486522bb512be92a126d2d0efe2470f0101a45816093800f67ee"
+  },
+  "bootstrapArchivePins": [
+    {
+      "component": "rustc",
+      "host": "x86_64-unknown-linux-gnu",
+      "archive": "dist/2026-07-16/rustc-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "bytes": 81050916,
+      "sha256": "9819d0a32d56bd339585319c80260e332779f5541fd66838ab7e016d6c814819",
+      "namedNotices": [
+        {
+          "member": "rustc-1.97.1-x86_64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 187
+        },
+        {
+          "member": "rustc-1.97.1-x86_64-unknown-linux-gnu/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.97.1-x86_64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.97.1-x86_64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "bytes": 279302,
+          "sha256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
+        }
+      ]
+    },
+    {
+      "component": "cargo",
+      "host": "x86_64-unknown-linux-gnu",
+      "archive": "dist/2026-07-16/cargo-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "bytes": 11150208,
+      "sha256": "e1be5f5ff7f7f80ca506fb65770b759edbdc6d303781ed71c5de8ec8a8394779",
+      "namedNotices": [
+        {
+          "member": "cargo-1.97.1-x86_64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.97.1-x86_64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.97.1-x86_64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 303
+        },
+        {
+          "member": "cargo-1.97.1-x86_64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 303
+        },
+        {
+          "member": "cargo-1.97.1-x86_64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        },
+        {
+          "member": "cargo-1.97.1-x86_64-unknown-linux-gnu/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        }
+      ]
+    },
+    {
+      "component": "rust-std",
+      "host": "x86_64-unknown-linux-gnu",
+      "archive": "dist/2026-07-16/rust-std-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "bytes": 30108400,
+      "sha256": "1c1e704ae80126b7de34f72ea2825f7fd01736dec20732faed47374b95282fba",
+      "namedNotices": [
+        {
+          "member": "rust-std-1.97.1-x86_64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 187
+        },
+        {
+          "member": "rust-std-1.97.1-x86_64-unknown-linux-gnu/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rust-std-1.97.1-x86_64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    },
+    {
+      "component": "rustc",
+      "host": "aarch64-unknown-linux-gnu",
+      "archive": "dist/2026-07-16/rustc-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "bytes": 62733360,
+      "sha256": "b344b81f0cd4c2246c7da8b197fe7a339d7dd02bb15cb69b2524115d9c75224c",
+      "namedNotices": [
+        {
+          "member": "rustc-1.97.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 187
+        },
+        {
+          "member": "rustc-1.97.1-aarch64-unknown-linux-gnu/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.97.1-aarch64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.97.1-aarch64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "bytes": 279302,
+          "sha256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
+        }
+      ]
+    },
+    {
+      "component": "cargo",
+      "host": "aarch64-unknown-linux-gnu",
+      "archive": "dist/2026-07-16/cargo-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "bytes": 10578280,
+      "sha256": "8f70bcaccea5ba4db187c3fd4d64e24592b4e16af513497201f5909d61691dbe",
+      "namedNotices": [
+        {
+          "member": "cargo-1.97.1-aarch64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.97.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.97.1-aarch64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 303
+        },
+        {
+          "member": "cargo-1.97.1-aarch64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 303
+        },
+        {
+          "member": "cargo-1.97.1-aarch64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        },
+        {
+          "member": "cargo-1.97.1-aarch64-unknown-linux-gnu/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        }
+      ]
+    },
+    {
+      "component": "rust-std",
+      "host": "aarch64-unknown-linux-gnu",
+      "archive": "dist/2026-07-16/rust-std-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "bytes": 30254096,
+      "sha256": "46aed8e63186350004d8ec6afca798811e6530b514352e5a8a26f3dc4939b3be",
+      "namedNotices": [
+        {
+          "member": "rust-std-1.97.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 187
+        },
+        {
+          "member": "rust-std-1.97.1-aarch64-unknown-linux-gnu/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rust-std-1.97.1-aarch64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    }
+  ],
+  "jobs": {
+    "x86_64-unknown-linux-gnu": {
+      "rawLogHttpStatus": 410,
+      "jobId": 99766803641,
+      "jobName": "auto - dist-x86_64-linux",
+      "startedAt": "2026-09-01T06:59:46Z",
+      "completedAt": "2026-09-01T09:59:54Z",
+      "steps": {
+        "run the build": {
+          "start": "2026-09-01T07:01:13Z",
+          "end": "2026-09-01T09:59:36Z",
+          "conclusion": "success"
+        },
+        "upload artifacts to S3": {
+          "start": "2026-09-01T09:59:36Z",
+          "end": "2026-09-01T09:59:51Z",
+          "conclusion": "success"
+        }
+      },
+      "recipe": "src/ci/docker/host-x86_64/dist-x86_64-linux/Dockerfile",
+      "recipeIdentity": {
+        "bytes": 3433,
+        "sha256": "2595e01380df7e43f219315fa5bba8ed2eed834555104b6d469eb8507fc5910d"
+      }
+    },
+    "aarch64-unknown-linux-gnu": {
+      "rawLogHttpStatus": 410,
+      "jobId": 99766803475,
+      "jobName": "auto - dist-aarch64-linux",
+      "startedAt": "2026-09-01T06:57:17Z",
+      "completedAt": "2026-09-01T10:07:43Z",
+      "steps": {
+        "run the build": {
+          "start": "2026-09-01T07:00:18Z",
+          "end": "2026-09-01T10:07:31Z",
+          "conclusion": "success"
+        },
+        "upload artifacts to S3": {
+          "start": "2026-09-01T10:07:31Z",
+          "end": "2026-09-01T10:07:38Z",
+          "conclusion": "success"
+        }
+      },
+      "recipe": "src/ci/docker/host-aarch64/dist-aarch64-linux/Dockerfile",
+      "recipeIdentity": {
+        "bytes": 3033,
+        "sha256": "bf1ffc66df93a337ae80ab44ae27162eeecbecb2926229b9ed2c63ce3cb3195d"
+      }
+    },
+    "aarch64-unknown-linux-musl": {
+      "rawLogHttpStatus": 410,
+      "jobId": 99766803802,
+      "jobName": "auto - dist-arm-linux-musl",
+      "startedAt": "2026-09-01T06:57:15Z",
+      "completedAt": "2026-09-01T08:58:23Z",
+      "steps": {
+        "run the build": {
+          "start": "2026-09-01T06:59:41Z",
+          "end": "2026-09-01T08:58:08Z",
+          "conclusion": "success"
+        },
+        "upload artifacts to S3": {
+          "start": "2026-09-01T08:58:09Z",
+          "end": "2026-09-01T08:58:21Z",
+          "conclusion": "success"
+        }
+      },
+      "recipe": "src/ci/docker/host-x86_64/dist-arm-linux-musl/Dockerfile",
+      "recipeIdentity": {
+        "bytes": 993,
+        "sha256": "1cbf994d6ccfe7a72bb5501e888e8fcbb30e0639f4600e85ff548edca6214050"
+      }
+    },
+    "wasm32-unknown-unknown": {
+      "rawLogHttpStatus": 410,
+      "jobId": 99766803731,
+      "jobName": "auto - dist-various-2",
+      "startedAt": "2026-09-01T06:57:15Z",
+      "completedAt": "2026-09-01T07:41:15Z",
+      "steps": {
+        "run the build": {
+          "start": "2026-09-01T06:59:32Z",
+          "end": "2026-09-01T07:41:04Z",
+          "conclusion": "success"
+        },
+        "upload artifacts to S3": {
+          "start": "2026-09-01T07:41:05Z",
+          "end": "2026-09-01T07:41:11Z",
+          "conclusion": "success"
+        }
+      },
+      "recipe": "src/ci/docker/host-x86_64/dist-various-2/Dockerfile",
+      "recipeIdentity": {
+        "bytes": 6984,
+        "sha256": "8c3e4c7259a10258e66d075e39186894b745febf75b9103daa4096c23b00165a"
+      }
+    }
+  },
+  "matchedDecompressedArchiveCount": 12,
+  "namedNoticeCount": 47,
+  "namedNoticeSourceMatches": 47,
+  "archives": [
+    {
+      "component": "rustc",
+      "target": "x86_64-unknown-linux-gnu",
+      "name": "rustc-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+      "stagingBytes": 94297412,
+      "stagingSha256": "43039a829565b8485a85e2d8c140b226216e7769b1764e343c00d3805a8e0b8c",
+      "publisherSha256": "e974f036b28565f37c0f3bd92ddefa809bee16c04f9dcf07b9ed96e05aaaf7c4",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/rustc-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/rustc-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+      "publisherBytes": 79727616,
+      "identicalDecompressedTar": {
+        "bytes": 401252352,
+        "sha256": "e3ef3e13fd3dd6e92e362138c2c698bef665cf018f908cf55402292c7780644b"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803641,
+      "namedNotices": [
+        {
+          "member": "rustc-1.98.1-x86_64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 180
+        },
+        {
+          "member": "rustc-1.98.1-x86_64-unknown-linux-gnu/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.98.1-x86_64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    },
+    {
+      "component": "cargo",
+      "target": "x86_64-unknown-linux-gnu",
+      "name": "cargo-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+      "stagingBytes": 11857980,
+      "stagingSha256": "051fa2a83877586ff304dd06f187f4a66194fb107c4a74536ec343adbf8cecd7",
+      "publisherSha256": "ea1de9f9e23107d97ee2b41a72c552f34064a593da503789218387aee59f3ba4",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/cargo-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/cargo-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+      "publisherBytes": 11662108,
+      "identicalDecompressedTar": {
+        "bytes": 41360896,
+        "sha256": "c2e4829bddd0cbf94ee0a2a6d901eee1d5e5465cbbf8cb635b465d44f57345a0"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803641,
+      "namedNotices": [
+        {
+          "member": "cargo-1.98.1-x86_64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.98.1-x86_64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.98.1-x86_64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 300
+        },
+        {
+          "member": "cargo-1.98.1-x86_64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 300
+        },
+        {
+          "member": "cargo-1.98.1-x86_64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        },
+        {
+          "member": "cargo-1.98.1-x86_64-unknown-linux-gnu/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        }
+      ]
+    },
+    {
+      "component": "rust-std",
+      "target": "x86_64-unknown-linux-gnu",
+      "name": "rust-std-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+      "stagingBytes": 31952644,
+      "stagingSha256": "0af5042be693881a741b6dc14941c0c31c165e7cccaaf1789781677f9745237d",
+      "publisherSha256": "fa3ff450172a16c026944030230c5069947af93c728d9179971d44e5e0cfb561",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/rust-std-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/rust-std-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+      "publisherBytes": 30715684,
+      "identicalDecompressedTar": {
+        "bytes": 161367552,
+        "sha256": "18281293acd42f1b11ec3b618dec50659d8f8dd39b4aa8eee7a0b09228c25f89"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803641,
+      "namedNotices": [
+        {
+          "member": "rust-std-1.98.1-x86_64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 180
+        },
+        {
+          "member": "rust-std-1.98.1-x86_64-unknown-linux-gnu/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rust-std-1.98.1-x86_64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    },
+    {
+      "component": "rustc",
+      "target": "aarch64-unknown-linux-musl",
+      "name": "rustc-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+      "stagingBytes": 124677020,
+      "stagingSha256": "84d889882a26499b164590a3a830e137ce27ec4c51aab7f70d12d7852784b97b",
+      "publisherSha256": "836b60ca00990192ad4c962fb6b84d95f7d04864026b469045538073fbc8401c",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/rustc-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/rustc-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+      "publisherBytes": 115488204,
+      "identicalDecompressedTar": {
+        "bytes": 576513536,
+        "sha256": "7c80ca45853f50087f8b7a0e490a0fbcabdcb47095e5884a83ca96cf7420f132"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803802,
+      "namedNotices": [
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-musl/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 180
+        },
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-musl/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-musl/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    },
+    {
+      "component": "cargo",
+      "target": "aarch64-unknown-linux-musl",
+      "name": "cargo-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+      "stagingBytes": 11825064,
+      "stagingSha256": "6ccab520b4f9594f5f8727cd8ce2caadb9eeeebee0539abe4c45be8eea47c299",
+      "publisherSha256": "104277f8b822ecfa6df1f324d00ed41c198e31dbd01de3dd0cb41954b673b6b9",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/cargo-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/cargo-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+      "publisherBytes": 11680252,
+      "identicalDecompressedTar": {
+        "bytes": 47138304,
+        "sha256": "dec9ad9c55fe207c4bf8de648ecf68b039b373203ee7722c3f86bc287e8186f6"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803802,
+      "namedNotices": [
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-musl/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-musl/cargo/share/doc/cargo/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-musl/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 300
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-musl/cargo/share/doc/cargo/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 300
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-musl/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-musl/cargo/share/doc/cargo/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        }
+      ]
+    },
+    {
+      "component": "rust-std",
+      "target": "aarch64-unknown-linux-musl",
+      "name": "rust-std-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+      "stagingBytes": 31332340,
+      "stagingSha256": "b8b83a6673529837c90ffc35c6358372834708621d1908cd669a39b28dd8283a",
+      "publisherSha256": "7e0ad2e67817f224b7a6331e48d6397303fc050edaccf81784ed786ffddc884a",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/rust-std-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/rust-std-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+      "publisherBytes": 30236164,
+      "identicalDecompressedTar": {
+        "bytes": 153722880,
+        "sha256": "9b68456c51e6633e6c6c18b4893b13cd13b980c3a109ef7a0eb8c86d201e67bb"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803802,
+      "namedNotices": [
+        {
+          "member": "rust-std-1.98.1-aarch64-unknown-linux-musl/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 180
+        },
+        {
+          "member": "rust-std-1.98.1-aarch64-unknown-linux-musl/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rust-std-1.98.1-aarch64-unknown-linux-musl/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    },
+    {
+      "component": "rustc",
+      "target": "aarch64-unknown-linux-gnu",
+      "name": "rustc-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "stagingBytes": 69184392,
+      "stagingSha256": "025b30556078ef6e3400f8dd0286762592ae206a33f505cf1d7ab4a2d34f9122",
+      "publisherSha256": "89fb83041993b48816514815606f53a5264729b8b449671a6b291e6f0ae74f40",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/rustc-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/rustc-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherBytes": 66438268,
+      "identicalDecompressedTar": {
+        "bytes": 309739008,
+        "sha256": "8bdcadc7e736232b42df85a48caeaebb69d1194f3dc405fc3755a27054fb6325"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803475,
+      "namedNotices": [
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 180
+        },
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-gnu/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    },
+    {
+      "component": "cargo",
+      "target": "aarch64-unknown-linux-gnu",
+      "name": "cargo-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "stagingBytes": 11232760,
+      "stagingSha256": "3f79a99503a58309bff699597823209baa8a44956b75e4ed6cac39d0b1e7d419",
+      "publisherSha256": "c09425a7f300af148c0bdfded0e7d5f1fe7c075b2b9674e8935afa769297b2f6",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/cargo-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/cargo-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherBytes": 11108572,
+      "identicalDecompressedTar": {
+        "bytes": 39894016,
+        "sha256": "113ae5a42bf48e750ce2f7c7614bde9abae6d0f62044770db75dfeb276ffae41"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803475,
+      "namedNotices": [
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 10860,
+          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+          "exampleNamedSourceFile": "vendor/adler-1.0.2/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 25
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 300
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "exampleNamedSourceFile": "compiler/rustc_codegen_cranelift/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 300
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        },
+        {
+          "member": "cargo-1.98.1-aarch64-unknown-linux-gnu/LICENSE-THIRD-PARTY",
+          "bytes": 68430,
+          "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+          "exampleNamedSourceFile": "src/tools/cargo/LICENSE-THIRD-PARTY",
+          "byteEqualSourceCandidateCount": 2
+        }
+      ]
+    },
+    {
+      "component": "rust-std",
+      "target": "aarch64-unknown-linux-gnu",
+      "name": "rust-std-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "stagingBytes": 31892480,
+      "stagingSha256": "3e1391334c66f3f74fff955b4bc4160df8562febff7c4210af0af68e2f688db8",
+      "publisherSha256": "9bf796a6ec5b004813ebd0b650775a7c6a4f3aae97ad362ae294798dca4f3b23",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/rust-std-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/rust-std-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherBytes": 30815124,
+      "identicalDecompressedTar": {
+        "bytes": 162271232,
+        "sha256": "0d1d12cbd9b9730a97b81689ab3c0760eba6825b9045bc5923b79a2663078627"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803475,
+      "namedNotices": [
+        {
+          "member": "rust-std-1.98.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 180
+        },
+        {
+          "member": "rust-std-1.98.1-aarch64-unknown-linux-gnu/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rust-std-1.98.1-aarch64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    },
+    {
+      "component": "clippy-preview",
+      "target": "aarch64-unknown-linux-gnu",
+      "name": "clippy-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "stagingBytes": 4107860,
+      "stagingSha256": "f6ff86a0eda82bff10d22c45e2c03fdb58fcae85544721d85472ac0f402adfc1",
+      "publisherSha256": "396e17c0a669399823d0e59073686a4e5f50b2d41f062f1d3afc9210f9d3553d",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/clippy-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/clippy-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherBytes": 3915700,
+      "identicalDecompressedTar": {
+        "bytes": 16948736,
+        "sha256": "be9a0f90dc9c980b402d41ae10d00b84c17f50ec7ea3c5f48fdc1dcb730ba47a"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803475,
+      "namedNotices": [
+        {
+          "member": "clippy-1.98.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 10848,
+          "sha256": "d8b56cd45661bfc7ccf4ce5722388cab275f9dabb9e471c922cc80e36bbf9caa",
+          "exampleNamedSourceFile": "src/tools/clippy/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "clippy-1.98.1-aarch64-unknown-linux-gnu/clippy-preview/share/doc/clippy/LICENSE-APACHE",
+          "bytes": 10848,
+          "sha256": "d8b56cd45661bfc7ccf4ce5722388cab275f9dabb9e471c922cc80e36bbf9caa",
+          "exampleNamedSourceFile": "src/tools/clippy/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "clippy-1.98.1-aarch64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1081,
+          "sha256": "8d07f0c9c9966be0aaec4196d7863b56ade114e9714dbc31ebba576c0446d2fc",
+          "exampleNamedSourceFile": "src/tools/clippy/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "clippy-1.98.1-aarch64-unknown-linux-gnu/clippy-preview/share/doc/clippy/LICENSE-MIT",
+          "bytes": 1081,
+          "sha256": "8d07f0c9c9966be0aaec4196d7863b56ade114e9714dbc31ebba576c0446d2fc",
+          "exampleNamedSourceFile": "src/tools/clippy/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    },
+    {
+      "component": "rustfmt-preview",
+      "target": "aarch64-unknown-linux-gnu",
+      "name": "rustfmt-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "stagingBytes": 2287776,
+      "stagingSha256": "ba05cebbf5f140df9a51a6f2060e8a02ae4c9e1c63d89b9ea16fe776d20ad190",
+      "publisherSha256": "7d4c136278b61096d46ef23019c29acb7ee5a2a1412cbfee5050316110c6fd8c",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/rustfmt-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/rustfmt-1.98.1-aarch64-unknown-linux-gnu.tar.xz",
+      "publisherBytes": 2288788,
+      "identicalDecompressedTar": {
+        "bytes": 7136256,
+        "sha256": "38b9685efe292c053dcd27d5f8099b45832d8deb54063ab6550c48b5b0b975e2"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803475,
+      "namedNotices": [
+        {
+          "member": "rustfmt-1.98.1-aarch64-unknown-linux-gnu/rustfmt-preview/share/doc/rustfmt/LICENSE-APACHE",
+          "bytes": 10852,
+          "sha256": "092c8e82c47fb859d7385253c1b04052dbd65a8bcf0bbd8b6f7dba58a9e8753d",
+          "exampleNamedSourceFile": "src/tools/rustfmt/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustfmt-1.98.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
+          "bytes": 10852,
+          "sha256": "092c8e82c47fb859d7385253c1b04052dbd65a8bcf0bbd8b6f7dba58a9e8753d",
+          "exampleNamedSourceFile": "src/tools/rustfmt/LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustfmt-1.98.1-aarch64-unknown-linux-gnu/rustfmt-preview/share/doc/rustfmt/LICENSE-MIT",
+          "bytes": 1076,
+          "sha256": "ae0f1f791e3b4faccf981c0b530199235a8b8a021c7ef0c3c85c6c676ea4d27f",
+          "exampleNamedSourceFile": "src/tools/rustfmt/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustfmt-1.98.1-aarch64-unknown-linux-gnu/LICENSE-MIT",
+          "bytes": 1076,
+          "sha256": "ae0f1f791e3b4faccf981c0b530199235a8b8a021c7ef0c3c85c6c676ea4d27f",
+          "exampleNamedSourceFile": "src/tools/rustfmt/LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    },
+    {
+      "component": "rust-std",
+      "target": "wasm32-unknown-unknown",
+      "name": "rust-std-1.98.1-wasm32-unknown-unknown.tar.xz",
+      "stagingBytes": 22982124,
+      "stagingSha256": "d6c3b27f73fe799b98fc9c42a7ffdc082617a4ab343c20f00e98c7174176d6ee",
+      "publisherSha256": "cf1fcf68880d8b2b90128cede7416cfb82ad3584357ce9fb668f2b6244c26e55",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/48a229ceaefd4985c50990b14116b6d856af0985/rust-std-1.98.1-wasm32-unknown-unknown.tar.xz",
+      "publisherUrl": "https://static.rust-lang.org/dist/2026-09-03/rust-std-1.98.1-wasm32-unknown-unknown.tar.xz",
+      "publisherBytes": 22423420,
+      "identicalDecompressedTar": {
+        "bytes": 99721728,
+        "sha256": "68fc84e740459af250ba5e80d597b5c24bd74c36d44dfdd9f2502edc9bd96e73"
+      },
+      "compressedBytesEqual": false,
+      "builderJob": 99766803731,
+      "namedNotices": [
+        {
+          "member": "rust-std-1.98.1-wasm32-unknown-unknown/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "exampleNamedSourceFile": "LICENSE-APACHE",
+          "byteEqualSourceCandidateCount": 180
+        },
+        {
+          "member": "rust-std-1.98.1-wasm32-unknown-unknown/COPYRIGHT",
+          "bytes": 1571,
+          "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+          "exampleNamedSourceFile": "COPYRIGHT",
+          "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rust-std-1.98.1-wasm32-unknown-unknown/LICENSE-MIT",
+          "bytes": 1068,
+          "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+          "exampleNamedSourceFile": "LICENSE-MIT",
+          "byteEqualSourceCandidateCount": 1
+        }
+      ]
+    }
+  ],
+  "validOneByteTarMutationRefused": true,
+  "rawJobLogsRetained": false,
+  "originalTransitiveUseTraced": false,
+  "gateAComplete": false,
+  "replayProgramSha256": "f33ce4aaf7c4cd342e91d3460be6ec20680b1fe12383d031facd0a4237415bf3",
+  "custodyManifestSha256": "7d30656a1bf1fc4d3af07002c9b99bf1ee59ad196a8f5ba4f3d5e6630faf0536",
+  "replaySha256": "d805bfc1086ad0a0dcfb4a0b919fc8db048d782b6c4f2019b7f9c0c26d36efb0"
+}

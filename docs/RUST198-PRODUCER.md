@@ -288,11 +288,64 @@ RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-r5.XXXXXXXX") &&
   cmp "$RESULTS/published.json" "$RESULTS/measured.json"
 ```
 
-### Rust 1.98.1 delivery
+### Rust 1.98.1 delivery and original producer
 
-For R7, the separately signed 1.98.1 manifest covers the three x86-64 Linux
-archives in the web Tree-sitter profile. The pinned Rust container's arm64
-platform uses the musl target. All 165 files named by the three signed publisher
-component packages' install manifests match the container toolchain layer by
-path and bytes. The separately measured GNU toolchain is recorded elsewhere.
-The 1.98.1 source producer and remaining child inputs stay open.
+The signed 1.98.1 manifest covers the three x86-64 Linux archives selected by
+the web Tree-sitter profile. The pinned Rust container's arm64 platform uses
+the musl target. All 165 files named in its three signed component install
+manifests match the container toolchain layer by path and bytes. The separately
+measured GNU toolchain is recorded in the Rust extensions measurement.
+
+The [Rust 1.98.1 producer record](measurements/rust1981-original-publisher-ci-2026-12-07.json)
+joins signed source at `48a229ceaefd4985c50990b14116b6d856af0985`, the
+publisher's [original CI run](https://github.com/rust-lang/rust/actions/runs/33479775149)
+and the selected signed release archives. Four jobs in attempt 1 recorded
+successful `run the build` and `upload artifacts to S3` steps. The signed
+source contains the job definitions and four target-specific Dockerfiles, which
+match the files retrieved at the exact commit.
+
+The publisher's staging bucket still served 12 selected archives at that
+commit. The signed releases have different compressed hashes. All 12 pairs
+decompress to the same full tar streams, including their member metadata. The
+selection covers `rustc`, `cargo` and `rust-std` on x86-64 GNU/Linux and on
+arm64 GNU/Linux and musl, plus arm64 GNU/Linux Clippy and Rustfmt and the
+`wasm32-unknown-unknown` standard library. The replay rejects a one-byte
+change to a staged Rustfmt license body in a valid tar stream. The original
+stream passes again. All 47 named notice occurrences selected by the replay
+match a named file in the corresponding signed source archive. Common license
+texts can match multiple source paths. The source path in each record is one
+byte-equal example.
+
+The signed source's `src/stage0` pins the July 16, 2026 Rust 1.97.1 manifest
+and six Linux bootstrap archives for `rustc`, `cargo` and `rust-std`. The
+record compares the six downloaded archive hashes against the stage0 pins and
+the separately verified signed manifest. Of the 26 named notice
+occurrences, 24 match files in the signed 1.97.1 source. The other two are
+identical copies of the generated `COPYRIGHT-library.html` report. Their
+SHA-256 matches the macOS 1.97.1 report covered by the earlier
+[copyright report comparison](measurements/rust-copyright-source-joins-2026-12-07.json).
+
+The four original job-log endpoints returned HTTP 410. Step timings and
+conclusions come from retained GitHub job metadata. Actual transitive tool
+consumption, complete notice coverage and the original bootstrap producer
+remain open. The [Rust CI guide](https://rustc-dev-guide.rust-lang.org/tests/ci.html#ci-jobs)
+describes the publication flow from CI builds to the signed release.
+
+The operator retains the source archives, original staging and release
+archives, and replay under `rust1981-original-publisher-ci-2026-12-07`.
+Verify the SHA-256 of `replay.sh` and `custody-manifest.json` against the record.
+Set `CUSTODY` to the verified physical bundle path, `CUSTODY_SHA256` to the
+recorded manifest hash and `RESULTS_ROOT` to a private directory. The replay
+uses GnuPG, `jq` and Python 3.9 or newer.
+
+```sh
+RECORD=docs/measurements/rust1981-original-publisher-ci-2026-12-07.json
+RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-r7.XXXXXXXX") &&
+  bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RESULTS" &&
+  REPLAY_SHA256=$(shasum -a 256 "$RESULTS/measurement.json" | cut -d' ' -f1) &&
+  test "$REPLAY_SHA256" = "$(jq -er .replaySha256 "$RECORD")" &&
+  jq -S 'del(.replaySha256, .replayProgramSha256, .custodyManifestSha256)' \
+    "$RECORD" > "$RESULTS/published.json" &&
+  jq -S . "$RESULTS/measurement.json" > "$RESULTS/measured.json" &&
+  cmp "$RESULTS/published.json" "$RESULTS/measured.json"
+```
