@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A04",
+  "row": "G4",
+  "scope": "Authenticated Debian source and package archives, exact image wrapper-link joins and associated copyright bodies.",
+  "custodyReceipt": "gcc-defaults-1203-2026-12-07",
+  "signedRelease": {
+    "snapshotFileUrl": "https://snapshot.debian.org/file/736a99b8b096598d48c438eb356bd074fecfbf23",
+    "bytes": 151075,
+    "sha256": "77737fa4b34f2693e982cc9ee35736816c35a7778fc2d326cc1bbf5b301fe1aa",
+    "date": "Sat, 11 Jul 2026 10:16:37 UTC",
+    "codename": "bookworm",
+    "version": "12.15",
+    "verifiedSignatures": [
+      {
+        "signingFingerprint": "4CB50190207B4758A3F73A796ED0E7B82643E131",
+        "primaryFingerprint": "B8B80B5B623EAB6AD8775C45B7C5D7D6350947F8"
+      },
+      {
+        "signingFingerprint": "4D64FEC119C2029067D6E791F8D2585B8783D481",
+        "primaryFingerprint": "4D64FEC119C2029067D6E791F8D2585B8783D481"
+      },
+      {
+        "signingFingerprint": "B8E5F13176D2A7A75220028078DBA3BC47EF2265",
+        "primaryFingerprint": "04B54C3CDCA79751B16BC6B5225629DF75B188BD"
+      }
+    ],
+    "reusedImageKeyringIdentity": {
+      "bytes": 55918,
+      "sha256": "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017"
+    },
+    "verifier": "gpgv (GnuPG) 2.5.24",
+    "mutationControl": {
+      "mutation": "Origin: Debian -> Origin: Xebian",
+      "changedExitCode": 1,
+      "changedBadSignatureReported": true,
+      "restoredExitCode": 0
+    }
+  },
+  "indexBindings": [
+    {
+      "path": "main/binary-amd64/Packages",
+      "compressed": {
+        "bytes": 8790396,
+        "sha256": "9e0b5aabb2465b3d2e7a7fe27f9913846277833f7a2826e7767acccff5b588c5",
+        "path": "main/binary-amd64/Packages.xz"
+      },
+      "canonical": {
+        "bytes": 50060337,
+        "sha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "path": "main/binary-amd64/Packages"
+      },
+      "inReleaseLines": [
+        "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f 50060337 main/binary-amd64/Packages",
+        "9e0b5aabb2465b3d2e7a7fe27f9913846277833f7a2826e7767acccff5b588c5 8790396 main/binary-amd64/Packages.xz"
+      ],
+      "boundInInRelease": true
+    },
+    {
+      "path": "main/source/Sources",
+      "compressed": {
+        "bytes": 9491888,
+        "sha256": "92d11a035571df011f06f28c61cb9825130ef1d92abb2f2e0525e8674dc44af8",
+        "path": "main/source/Sources.xz"
+      },
+      "canonical": {
+        "bytes": 50724597,
+        "sha256": "92d75d23e1757f7a0a21ccb8612cd8a63c64d4020241a31b234b2a2be9653844",
+        "path": "main/source/Sources"
+      },
+      "inReleaseLines": [
+        "92d75d23e1757f7a0a21ccb8612cd8a63c64d4020241a31b234b2a2be9653844 50724597 main/source/Sources",
+        "92d11a035571df011f06f28c61cb9825130ef1d92abb2f2e0525e8674dc44af8 9491888 main/source/Sources.xz"
+      ],
+      "boundInInRelease": true
+    }
+  ],
+  "signedPackages": [
+    {
+      "package": "gcc",
+      "version": "4:12.2.0-3",
+      "architecture": "amd64",
+      "sourceField": "gcc-defaults (1.203)",
+      "archive": {
+        "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/gcc_12.2.0-3_amd64.deb",
+        "bytes": 5216,
+        "sha256": "bb63b0fb2797e2a3a294dab8a02614930c557ec1f4ea96637c244b8b5f87e630"
+      },
+      "canonicalStanzaSha256": "e75caa0f6555d9e35eea0a539f9e4ce4eb107756bdcd2721d7d8d03cf63c35ce",
+      "controlMatchesSignedFields": true
+    },
+    {
+      "package": "g++",
+      "version": "4:12.2.0-3",
+      "architecture": "amd64",
+      "sourceField": "gcc-defaults (1.203)",
+      "archive": {
+        "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/g++_12.2.0-3_amd64.deb",
+        "bytes": 1356,
+        "sha256": "26c451a660728cf7c15548a281e17eef2f36fab28499371e83fc2d3accb499d7"
+      },
+      "canonicalStanzaSha256": "34cf69179104c59797bc1637ebbbfa7b6323a825290f413673bb5c603b3c251f",
+      "controlMatchesSignedFields": true
+    },
+    {
+      "package": "cpp",
+      "version": "4:12.2.0-3",
+      "architecture": "amd64",
+      "sourceField": "gcc-defaults (1.203)",
+      "archive": {
+        "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/cpp_12.2.0-3_amd64.deb",
+        "bytes": 6836,
+        "sha256": "a63db920f7aa1857a57beab185423deffb6111fa09437a99bbb4ef724fb7ba78"
+      },
+      "canonicalStanzaSha256": "403d3d1ffbbb80dd79e74c66052cbd1a2ce88caaa09ba4c3107fc13a60403c75",
+      "controlMatchesSignedFields": true
+    },
+    {
+      "package": "base-files",
+      "version": "12.4+deb12u15",
+      "architecture": "amd64",
+      "sourceField": "base-files",
+      "archive": {
+        "url": "https://deb.debian.org/debian/pool/main/b/base-files/base-files_12.4+deb12u15_amd64.deb",
+        "bytes": 70936,
+        "sha256": "3eb1ea6d85488f488cc2a163b98ad640ef88cee4c79287cf14e361aaf6206f47"
+      },
+      "canonicalStanzaSha256": "c3b82da49575d10aab05e6241eb60a3447cd923bfee05635b727f034edd2c8e3",
+      "controlMatchesSignedFields": true
+    },
+    {
+      "package": "debian-archive-keyring",
+      "version": "2023.3+deb12u2",
+      "architecture": "all",
+      "sourceField": "debian-archive-keyring",
+      "archive": {
+        "url": "https://deb.debian.org/debian/pool/main/d/debian-archive-keyring/debian-archive-keyring_2023.3+deb12u2_all.deb",
+        "bytes": 178572,
+        "sha256": "f699e2f88dca05212f2a452b58475f2993cb6993dfbafb1d0205a3291eb8b4b8"
+      },
+      "canonicalStanzaSha256": "b63e4fd335ca817c6b1fe5a28c351a26befd454fc994d9e42fe8e54b578812b3",
+      "controlMatchesSignedFields": true
+    }
+  ],
+  "signedSource": {
+    "package": "gcc-defaults",
+    "version": "1.203",
+    "format": "3.0 (native)",
+    "canonicalStanzaSha256": "70b487fdc5789e5100904ed1abf5c4e2d8f0666a85ec9a1911e67a2b6dcfb935",
+    "descriptorAndArchive": {
+      "gcc-defaults_1.203.dsc": {
+        "bytes": 12592,
+        "sha256": "39417c8e6cf5bfa22b1c58f004e9f7630725ace3138a216ba64ec75d83c3fceb",
+        "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/gcc-defaults_1.203.dsc"
+      },
+      "gcc-defaults_1.203.tar.xz": {
+        "bytes": 45208,
+        "sha256": "bbf861f5502592b91602392123b482f9fb521948a8994057d152486f78b200b0",
+        "url": "https://deb.debian.org/debian/pool/main/g/gcc-defaults/gcc-defaults_1.203.tar.xz"
+      }
+    },
+    "descriptorBuildDepends": "m4, debhelper (>= 11), dpkg-dev (>= 1.17.11), gcc-12-base (>= 12.2.0-1~), lsb-release",
+    "packagingRecipe": {
+      "sourceMember": "debian/rules",
+      "bytes": 61818,
+      "sha256": "b5a316ce7c5bb2e2bc86b73c5c2b22adcee4540884d0b65fae3a36dcb159af19"
+    }
+  },
+  "gccArchiveMutation": {
+    "oneByteChanged": "Archive SHA-256 differs from its signed stanza",
+    "restoredArchiveAccepted": true
+  },
+  "selectedWrapperLinks": [
+    {
+      "ownerPackage": "gcc",
+      "path": "/usr/bin/gcc",
+      "target": "gcc-12",
+      "listedConsumerIds": [
+        "go-c-root-bootstrap",
+        "node-22.16.0-original-build",
+        "ocaml-fiat-follow-up"
+      ],
+      "matchesRetainedA04ImageLink": true
+    },
+    {
+      "ownerPackage": "g++",
+      "path": "/usr/bin/g++",
+      "target": "g++-12",
+      "listedConsumerIds": ["node-22.16.0-original-build"],
+      "matchesRetainedA04ImageLink": true
+    }
+  ],
+  "sameSourceArchiveWrappers": [
+    {
+      "archiveMember": "/usr/bin/c89-gcc",
+      "sourceMember": "/gcc-defaults/c89",
+      "bytes": 428,
+      "sha256": "999b40b67f690638f601d76b756d529dd40a4325f42dfd9fd2e629ad0a91947c"
+    },
+    {
+      "archiveMember": "/usr/share/man/man1/c89-gcc.1.gz",
+      "sourceMember": "/gcc-defaults/c89.1",
+      "memberDecoded": {
+        "bytes": 2618,
+        "sha256": "3640d4aafd723c4d118dcaef9ddba56af220a5823754f6887ee9d7bfb02779d2"
+      },
+      "recipeVersionSubstitution": null
+    },
+    {
+      "archiveMember": "/usr/bin/c99-gcc",
+      "sourceMember": "/gcc-defaults/c99",
+      "bytes": 454,
+      "sha256": "5d3a3621b0f1272264a4d37e379300f2495aabef997eb12c2f8b48cf16d01366"
+    },
+    {
+      "archiveMember": "/usr/share/man/man1/c99-gcc.1.gz",
+      "sourceMember": "/gcc-defaults/c99.1",
+      "memberDecoded": {
+        "bytes": 2716,
+        "sha256": "d0403c29b74b9ccf2acba8f1bccd839dbb1ccc8d9d6044fd4e2268ebc8a3289b"
+      },
+      "recipeVersionSubstitution": 12
+    }
+  ],
+  "noticeChains": {
+    "gcc": {
+      "archivePackage": "cpp",
+      "linkChain": [
+        {
+          "archive": "gcc",
+          "member": "/usr/share/doc/gcc",
+          "type": "symlink",
+          "linkname": "cpp"
+        },
+        {
+          "archive": "cpp",
+          "member": "/usr/share/doc/cpp/copyright",
+          "type": "file",
+          "bytes": 2196,
+          "sha256": "156004744edbf17a975f0004ac4a9295b160ab403d646c445235711255ca9ff8"
+        }
+      ]
+    },
+    "g++": {
+      "archivePackage": "cpp",
+      "linkChain": [
+        {
+          "archive": "g++",
+          "member": "/usr/share/doc/g++",
+          "type": "symlink",
+          "linkname": "cpp"
+        },
+        {
+          "archive": "cpp",
+          "member": "/usr/share/doc/cpp/copyright",
+          "type": "file",
+          "bytes": 2196,
+          "sha256": "156004744edbf17a975f0004ac4a9295b160ab403d646c445235711255ca9ff8"
+        }
+      ]
+    },
+    "cpp": {
+      "archivePackage": "cpp",
+      "linkChain": [
+        {
+          "archive": "cpp",
+          "member": "/usr/share/doc/cpp/copyright",
+          "type": "file",
+          "bytes": 2196,
+          "sha256": "156004744edbf17a975f0004ac4a9295b160ab403d646c445235711255ca9ff8"
+        }
+      ]
+    }
+  },
+  "copyright": {
+    "sourceMember": "debian/copyright",
+    "archivePackage": "cpp",
+    "archiveMember": "/usr/share/doc/cpp/copyright",
+    "bytes": 2196,
+    "sha256": "156004744edbf17a975f0004ac4a9295b160ab403d646c445235711255ca9ff8"
+  },
+  "referencedGpl2": {
+    "archivePackage": "base-files",
+    "archiveVersion": "12.4+deb12u15",
+    "archiveMember": "/usr/share/common-licenses/GPL-2",
+    "bytes": 18092,
+    "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+  },
+  "checkedOriginalPublisherBuildExecution": false,
+  "actualUnderlyingCompilerSelectionClosed": false,
+  "gateAComplete": false
+}
