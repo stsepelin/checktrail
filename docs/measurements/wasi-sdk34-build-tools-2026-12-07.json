@@ -1,0 +1,413 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A08",
+  "gateARow": "W13",
+  "consumer": {
+    "record": "docs/measurements/wasi-sdk34-producer-2026-12-05.json",
+    "run": 47463490759,
+    "attempt": 1,
+    "head": "5887862377284518b3606df8b00e9b15b70b1326",
+    "artifact": {
+      "bytes": 3048845,
+      "sha256": "a1c9f2b53297491aab081000ce51a17b6ceaf8ec80ec2203d55731b392c71cc9"
+    },
+    "acquisitionMember": {
+      "name": "ACQUISITION.json",
+      "bytes": 12276,
+      "sha256": "cbf4dfe3cabb7505c302a09dbd2d9ae1ca87de2283eafe0becc7b64abc45d8bf"
+    },
+    "resultMember": {
+      "name": "RESULT.json",
+      "bytes": 11972,
+      "sha256": "4a6c427b5c1e2e740662f208cfdcec5daa4c81b7537f21a9c7d9f2f78138929a"
+    },
+    "host": {
+      "arch": "arm64",
+      "macos": "15.8.2",
+      "imageVersion": "20261130.0572.1"
+    },
+    "hostTools": {
+      "git": {
+        "version": "git version 2.56.1",
+        "bytes": 3775712,
+        "sha256": "6f487a07ba5c4d48ebd60ebddac1fe723b01c02593673eaa4dc4acbf33be98f3"
+      },
+      "gtar": {
+        "version": "tar (GNU tar) 1.35",
+        "bytes": 457344,
+        "sha256": "16fa0c623b0be792a5509c402e81ce7e8fc8874f3ff98265e23381724fe15b74"
+      },
+      "pkg-config": {
+        "version": "3.0.11",
+        "bytes": 74736,
+        "sha256": "e824c718b04f64100e2ee45cc28241758c4c3f2cb2d9660984a4208f33d1fa34"
+      },
+      "python3": {
+        "version": "Python 3.15.2",
+        "bytes": 34640,
+        "sha256": "fe4fd6c475964c108a2f4b105dcb46f849f4fc2c84d1b46f37443b0eb492fc38"
+      }
+    }
+  },
+  "publisherTools": {
+    "cmake": {
+      "acquiredArchive": {
+        "url": "https://github.com/Kitware/CMake/releases/download/v4.3.4/cmake-4.3.4-macos-universal.tar.gz",
+        "bytes": 87477171,
+        "sha256": "bf6647c78ac295c54dbe0a094d4428f495be93c1f810fd8bde57374e8b548523"
+      },
+      "publisherRelease": {
+        "id": 340998519,
+        "url": "https://github.com/Kitware/CMake/releases/tag/v4.3.4",
+        "assetId": 450506760,
+        "assetDigest": "sha256:bf6647c78ac295c54dbe0a094d4428f495be93c1f810fd8bde57374e8b548523",
+        "assetCreatedAt": "2026-06-17T19:24:15Z",
+        "assetUploader": "johnwparent",
+        "immutable": false
+      },
+      "source": {
+        "tag": "v4.3.4",
+        "gitReferenceObject": "c14332b3d7a5866947ffe5dbbb4f9634ce9e8303",
+        "commit": "c2fd48014f39786ba5c5e51b983d1cdcf05aa269",
+        "archiveUrl": "https://github.com/Kitware/CMake/releases/download/v4.3.4/cmake-4.3.4.tar.gz",
+        "name": "cmake-4.3.4.tar.gz",
+        "bytes": 12976016,
+        "sha256": "fdeff897b9eb49d764539f2b1edc6eb7e1440df325678a97c1978499e931adda"
+      },
+      "noticeMembers": {
+        "selectionRule": "Regular members with license, copying, copyright, notice, authors or recognized GPL license basenames",
+        "candidates": 9,
+        "matchedToSourceBytes": 9,
+        "members": {
+          "CMake.app/Contents/doc/cmake/LICENSE.rst": {
+            "archive": {
+              "bytes": 1498,
+              "sha256": "4382e7c1879ac90e3f101a395d23846fa4dbcaa1eed7265b43681e348754825d"
+            },
+            "sourceExactMatches": ["LICENSE.rst"]
+          },
+          "CMake.app/Contents/doc/cmake/cmcppdap/NOTICE": {
+            "archive": {
+              "bytes": 173,
+              "sha256": "3103ac74433b12f1728cc0e09babe67620c5e3ab15d79d222b49d5d226681a6c"
+            },
+            "sourceExactMatches": ["Utilities/cmcppdap/NOTICE"]
+          },
+          "CMake.app/Contents/doc/cmake/cmlibarchive/COPYING": {
+            "archive": {
+              "bytes": 3089,
+              "sha256": "30e556b3959e3985d66efefec5eaac51d4995053caa1d3cffe6eb916f146f229"
+            },
+            "sourceExactMatches": ["Utilities/cmlibarchive/COPYING"]
+          },
+          "CMake.app/Contents/doc/cmake/cmliblzma/COPYING": {
+            "archive": {
+              "bytes": 3885,
+              "sha256": "ee3b35b82f7bb0ba5fd9f13ca34ebbe757a59c05bfde5ab9d50ff4188ed33396"
+            },
+            "sourceExactMatches": ["Utilities/cmliblzma/COPYING"]
+          },
+          "CMake.app/Contents/doc/cmake/cmlibrhash/COPYING": {
+            "archive": {
+              "bytes": 736,
+              "sha256": "953e55838353335148c90b5a38a4894292680b1d4c37228ffddddbf18ce54bf5"
+            },
+            "sourceExactMatches": ["Utilities/cmlibrhash/COPYING"]
+          },
+          "CMake.app/Contents/doc/cmake/cmlibuv/LICENSE": {
+            "archive": {
+              "bytes": 2943,
+              "sha256": "95b8b163c60d17cfce3cef61a2d8a9cf70137502c8fb5f3d93cd2fc529fa98c8"
+            },
+            "sourceExactMatches": ["Utilities/cmlibuv/LICENSE"]
+          },
+          "CMake.app/Contents/doc/cmake/cmsys/Copyright.txt": {
+            "archive": {
+              "bytes": 1813,
+              "sha256": "7aa92ae0b86f73f81947d177639556fe7f8ea42a74762ecdf563e3daf7106a40"
+            },
+            "sourceExactMatches": ["Source/kwsys/Copyright.txt"]
+          },
+          "CMake.app/Contents/doc/cmake/cmzstd/LICENSE": {
+            "archive": {
+              "bytes": 1549,
+              "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+            },
+            "sourceExactMatches": ["Utilities/cmzstd/LICENSE"]
+          },
+          "CMake.app/Contents/share/cmake-4.3/Licenses/LGPLv3.txt": {
+            "archive": {
+              "bytes": 7651,
+              "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+            },
+            "sourceExactMatches": ["Licenses/LGPLv3.txt"]
+          }
+        }
+      },
+      "openPgp": {
+        "publisherKeyReference": "https://cmake.org/download/",
+        "publisherKey": {
+          "url": "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xcba23971357c2e6590d9efd3ec8fef3a7bfb4eda",
+          "name": "cmake-publisher-key.asc",
+          "bytes": 43109,
+          "sha256": "aa00e8536082a5dac61372decaee67e982bac013164e7d3f0ebebc86c85efb4b"
+        },
+        "primaryFingerprint": "CBA23971357C2E6590D9EFD3EC8FEF3A7BFB4EDA",
+        "signingFingerprint": "C6C265324BBEBDC350B513D02D2CEF1034921684",
+        "checksumList": {
+          "name": "cmake-4.3.4-SHA-256.txt",
+          "bytes": 2015,
+          "sha256": "7230e864e230b85953f32c254101c351558e5933827b9dde149045d758a60e17"
+        },
+        "signature": {
+          "name": "cmake-4.3.4-SHA-256.txt.asc",
+          "bytes": 833,
+          "sha256": "4b4263d1cf1d76f7b2c254af590019d6b4574800917cd97414ed71969ac36754"
+        },
+        "binaryAndSourceListedByVerifiedChecksum": true,
+        "changedChecksumList": "BADSIG",
+        "restoredChecksumList": "VALIDSIG"
+      }
+    },
+    "ninja": {
+      "acquiredArchive": {
+        "url": "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-mac.zip",
+        "bytes": 314051,
+        "sha256": "c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b"
+      },
+      "publisherRelease": {
+        "id": 264058815,
+        "url": "https://github.com/ninja-build/ninja/releases/tag/v1.13.2",
+        "assetId": 318863524,
+        "assetDigest": "sha256:c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b",
+        "assetCreatedAt": "2025-11-20T16:54:38Z",
+        "assetUploader": "github-actions[bot]",
+        "immutable": false
+      },
+      "source": {
+        "tag": "v1.13.2",
+        "gitReferenceObject": "3441b633c2fe2c494e958780ba0f4227b1327634",
+        "commit": "3441b633c2fe2c494e958780ba0f4227b1327634",
+        "archiveUrl": "https://codeload.github.com/ninja-build/ninja/tar.gz/3441b633c2fe2c494e958780ba0f4227b1327634",
+        "name": "ninja-1.13.2-source-commit.tar.gz",
+        "bytes": 292638,
+        "sha256": "bccc6197cd8c3ac2a439e26d6bf41506fe49c430cf3d593269a15379f24266ee"
+      },
+      "archiveVerification": {
+        "matchesGitHubReleaseDigest": true,
+        "attestationLookupHttpStatus": 404,
+        "publisherSignatureVerified": false
+      },
+      "releaseBuildRecipe": ".github/workflows/macos.yml",
+      "releaseRunsVisibleForExactCommit": 0,
+      "noticeMembers": {
+        "archiveMembers": ["ninja"],
+        "sourceCOPYING": {
+          "bytes": 11358,
+          "sha256": "eb7e9ab9690124c5c9f42bdc81383d886a3dede26345b6ed15bbad7caf81f7ea"
+        }
+      }
+    },
+    "ccache": {
+      "acquiredArchive": {
+        "url": "https://github.com/ccache/ccache/releases/download/v4.14/ccache-4.14-darwin.tar.gz",
+        "bytes": 2203957,
+        "sha256": "353a81ea8680d93387102cfde288ebed381a54272cfdc18224f241add6332b39"
+      },
+      "publisherRelease": {
+        "id": 375165040,
+        "url": "https://github.com/ccache/ccache/releases/tag/v4.14",
+        "assetId": 526043187,
+        "assetDigest": "sha256:353a81ea8680d93387102cfde288ebed381a54272cfdc18224f241add6332b39",
+        "assetCreatedAt": "2026-08-23T09:16:01Z",
+        "assetUploader": "github-actions[bot]",
+        "immutable": false
+      },
+      "source": {
+        "tag": "v4.14",
+        "gitReferenceObject": "d706e7ba043e574208d9f579d6cc6a7efc190d2e",
+        "commit": "e256302fa60f897d6ac8a3df1bc5eddb7f4ccf02",
+        "archiveUrl": "https://github.com/ccache/ccache/releases/download/v4.14/ccache-4.14.tar.gz",
+        "name": "ccache-4.14.tar.gz",
+        "bytes": 758532,
+        "sha256": "fca63f36a83fb2f4b3cc4c01b2c7a1cd6e3629e7f7bd1e01a2eb8810f947c5ab"
+      },
+      "noticeMembers": {
+        "selectionRule": "Regular members with license, copying, copyright, notice, authors or recognized GPL license basenames",
+        "candidates": 5,
+        "matchedToSourceBytes": 1,
+        "members": {
+          "AUTHORS.html": {
+            "archive": {
+              "bytes": 9448,
+              "sha256": "ec2f04fdc28296f0e7005667f2e103589ec1faed62f1990e1be6d2562f1f4c9c"
+            },
+            "sourceExactMatches": []
+          },
+          "AUTHORS.md": {
+            "archive": {
+              "bytes": 4224,
+              "sha256": "e5ed78c279247d7a12aaf2b9fd9511bea3c76271211407fd4b4f8445eb05178b"
+            },
+            "sourceExactMatches": []
+          },
+          "GPL-3.0.txt": {
+            "archive": {
+              "bytes": 35154,
+              "sha256": "80b5112739a423dfac7bed1ca8a1df3cccda3d794425441997d4462b83db4dd5"
+            },
+            "sourceExactMatches": ["GPL-3.0.txt"]
+          },
+          "LICENSE.html": {
+            "archive": {
+              "bytes": 43254,
+              "sha256": "5a3d845e84ecec060552b3525568b587809fb9b817891fe9db4ec6d03eac2235"
+            },
+            "sourceExactMatches": []
+          },
+          "LICENSE.md": {
+            "archive": {
+              "bytes": 38538,
+              "sha256": "da13948bdefe8f2974cf2edb165400b5a958bfd3e70f93ec307f83c2799bd13a"
+            },
+            "sourceExactMatches": []
+          }
+        },
+        "generatedDocumentInputs": {
+          "LICENSE.html": "LICENSE.adoc",
+          "LICENSE.md": "LICENSE.adoc",
+          "AUTHORS.html": "doc/authors.adoc",
+          "AUTHORS.md": "doc/authors.adoc",
+          "recipe": "doc/CMakeLists.txt",
+          "generatorReplayVerified": false
+        }
+      },
+      "minisign": {
+        "publisherKeyReference": "https://ccache.dev/download",
+        "publisherKey": {
+          "url": "https://ccache.dev/minisign.pub",
+          "name": "ccache-minisign.pub",
+          "bytes": 113,
+          "sha256": "c1f107d9bbc8f052a2a3ad5569adc3388f9e711911a7857e52bd57b753ff1684"
+        },
+        "keyId": "7C55E705DB25EF17",
+        "publicKey": "RWQX7yXbBedVfI4PNx6FLdFXu9GHUFsr28s4BVGxm4BeybtnX3P06saF",
+        "verificationTool": "OpenSSL 4.0.3 pkeyutl Ed25519 over Minisign ED BLAKE2b-512 and the signed trusted comment",
+        "binarySignature": {
+          "name": "ccache-4.14-darwin.tar.gz.minisig",
+          "bytes": 320,
+          "sha256": "fc5deb48cdf2f47b356dc86aaa2a0974552772afcb38616e032a98c3718c6a28"
+        },
+        "sourceSignature": {
+          "name": "ccache-4.14.tar.gz.minisig",
+          "bytes": 313,
+          "sha256": "401a7dfe31d8c83390f199ce8e6f32934b16396469848c7c7df80bda6e9b0b6d"
+        },
+        "changedArchiveAndCommentRejected": true,
+        "originalArchiveAndCommentVerified": true,
+        "verificationReceipt": {
+          "name": "ccache-minisign-evidence.json",
+          "bytes": 1876,
+          "sha256": "991b22294f1f3eb034d7e0e5ef790850fe2fed6015caa5bc217b9325f36fee7c"
+        }
+      },
+      "originalTaggedBuild": {
+        "runUrl": "https://github.com/ccache/ccache/actions/runs/32629401446",
+        "head": "e256302fa60f897d6ac8a3df1bc5eddb7f4ccf02",
+        "tag": "v4.14",
+        "workflow": ".github/workflows/build.yaml",
+        "buildPackagingAndPublicationJobs": [
+          {
+            "conclusion": "success",
+            "id": 97169708793,
+            "name": "Build Darwin (macOS) binary",
+            "steps": [
+              {
+                "completed_at": "2026-08-23T08:58:05Z",
+                "conclusion": "success",
+                "name": "Build Darwin binary",
+                "started_at": "2026-08-23T08:56:21Z"
+              },
+              {
+                "completed_at": "2026-08-23T08:58:07Z",
+                "conclusion": "success",
+                "name": "Upload binary",
+                "started_at": "2026-08-23T08:58:05Z"
+              }
+            ]
+          },
+          {
+            "conclusion": "success",
+            "id": 97172440931,
+            "name": "Build release",
+            "steps": [
+              {
+                "completed_at": "2026-08-23T09:15:33Z",
+                "conclusion": "success",
+                "name": "Download binaries",
+                "started_at": "2026-08-23T09:15:31Z"
+              },
+              {
+                "completed_at": "2026-08-23T09:15:34Z",
+                "conclusion": "success",
+                "name": "Download docs",
+                "started_at": "2026-08-23T09:15:33Z"
+              },
+              {
+                "completed_at": "2026-08-23T09:15:46Z",
+                "conclusion": "success",
+                "name": "Build release",
+                "started_at": "2026-08-23T09:15:34Z"
+              },
+              {
+                "completed_at": "2026-08-23T09:15:46Z",
+                "conclusion": "success",
+                "name": "Sign release archives",
+                "started_at": "2026-08-23T09:15:46Z"
+              },
+              {
+                "completed_at": "2026-08-23T09:15:48Z",
+                "conclusion": "success",
+                "name": "Upload release",
+                "started_at": "2026-08-23T09:15:46Z"
+              }
+            ]
+          },
+          {
+            "conclusion": "success",
+            "id": 97172508539,
+            "name": "Create release",
+            "steps": [
+              {
+                "completed_at": "2026-08-23T09:15:57Z",
+                "conclusion": "success",
+                "name": "Download release",
+                "started_at": "2026-08-23T09:15:56Z"
+              },
+              {
+                "completed_at": "2026-08-23T09:16:04Z",
+                "conclusion": "success",
+                "name": "Create GitHub Release",
+                "started_at": "2026-08-23T09:15:57Z"
+              }
+            ]
+          }
+        ],
+        "darwinBuildLogHttpStatus": 410,
+        "currentlyRetainedRunArtifacts": 0,
+        "intermediateDarwinArchiveBytesVerified": false
+      }
+    }
+  },
+  "noticeComparisonReceipt": {
+    "name": "tool-notice-comparisons.json",
+    "bytes": 8680,
+    "sha256": "fc3190b36fdb635af574d6b51cefdb4bc7c7f9abd718d27d6a18dca0c753ec4e"
+  },
+  "custodyReceipt": "wasi-sdk34-build-tools-2026-12-07",
+  "remaining": [
+    "Qualify the original native build and child edges for the selected CMake and Ninja artifacts.",
+    "Reconcile the ccache historical Darwin builder environment, intermediate binary payload, generated license and authorship documents, and the host tools and their original notices."
+  ]
+}
