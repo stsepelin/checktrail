@@ -231,7 +231,7 @@ signed source release, including all nine archive-root notices. The same
 12 of 14 count applies to the selected 1.97.1 bootstrap archives and their own
 signed source release. The
 [copyright report comparison](measurements/rust-copyright-source-joins-2026-12-07.json)
-at SHA-256 `a75176dee9ea99af97205913117d26a7c8e217297d8c8e06d66df2457fef9c28` associates both generated reports for each release with the signed source. All 2,950
+at SHA-256 `7dba8cf66f6e8c6c11aff07658dacb67a88353b34339e83aa33537ceeff53f5a` associates both generated reports for each release with the signed source. All 2,950
 Rust 1.98.0 vendor notice occurrences match, including 54 equal after the
 generator's line-ending normalization. All 2,706 occurrences in the 1.97.1
 reports match, including 51 after normalization. The in-tree path inventory

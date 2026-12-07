@@ -24,7 +24,6 @@
       },
       "reports": [
         {
-          "memberBasename": "COPYRIGHT.html",
           "archiveBodySHA256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e",
           "listedCrateCount": 1570,
           "vendorNoticeOccurrences": 2683,
@@ -89,10 +88,11 @@
               "member": "LICENSES/Unicode-3.0.txt",
               "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
             }
-          ]
+          ],
+          "archiveMember": "rustc-1.98.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
+          "archiveBodyBytes": 15380909
         },
         {
-          "memberBasename": "COPYRIGHT-library.html",
           "archiveBodySHA256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6",
           "listedCrateCount": 142,
           "vendorNoticeOccurrences": 267,
@@ -118,13 +118,20 @@
               "member": "LICENSES/Unicode-3.0.txt",
               "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
             }
-          ]
+          ],
+          "archiveMember": "rustc-1.98.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "archiveBodyBytes": 1512520
         }
       ],
       "detailedEvidenceRetainedPrivately": {
         "vendorNoticeComparisonsSHA256": "dcaa598257390cd1d73376eb441edd0153f89356ca1bffef1e05200ca85def71",
         "inTreePathIdentitiesSHA256": "53847a55a460a6bca0f512ad3721113354a3a34d81250dacd565e9d53384d60e",
         "gccPathIdentitiesSHA256": "fc202f2a39be81999c55a93949599e8b82001352d075c609f6b33c6b51966012"
+      },
+      "reportArchive": {
+        "bytes": 49401680,
+        "sha256": "287edbc2e285b9c23ef7b085413b90cb8539909eda9c4b49f2a55ec0b52819d4",
+        "url": "https://static.rust-lang.org/dist/2026-08-20/rustc-1.98.0-aarch64-apple-darwin.tar.xz"
       }
     },
     {
@@ -148,7 +155,6 @@
       },
       "reports": [
         {
-          "memberBasename": "COPYRIGHT.html",
           "archiveBodySHA256": "0f5145af4007e81334d8d9777460e7a0c56f6e6bf33fe85159ccf6053ba098c6",
           "listedCrateCount": 1557,
           "vendorNoticeOccurrences": 2659,
@@ -213,10 +219,11 @@
               "member": "LICENSES/Unicode-3.0.txt",
               "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
             }
-          ]
+          ],
+          "archiveMember": "rustc-1.97.1-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
+          "archiveBodyBytes": 15287199
         },
         {
-          "memberBasename": "COPYRIGHT-library.html",
           "archiveBodySHA256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed",
           "listedCrateCount": 25,
           "vendorNoticeOccurrences": 47,
@@ -242,13 +249,20 @@
               "member": "LICENSES/Unicode-3.0.txt",
               "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
             }
-          ]
+          ],
+          "archiveMember": "rustc-1.97.1-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "archiveBodyBytes": 279302
         }
       ],
       "detailedEvidenceRetainedPrivately": {
         "vendorNoticeComparisonsSHA256": "2d58bdbf5e33105b451518c1aa2531312db7b33fbdf31fc1a37efaba0dbfe0ea",
         "inTreePathIdentitiesSHA256": "1e0d66108605fff22aee25c1d251d0b21bb3ded73f534bc10f9270947c89f397",
         "gccPathIdentitiesSHA256": "fc202f2a39be81999c55a93949599e8b82001352d075c609f6b33c6b51966012"
+      },
+      "reportArchive": {
+        "bytes": 68127952,
+        "sha256": "6076cad38ccabaa24325f26a74080a363a2633a9cd34c473a8977255d8a593cb",
+        "url": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-aarch64-apple-darwin.tar.xz"
       }
     },
     {
@@ -272,7 +286,6 @@
       },
       "reports": [
         {
-          "memberBasename": "COPYRIGHT.html",
           "archiveBodySHA256": "139ebc62da648fa8dfea9d11ca6919ac417e8bfaffa08795341a414097a1fe24",
           "listedCrateCount": 1578,
           "vendorNoticeOccurrences": 2686,
@@ -337,10 +350,11 @@
               "member": "LICENSES/Unicode-3.0.txt",
               "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
             }
-          ]
+          ],
+          "archiveMember": "rustc-1.96.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
+          "archiveBodyBytes": 15404403
         },
         {
-          "memberBasename": "COPYRIGHT-library.html",
           "archiveBodySHA256": "78c163fcec50e64bfd85fedb850c273595602fafa2b41f30f75d4e410b80ee83",
           "listedCrateCount": 35,
           "vendorNoticeOccurrences": 69,
@@ -366,13 +380,20 @@
               "member": "LICENSES/Unicode-3.0.txt",
               "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
             }
-          ]
+          ],
+          "archiveMember": "rustc-1.96.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "archiveBodyBytes": 425651
         }
       ],
       "detailedEvidenceRetainedPrivately": {
         "vendorNoticeComparisonsSHA256": "a11cd0c296444761e2aa164527bc0cfd343ecdf826e768d742a33d95f69e4e7e",
         "inTreePathIdentitiesSHA256": "2aa4b8d17cef732be87b7876eaaf3d5cbe3cebd0f612bd03f0fdb22b6a4f066d",
         "gccPathIdentitiesSHA256": "82da4f924145808a2905457cd9893e841859ba0905df1058e7f033699bb57001"
+      },
+      "reportArchive": {
+        "bytes": 67773712,
+        "sha256": "1bb7b0bad1d2a42fc4173ede6dd460de2774fc1858a8369329d3e081e4e3426c",
+        "url": "https://static.rust-lang.org/dist/2026-05-28/rustc-1.96.0-aarch64-apple-darwin.tar.xz"
       }
     }
   ],
