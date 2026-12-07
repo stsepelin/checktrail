@@ -200,7 +200,11 @@
     "asciidoctorVersion": "2.0.20",
     "pandocVersion": "3.1.3",
     "rubyRuntime": "ruby 2.6.10p210 (2022-04-12 revision 67958) [universal.arm64e-darwin26]",
-    "pandocImage": "sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486 linux/amd64",
+    "pandocImage": {
+      "reference": "docker.io/library/ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+      "registryManifestDigest": "sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+      "platform": "linux/amd64"
+    },
     "signedSourceAsciiDocTimes": {
       "ccache-4.14/LICENSE.adoc": "2026-08-23T08:35:18Z",
       "ccache-4.14/doc/authors.adoc": "2026-08-23T08:35:18Z",
@@ -259,7 +263,7 @@
       }
     }
   },
-  "replayProgramSha256": "f68e8cb036956ee5ff483680e2aae6d18e8d1e510092d422fde038748ef7c602",
-  "custodyManifestSha256": "0b2e6798da397e141d7722ad3e9ad1aaca0e5e3907d23754664161b677e00079",
-  "replaySha256": "a12195b3fa28f5434d381a6a76cd941b3b2c55007938be9be8ba44eefb7f0484"
+  "replayProgramSha256": "ade2fbbf05d05be4824d3ee433596f4dedcc731204bf4935264afdf8a1c92e35",
+  "custodyManifestSha256": "971b6b6c225b762021c18de873968ec728cd4631f8b0d0e7d28cb4dab963404f",
+  "replaySha256": "b620753984a33f7b9eca70839bcad39a89f91a44fe39b20437c96feda189fee4"
 }

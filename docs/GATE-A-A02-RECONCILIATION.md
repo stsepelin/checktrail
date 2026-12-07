@@ -438,19 +438,22 @@ indexes at that timestamp list Asciidoctor 2.0.20-1 and Pandoc 3.1.3+ds-2.
 The replay verifies the exact packages and retains their packaged copyright
 files. It extracts the authenticated filenames and rejects an extra package.
 It uses Asciidoctor with the measured local Ruby runtime and the verified
-Ubuntu AMD64 Pandoc executable in an offline container.
+Ubuntu AMD64 Pandoc executable in an offline container. It checks the
+container's pinned registry manifest digest and its Linux AMD64 platform.
 
 The signed AsciiDoc sources carry an archive timestamp of 08:35:18 UTC. The
 replay sets their timestamp to 08:52:14 UTC, the time in the released HTML
 footers. All four HTML documents, the man page and all four Markdown documents
 then reproduce byte for byte. The same comparison rejects a license document
-generated with revision 4.15 and accepts the revision 4.14 original again. The original host's installed
-package receipts, linked ccache inputs and complete notice coverage remain open.
+generated with revision 4.15 and accepts the revision 4.14 original again.
+The original host's installed package receipts, linked ccache inputs and
+complete notice coverage remain open.
 
 The operator retains the signed releases, Ubuntu snapshot indexes, packages
 and replay under `ccache414-signed-doc-replay-2026-12-07`. Set `CUSTODY` to
-the verified physical bundle and `RESULTS_ROOT` to a private directory. The
-replay uses the recorded Ubuntu AMD64 Docker image, Ruby 2.6.10,
+the verified bundle and `RESULTS_ROOT` to a private directory. The replay
+resolves both directories to physical paths before generating documents.
+It uses the recorded Ubuntu AMD64 Docker image, Ruby 2.6.10,
 `/opt/homebrew/opt/openssl@4/bin/openssl`, GnuPG, Python 3.9 or newer and `jq`.
 
 ```sh
