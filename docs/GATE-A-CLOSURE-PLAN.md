@@ -330,6 +330,8 @@ publisher tool archives and the hosted tools used in that replay. The ccache
 bundled components. Its compiler configuration can select system or bundled
 BLAKE3, cpp-httplib and tl::expected. W13 records the three exact download
 pins and keeps their producer joins, those remaining choices and notices open.
+The separate ccache docs job generates the shipped license and authorship
+documents. Its historical Asciidoctor and Pandoc versions remain open.
 
 **Revision (2026-12-03): Emscripten/tooling entries without a selection source.**
 This family no longer lists "selected emsdk 3 LLVM/Ninja, Binaryen,

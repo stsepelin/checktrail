@@ -32,6 +32,13 @@
   ],
   "rules": [
     {
+      "match": "^(?:url:https://github\\.com/Cyan4973/xxHash/archive/refs/tags/v0\\.8\\.3\\.tar\\.gz|url:https://github\\.com/facebook/zstd/releases/download/v1\\.5\\.7/zstd-1\\.5\\.7\\.tar\\.gz|url:https://github\\.com/redis/hiredis/archive/refs/tags/v1\\.4\\.1\\.tar\\.gz)$",
+      "source": "scripts/producer-qualification/ccache414-darwin-inputs\\.v1\\.json:",
+      "row": ["W13"],
+      "count": 6,
+      "keysSha256": "1a98e610613788638a7a9c0530610f48a47da375094afc65cec388749c9b614a"
+    },
+    {
       "match": "^url:https?://(bugs\\.debian\\.org|www\\.debian\\.org|hub\\.docker\\.com|learn\\.microsoft\\.com|cli\\.github\\.com|www\\.scala-lang\\.org|scripts\\.sil\\.org|www\\.apache\\.org|www\\.adobe\\.com|llvm\\.org|discuss\\.hashicorp\\.com|gcc\\.gnu\\.org)/",
       "exclusion": {
         "ruling": "R-SH14",

@@ -312,7 +312,36 @@
           "AUTHORS.html": "doc/authors.adoc",
           "AUTHORS.md": "doc/authors.adoc",
           "recipe": "doc/CMakeLists.txt",
-          "generatorReplayVerified": false
+          "generatorReplayVerified": false,
+          "originalDocumentationJob": {
+            "workflowJob": "build_documentation",
+            "jobId": 97169708748,
+            "runUrl": "https://github.com/ccache/ccache/actions/runs/32629401446",
+            "jobUrl": "https://github.com/ccache/ccache/actions/runs/32629401446/job/97169708748",
+            "requiredSteps": [
+              {
+                "completed_at": "2026-08-23T08:52:23Z",
+                "conclusion": "success",
+                "name": "Prepare environment",
+                "started_at": "2026-08-23T08:52:14Z"
+              },
+              {
+                "completed_at": "2026-08-23T08:52:34Z",
+                "conclusion": "success",
+                "name": "Build documentation",
+                "started_at": "2026-08-23T08:52:23Z"
+              },
+              {
+                "completed_at": "2026-08-23T08:52:36Z",
+                "conclusion": "success",
+                "name": "Upload documentation",
+                "started_at": "2026-08-23T08:52:34Z"
+              }
+            ],
+            "buildScript": "ci/build-docs",
+            "toolInputs": ["Asciidoctor", "Pandoc"],
+            "actualGeneratorVersionsVerified": false
+          }
         }
       },
       "minisign": {
@@ -455,11 +484,6 @@
         "pinnedDownloadChildren": {
           "xxHash": {
             "version": "0.8.3",
-            "archive": {
-              "url": "https://github.com/Cyan4973/xxHash/archive/refs/tags/v0.8.3.tar.gz",
-              "bytes": 1147630,
-              "sha256": "aae608dfe8213dfd05d909a57718ef82f30722c392344583d3f39050c7f29a80"
-            },
             "signedCcacheSelection": {
               "member": "cmake/FindXxhash.cmake",
               "bytes": 2733,
@@ -483,15 +507,11 @@
                 "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
               }
             },
-            "observedOriginalDownloadedBytesVerified": false
+            "observedOriginalDownloadedBytesVerified": false,
+            "selectionArchiveName": "xxHash"
           },
           "zstd": {
             "version": "1.5.7",
-            "archive": {
-              "url": "https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz",
-              "bytes": 2434947,
-              "sha256": "eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3"
-            },
             "signedCcacheSelection": {
               "member": "cmake/FindZstd.cmake",
               "bytes": 2790,
@@ -511,15 +531,11 @@
                 "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
               }
             },
-            "observedOriginalDownloadedBytesVerified": false
+            "observedOriginalDownloadedBytesVerified": false,
+            "selectionArchiveName": "zstd"
           },
           "hiredis": {
             "version": "1.4.1",
-            "archive": {
-              "url": "https://github.com/redis/hiredis/archive/refs/tags/v1.4.1.tar.gz",
-              "bytes": 175407,
-              "sha256": "ca3180359a8b1275838a45415851f8cd5c411e27bdbf18f4823012e45507d2e4"
-            },
             "signedCcacheSelection": {
               "member": "cmake/FindHiredis.cmake",
               "bytes": 3156,
@@ -531,7 +547,8 @@
                 "sha256": "dca05ce8fc87a8261783b4aed0deef8becc9350b6aa770bc714d0c1833b896eb"
               }
             },
-            "observedOriginalDownloadedBytesVerified": false
+            "observedOriginalDownloadedBytesVerified": false,
+            "selectionArchiveName": "hiredis"
           }
         },
         "vendoredBuildPaths": {
@@ -548,7 +565,8 @@
           "name": "ccache-child-inputs/verified-source-archive-pins.json",
           "bytes": 3972,
           "sha256": "e22b3b4b34712bb98acda79ea42a99b2d061d7a078db57fcefc46b04db6da5f4"
-        }
+        },
+        "selectedArchivePins": "scripts/producer-qualification/ccache414-darwin-inputs.v1.json"
       }
     }
   },
