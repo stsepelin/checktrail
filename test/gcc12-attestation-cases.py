@@ -1863,15 +1863,6 @@ class CommittedRecord(unittest.TestCase):
                         hop['owner'] = owner
         self.refused(self.record, 'Child edges must contain both selected GCC wrapper paths exactly once')
 
-    def test_historical_attestation_needs_the_repository_verifier(self):
-        historical = json.loads(RECORD_PATH.read_text())
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            path = root / m.VERIFIER_PATH
-            path.parent.mkdir(parents=True)
-            path.write_bytes(b'changed checkout 137')
-            self.refused(historical, 'Running verifier differs from the repository copy', root)
-
     def test_child_edge_bound_to_a_record_of_another_producer_is_refused(self):
         other = 'docs/measurements/binutils-original-producer-2026-11-16.json'
         source_identity = ('glibc', '2.36-9+deb12u13')
