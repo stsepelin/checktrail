@@ -360,7 +360,8 @@ The 2026-12-07 [Temurin notice record](measurements/temurin-shipped-notices-2026
 reconciles all shipped notice entries of the selected J7 and J8 archives.
 Seven J7 notice files and 50 J8 notice files in each Alpine archive match the
 pinned source or build recipe. The 205 J8 notice links per archive resolve
-to those files. Child edges and their notice obligations stay open.
+to those files. Source-only notices, build child edges and their notice
+obligations stay open.
 
 ## .NET
 

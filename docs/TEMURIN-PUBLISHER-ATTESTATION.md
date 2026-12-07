@@ -182,8 +182,11 @@ python3 -I scripts/producer-qualification/temurin-attestation.py check-record \
 ```
 
 `check-record` is data-only and runs in ordinary validation through
-`test/temurin-attestation.test.ts`. That test also runs the synthetic controls
-in `test/temurin-attestation-cases.py`.
+`test/temurin-attestation.test.ts`. The test file also runs the synthetic
+controls in `test/temurin-attestation-cases.py` and independently checks the
+shipped-notice inventory against the committed publisher record. It compares
+each physical notice's size and hash, checks every notice link's resolution and
+accounts for the `release` member separately.
 
 `acquire` and `verify` require `--operator-trust-execution` and exit 2 without
 it. `acquire` downloads the key, archives, signatures, metadata, SBOMs and image
