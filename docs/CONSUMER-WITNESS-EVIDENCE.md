@@ -259,10 +259,11 @@ acceptance and reports no model or field execution.
 
 The operator retains the complete replay under `main-matrix-47807959011`.
 Verify `replay-all.sh` and `custody-manifest.json` against their recorded SHA-256
-values before use. Set `CUSTODY` to the verified bundle, `CUSTODY_MANIFEST_SHA256`
-to the recorded manifest SHA-256 and `RESULTS` to a private output directory.
-In a clean checkout at `a6313d31`, with the locked dependencies installed and
-GitHub CLI available for offline attestation verification, run:
+values before use. Set `CUSTODY` to the physical path of the verified bundle, such as a path
+under `/private/tmp` on macOS, and `CUSTODY_MANIFEST_SHA256` to the recorded hash.
+Set `RESULTS` to a private directory outside the checkout. Use the physical path
+of a clean checkout at `a6313d31` with the locked dependencies installed.
+The replay requires Python 3.9 or newer and GitHub CLI on `PATH`.
 
 ```sh
 node node_modules/typescript/bin/tsc
@@ -277,9 +278,10 @@ directory and set `PACK_NODE` to the extracted `node-v22.23.2-darwin-arm64` root
 From the same compiled checkout, run:
 
 ```sh
-"$PACK_NODE/bin/node" "$PACK_NODE/lib/node_modules/npm/bin/npm-cli.js" \
-  pack --ignore-scripts --offline --json --pack-destination "$RESULTS"
-shasum -a 256 "$RESULTS/stsepelin-checktrail-0.1.0-alpha.5.tgz"
+PACK_RESULTS=$(mktemp -d "$RESULTS/repack.XXXXXX") &&
+  "$PACK_NODE/bin/node" "$PACK_NODE/lib/node_modules/npm/bin/npm-cli.js" \
+    pack --ignore-scripts --offline --json --pack-destination "$PACK_RESULTS" &&
+  shasum -a 256 "$PACK_RESULTS/stsepelin-checktrail-0.1.0-alpha.5.tgz"
 ```
 
 Compare the digest with the context replay's `package.sha256`.
