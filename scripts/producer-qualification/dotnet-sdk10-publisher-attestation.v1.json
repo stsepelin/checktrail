@@ -10,8 +10,8 @@
   "historicalByteEqualityClaimed": false,
   "observedAt": "2026-12-07T08:24:28Z",
   "verifier": {
-    "bytes": 146173,
-    "sha256": "fe331ba14069c62bb23cbb1cc38d9d1bdb45045a0a769732acbc5000e8b3cde6",
+    "bytes": 146670,
+    "sha256": "b016eb690cb692bf89c012e8ea2a982095d9fcbdbd1d6114e1c3605cd4bdc9a0",
     "path": "scripts/producer-qualification/dotnet-sdk10-attestation.py"
   },
   "operatorExecution": {
@@ -325,7 +325,7 @@
       "purpose": "codesign",
       "opensslVersion": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)",
       "systemTrustStoreUsed": false,
-      "verifiedAt": "2026-12-07T08:33:05Z",
+      "verifiedAt": "2026-12-07T08:39:14Z",
       "meaning": "openssl cms -verify -binary over the exact bytes served, trusting only the pinned root; the signer certificate is pinned and must carry the code-signing purpose. Validity is checked at verifiedAt; revocation and the RFC 3161 timestamp token are not checked."
     },
     "openpgp": {
@@ -4434,6 +4434,7 @@
         "reconciliation": {
           "document": "docs/GATE-A-A02-RECONCILIATION.md",
           "row": "N8",
+          "producer": "SDK 10.0.401",
           "cites": "scripts/producer-qualification/dotnet-sdk10-publisher-attestation.v1.json"
         }
       }

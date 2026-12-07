@@ -2375,7 +2375,7 @@ class LedgerControls(unittest.TestCase):
 
     def test_closed_ledger_row_with_the_producer_row_is_verified(self):
         self.assertEqual(m.a02_requirement(ledger(), A02_RECONCILIATION), {'state': 'verified', 'evidence': m.A02_CLOSED_EVIDENCE})
-        self.assertEqual(m.A02_CLOSED_EVIDENCE['reconciliation'], {'document': 'docs/GATE-A-A02-RECONCILIATION.md', 'row': 'N8',
+        self.assertEqual(m.A02_CLOSED_EVIDENCE['reconciliation'], {'document': 'docs/GATE-A-A02-RECONCILIATION.md', 'row': 'N8', 'producer': 'SDK 10.0.401',
                                                                    'cites': 'scripts/producer-qualification/dotnet-sdk10-publisher-attestation.v1.json'})
 
     def test_producer_row_citing_the_record_by_its_full_path_is_verified(self):
@@ -2418,6 +2418,29 @@ class LedgerControls(unittest.TestCase):
             self.assertIn(closed_row, text)
             self.assertEqual(m.a02_requirement(text, A02_RECONCILIATION), m.A02_OPEN)
 
+    def test_swapped_producer_rows_do_not_close_a02(self):
+        # Both rows cite the record, as N6 does in the A02 record; only the SDK row counts.
+        text = A02_RECONCILIATION.replace('`AI/synthetic.json`', '`PQ/dotnet-sdk10-publisher-attestation.v1.json`')
+        self.assertEqual(m.a02_requirement(ledger(), text)['state'], 'verified')
+        swapped = text.replace('| N6 |', '| NX |').replace('| N8 |', '| N6 |').replace('| NX |', '| N8 |')
+        with self.assertRaisesRegex(m.Refused, 'no single N8 row for SDK 10.0.401'):
+            m.a02_requirement(ledger(), swapped)
+
+    def test_bold_marker_inside_code_is_not_the_state(self):
+        self.assertEqual(m.a02_requirement(ledger('Was `**Closed**` once. **Open.**'), A02_RECONCILIATION), m.A02_OPEN)
+        self.assertTrue(m.ledger_closed(ledger(a05='Not `**Open.**`. **Closed** (2026-12-07).'), 'A05'))
+
+    def test_fence_with_an_info_string_does_not_close_the_fence(self):
+        closed_row = '| A02 | Reconcile producer facets. **Closed** (2026-12-03). | A01 |'
+        text = ledger('**Open.**').replace('| A05 |', '```markdown\n```markdown\n%s\n```\n| A05 |' % closed_row)
+        self.assertEqual(m.a02_requirement(text, A02_RECONCILIATION), m.A02_OPEN)
+
+    def test_unterminated_comment_or_fence_is_refused(self):
+        with self.assertRaisesRegex(m.Refused, 'Unterminated HTML comment'):
+            m.a02_requirement(ledger().replace('| A01 |', '<!-- example\n| A01 |'), A02_RECONCILIATION)
+        with self.assertRaisesRegex(m.Refused, 'Unterminated fenced block'):
+            m.a02_requirement(ledger() + '\n~~~\nexample\n', A02_RECONCILIATION)
+
     def test_open_reason_keeps_the_v1_wording(self):
         # The 2026-12-03 v1 record carries this reason and stays valid on its own.
         self.assertEqual(m.A02_OPEN, {'state': 'not-verified', 'reason': 'The closure plan makes A05 closure depend on A02, which is open.'})
@@ -2432,10 +2455,11 @@ class LedgerControls(unittest.TestCase):
             ('`PQ/dotnet-sdk10-publisher-attestation.v1.json`', '`PQ/dotnet-sdk10-publisher-attestation.v1.json.bak`'),
             ('`PQ/dotnet-sdk10-publisher-attestation.v1.json`', 'PQ/dotnet-sdk10-publisher-attestation.v1.json'),
             ('| N8 | SDK 10.0.401 |', '<!-- | N8 | SDK 10.0.401 | -->\n| N9 | SDK 10.0.401 |'),
+            ('| N8 | SDK 10.0.401 |', '| N8 | reference pack 10.0.12 |'),
         )
         for old, new in changes:
             self.assertIn(old, A02_RECONCILIATION)
-            with self.assertRaisesRegex(m.Refused, 'no single N8 row citing'):
+            with self.assertRaisesRegex(m.Refused, 'no single N8 row for SDK 10.0.401 citing'):
                 m.a02_requirement(ledger(), A02_RECONCILIATION.replace(old, new))
 
     def test_a05_ledger_state(self):
@@ -2537,7 +2561,7 @@ class RepositoryControls(unittest.TestCase):
     def test_closed_a02_whose_record_lacks_this_producer_row(self):
         self.close()
         self.edit(m.A02_RECORD_PATH, b'| N8 | SDK', b'| N9 | SDK')
-        self.refused('no single N8 row citing')
+        self.refused('no single N8 row for SDK 10.0.401 citing')
 
     def test_ledger_listing_a05_closed_for_an_open_record(self):
         self.put(m.PLAN_PATH, ledger(a05='**Closed** (2026-12-07).').encode())

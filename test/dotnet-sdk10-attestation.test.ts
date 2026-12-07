@@ -33,7 +33,7 @@ test(
       { cwd: root, timeout: 60000, maxBuffer: 65536 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 391 tests/u);
+    assert.match(result.stderr, /Ran 395 tests/u);
     assert.match(result.stderr, /\nOK\s*$/u);
   },
 );
@@ -79,6 +79,7 @@ test(
           reconciliation: {
             document: "docs/GATE-A-A02-RECONCILIATION.md",
             row: "N8",
+            producer: "SDK 10.0.401",
             cites:
               "scripts/producer-qualification/dotnet-sdk10-publisher-attestation.v1.json",
           },

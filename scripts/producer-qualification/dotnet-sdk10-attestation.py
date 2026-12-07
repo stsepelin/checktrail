@@ -123,8 +123,9 @@ RECORD_PATH = 'scripts/producer-qualification/dotnet-sdk10-publisher-attestation
 PLAN_PATH = 'docs/GATE-A-CLOSURE-PLAN.md'
 A02_RECORD_PATH = 'docs/GATE-A-A02-RECONCILIATION.md'
 A02_PRODUCER_ROW = 'N8'
+A02_PRODUCER = 'SDK 10.0.401'
 A02_CLOSED_EVIDENCE = {'document': PLAN_PATH, 'ledgerRow': 'A02', 'state': 'Closed',
-                       'reconciliation': {'document': A02_RECORD_PATH, 'row': A02_PRODUCER_ROW, 'cites': RECORD_PATH}}
+                       'reconciliation': {'document': A02_RECORD_PATH, 'row': A02_PRODUCER_ROW, 'producer': A02_PRODUCER, 'cites': RECORD_PATH}}
 A02_OPEN = {'state': 'not-verified', 'reason': 'The closure plan makes A05 closure depend on A02, which is open.'}
 
 METADATA_ROOT = 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/'
@@ -1449,16 +1450,26 @@ def running_verifier(repository):
 
 
 def rendered_lines(text):
-    """Markdown lines as rendered: HTML comments and fenced blocks removed."""
+    """Markdown lines as rendered: HTML comments and fenced blocks removed.
+
+    A closing fence carries nothing after its run; an unterminated comment or
+    fence is refused rather than read.
+    """
     text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
+    require('<!--' not in text, 'Unterminated HTML comment')
     lines, fenced = [], None
     for line in text.split('\n'):
-        fence = re.match(r'\s{0,3}(`{3,}|~{3,})', line)
-        if fence and (fenced is None or fence.group(1)[0] == fenced[0] and len(fence.group(1)) >= len(fenced)):
-            fenced = fence.group(1) if fenced is None else None
-            continue
         if fenced is None:
-            lines.append(line)
+            fence = re.match(r'\s{0,3}(`{3,}|~{3,})', line)
+            if fence:
+                fenced = fence.group(1)
+            else:
+                lines.append(line)
+            continue
+        fence = re.fullmatch(r'\s{0,3}(`{3,}|~{3,})\s*', line)
+        if fence and fence.group(1)[0] == fenced[0] and len(fence.group(1)) >= len(fenced):
+            fenced = None
+    require(fenced is None, 'Unterminated fenced block')
     return lines
 
 
@@ -1479,7 +1490,7 @@ def ledger_closed(plan_text, row_id):
         ledger.append(line)
     rows = [line for line in ledger if re.match(r'\|\s*%s\s*\|' % re.escape(row_id), line)]
     require(len(rows) == 1, 'The ordered work ledger has no single %s row' % row_id)
-    state = re.search(r'\*\*(.+?)\*\*', rows[0].split('|')[2])
+    state = re.search(r'\*\*(.+?)\*\*', re.sub(r'`+[^`]*`+', '', rows[0].split('|')[2]))
     require(state is not None, 'The %s ledger row states no state' % row_id)
     return state.group(1) == 'Closed'
 
@@ -1490,9 +1501,10 @@ def a02_requirement(plan_text, reconciliation_text):
         return dict(A02_OPEN)
     rows = [line for line in rendered_lines(reconciliation_text) if re.match(r'\|\s*%s\s*\|' % A02_PRODUCER_ROW, line)]
     spellings = (RECORD_PATH, 'PQ/' + Path(RECORD_PATH).name)
-    cited = [line for line in rows if any(span in spellings for span in re.findall(r'`([^`]+)`', line))]
+    cited = [line for line in rows if line.split('|')[2].strip() == A02_PRODUCER
+             and any(span in spellings for span in re.findall(r'`([^`]+)`', line))]
     require(len(rows) == 1 and len(cited) == 1,
-            'A02 is closed, but its reconciliation record has no single %s row citing %s' % (A02_PRODUCER_ROW, RECORD_PATH))
+            'A02 is closed, but its reconciliation record has no single %s row for %s citing %s' % (A02_PRODUCER_ROW, A02_PRODUCER, RECORD_PATH))
     return {'state': 'verified', 'evidence': copy.deepcopy(A02_CLOSED_EVIDENCE)}
 
 

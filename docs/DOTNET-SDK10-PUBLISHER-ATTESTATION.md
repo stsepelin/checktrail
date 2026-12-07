@@ -407,12 +407,15 @@ With `--repository`, it also binds the record to:
   the A02 row of the [ordered work ledger](GATE-A-CLOSURE-PLAN.md#3-ordered-work-ledger),
   and refuse a record that states another one. Only that row of the one
   section headed exactly `## 3. Ordered work ledger` counts, as rendered:
-  rows in HTML comments or fenced blocks are ignored. Its state is the first
-  bold span of its work cell, so an open row that says when it will be closed
+  rows in HTML comments or fenced blocks are ignored, and an unterminated
+  comment or fence is refused. Its state is the first bold span of its work
+  cell outside code spans, so an open row that says when it will be closed
   stays open. A closed A02 counts only when the
   [A02 reconciliation record](GATE-A-A02-RECONCILIATION.md) has exactly one
-  rendered N8 row and that row cites this record, as a code span holding its
-  repository path or its `PQ/` form; otherwise the record is refused.
+  rendered N8 row, its producer cell is `SDK 10.0.401`, and it cites this
+  record as a code span holding its repository path or its `PQ/` form;
+  otherwise the record is refused. The rows are matched by their leading
+  cell; the parser does not check that they sit inside a table.
   A ledger that lists A05 as closed is refused unless the record closes it;
 - the SDK 10 producer profile;
 - the retained arm64 archive selection and its notice copies;
