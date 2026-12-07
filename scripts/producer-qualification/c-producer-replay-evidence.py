@@ -1062,7 +1062,7 @@ def source_frame(packet, repository, startup, execution_policy=None):
     return {'exactOriginalGitSourcePins':len(startup['sourcePins']),'archiveCodeExecuted':False}
 
 
-def replay(archive,repository,expected_profile='glibc',execution_policy=None):
+def replay(archive,repository,expected_profile='glibc',execution_policy=None, *, trace_join=False):
     require(type(expected_profile) is str and expected_profile in ['gcc-12','glibc','glibc-u13'],'Unknown requested original profile')
     repository=Path(repository).absolute()
     require(execution_policy in [None,*LOCAL_POLICIES] and (execution_policy is None or expected_profile=='gcc-12'),'Unknown or foreign requested local execution policy')
@@ -1145,7 +1145,7 @@ def replay(archive,repository,expected_profile='glibc',execution_policy=None):
         last=retention(packet.read('result/retention-observer.jsonl',format['observerLimit']),observer,format,receipt,profile['limits']['workByteLimit']+allowance)
         require(last==receipt['finalRetention'],'Final observer sample differs')
         require(last['bytes']<=profile['limits']['workByteLimit']+allowance,'Retained work allowance exceeded')
-        if format['schemaVersion'] == 3:quiescent_samples(receipt,profile['limits']['workByteLimit']+allowance)
+        samples = quiescent_samples(receipt,profile['limits']['workByteLimit']+allowance) if format['schemaVersion'] == 3 else None
         for key in ['cleanup','retentionObserverCleanup']:require(receipt[key]['state'] in ['absent','removed'],'Incomplete original owned cleanup')
         preflight=receipt['custodyPreflight'];require(preflight['capturedCaller']==caller and preflight['state']=='selected-nonroot-caller-export-verified' and preflight['nativeLinuxCrossUidAcceptanceVerified'] is True and preflight['sourceOrCompilerInvoked'] is False and preflight['cleanup']['state'] in ['absent','removed'],'Native caller custody preflight incomplete')
         terminal(preflight['observer'],65536)
@@ -1160,7 +1160,8 @@ def replay(archive,repository,expected_profile='glibc',execution_policy=None):
         original_reports,summary=selected_reports(packet,format,receipt,caller,expected_profile,startup['sourcePins'])
         require(summary['reports']>0 and summary['resolvedTestOutcomesObserved'],'No original resolved test outcome inventory')
         require(observed['originalTestEvidenceState']==summary['testEvidenceState'],'Live original test outcome state differs')
-        require(pin(packet.read('result/work/installed-build-package-identities.txt',MIB))==receipt['installedPackageIdentities'],'Original installed package manifest differs')
+        package_identities = pin(packet.read('result/work/installed-build-package-identities.txt',MIB))
+        require(package_identities==receipt['installedPackageIdentities'],'Original installed package manifest differs')
         require(observed['physicallyRecheckedPackageOutputs']==receipt['outputs'] and nonempty_package_outputs(receipt['outputs'],profile['limits']['workByteLimit']),'Nonempty physically observed package output is required')
         require(observed['physicallyRecheckedNativeArchive']==receipt['nativeBuildWorktree'],'Retained native archive observation differs')
         require(exact_json(receipt['buildCompletion'],{'originalCommandCompleted':True,'testEvidenceState':summary['testEvidenceState'],'state':'original-command-completed-qualification-incomplete','fullCompilerSdkBootstrapClosureVerified':False,'completeOriginalNoticeClosureVerified':False,'historicalPublisherConsumptionVerified':False,'gateAComplete':False}),'Live completion scope differs')
@@ -1171,7 +1172,12 @@ def replay(archive,repository,expected_profile='glibc',execution_policy=None):
         for source in [receipt,observed]:
             for key in ['fullCompilerSdkBootstrapClosureVerified','completeOriginalNoticeClosureVerified','historicalPublisherConsumptionVerified','gateAComplete']:
                 require(source[key] is False,'Unproven upstream qualification promotion')
-        return {'schemaVersion':1,'state':'retained-original-'+expected_profile+'-observation-replayed','originalCommandExitCode':0,**summary,'nativeCustodyObservationsReconciled':True,'transportedFileOwnersRelabeledAsNative':False,'binaryPackagePayloadsIndependentlyReplayed':False,'nativeArchivePayloadIndependentlyReplayed':False,'completeConfigurationInventoryAssessed':False,'fullCompilerSdkBootstrapClosureVerified':False,'completeOriginalNoticeClosureVerified':False,'historicalPublisherConsumptionVerified':False,'gateAComplete':False}
+        result = {'schemaVersion':1,'state':'retained-original-'+expected_profile+'-observation-replayed','originalCommandExitCode':0,**summary,'nativeCustodyObservationsReconciled':True,'transportedFileOwnersRelabeledAsNative':False,'binaryPackagePayloadsIndependentlyReplayed':False,'nativeArchivePayloadIndependentlyReplayed':False,'completeConfigurationInventoryAssessed':False,'fullCompilerSdkBootstrapClosureVerified':False,'completeOriginalNoticeClosureVerified':False,'historicalPublisherConsumptionVerified':False,'gateAComplete':False}
+        if trace_join:
+            require(expected_profile == 'glibc' and samples is not None, 'Trace intake requires an original u14 quiescent receipt')
+            result['traceJoin'] = {'head': startup['gitHead'], 'startup': observed['startup'], 'receipt': pin(receipt_raw),
+                                   'installedPackageIdentities': package_identities, 'samples': samples}
+        return result
     finally:
         packet.close()
 

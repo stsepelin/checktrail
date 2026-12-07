@@ -1528,6 +1528,7 @@ class CommittedRecord(unittest.TestCase):
 
     def setUp(self):
         self.record = json.loads(RECORD_PATH.read_text())
+        self.record['verifier'] = dict(m.identity((REPOSITORY / m.VERIFIER_PATH).read_bytes()), path=m.VERIFIER_PATH)
 
     def outcome(self, record, root=REPOSITORY):
         m.check_record(record)
@@ -1686,6 +1687,10 @@ class CommittedRecord(unittest.TestCase):
         self.changed_repository(trace['observation']['path'], drop_one_open, 'Trace observation differs from its record pin')
 
     def test_committed_record_and_reordered_pins_are_accepted(self):
+        historical = json.loads(RECORD_PATH.read_text())
+        self.assertTrue(self.outcome(historical))
+        historical['observedAt'] = '2026-12-04T22:53:55+00:00'
+        self.refused(historical, 'Record was produced by a different verifier revision')
         self.assertTrue(self.outcome(self.record))
         self.record['nodeProfilePinsReused'].reverse()
         self.assertTrue(self.outcome(self.record))

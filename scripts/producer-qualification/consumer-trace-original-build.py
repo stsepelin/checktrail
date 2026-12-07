@@ -17,6 +17,7 @@ require = TRACE['require']
 file_identity = TRACE['file_identity']
 CONSUMER = 'glibc-2.36-9+deb12u14-debian-build'
 WORKFLOW = '.github/workflows/consumer-trace-glibc-u14.yml'
+CHECKTRAIL_REPOSITORY = {'id': 1379231839, 'fullName': 'stsepelin/checktrail'}
 JOB = 'glibc-u14-consumer-trace'
 ORIGINAL_MEMBER = 'glibc-evidence.zip'
 ORIGINAL_LIMIT = 1536 * (1 << 20)
@@ -26,11 +27,30 @@ OBSERVER_FILES = {
 }
 
 
+def check_repository_run(raw, run):
+    pairs = [raw.get('repository'), raw.get('head_repository')]
+    require(all(type(item) is dict and
+                (item.get('id'), item.get('full_name')) == (CHECKTRAIL_REPOSITORY['id'], CHECKTRAIL_REPOSITORY['fullName'])
+                for item in pairs), 'u14 trace run belongs to another repository')
+    require(raw.get('status') == 'completed' and raw.get('conclusion') == 'success' and
+            (raw.get('id'), raw.get('run_attempt'), raw.get('head_sha'), raw.get('head_branch'), raw.get('event'), raw.get('path')) ==
+            (run['runId'], run['runAttempt'], run['headSha'], 'main', 'workflow_dispatch', WORKFLOW),
+            'GitHub run metadata differs from the u14 trace attempt')
+
+
+def check_artifact_repository(item):
+    source = item['workflow_run']
+    require((source.get('repository_id'), source.get('head_repository_id')) ==
+            (CHECKTRAIL_REPOSITORY['id'], CHECKTRAIL_REPOSITORY['id']) and source.get('head_branch') == 'main',
+            'u14 artifact belongs to another repository or branch')
+
+
 def original_artifact(path, listed, run):
     name = 'original-glibc-%d-%d' % (run['runId'], run['runAttempt'])
     rows = [item for item in listed if item['name'] == name]
     require(len(rows) == 1, 'Expected one original build artifact from the trace attempt')
     row = rows[0]
+    check_artifact_repository(row)
     expected = file_identity(path, ORIGINAL_LIMIT + (1 << 20))
     require(type(row['id']) is int and row['id'] > 0 and
             row['size_in_bytes'] == expected['bytes'] and row['digest'] == 'sha256:' + expected['sha256'],
@@ -96,7 +116,11 @@ def bind(arguments):
         require(observation['complete'] is True and run['event'] == 'workflow_dispatch' and
                 run['headBranch'] == 'main' and run['jobConclusion'] == 'success',
                 'Original u14 intake needs a complete manual main run')
+        check_repository_run(json.loads(Path(arguments.run_api).read_text()), run)
         listed = json.loads(Path(arguments.artifacts_json).read_text())['artifacts']
+        trace_artifacts = [row for row in listed if row['id'] == observation['artifact']['id']]
+        require(len(trace_artifacts) == 1, 'Expected one trace artifact from the u14 attempt')
+        check_artifact_repository(trace_artifacts[0])
         original = original_artifact(arguments.original_artifact_zip, listed, run)
         require(original['id'] != observation['artifact']['id'], 'Trace and original build artifact IDs must differ')
         tools = observer_files(observation, arguments.repository)
@@ -105,22 +129,15 @@ def bind(arguments):
         require(file_identity(arguments.original_artifact_zip, ORIGINAL_LIMIT + (1 << 20)) ==
                 {key: original[key] for key in ('bytes', 'sha256')},
                 'Original build artifact changed during intake')
-        replayed = REPLAY['replay'](inner, arguments.repository, 'glibc')
-        packet = REPLAY['Packet'](inner)
-        try:
-            startup = packet.read('operator-startup.json', 1 << 20)
-            require(REPLAY['strict_json'](startup)['gitHead'] == run['headSha'],
-                    'Original build startup belongs to another Git head')
-            raw_receipt = packet.read('result/receipt.json', 16 << 20)
-            samples = REPLAY['quiescent_samples'](REPLAY['strict_json'](raw_receipt))
-            package_identities = packet.read('result/work/installed-build-package-identities.txt', 1 << 20)
-        finally:
-            packet.close()
-        container = build_container(samples, observation['summary']['containers'], observation['control']['container'])
+        replayed = REPLAY['replay'](inner, arguments.repository, 'glibc', trace_join=True)
+        origin = replayed['traceJoin']
+        require(origin['head'] == run['headSha'], 'Original build startup belongs to another Git head')
+        container = build_container(origin['samples'], observation['summary']['containers'], observation['control']['container'])
+        observation['repository'] = CHECKTRAIL_REPOSITORY
         observation['originalBuild'] = {
             'artifact': original, 'innerArchive': file_identity(inner, ORIGINAL_LIMIT),
-            'startup': REPLAY['pin'](startup), 'receipt': REPLAY['pin'](raw_receipt),
-            'installedPackageIdentities': REPLAY['pin'](package_identities),
+            'startup': origin['startup'], 'receipt': origin['receipt'],
+            'installedPackageIdentities': origin['installedPackageIdentities'],
             'container': container, 'observerFiles': tools,
             'sourceHead': run['headSha'], 'replayState': replayed['state'],
             'originalCommandExitCode': replayed['originalCommandExitCode'],
@@ -134,7 +151,7 @@ def bind(arguments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('artifact', 'artifact-zip', 'artifact-name', 'artifacts-json', 'run', 'record',
-                 'workflow-at-head', 'repository', 'original-artifact-zip', 'output'):
+                 'workflow-at-head', 'repository', 'run-api', 'original-artifact-zip', 'output'):
         parser.add_argument('--' + name, required=True)
     try:
         result = bind(parser.parse_args())

@@ -275,17 +275,24 @@ and
 Retain both the u14 trace ZIP and the original build ZIP from the same GitHub
 run and attempt. The original build export expires after one day. Run the
 [data-only u14 intake](../scripts/producer-qualification/consumer-trace-original-build.py)
-with the trace inputs used by `consumer-trace.py bind`, plus
-`--original-artifact-zip` and an exact checkout of the run head. Its `--help`
-lists the required paths. It verifies both transport identities and replays the
-inner C build export. It then joins the native build container from the C
-receipt to the trace's container name and cgroups, and checks both observer
-source blobs against the Git objects at the run head.
+with the extracted trace, its untouched ZIP, the artifact listing and the
+original build ZIP. Use `gh run view RUN --repo stsepelin/checktrail --json
+databaseId,url,attempt,event,headSha,headBranch,workflowName,status,conclusion,jobs`
+for `--run` and `gh api repos/stsepelin/checktrail/actions/runs/RUN` for
+`--run-api`. Supply a repository holding the run's exact Git objects and the
+workflow file at that head. `--help` lists the required paths. The intake
+checks both transport identities and original repository ownership before
+replaying the inner C build export. It joins the native build container from
+the C receipt to the trace's container name and cgroups, and checks both
+observer source blobs against the Git objects at the run head.
 
-The GCC verifier uses opens and executions from that bound container for u14.
-An original build replay or a successful workflow without the container join
-leaves the u14 trace unavailable for consumption accounting. An absence of
-regular-file opens can still leave package symlink use unresolved.
+Keep the original `result/receipt.json` from the replayed inner ZIP in private
+custody. When verifying that u14 observation or cross-checking a record that
+uses it, pass the retained bytes as `--u14-original-receipt`. The GCC verifier
+checks the receipt identity and its native container before using that
+container's opens and executions. An original build replay or a successful
+workflow without the container join leaves u14 consumption unresolved. An
+absence of regular-file opens can still leave package symlink use unresolved.
 
 Each runs its original carrier's steps unchanged, timeouts included, and a
 test compares the two step lists. The observer steps add 13 declared
