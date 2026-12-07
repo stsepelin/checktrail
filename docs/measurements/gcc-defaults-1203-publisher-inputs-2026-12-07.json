@@ -317,5 +317,7 @@
     "name": "custody-manifest.json",
     "bytes": 4047,
     "sha256": "639adde204915ff5147e7d2e9ae33cccd1d1f6612a146c633a13bdcaf5835c04"
-  }
+  },
+  "sourcePackage": "gcc-defaults",
+  "sourceVersion": "1.203"
 }
