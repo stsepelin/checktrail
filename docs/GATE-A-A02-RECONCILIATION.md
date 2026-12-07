@@ -387,13 +387,18 @@ The `FSharp.Core` 10.1.203 restore also matches its signed NuGet archive. Its
 The archive names the same .NET source commit embedded in the OpenPGP-signed
 `dotnet-10.0.203.tar.gz` release. All three retained FSharp and VMR notice
 bodies match members of the signed source archive. Its FSharp.Core project
-declares both target frameworks. The CMS-signed .NET channel catalog also binds
-an SDK 10.0.203 Linux ARM64 archive naming that commit. Its SDK-local
-`FSharp.Core.dll` has different bytes from the selected NuGet .NET Standard 2.1
-member. The scope of the signatures and the member digests are recorded in the
+declares both target frameworks. The retained CMS-signed .NET release catalog
+binds the Windows x64 and Linux ARM64 SDK 10.0.203 archives naming that commit.
+The Windows SDK bundles `FSharp.Core.10.1.203.nupkg` with the same Microsoft
+author signature content hash and all 35 non-signature member bodies
+byte-identical to the selected NuGet package. The NuGet-served copy also
+verifies a repository signature. Both Linux SDK library-pack DLLs have
+different hashes. The loose SDK DLLs also differ from the selected NuGet
+member. The
 [restore input record](measurements/fantomas-selected-restore-inputs-2026-12-07.json)
-(SHA-256 `853b5dd1272465d45ceea0173e37883df990e4e32ed8af49dd2330e5f85c2988`). The selected NuGet producer execution,
-generated documents, and complete notice reconciliation remain open.
+(SHA-256 `5d45f2da9f8280430b6819c43b78bbabaa5a07b7db97f1d6160fecfa0430f69a`) binds the retained original catalog and signature.
+The selected NuGet producer execution, generated documents, and complete
+notice reconciliation remain open.
 
 ## Rust/bootstrap
 

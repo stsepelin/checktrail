@@ -208,7 +208,7 @@
       }
     },
     "publisherSdkComparison": {
-      "scope": "Related Linux ARM64 SDK distribution authenticated independently of the selected NuGet package",
+      "scope": "The CMS-signed channel catalog authenticates the Windows x64 and Linux ARM64 SDK archives. The Windows SDK contains the selected NuGet package payload signed by the same author.",
       "archiveUrl": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.203/dotnet-sdk-10.0.203-linux-arm64.tar.gz",
       "bytes": 234634869,
       "sha256": "1ce569940a7d7718df6702e0628e70183ea8a839f56902a8a2c700865c584bcc",
@@ -256,6 +256,24 @@
             "expiration": "2027-02-08T16:26:03.6514661+00:00"
           },
           "verifiedBeforeExpiration": true
+        },
+        "retainedOriginals": {
+          "custodyReceipt": "fsharp-sdk10203-source-2026-12-07",
+          "content": {
+            "name": "releases.json",
+            "bytes": 1204142,
+            "sha256": "482b9d79e76b331ef4cd5bcab02af3188f874ce78fd7aae07cb6163650da87c0"
+          },
+          "signature": {
+            "name": "releases.json.p7s",
+            "bytes": 10396,
+            "sha256": "a4a338ab9858854c72e2977e3224153ef4f2b2a8dc1bbf2a48b7d64fdf3a7d4d"
+          },
+          "rootCertificate": {
+            "name": "cms-trust-root.crt",
+            "bytes": 1428,
+            "sha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988"
+          }
         }
       },
       "sourceCommitInSdkVersionFile": "c23858a6d860abe3ca94f9ac630c3e61b2625664",
@@ -270,7 +288,144 @@
         }
       },
       "selectedFantomasMemberSha256": "4a626d62bb15815b6404567aa1bd37d9f2208e8e3c99c3c346d0efcfca72af6c",
-      "sdkDllMatchesSelectedFantomasMember": false
+      "sdkDllMatchesSelectedFantomasMember": false,
+      "embeddedNugetPackage": {
+        "member": "./sdk/10.0.203/FSharp/library-packs/FSharp.Core.10.1.203.nupkg",
+        "bytes": 3043699,
+        "sha256": "bb37a456ccaaec65a2da47e26d9ad79b876575ef038f69f80d7628153b86a125",
+        "metadataRepository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "c23858a6d860abe3ca94f9ac630c3e61b2625664"
+        },
+        "totalMembers": 36,
+        "selectedNuGetTotalMembers": 36,
+        "byteIdenticalMembers": 1,
+        "wholeNuGetArchiveMatches": false,
+        "dlls": {
+          "lib/netstandard2.0/FSharp.Core.dll": {
+            "sdk": {
+              "bytes": 2390832,
+              "sha256": "3da68eb94d7972e320148a315a401563bd7949c210d42871fde345c43fecbcf2"
+            },
+            "selected": {
+              "bytes": 2390792,
+              "sha256": "00b168f8f32c8e7f64a51a883c254c4980ce46367fe58457caeaa90cdef3c730"
+            }
+          },
+          "lib/netstandard2.1/FSharp.Core.dll": {
+            "sdk": {
+              "bytes": 2396424,
+              "sha256": "5d54a3b85fdfe2cfb59090f89beb6544d03990ad89345e64cfcabcf9a7101675"
+            },
+            "selected": {
+              "bytes": 2396976,
+              "sha256": "4a626d62bb15815b6404567aa1bd37d9f2208e8e3c99c3c346d0efcfca72af6c"
+            }
+          }
+        },
+        "nugetContentHash": "bE5RZUMomuQApOsizGk1itVark33ctcTp7wCXz/o436RABX08ceXYnrsnUsTZUhjAeAnteOrygFA/vX1RM9rSg==",
+        "fullMemberComparisonReceipt": {
+          "name": "sdk-bundled-fsharp-core-comparison.json",
+          "bytes": 3108,
+          "sha256": "e4f6f634b8730b2b3d7ddd2fc8f6e97482b5366e696fd0d0f2cabef26c54d9e1"
+        },
+        "authorSignatureVerified": true,
+        "authorSignerSha256": "566A31882BE208BE4422F7CFD66ED09F5D4524A5994F50CCC8B05EC0528C1353",
+        "memberByteDifferencesCount": 34,
+        "memberNamesOnlyInSdkBundle": [
+          "package/services/metadata/core-properties/7ccc0919a3d34371b5f673ce4c787385.psmdcp"
+        ],
+        "memberNamesOnlyInNuGetArchive": [
+          "package/services/metadata/core-properties/bcce70c673a143d993680960246f6933.psmdcp"
+        ]
+      },
+      "windowsX64Sdk": {
+        "archiveUrl": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.203/dotnet-sdk-10.0.203-win-x64.zip",
+        "bytes": 304485270,
+        "sha256": "cec8a6aeb262d61e8f23eb22540218eb44b6e510920f3dd2fb91080c44532121",
+        "sha512": "41486bb422746154171e0ede7c1d0021605430728e71b83e94368184e8c97802f9cb5151be2cd1285936b11e452ddc0728ee3766db187d428e50531ac0c2161c",
+        "versionMember": {
+          "name": "sdk/10.0.203/.version",
+          "bytes": 101,
+          "sha256": "c3ba169d56c135a510675ae5991413054678b14d64879b0e7a68a2528faf410c",
+          "lines": [
+            "c23858a6d860abe3ca94f9ac630c3e61b2625664",
+            "10.0.203",
+            "win-x64"
+          ]
+        },
+        "looseDll": {
+          "name": "sdk/10.0.203/FSharp/FSharp.Core.dll",
+          "bytes": 4192520,
+          "sha256": "6ecff571b012d08c4395f4a32f4e414fcb056514f79467e5d5655ac1414345a9"
+        },
+        "embeddedNugetPackage": {
+          "member": "sdk/10.0.203/FSharp/library-packs/FSharp.Core.10.1.203.nupkg",
+          "bytes": 3045969,
+          "sha256": "0bca4111547093d3e341bb622f6be9361b5b736718f92e35dc0dfdb63a3364f9",
+          "metadataRepository": {
+            "type": "git",
+            "url": "https://github.com/dotnet/dotnet",
+            "commit": "c23858a6d860abe3ca94f9ac630c3e61b2625664"
+          },
+          "totalMembers": 36,
+          "selectedNuGetTotalMembers": 36,
+          "byteIdenticalMembers": 35,
+          "wholeNuGetArchiveMatches": false,
+          "dlls": {
+            "lib/netstandard2.0/FSharp.Core.dll": {
+              "sdk": {
+                "bytes": 2390792,
+                "sha256": "00b168f8f32c8e7f64a51a883c254c4980ce46367fe58457caeaa90cdef3c730"
+              },
+              "selected": {
+                "bytes": 2390792,
+                "sha256": "00b168f8f32c8e7f64a51a883c254c4980ce46367fe58457caeaa90cdef3c730"
+              }
+            },
+            "lib/netstandard2.1/FSharp.Core.dll": {
+              "sdk": {
+                "bytes": 2396976,
+                "sha256": "4a626d62bb15815b6404567aa1bd37d9f2208e8e3c99c3c346d0efcfca72af6c"
+              },
+              "selected": {
+                "bytes": 2396976,
+                "sha256": "4a626d62bb15815b6404567aa1bd37d9f2208e8e3c99c3c346d0efcfca72af6c"
+              }
+            }
+          },
+          "nugetContentHash": "I2MFk72yHqfgI594gKFigq8PVIso0Mh1ZUgG9R4n8gyYQ4IwpBxmvecfjnKA7iMLdVHYULB70PsLwYW/K76gew==",
+          "fullMemberComparisonReceipt": {
+            "name": "sdk-win-bundled-fsharp-core-comparison.json",
+            "bytes": 1826,
+            "sha256": "bc0c5f0d80e7711302ff72f7c0e4d20244a4a04037342463867fd45f4e7f2214"
+          },
+          "authorSignatureVerified": true,
+          "authorSignerSha256": "566A31882BE208BE4422F7CFD66ED09F5D4524A5994F50CCC8B05EC0528C1353",
+          "memberByteDifferencesCount": 1,
+          "memberNamesOnlyInSdkBundle": [],
+          "memberNamesOnlyInNuGetArchive": [],
+          "onlyDifferingMember": ".signature.p7s",
+          "identicalPrimaryCmsSignedContent": {
+            "bytes": 85,
+            "sha256": "11e792ba874ec56555fa3a783374f48f6a67967d794df95dc241c1de6f2973b6"
+          },
+          "oneByteMemberNameChangeRejectedWith": "NU3008",
+          "originalSignatureVerifiedAfterMutation": true
+        }
+      },
+      "packageSignatureVerification": {
+        "image": "mcr.microsoft.com/dotnet/sdk@sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+        "command": ["dotnet", "nuget", "verify", "--all"],
+        "revocationMode": "offline",
+        "verificationLog": {
+          "name": "nuget-sdk-library-packs-verified.log",
+          "bytes": 1465,
+          "sha256": "71fd8b40738888afd77f0dcab897858afd55c5d9021872b52433e46def7237ff"
+        },
+        "scope": "The selected NuGet package verifies an author and a repository signature. Both SDK library-pack packages verify the Microsoft author signature."
+      }
     }
   },
   "remaining": [
