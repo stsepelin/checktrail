@@ -168,6 +168,7 @@ const isolatedCaseWorkers =
       [
         "jvm-wrappers",
         "jvm-analyzer-extensions",
+        "kotlin-extensions",
         "scala-extensions",
         "dotnet-format-extensions",
         "dotnet-generator-extensions",
