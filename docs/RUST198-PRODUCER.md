@@ -288,6 +288,52 @@ RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-r5.XXXXXXXX") &&
   cmp "$RESULTS/published.json" "$RESULTS/measured.json"
 ```
 
+### sccache release library inputs
+
+The [sccache input comparison](measurements/sccache-r3-embedded-inputs-2026-12-07.json)
+reads the Intel macOS sccache 0.10.0 binary that the Rust carrier selects. The
+binary matches the publisher's archive member. The binary contains source
+paths for 127 crate name and version pairs. Each pair matches an exact registry
+entry in the tagged `Cargo.lock`. The replay checks every crate archive
+against that entry's SHA-256 and retains 235 named notices by path and digest.
+A changed gzip header preserves the decoded archive and fails the same
+checksum comparison used for the original.
+
+Five crate archives do not ship any files selected by the notice inventory.
+The package's VCS metadata identifies the exact source commit for each.
+All 55 packaged `src/` files from those five crates match their source
+commits. Four source trees provide five named notice bodies. The
+`crc32c` 0.6.8 README matches across the package and source and declares
+Apache-2.0 or MIT. Its separate notice body remains unresolved.
+
+The binary's standard-library paths contain the Rust source commit
+`9fc6b43126469e3858e2fe86cafb4f0fd5068869` for Rust 1.84.0. All 21 selected
+paths occur both in signed Rust source and in the x86-64 macOS standard-library
+`rlib` files authenticated by the signed release manifest. Three named
+standard-library notice bodies match files in that source. The original
+compiler invocation, link inputs, and complete notices remain open.
+
+The operator retains the exact publisher and mirror artifacts, crate and
+source archives, and replay under `sccache-r3-embedded-inputs-2026-12-07`.
+Set `CUSTODY` to its verified physical path and `RESULTS_ROOT` to a private
+directory. Run from the Checktrail checkout with its installed
+`smol-toml` dependency, Node.js, Python 3.9 or newer, GnuPG and `jq`.
+
+```sh
+RECORD=docs/measurements/sccache-r3-embedded-inputs-2026-12-07.json
+RESULTS=$(mktemp -d "$RESULTS_ROOT/sccache-r3.XXXXXXXX") &&
+  CUSTODY_SHA256=$(jq -er .custodyManifestSha256 "$RECORD") &&
+  PROGRAM_SHA256=$(shasum -a 256 "$CUSTODY/replay.sh" | cut -d' ' -f1) &&
+  test "$PROGRAM_SHA256" = "$(jq -er .replayProgramSha256 "$RECORD")" &&
+  bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RESULTS" &&
+  REPLAY_SHA256=$(shasum -a 256 "$RESULTS/measurement.json" | cut -d' ' -f1) &&
+  test "$REPLAY_SHA256" = "$(jq -er .replaySha256 "$RECORD")" &&
+  jq -S 'del(.replaySha256, .replayProgramSha256, .custodyManifestSha256)' \
+    "$RECORD" > "$RESULTS/published.json" &&
+  jq -S . "$RESULTS/measurement.json" > "$RESULTS/measured.json" &&
+  cmp "$RESULTS/published.json" "$RESULTS/measured.json"
+```
+
 ### Rust 1.98.0 release and Rust 1.97.1 bootstrap staging
 
 The [publisher staging comparison](measurements/rust1980-1971-publisher-staging-2026-12-07.json)

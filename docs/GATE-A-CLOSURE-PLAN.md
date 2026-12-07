@@ -326,6 +326,16 @@ tools the original job installed on its runner: Rust 1.96.0, which builds
 release order, not observed (see "Recorded deviations" under the A08 decisions
 below).
 
+**Revision (2026-12-07) for sccache R3 source-path inputs.**
+The exact selected Intel macOS sccache 0.10.0 binary contains Cargo registry
+source paths and Rust standard-library source paths. The
+[R3 input comparison](measurements/sccache-r3-embedded-inputs-2026-12-07.json)
+pins the 127 referenced registry pairs by the tagged lockfile and links the
+standard-library paths to the signed Rust 1.84.0 source and x86-64 macOS
+distribution. These are selected provenance inputs in A06 and A12. Reconcile
+the path evidence with the actual compiler invocation, linked runtime and
+complete notice obligations before closing R3.
+
 **Revision (2026-12-07) for Rust 1.98.1 Linux bootstrap candidates.**
 The selected R7 recipes in the signed Rust 1.98.1 source at `48a229ce…` cover
 `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` build hosts.
