@@ -129,8 +129,9 @@ reconciles embedded SPDX documents and exact source recipes for three of the
 previously verified NuGets. At each commit named by the signed nuspec, the
 Azure pipeline declares a Component Governance scan and a `notice@0` task that
 writes `obj/NOTICE`. `Directory.Build.props` packs that file at the NuGet root
-when it exists. The replay verifies those recipe blobs against their Git trees
-and retains each archive's notice fingerprint and section count.
+when it exists. The replay hashes the raw Git commits, reconstructs their trees,
+and verifies those recipe blobs. It also checks each archive's notice fingerprint
+and section count.
 
 | NuGet                                          | Notice sections | Embedded SPDX file evidence                                                                                                                                    |
 | ---------------------------------------------- | --------------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -138,7 +139,10 @@ and retains each archive's notice fingerprint and section count.
 | Microsoft.VisualStudio.Validation 17.13.22     |              26 | Two per-target manifests each list one `.lce` path absent from the archive.                                                                                    |
 | StreamJsonRpc 2.25.29                          |             157 | All 67 listed files match SHA-1 and SHA-256, including `NOTICE` and the selected `lib/net9.0/StreamJsonRpc.dll`. The manifest's separate SHA-256 file matches. |
 
-Each embedded document describes only its root package. The package verification
+Each embedded document describes only its root package and labels it `1.0.0`.
+The four Threading documents name the root `Microsoft.VisualStudio.Threading`
+while the signed NuGet is `Microsoft.VisualStudio.Threading.Only`. The containing
+NuGets supply the release identities. The package verification
 codes reproduce with uppercase SHA-1 strings, and the computation using the
 [SPDX 2.2 lowercase rule](https://spdx.github.io/spdx-spec/v2.2.2/package-information/#79-package-verification-code-field)
 yields different values. The StreamJsonRpc byte joins use the per-file checksums.

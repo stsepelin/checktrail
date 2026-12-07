@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "previousMeasurementSha256": "616ab651b1a1ca7826818739e6c81e65ffb3f86c0479ba7043e6eaf2e56c2a5b",
+  "streamJsonRpcNoticeMutation": "CRC-valid archive refused at original SPDX NOTICE checksum; original restored",
   "generatedNotices": {
     "Microsoft.VisualStudio.Threading.Only/17.14.15": {
       "signedArchive": {
@@ -54,6 +55,10 @@
           "noticeCovered": false,
           "selectedDllCovered": false,
           "dependencyPackages": 0,
+          "spdxRoot": {
+            "name": "Microsoft.VisualStudio.Threading",
+            "version": "1.0.0"
+          },
           "publisherPackageCode": "36413af99c6284974e4983e7200265e5cb12525c",
           "lowercaseSpdxCode": "7e1975a226070e0090e58bc77dfb99ba50130b19",
           "manifestSidecar": null
@@ -69,6 +74,10 @@
           "noticeCovered": false,
           "selectedDllCovered": false,
           "dependencyPackages": 0,
+          "spdxRoot": {
+            "name": "Microsoft.VisualStudio.Threading",
+            "version": "1.0.0"
+          },
           "publisherPackageCode": "36413af99c6284974e4983e7200265e5cb12525c",
           "lowercaseSpdxCode": "7e1975a226070e0090e58bc77dfb99ba50130b19",
           "manifestSidecar": null
@@ -84,6 +93,10 @@
           "noticeCovered": false,
           "selectedDllCovered": false,
           "dependencyPackages": 0,
+          "spdxRoot": {
+            "name": "Microsoft.VisualStudio.Threading",
+            "version": "1.0.0"
+          },
           "publisherPackageCode": "36413af99c6284974e4983e7200265e5cb12525c",
           "lowercaseSpdxCode": "7e1975a226070e0090e58bc77dfb99ba50130b19",
           "manifestSidecar": null
@@ -99,6 +112,10 @@
           "noticeCovered": false,
           "selectedDllCovered": false,
           "dependencyPackages": 0,
+          "spdxRoot": {
+            "name": "Microsoft.VisualStudio.Threading",
+            "version": "1.0.0"
+          },
           "publisherPackageCode": "36413af99c6284974e4983e7200265e5cb12525c",
           "lowercaseSpdxCode": "7e1975a226070e0090e58bc77dfb99ba50130b19",
           "manifestSidecar": null
@@ -157,6 +174,10 @@
           "noticeCovered": false,
           "selectedDllCovered": false,
           "dependencyPackages": 0,
+          "spdxRoot": {
+            "name": "Microsoft.VisualStudio.Validation",
+            "version": "1.0.0"
+          },
           "publisherPackageCode": "52ee4c29faf883d8794691392b16fe759edf2e3b",
           "lowercaseSpdxCode": "35d5d54a3b7be9610926ccb318019bda514bf64f",
           "manifestSidecar": null
@@ -172,6 +193,10 @@
           "noticeCovered": false,
           "selectedDllCovered": false,
           "dependencyPackages": 0,
+          "spdxRoot": {
+            "name": "Microsoft.VisualStudio.Validation",
+            "version": "1.0.0"
+          },
           "publisherPackageCode": "52ee4c29faf883d8794691392b16fe759edf2e3b",
           "lowercaseSpdxCode": "35d5d54a3b7be9610926ccb318019bda514bf64f",
           "manifestSidecar": null
@@ -228,6 +253,10 @@
           "noticeCovered": true,
           "selectedDllCovered": true,
           "dependencyPackages": 0,
+          "spdxRoot": {
+            "name": "StreamJsonRpc",
+            "version": "1.0.0"
+          },
           "publisherPackageCode": "5923946d7058fae8399cfa6e9cce60fc10526149",
           "lowercaseSpdxCode": "a8b00eaeefda3226dbd2ea2c3f56a2beb188e808",
           "manifestSidecar": {
@@ -258,6 +287,6 @@
   },
   "generatedNoticeSectionSourceClosure": false,
   "originalProducerExecutionEstablished": false,
-  "replayProgramSha256": "041d6650a51039d44b315aa77b9f9cd503c8653a3022f460a5a8c1eac90dde85",
-  "custodyManifestSha256": "64b71377eee51b23be0b3fc70de5560610e0125aa5129853dafecc4bf100113f"
+  "replayProgramSha256": "fa7a89d7171c0298ef5021c306e88a68fb3f4dabd80e653c81f9dba7e6428036",
+  "custodyManifestSha256": "8e56ec1c27ddd48626ff9087a834270c9defeb16c1c1ade640b8bc7630bb8285"
 }
