@@ -1174,7 +1174,7 @@ def replay(archive,repository,expected_profile='glibc',execution_policy=None, *,
                 require(source[key] is False,'Unproven upstream qualification promotion')
         result = {'schemaVersion':1,'state':'retained-original-'+expected_profile+'-observation-replayed','originalCommandExitCode':0,**summary,'nativeCustodyObservationsReconciled':True,'transportedFileOwnersRelabeledAsNative':False,'binaryPackagePayloadsIndependentlyReplayed':False,'nativeArchivePayloadIndependentlyReplayed':False,'completeConfigurationInventoryAssessed':False,'fullCompilerSdkBootstrapClosureVerified':False,'completeOriginalNoticeClosureVerified':False,'historicalPublisherConsumptionVerified':False,'gateAComplete':False}
         if trace_join:
-            require(expected_profile == 'glibc' and samples is not None, 'Trace intake requires an original u14 quiescent receipt')
+            require(samples is not None, 'Trace intake requires an original quiescent receipt')
             result['traceJoin'] = {'head': startup['gitHead'], 'startup': observed['startup'], 'receipt': pin(receipt_raw),
                                    'installedPackageIdentities': package_identities, 'samples': samples}
         return result

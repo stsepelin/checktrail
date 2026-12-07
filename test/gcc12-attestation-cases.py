@@ -1695,6 +1695,15 @@ class CommittedRecord(unittest.TestCase):
         self.record['nodeProfilePinsReused'].reverse()
         self.assertTrue(self.outcome(self.record))
 
+    def test_historical_attestation_needs_the_repository_verifier(self):
+        historical = json.loads(RECORD_PATH.read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / m.VERIFIER_PATH
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'changed checkout 137')
+            self.refused(historical, 'Running verifier differs from the repository copy', root)
+
     def test_swapped_gcc_and_gxx_resolutions_are_refused(self):
         first, second = self.consumer(self.record, 'node-22.16.0-original-build')['executedEntryPoints']
         for key in ('resolvedPath', 'bytes', 'sha256', 'owner'):

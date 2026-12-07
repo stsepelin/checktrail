@@ -33,7 +33,7 @@ test(
       { cwd: root, timeout: 60000, maxBuffer: 65536 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 158 tests/u);
+    assert.match(result.stderr, /Ran 159 tests/u);
     assert.match(result.stderr, /\nOK\s*$/u);
   },
 );
@@ -68,6 +68,42 @@ test(
     assert.equal(value.sourceBuildClaimed, false);
     assert.equal(value.gateAComplete, false);
     assert.deepEqual(value.publisherAttestations, []);
+    const traces = value.consumerTraces as { consumer: string }[];
+    const hasU14 = traces.some(
+      ({ consumer }) => consumer === "glibc-2.36-9+deb12u14-debian-build",
+    );
+    assert.equal(
+      summary.u14OriginalReceiptCheck,
+      hasU14 ? "unavailable" : "not-applicable",
+    );
+    const receipt = "nonexistent-u14-receipt-137";
+    for (const [options, reason] of [
+      [[], /requires --repository/u],
+      [
+        ["--repository", root],
+        hasU14 ? /No such file/u : /requires a u14 trace/u,
+      ],
+    ] as const) {
+      await assert.rejects(
+        exec(
+          "python3",
+          [
+            "-I",
+            "-S",
+            "-B",
+            verifier,
+            "check-record",
+            record,
+            "--u14-original-receipt",
+            receipt,
+            ...options,
+          ],
+          { cwd: root, timeout: 10000 },
+        ),
+        (error: { code?: number; stderr?: string }) =>
+          error.code === 2 && reason.test(error.stderr ?? ""),
+      );
+    }
   },
 );
 

@@ -152,8 +152,10 @@ With `--repository`, it also binds the record to the pins it reuses:
   its profile, image, source package and version. A child producer record must
   name the source and version of the package that owns the edge.
 
-It refuses a record produced by a different verifier revision, and `verify`
-runs the same repository check before it writes.
+The repository verifier must match the running verifier. Newly generated
+records use that verifier's identity, and `verify` runs the same repository
+check before it writes. The exact historical snapshot retains its original
+verifier identity.
 
 No independent copy of the Sources binding exists in the repository. Without
 the InRelease, ordinary validation can check that binding only for internal
@@ -279,18 +281,20 @@ with the extracted trace, its untouched ZIP, the artifact listing and the
 original build ZIP. Use `gh run view RUN --repo stsepelin/checktrail --json
 databaseId,url,attempt,event,headSha,headBranch,workflowName,status,conclusion,jobs`
 for `--run` and `gh api repos/stsepelin/checktrail/actions/runs/RUN` for
-`--run-api`. Supply a repository holding the run's exact Git objects and the
-workflow file at that head. `--help` lists the required paths. The intake
+`--run-api`. For `--repository` use a clean worktree checked out at the run's
+exact SHA, and provide the workflow file at that head. `--help` lists the required paths. The intake
 checks both transport identities and original repository ownership before
 replaying the inner C build export. It joins the native build container from
 the C receipt to the trace's container name and cgroups, and checks both
 observer source blobs against the Git objects at the run head.
 
 Keep the original `result/receipt.json` from the replayed inner ZIP in private
-custody. When verifying that u14 observation or cross-checking a record that
-uses it, pass the retained bytes as `--u14-original-receipt`. The GCC verifier
-checks the receipt identity and its native container before using that
-container's opens and executions. An original build replay or a successful
+custody. Generating a record with `verify` requires the retained bytes as
+`--u14-original-receipt`. The GCC verifier checks the receipt identity, package
+manifest and native container before using that container's opens and
+executions. `check-record --repository` can recheck the public observation and
+its computed consumption. It reports `u14OriginalReceiptCheck: unavailable`
+until given that same private receipt. An original build replay or a successful
 workflow without the container join leaves u14 consumption unresolved. An
 absence of regular-file opens can still leave package symlink use unresolved.
 

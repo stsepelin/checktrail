@@ -1055,6 +1055,7 @@ class OriginalU14Intake(unittest.TestCase):
                        'buildExecuted':True,'originalExecutionInvoked':True,
                        'originalBuild':{'schemaVersion':1,'command':['dpkg-buildpackage','-b','-us','-uc','--jobs=4'],
                                         'invoked':True,'exitCode':0,'wrapperExitCode':0},
+                       'installedPackageIdentities':original['installedPackageIdentities'],
                        'quiescentResourceSamples':[{'id':self.build,'name':self.name,'nativeStarted':True}]}
             retained = json.dumps(receipt).encode()
             original['receipt'] = verifier.identity(retained)
@@ -1070,9 +1071,14 @@ class OriginalU14Intake(unittest.TestCase):
                                   'steps':[{'name':carrier['nativeStep'],'conclusion':'success'}]}}
             with mock.patch.object(verifier, 'U14_WORKFLOW_SHA256',verifier.sha256(workflow)), mock.patch.object(
                     verifier,'U14_OBSERVER_FILES',{key:(path,verifier.sha256(body)) for key,(path,body) in tools.items()}):
-                def inspect(value, proof=retained):
-                    return verifier.traced_consumer_row(consumer, 'synthetic.json', json.dumps(value).encode(), packages, proof)
+                def inspect(value, proof=retained, **options):
+                    return verifier.traced_consumer_row(consumer, 'synthetic.json', json.dumps(value).encode(), packages, proof, **options)
                 self.assertIs(inspect(observation)['complete'],True)
+                self.assertIs(inspect(observation, None, public_only=True)['complete'],True)
+                foreign_package_manifest = copy.deepcopy(observation)
+                foreign_package_manifest['originalBuild']['installedPackageIdentities']['sha256'] = '09' * 32
+                with self.assertRaisesRegex(verifier.Refused,'package manifest differs from the original build receipt'):
+                    inspect(foreign_package_manifest)
                 with self.assertRaisesRegex(verifier.Refused,'retained digest-checked original build receipt'):
                     inspect(observation, None)
                 with self.assertRaisesRegex(verifier.Refused,'retained digest-checked original build receipt'):
