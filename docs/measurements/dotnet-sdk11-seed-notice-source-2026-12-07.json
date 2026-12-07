@@ -204,6 +204,16 @@
       "sha256": "4790bb15f0edd1b105aecb05174fc6c589d4d9fad0c50616ef5f7dc365f1c8a6",
       "gitBlob": "ca41ed84ced12bc3d9979c31df6ad456a4c8ac2f"
     },
+    "src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT": {
+      "bytes": 78151,
+      "sha256": "d30078edf6426ec7ef9427b3048b407fee214d1eb7834a681a3a09290387d591",
+      "gitBlob": "af38e68998c26f80f582475476f6491f3c1d5842"
+    },
+    "src/runtime/src/installer/pkg/sfx/installers/dotnet-host.proj": {
+      "bytes": 9768,
+      "sha256": "a78cbade30b8d473e34aad30955bd5bda75beafa953a0ec2afa053671a700cc3",
+      "gitBlob": "44768941c0b5e35d4fc62704f4712ecc90c5b0df"
+    },
     "src/sdk/LICENSE.TXT": {
       "bytes": 1116,
       "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
@@ -255,7 +265,9 @@
       "member": "ThirdPartyNotices.txt",
       "bytes": 78151,
       "sha256": "d30078edf6426ec7ef9427b3048b407fee214d1eb7834a681a3a09290387d591",
-      "exactSourceBlobs": []
+      "exactSourceBlobs": [
+        "src/runtime/src/installer/pkg/THIRD-PARTY-NOTICES.TXT"
+      ]
     },
     {
       "member": "sdk/11.0.100-rc.1.26420.103/Sdks/Microsoft.Build.Tasks.Git/LICENSE.txt",
@@ -342,10 +354,10 @@
     }
   ],
   "rootNotice": {
-    "matchedFormat": "casefolded heading, line-ending and outer whitespace normalization, boundary divider removal, identical remaining body bytes",
+    "matchedFormat": "License notice for or License for headings, casefolded labels, line-ending and outer whitespace normalization, boundary divider removal, identical remaining body bytes",
     "counts": {
-      "matchedNonempty": 41,
-      "unmatchedNonempty": 13,
+      "matchedNonempty": 44,
+      "unmatchedNonempty": 14,
       "empty": 2
     },
     "sections": [
@@ -816,8 +828,8 @@
         "title": "Berkeley SoftFloat Release 3e",
         "line": 578,
         "body": {
-          "bytes": 1856,
-          "sha256": "aec3fac8d3c5fa6f4030373b0f28a2b08a69f5795053651bae49715dfadd0824"
+          "bytes": 119,
+          "sha256": "408bbd58c24cf0b5308855506584b2ae6cf0bfb271406774806f52faeccb1861"
         },
         "sourceSectionMatches": [
           {
@@ -838,11 +850,61 @@
         ]
       },
       {
+        "title": "Berkeley SoftFloat Release 3e",
+        "line": 584,
+        "body": {
+          "bytes": 1692,
+          "sha256": "2ad11849191f237cb2495a9306a6f67209949620b04b7f91dc1236377421cd9d"
+        },
+        "sourceSectionMatches": [
+          {
+            "path": "THIRD-PARTY-NOTICES.txt",
+            "headingLine": 2102,
+            "title": "Berkeley SoftFloat Release 3e"
+          },
+          {
+            "path": "THIRD-PARTY-NOTICES.txt",
+            "headingLine": 10743,
+            "title": "Berkeley SoftFloat Release 3e"
+          },
+          {
+            "path": "src/runtime/THIRD-PARTY-NOTICES.TXT",
+            "headingLine": 659,
+            "title": "Berkeley SoftFloat Release 3e"
+          }
+        ]
+      },
+      {
         "title": "xoshiro RNGs",
         "line": 620,
         "body": {
-          "bytes": 1018,
-          "sha256": "156c1e1e28bad92d429b350cc8d3d17cadf2a79485c3f921fb11d3d9ee6ecd8e"
+          "bytes": 337,
+          "sha256": "2121bdb4bed00e126bea45cd445f2fbe48d95d5de46db0d88e1ebe109ff65da9"
+        },
+        "sourceSectionMatches": [
+          {
+            "path": "THIRD-PARTY-NOTICES.txt",
+            "headingLine": 2138,
+            "title": "xoshiro RNGs"
+          },
+          {
+            "path": "THIRD-PARTY-NOTICES.txt",
+            "headingLine": 10779,
+            "title": "xoshiro RNGs"
+          },
+          {
+            "path": "src/runtime/THIRD-PARTY-NOTICES.TXT",
+            "headingLine": 695,
+            "title": "xoshiro RNGs"
+          }
+        ]
+      },
+      {
+        "title": "fastmod (https://github.com/lemire/fastmod)",
+        "line": 631,
+        "body": {
+          "bytes": 580,
+          "sha256": "2714c5acebab546c51556d36d71167286742944366afffba503424344e5ac678"
         },
         "sourceSectionMatches": []
       },
@@ -1113,7 +1175,23 @@
           "bytes": 1090,
           "sha256": "7e8f29124949bdf338464b9f53ede893163ff4e9550a98a0720222064d0f7545"
         },
-        "sourceSectionMatches": []
+        "sourceSectionMatches": [
+          {
+            "path": "THIRD-PARTY-NOTICES.txt",
+            "headingLine": 2411,
+            "title": "mimalloc"
+          },
+          {
+            "path": "THIRD-PARTY-NOTICES.txt",
+            "headingLine": 11052,
+            "title": "mimalloc"
+          },
+          {
+            "path": "src/runtime/THIRD-PARTY-NOTICES.TXT",
+            "headingLine": 968,
+            "title": "mimalloc"
+          }
+        ]
       },
       {
         "title": "Apple header files",
@@ -1349,8 +1427,17 @@
         "title": "West Wind Live Reload ASP.NET Core Middleware",
         "line": 1213,
         "body": {
-          "bytes": 3205,
-          "sha256": "3e391b42badab505be76885e20a4300e0e658bd577e24b1f20db6c68c28820aa"
+          "bytes": 2453,
+          "sha256": "2079b6ddf29d835d8e4c6042420853094a1cfa59e2dcd8b9feb10c72398e1042"
+        },
+        "sourceSectionMatches": []
+      },
+      {
+        "title": "fastmod (https://github.com/lemire/fastmod) and ibm-fpgen (https://github.com/nigeltao/parse-number-fxx-test-data)",
+        "line": 1257,
+        "body": {
+          "bytes": 580,
+          "sha256": "2714c5acebab546c51556d36d71167286742944366afffba503424344e5ac678"
         },
         "sourceSectionMatches": []
       },
@@ -1459,18 +1546,28 @@
         "title": "StyleCop Analyzers",
         "line": 1400,
         "body": {
-          "bytes": 3007,
-          "sha256": "4daeff68dab221cd069344cb85a1c4d4ee94466114057cafbc68fd81a7ca7bb4"
+          "bytes": 2281,
+          "sha256": "fd6718eb10a1eee4ebfb136af119bf96cc7d95789540ce05749c45f43c33e84d"
+        },
+        "sourceSectionMatches": []
+      },
+      {
+        "title": "opentelemetry-dotnet (https://github.com/open-telemetry/opentelemetry-dotnet)",
+        "line": 1453,
+        "body": {
+          "bytes": 591,
+          "sha256": "0eedfcc96bbe680ef1617be57d95860cd31b0b3f901858130120060b1d2d4fa5"
         },
         "sourceSectionMatches": []
       }
     ],
     "oneByteBodyMutationRefused": true
   },
-  "exactTopLevelAggregateSourceEstablished": false,
+  "exactTopLevelAggregateSourceEstablished": true,
+  "installerCopyRecipe": "src/runtime/src/installer/pkg/sfx/installers/dotnet-host.proj",
   "originalProducerExecutionEstablished": false,
   "gateAComplete": false,
-  "replaySha256": "349f4b2638206324e7728f0d41bc1d05b9dde902bad5a93dcd576370aef44a12",
-  "replayProgramSha256": "6334bc28a8deaef5fcd6f94d4076d939417b0bdb369df73dde4e5b04bdcb0037",
-  "custodyManifestSha256": "a0fac67e9010d0e6f3644b3f1f0de1a28c4db0cef1e10a394c3dfae99c048f8b"
+  "replaySha256": "40ad62f32974c1a35913bc1b433d4ede039d59bb2cefc05361a513edc8b2d830",
+  "replayProgramSha256": "155157f1a9b04d911b861fdbb12bdf180fb3a3b1dd18c586877b02138ee3f31e",
+  "custodyManifestSha256": "84247d6b376a12b1332ed25201969237477ce7c0a1bc98d247bc0a0f659036fc"
 }
