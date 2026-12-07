@@ -288,6 +288,55 @@ RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-r5.XXXXXXXX") &&
   cmp "$RESULTS/published.json" "$RESULTS/measured.json"
 ```
 
+### Rust 1.98.0 release and Rust 1.97.1 bootstrap staging
+
+The [publisher staging comparison](measurements/rust1980-1971-publisher-staging-2026-12-07.json)
+binds the signed Rust 1.98.0 and 1.97.1 source commits to their original public
+[1.98.0 CI run](https://github.com/rust-lang/rust/actions/runs/32179683844) and
+[1.97.1 CI run](https://github.com/rust-lang/rust/actions/runs/29344366245).
+The signed Rust 1.98.0 source matches the hash in Checktrail's Rust carrier.
+Its `src/stage0` pins the same 1.97.1 manifest and three macOS arm64 archives
+as that carrier.
+
+The three selected 1.98.0 macOS arm64 release archives match the Checktrail
+Tree-sitter carrier's size, SHA-256 and URL pins. The nine 1.97.1 archives cover
+the three macOS stage0 inputs and the same six Linux stage0 candidates evaluated
+for R7. The signed release manifest authenticates each compressed archive.
+The publisher's commit-keyed staging object for each archive decompresses to
+the same entire tar stream as the release, including its member metadata.
+All 12 pairs have different compressed hashes. The comparison rejects a
+one-byte change to an actual Cargo license member and accepts the original.
+
+The 1.98.0 macOS job declares `macos-15` in signed source and recorded
+successful build and upload steps in its retained job metadata. The 1.97.1
+job metadata records three successful target jobs and has empty step lists.
+All four raw job-log endpoints returned HTTP 410. The target recipes identify
+the expected jobs. The commit-keyed staging URLs leave attempt-specific
+archive attribution open. This adds publisher evidence to R1 and the R2/R7
+bootstrap inputs. The measured Checktrail cutoff, complete notice coverage,
+and the remaining tool and producer qualification obligations retain their
+recorded states.
+
+The operator retains the four signed inputs, staged and published archives
+and replay under `rust1980-1971-publisher-staging-2026-12-07`. Set `CUSTODY`
+to its verified physical path, `CUSTODY_SHA256` to the recorded manifest SHA-256,
+and `RESULTS_ROOT` to a private directory. Use GnuPG, `jq` and Python 3.9 or
+newer.
+
+```sh
+RECORD=docs/measurements/rust1980-1971-publisher-staging-2026-12-07.json
+RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-predecessors.XXXXXXXX") &&
+  PROGRAM_SHA256=$(shasum -a 256 "$CUSTODY/replay.sh" | cut -d' ' -f1) &&
+  test "$PROGRAM_SHA256" = "$(jq -er .replayProgramSha256 "$RECORD")" &&
+  bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RESULTS" &&
+  REPLAY_SHA256=$(shasum -a 256 "$RESULTS/measurement.json" | cut -d' ' -f1) &&
+  test "$REPLAY_SHA256" = "$(jq -er .replaySha256 "$RECORD")" &&
+  jq -S 'del(.replaySha256, .replayProgramSha256, .custodyManifestSha256)' \
+    "$RECORD" > "$RESULTS/published.json" &&
+  jq -S . "$RESULTS/measurement.json" > "$RESULTS/measured.json" &&
+  cmp "$RESULTS/published.json" "$RESULTS/measured.json"
+```
+
 ### Rust 1.98.1 delivery and original producer
 
 The signed 1.98.1 manifest covers the three x86-64 Linux archives selected by
