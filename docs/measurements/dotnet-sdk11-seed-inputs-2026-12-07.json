@@ -84,9 +84,12 @@
     "sha256": "b5975790573b3ec1a684ffd9412feeb2e17b510e5a2ab7df95996e7508a47819",
     "detachedSigHttpStatus": 404,
     "inventory": {
+      "tarMembers": 386,
       "regularMembers": 379,
-      "nupkg": 373,
-      "otherMembers": 7
+      "nugetPackages": 373,
+      "otherRegularMembers": 6,
+      "directoryEntries": 7,
+      "otherEntries": 0
     },
     "selectedSourceBindings": {
       ".version": {
