@@ -367,11 +367,61 @@ has the detail. No JVM row closes.
 | N4 | FSharp.Core.dll bundled in the package | `src/fsharp-format-pins.ts:11-13` | `4a626d62…` | **missing** | **verified-in-repo (identity)** | **missing**: no FSharp.Core-specific notice retained | observed source attribution: SourceLink `dotnet/dotnet@c23858a6…` (`AI/fantomas-source-observations.json:1029-1036`); its build is unverified. The .NET Standard 2.1 `AssemblyAttributes.fs` document (N5) belongs here | as N2 | Own producer row (R-NT9) |
 | N5 | SDK-generated `AssemblyAttributes.fs` | `AI/fantomas-sdk-generated-documents.json:26-63` | 3 documents, 2 contents, projected from pinned templates | **missing**: `nativeMsbuildGeneratorExecuted:false` (`:95-99`) | **verified-in-repo (projection only)**: controls fail as expected and restore (`:65-94`) | **missing** (partial): MSBuild LICENSE retained | `Microsoft.FSharp.Targets` templates. By producing assembly (`:26-63`): the .NET Standard 2.1 document belongs to FSharp.Core (N4); the two .NET Standard 2.0 documents belong to Fantomas.Core and Fantomas.FCS (N1) | `AI/fantomas-sdk-generated-documents.json` | The two Fantomas documents join when N1's pipeline runs; the FSharp.Core document joins only through N4 |
 | N6 | `Microsoft.NETCore.App.Ref` 10.0.12 and host files | `src/fsharp-format-pins.ts:27-` | members of the musl SDK archive; 368/368 match (`AI/fantomas.json:91-103`) | **blocked**: as N8 | **verified-in-repo (identity)**; the glibc archive is a non-matching control (`:104-310`) | **missing** | none: a member of the N8 archive, owned by A05 | `AI/fantomas.json` | Closes with A05 (R-NT10) |
-| N7 | SDK 11 `11.0.100-rc.1.26425.128` via VMR source build | `AI/fantomas-source-observations.json:41-45` (`buildSdkActuallyObserved:false`) | VMR `dotnet/dotnet@3551975b`; seed SDK `11.0.100-rc.1.26420.103`; PrivateSourceBuiltArtifacts `b5975790…` (`M/dotnet-sdk11-original-producer-2026-11-16.json:313-350`) | **verified-in-repo (scoped)**: bootstrap, prep and `./build.sh -sb --clean-while-building` exit 0 in 1,174 s (`:69-140,280-310`); cleanup and snapshot verified (`:330-345`); one pre-execution failure kept; post-build immutability not verified | **verified-in-repo (local)**: SDK `e2d010a6…` (`11.0.100-dev`), archive `071032e6…` (`:15-54`); not equal to the publisher SDK (`:60-67`) | **retained-elsewhere** (partial): the local SDK observation held 306 notice occurrences. The exact seed SDK's LICENSE matches three producing source components. Its shipped third-party notices are retained. | The SDK seed and companion source-built bundle match the original build input hashes and name the same source commit. Thirteen of 15 ARM64 replacements match and verify with the Microsoft author signature. The prerequisite image belongs to the measured local linux-arm64 build. The signed release source archive names `3551975b` in its pax header. The observed Git tag also points to that commit. The selected Fantomas win-x64 SDK is bound separately by the SHA-512 listed in both CMS-verified release metadata files (`PQ/fantomas-sdk11-selection.v1.json`). | `M/dotnet-sdk11-original-producer-2026-11-16.json`, [`dotnet-sdk11-seed-inputs-2026-12-07.json`](measurements/dotnet-sdk11-seed-inputs-2026-12-07.json) | Resolve the two exact TestHost replacements, seed source build and remaining notices. Upstream tests remain unobserved. |
+| N7 | SDK 11 `11.0.100-rc.1.26425.128` via VMR source build | `AI/fantomas-source-observations.json:41-45` (`buildSdkActuallyObserved:false`) | VMR `dotnet/dotnet@3551975b`; seed SDK `11.0.100-rc.1.26420.103`; PrivateSourceBuiltArtifacts `b5975790…` (`M/dotnet-sdk11-original-producer-2026-11-16.json:313-350`) | **verified-in-repo (scoped)**: bootstrap, prep and `./build.sh -sb --clean-while-building` exit 0 in 1,174 s (`:69-140,280-310`); cleanup and snapshot verified (`:330-345`); one pre-execution failure kept; post-build immutability not verified | **verified-in-repo (local)**: SDK `e2d010a6…` (`11.0.100-dev`), archive `071032e6…` (`:15-54`); not equal to the publisher SDK (`:60-67`) | **retained-elsewhere** (partial): the local SDK observation held 306 notice occurrences. Nine whole seed SDK files and 41 named sections in its combined root notice match source. All 13 previously verified ARM64 replacement package notices match source directly or after CRLF-to-LF conversion. | The SDK seed and companion source-built bundle match the original build input hashes and name the same source commit. Thirteen of 15 ARM64 replacements match and verify with the Microsoft author signature. The prerequisite image belongs to the measured local linux-arm64 build. The signed release source archive names `3551975b` in its pax header. The observed Git tag also points to that commit. The selected Fantomas win-x64 SDK is bound separately by the SHA-512 listed in both CMS-verified release metadata files (`PQ/fantomas-sdk11-selection.v1.json`). | `M/dotnet-sdk11-original-producer-2026-11-16.json`, [`dotnet-sdk11-seed-inputs-2026-12-07.json`](measurements/dotnet-sdk11-seed-inputs-2026-12-07.json), [seed license and runtime payload reconciliation](measurements/dotnet-sdk11-seed-notice-source-2026-12-07.json) | Resolve the two exact TestHost replacements, seed source build and remaining notices. Upstream tests remain unobserved. |
 | N8 | SDK 10.0.401 | `P:80-81`; `scripts/fsharp-format-tools.Dockerfile:2`; `AI/fantomas.json:91-103`; `PQ/dotnet-sdk10-publisher-attestation.v1.json` | musl arm64 archive 232,549,940 B `830d3b4b…` and the other selected archives of the A05 record; prepared source `e34a38d2` and seed retained unused (`scripts/producer-sdk10/profile.json:141-202`) | **blocked**: withdrawn by the section 2a operator exception | **verified-in-repo (publisher attestation, 6 of 7 requirements)**: the `dotnet/dotnet` `v10.0.401` source release verifies with the pinned release key and equals the pinned commit; the `v10.0.112` source release of the 10.0.12 shared components verifies with the same key at commit `95017c71`, the commit the signed `v10.0.401` source names (#241); the CMS signatures of `release.json` and `releases.json` verify with the pinned signer and trust root, and both list the SHA-512 of each selected archive (#229; `docs/DOTNET-SDK10-PUBLISHER-ATTESTATION.md:12-30`). The OpenPGP route stays broken ([dotnet/core#10730](https://github.com/dotnet/core/issues/10730)). `a05Closed:false` | **verified-in-repo (publisher attestation)**: every notice-named member of both archives is byte-identical, or identical after line-ending conversion, to a notice file of one of the two signed source releases, and the two third-party notice files equal the files the publisher's build ships under their names (#241; `PQ/dotnet-sdk10-publisher-attestation.v1.json` `notices`) | runtime 10.0.12 (shared-component source `v10.0.112`); Roslyn 5.9.0; image layers (Shared). N6 is a member of this archive, not a prerequisite | `PQ/dotnet-sdk10-publisher-attestation.v1.json`, checked by `PQ/dotnet-sdk10-attestation.py check-record` | A05: regenerate the record once the verifier reads A02's state from the plan ledger. The record's `a02` input was observed while A02 was open, and the verifier requires it to stay not verified |
 <!-- prettier-ignore-end -->
 
 The N7 seed evidence in [`dotnet-sdk11-seed-inputs-2026-12-07.json`](measurements/dotnet-sdk11-seed-inputs-2026-12-07.json) is pinned at SHA-256 `4e7e061ce8d568c04e8ef4e12589dc1084d42054035797010164fbf6ba6b71ad`.
+
+### .NET 11 seed SDK notices
+
+The [seed notice measurement](measurements/dotnet-sdk11-seed-notice-source-2026-12-07.json)
+reconciles `11.0.100-rc.1.26420.103` Linux ARM64 at its embedded VMR commit
+`1d599674e31ad86ca9e6e1dad7055b531e4d58e4`. The replay reconstructs the raw Git
+commit and selected source trees and verifies the license and notice blobs.
+Each of the three SDK and shared framework `.version` files names that commit.
+
+Nine of the ten named notice files in the SDK tarball match exact source
+blobs, including the root license, the WindowsDesktop files and the SourceLink
+licenses. For the combined root notice, the replay finds 56 `License notice for`
+sections. It matches 41 nonempty bodies after normalizing line endings and
+removing outer whitespace and section dividers. Thirteen nonempty bodies and
+two empty headings remain unresolved. The complete generated root notice and
+transitive source attribution remain open. A one-byte change in the first
+notice body removes its source match and leaves the other sections intact.
+
+The 13 replacement NuGets whose exact archive identities and Microsoft author
+signatures are bound by the [previous seed record](measurements/dotnet-sdk11-seed-inputs-2026-12-07.json)
+all carry a third-party notice matching the pinned runtime or ASP.NET Core
+source. Nine match byte for byte and four match after CRLF-to-LF conversion.
+In the SDK tarball, 198 files match the signed .NET runtime pack and 134 files
+match the signed ASP.NET Core runtime pack. The `libhostfxr.so` match is under
+`host/fxr`; the other matches are under the corresponding shared framework.
+The original seed producer execution and the two exact TestHost packages remain
+open.
+
+The operator retains the source trees and program under
+`sdk11-seed-notice-source-2026-12-07`. Verify `replay.py` and the custody manifest
+against the recorded hashes. Set `CUSTODY` to the verified physical bundle
+path, `CUSTODY_SHA256` to its manifest hash and `SEED_INPUTS` to the prior
+`sdk11-seed-inputs-2026-12-07` bundle. Run from a checkout containing both
+measurements with Python 3.9 or newer and `jq` on `PATH`. Use a private
+`RESULTS_ROOT` for the fresh replay files.
+
+```sh
+RECORD=docs/measurements/dotnet-sdk11-seed-notice-source-2026-12-07.json
+RESULTS=$(mktemp -d "$RESULTS_ROOT/sdk11-seed.XXXXXXXX") &&
+  python3 -I "$CUSTODY/replay.py" "$CUSTODY" \
+    "$SEED_INPUTS/dotnet-sdk-11.0.100-rc.1.26420.103-linux-arm64.tar.gz" \
+    docs/measurements/dotnet-sdk11-seed-inputs-2026-12-07.json \
+    "$SEED_INPUTS/replacements" "$CUSTODY_SHA256" > "$RESULTS/replay.json" &&
+  REPLAY_SHA256=$(shasum -a 256 "$RESULTS/replay.json" | cut -d' ' -f1) &&
+  test "$REPLAY_SHA256" = "$(jq -er .replaySha256 "$RECORD")" &&
+  jq -S 'del(.replaySha256, .replayProgramSha256, .custodyManifestSha256)' \
+    "$RECORD" > "$RESULTS/published.json" &&
+  jq -S . "$RESULTS/replay.json" > "$RESULTS/measured.json" &&
+  cmp "$RESULTS/published.json" "$RESULTS/measured.json"
+```
 
 ## Rust/bootstrap
 
