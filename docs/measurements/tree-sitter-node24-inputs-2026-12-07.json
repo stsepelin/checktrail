@@ -270,7 +270,9 @@
             },
             "matches": true
           },
-          "binaryRegularFilesMatchingSignedSource": 1916
+          "binaryRegularFilesMatchingSignedSource": 1916,
+          "binaryRegularFileCandidates": 1916,
+          "binaryRegularFilesWithoutExactSourceMatch": 0
         },
         "corepack": {
           "manifest": {
@@ -287,7 +289,9 @@
             },
             "matches": true
           },
-          "binaryRegularFilesMatchingSignedSource": 54
+          "binaryRegularFilesMatchingSignedSource": 54,
+          "binaryRegularFileCandidates": 54,
+          "binaryRegularFilesWithoutExactSourceMatch": 0
         },
         "fullMemberComparisonReceipt": {
           "name": "vendor-file-joins.json",
@@ -314,7 +318,9 @@
           "bytes": 66250,
           "sha256": "b449f1d2b6375557259b130a109c0544183964eb2f0aeff32c8cae365fd2929a"
         },
-        "completeOriginalNoticeGraphReconciled": false
+        "completeOriginalNoticeGraphReconciled": false,
+        "binaryNoticeCandidates": 151,
+        "binaryNoticeCandidatesWithoutExactSourceMatch": 0
       },
       "originalReleaseInstructionsUrl": "https://github.com/nodejs/node/blob/20da4aeadabc5b0a01e3fcf520f91df8285c68a2/doc/contributing/releases.md"
     },
@@ -574,7 +580,9 @@
             },
             "matches": true
           },
-          "binaryRegularFilesMatchingSignedSource": 1926
+          "binaryRegularFilesMatchingSignedSource": 1926,
+          "binaryRegularFileCandidates": 1926,
+          "binaryRegularFilesWithoutExactSourceMatch": 0
         },
         "corepack": {
           "manifest": {
@@ -591,7 +599,9 @@
             },
             "matches": true
           },
-          "binaryRegularFilesMatchingSignedSource": 54
+          "binaryRegularFilesMatchingSignedSource": 54,
+          "binaryRegularFileCandidates": 54,
+          "binaryRegularFilesWithoutExactSourceMatch": 0
         },
         "fullMemberComparisonReceipt": {
           "name": "vendor-file-joins.json",
@@ -618,9 +628,17 @@
           "bytes": 66250,
           "sha256": "4dfd4910d00620b973d2f51c379931d9ebee76b22f81422af3448ddaf1e69b7a"
         },
-        "completeOriginalNoticeGraphReconciled": false
+        "completeOriginalNoticeGraphReconciled": false,
+        "binaryNoticeCandidates": 151,
+        "binaryNoticeCandidatesWithoutExactSourceMatch": 0
       },
       "originalReleaseInstructionsUrl": "https://github.com/nodejs/node/blob/f7f273a9bb6445f6f7fb6349105e7532972045fb/doc/contributing/releases.md"
     }
-  ]
+  ],
+  "archiveMemberSelection": {
+    "noticeBasenamePattern": "^(?:licen[cs]es?|copying|copyright|notice|notices|authors|patents|third[-_. ]?party[-_. ]?notices?)(?:[-_.].*)?$",
+    "noticeBasenameCaseInsensitive": true,
+    "noticeMembers": "Physical regular members of the selected binary archive, matched by path to the signed source. The binary lib/node_modules/npm and lib/node_modules/corepack prefixes map to deps/npm and deps/corepack.",
+    "vendoredPackageMembers": "Every regular binary archive member under the relevant lib/node_modules package directory, compared by relative path, byte count and SHA-256 to the signed source vendored directory."
+  }
 }
