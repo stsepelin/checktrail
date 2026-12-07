@@ -39,7 +39,7 @@
     },
     "failedDownload": "apt-archives/binutils/binutils-i686-linux-gnu_2.40-2_amd64.deb",
     "boundedAttempts": 4,
-    "terminalTransportError": "UND_ERR_SOCKET (remote peer closed mid-response)",
+    "terminalTransportError": "UND_ERR_SOCKET (remote peer disconnected)",
     "glibcProfileAdmissionCompleted": false,
     "originalCommandStarted": false,
     "replayComplete": false
@@ -48,7 +48,7 @@
     "footerSHA256": "24cdb4810d6845f81bdb59afb1584180219a07f53be66ec8c6903e9c8786eef3",
     "summarySHA256": "f89ff7c8715a4ae0a2f65a28dff7614356c19f477becbfc2e1343e98498b02c6",
     "completeObserverCollection": true,
-    "scope": "Common preparation and observer probe containers. Three calls to Python and one unresolved process image in the observer control; no glibc package build invoked.",
+    "scope": "Common input preparation. The Binutils retention-observer probe accounts for all four observed executions: three calls to Python and one unresolved process image. The consumer-trace calibration step was skipped, and no glibc package build was invoked.",
     "counts": {
       "cgroups": 3,
       "dockerEvents": 15,
@@ -63,7 +63,8 @@
       "unexpectedTypes": 0,
       "unparsed": 0
     },
-    "qualifiesConsumerTrace": false
+    "qualifiesConsumerTrace": false,
+    "consumerTraceCalibrationRan": false
   },
   "classification": "Bounded retry stopped in common Binutils prerequisites. A04 stays open and no GCC 12 package selection follows from this trace.",
   "gateAComplete": false
