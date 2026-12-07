@@ -359,12 +359,18 @@ producer" stays: it excludes earlier evidence and selects nothing. A selection
 source found later restores an entry through another explicit plan update.
 
 **Revision (2026-12-07): emsdk Python distribution inputs.** Row E11 now
-includes the seven wheel distributions physically present in the selected Python
+includes the seven installed distributions present in the selected Python
 3.13.3 archive and the OpenSSL 3.5.0 and liblzma 5.8.1 versions identified in its
 ARM64 extensions. The shipped license measurements and original packaging
 recipe are in the [emsdk Node and Python record](measurements/emsdk4015-node22-python313-inputs-2026-12-07.json).
 Historical Homebrew archives, builder execution and remaining notice joins stay
 open under A12.
+
+**Revision (2026-12-07): emsdk CMake GUI input.** The selected E7 CMake
+3.21.3 Linux archive contains `bin/cmake-gui` with a static Qt 5.12.0 build
+identity. Its shipped LGPLv3 text matches the signed CMake source archive.
+[The E7 record](measurements/emsdk4015-source-metadata-2026-12-07.json) binds
+both observations. The historical Qt source and build inputs remain open.
 
 ## 5. Execution and failure policy
 

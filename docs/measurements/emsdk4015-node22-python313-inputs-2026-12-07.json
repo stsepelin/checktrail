@@ -360,7 +360,19 @@
       "installedPipRegularMembers": 842,
       "excludedPycMembers": 411,
       "installedPipNonPycMembersCompared": 431,
-      "installedPipNonPycMembersMatchingWheel": 431
+      "installedPipNonPycMembersMatchingWheel": 431,
+      "importPackageDirectory": "lib/python3.13/site-packages/pip",
+      "pipInstallationRecord": {
+        "path": "lib/python3.13/site-packages/pip-25.0.1.dist-info/RECORD",
+        "bytes": 65643,
+        "sha256": "5b3330c2bbdfe1881b950f2a6441fa4ddfd4ca1ecf8cff92cefa36c22486ae80",
+        "listedPaths": 853,
+        "listedPathFamilies": {
+          "importPackageDirectory": 842,
+          "distributionMetadata": 9,
+          "installedLaunchers": 2
+        }
+      }
     },
     "observedStaticLibraryVersions": [
       {
@@ -480,8 +492,8 @@
     "actualHomebrewBuildInputsVerified": false,
     "comparisonReceipt": {
       "name": "python-installed-notice-joins.json",
-      "bytes": 9368,
-      "sha256": "0bcd286811fa9a1fbe11aa97f282db0da84201b13258dfc689318eecef9394ae"
+      "bytes": 9822,
+      "sha256": "ea39d388c74c7e9a07b1948b59ac834214c4dd3d6aa977449dec8cfc48676600"
     },
     "historicalWheelArchiveConsumptionVerified": false
   },
