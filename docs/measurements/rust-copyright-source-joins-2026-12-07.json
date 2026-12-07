@@ -20,7 +20,12 @@
         "generatorSha256": "d148f2659bd408752145a67cb8f49c0c17922819c2e6115a7b66a348fe3b14b6",
         "reuseTomlSha256": "6d9f80349a29388841413ecb3d20473b6440768c2fdfa06d0456eb56d516daf3",
         "gccRepository": "https://github.com/rust-lang/gcc.git",
-        "gccGitlink": "6f155cc3f5a2dff33afe6cc3ed6c2e0e605ae6a3"
+        "gccGitlink": "6f155cc3f5a2dff33afe6cc3ed6c2e0e605ae6a3",
+        "licenseMetadataMember": {
+          "path": "license-metadata.json",
+          "bytes": 9198,
+          "sha256": "7bed295fb8d5ddc54ef9e7c795b18207d8da747513ae83fce9748e840200b40c"
+        }
       },
       "reports": [
         {
@@ -90,7 +95,18 @@
             }
           ],
           "archiveMember": "rustc-1.98.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
-          "archiveBodyBytes": 15380909
+          "archiveBodyBytes": 15380909,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT.html",
+            "reportSha256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e",
+            "pairedNodes": 23,
+            "pairedPaths": 32,
+            "pairedCopyrightOccurrences": 35,
+            "pairedLicenseNodes": 23,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
         },
         {
           "archiveBodySHA256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6",
@@ -120,7 +136,18 @@
             }
           ],
           "archiveMember": "rustc-1.98.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
-          "archiveBodyBytes": 1512520
+          "archiveBodyBytes": 1512520,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT-library.html",
+            "reportSha256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6",
+            "pairedNodes": 6,
+            "pairedPaths": 6,
+            "pairedCopyrightOccurrences": 9,
+            "pairedLicenseNodes": 6,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
         }
       ],
       "detailedEvidenceRetainedPrivately": {
@@ -151,7 +178,12 @@
         "generatorSha256": "d148f2659bd408752145a67cb8f49c0c17922819c2e6115a7b66a348fe3b14b6",
         "reuseTomlSha256": "6d9f80349a29388841413ecb3d20473b6440768c2fdfa06d0456eb56d516daf3",
         "gccRepository": "https://github.com/rust-lang/gcc.git",
-        "gccGitlink": "6f155cc3f5a2dff33afe6cc3ed6c2e0e605ae6a3"
+        "gccGitlink": "6f155cc3f5a2dff33afe6cc3ed6c2e0e605ae6a3",
+        "licenseMetadataMember": {
+          "path": "license-metadata.json",
+          "bytes": 8838,
+          "sha256": "03018f1893ab6446dfb220b9b953de78929ad63e9a4606591b05af142ce91cdd"
+        }
       },
       "reports": [
         {
@@ -221,7 +253,18 @@
             }
           ],
           "archiveMember": "rustc-1.97.1-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
-          "archiveBodyBytes": 15287199
+          "archiveBodyBytes": 15287199,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT.html",
+            "reportSha256": "0f5145af4007e81334d8d9777460e7a0c56f6e6bf33fe85159ccf6053ba098c6",
+            "pairedNodes": 22,
+            "pairedPaths": 31,
+            "pairedCopyrightOccurrences": 34,
+            "pairedLicenseNodes": 22,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
         },
         {
           "archiveBodySHA256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed",
@@ -251,7 +294,18 @@
             }
           ],
           "archiveMember": "rustc-1.97.1-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
-          "archiveBodyBytes": 279302
+          "archiveBodyBytes": 279302,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT-library.html",
+            "reportSha256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed",
+            "pairedNodes": 5,
+            "pairedPaths": 5,
+            "pairedCopyrightOccurrences": 8,
+            "pairedLicenseNodes": 5,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
         }
       ],
       "detailedEvidenceRetainedPrivately": {
@@ -282,7 +336,12 @@
         "generatorSha256": "d148f2659bd408752145a67cb8f49c0c17922819c2e6115a7b66a348fe3b14b6",
         "reuseTomlSha256": "6d9f80349a29388841413ecb3d20473b6440768c2fdfa06d0456eb56d516daf3",
         "gccRepository": "https://github.com/rust-lang/gcc.git",
-        "gccGitlink": "efdd0a7290c22f5438d7c5380105d353ee3e8518"
+        "gccGitlink": "efdd0a7290c22f5438d7c5380105d353ee3e8518",
+        "licenseMetadataMember": {
+          "path": "license-metadata.json",
+          "bytes": 8838,
+          "sha256": "03018f1893ab6446dfb220b9b953de78929ad63e9a4606591b05af142ce91cdd"
+        }
       },
       "reports": [
         {
@@ -352,7 +411,18 @@
             }
           ],
           "archiveMember": "rustc-1.96.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
-          "archiveBodyBytes": 15404403
+          "archiveBodyBytes": 15404403,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT.html",
+            "reportSha256": "139ebc62da648fa8dfea9d11ca6919ac417e8bfaffa08795341a414097a1fe24",
+            "pairedNodes": 22,
+            "pairedPaths": 31,
+            "pairedCopyrightOccurrences": 34,
+            "pairedLicenseNodes": 22,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
         },
         {
           "archiveBodySHA256": "78c163fcec50e64bfd85fedb850c273595602fafa2b41f30f75d4e410b80ee83",
@@ -382,7 +452,18 @@
             }
           ],
           "archiveMember": "rustc-1.96.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
-          "archiveBodyBytes": 425651
+          "archiveBodyBytes": 425651,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT-library.html",
+            "reportSha256": "78c163fcec50e64bfd85fedb850c273595602fafa2b41f30f75d4e410b80ee83",
+            "pairedNodes": 5,
+            "pairedPaths": 5,
+            "pairedCopyrightOccurrences": 8,
+            "pairedLicenseNodes": 5,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
         }
       ],
       "detailedEvidenceRetainedPrivately": {
@@ -397,6 +478,23 @@
       }
     }
   ],
-  "remaining": "The report generator was not replayed. Independent reconstruction of the REUSE path-to-copyright assignments and complete inline, copied, SDK and producer notice coverage remain open.",
-  "gateAComplete": false
+  "remaining": "The publisher generator and REUSE collection were not rerun. Raw in-tree REUSE inputs, inline, copied, SDK, and producer notice scope beyond the verified published report assignments remain open.",
+  "gateAComplete": false,
+  "inTreeProjection": {
+    "scope": "All decoded in-tree HTML nodes, including paths, SPDX expressions and copyright lines, match the tree from license-metadata.json inside each signed source archive. The library projection follows the signed generator’s library-prefix selection.",
+    "matchedProjections": 6,
+    "dataOnly": true,
+    "publisherGeneratorExecuted": false,
+    "reuseRegenerationExecuted": false,
+    "comparisonReceipt": {
+      "name": "copyright-projection-joins.json",
+      "bytes": 3306,
+      "sha256": "6583869213f56d06c7113f3e80d1cedcffa8bd34d508cb8ac09cb96b036de5a3"
+    },
+    "comparisonScript": {
+      "name": "compare-signed-license-metadata.py",
+      "bytes": 3753,
+      "sha256": "a3626b136cfa611372035210ef44be8fb484bc92a85fff72ceb03a528562d050"
+    }
+  }
 }
