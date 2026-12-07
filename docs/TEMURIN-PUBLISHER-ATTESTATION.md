@@ -170,8 +170,9 @@ notice inventory to the pinned source and Temurin build recipe.
 
 The original build child edges remain open, including boot JDKs, compilers,
 generator JDKs and external JARs. Source-only and child-component notice
-obligations still follow their own input edges. R-JV1 still needs the JDK
-identities observed in the published Scala and scala-asm builds.
+obligations still follow their own input edges. For R-JV1, the published
+Scala JAR manifests identify Temurin 8u472. The scala-asm producer JDK
+identity remains inferred.
 
 ## Running it
 

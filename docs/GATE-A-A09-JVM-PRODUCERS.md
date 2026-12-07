@@ -16,8 +16,8 @@ not a build facet.
 | J4  | JLine 3.29.0 `jdk8` bundle | Original release build plus upstream CI tests in the `jline` profile   | Ready to dispatch.                                                                                                                                      |
 | J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | Ready to dispatch.                                                                                                                                      |
 | J6  | Scala bundled fonts        | Data-only binding and attribution                                      | All 27 members classified, none unbound ([record](measurements/scala-font-attribution-2026-12-03.json)). Source Code Pro's notice reference stays open. |
-| J7  | Temurin 8u504-b01          | Retained source build; consumed binary joined by publisher signature   | R-JV2 join verified ([record](TEMURIN-PUBLISHER-ATTESTATION.md)). Notice reconciliation and child edges stay open.                                      |
-| J8  | Temurin 25.0.4+7 Alpine    | Retained source build; consumed binaries joined by publisher signature | R-JV8 archive pinned, R-JV2 join verified, `legal/` inventoried, work volume disposed. Notice reconciliation and child edges stay open.                 |
+| J7  | Temurin 8u504-b01          | Retained source build; consumed binary joined by publisher signature   | R-JV2 join verified ([record](TEMURIN-PUBLISHER-ATTESTATION.md)). Shipped notices are reconciled. Build child edges and their notices stay open.                                      |
+| J8  | Temurin 25.0.4+7 Alpine    | Retained source build; consumed binaries joined by publisher signature | R-JV8 archive pinned, R-JV2 join verified, `legal/` inventoried, work volume disposed. Shipped notices are reconciled. Build child edges and their notices stay open.                 |
 
 ## Section 2a decision for the JDKs
 
@@ -232,5 +232,7 @@ for the family. Font conversion and subsetting are not reproduced.
   each output still need reconciling. J1 also needs the scala-dist ZIP edge, and
   J5 the macOS SDK and toolchain edges inside the containers.
 - **J6:** reconcile the Source Code Pro license reference.
-- **J7, J8:** reconcile each archive's notice inventory with the notices of its
-  source release, and record the build child edges.
+- **J7, J8:** the [shipped notice reconciliation](measurements/temurin-shipped-notices-2026-12-07.json)
+  binds the installed archive notice files and links to the pinned source and
+  packaging recipe. Record the original build child edges and reconcile
+  source-only and child-component notices.
