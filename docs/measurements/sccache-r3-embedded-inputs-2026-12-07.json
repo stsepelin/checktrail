@@ -3609,6 +3609,15 @@
     "sha256": "cdacc34974a954ea9ddb5da1a2ad19bcefaead7dfa9df6fd9421671ea5d19300",
     "declaredLicense": "Apache-2.0 OR MIT"
   },
+  "crc32cInlineAttribution": {
+    "path": "src/combine.rs",
+    "bytes": 3292,
+    "sha256": "33c2ffe45b8f409f26566bc8fc35a713f5a71279e1ae3b77564b5423fd8d245b",
+    "declaredOrigin": "zlib crc32.c translation",
+    "namedCopyrightHolder": "Mark Adler",
+    "distributionTermsReference": "zlib.h",
+    "compiledRoutineInclusionVerified": false
+  },
   "rustStandardLibraryPaths": {
     "compilerSourceCommit": "9fc6b43126469e3858e2fe86cafb4f0fd5068869",
     "sccacheStdPathCount": 46,
@@ -3689,6 +3698,103 @@
       "library/std/src/thread/local.rs",
       "library/std/src/thread/mod.rs"
     ],
+    "toolchainDependencyPathOccurrences": 12,
+    "signedLibraryCargoLock": {
+      "bytes": 11516,
+      "sha256": "17fb51e13a3b5087e9aa6a3ce171ea65a29e064ab655d35c8b1622f4431a370e"
+    },
+    "toolchainCratesFromBinaryPaths": [
+      {
+        "name": "addr2line",
+        "version": "0.22.0",
+        "samePairInSignedStdRlibs": true,
+        "samePairInSignedLibraryLock": true,
+        "namedSourceNotices": [
+          {
+            "sourcePath": "vendor/addr2line-0.22.0/LICENSE-APACHE",
+            "bytes": 10847,
+            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+          },
+          {
+            "sourcePath": "vendor/addr2line-0.22.0/LICENSE-MIT",
+            "bytes": 1069,
+            "sha256": "e99d88d232bf57d70f0fb87f6b496d44b6653f99f8a63d250a54c61ea4bcde40"
+          }
+        ]
+      },
+      {
+        "name": "gimli",
+        "version": "0.29.0",
+        "samePairInSignedStdRlibs": true,
+        "samePairInSignedLibraryLock": true,
+        "namedSourceNotices": [
+          {
+            "sourcePath": "vendor/gimli-0.29.0/LICENSE-APACHE",
+            "bytes": 10847,
+            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+          },
+          {
+            "sourcePath": "vendor/gimli-0.29.0/LICENSE-MIT",
+            "bytes": 1071,
+            "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0"
+          }
+        ]
+      },
+      {
+        "name": "hashbrown",
+        "version": "0.15.0",
+        "samePairInSignedStdRlibs": true,
+        "samePairInSignedLibraryLock": true,
+        "namedSourceNotices": [
+          {
+            "sourcePath": "vendor/hashbrown-0.15.0/LICENSE-APACHE",
+            "bytes": 10847,
+            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+          },
+          {
+            "sourcePath": "vendor/hashbrown-0.15.0/LICENSE-MIT",
+            "bytes": 1060,
+            "sha256": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2"
+          }
+        ]
+      },
+      {
+        "name": "object",
+        "version": "0.36.5",
+        "samePairInSignedStdRlibs": true,
+        "samePairInSignedLibraryLock": true,
+        "namedSourceNotices": [
+          {
+            "sourcePath": "vendor/object-0.36.5/LICENSE-APACHE",
+            "bytes": 10847,
+            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+          },
+          {
+            "sourcePath": "vendor/object-0.36.5/LICENSE-MIT",
+            "bytes": 1064,
+            "sha256": "0b74dfa0bcee5c420c6b7f67b4b2658f9ab8388c97b8e733975f2cecbdd668a6"
+          }
+        ]
+      },
+      {
+        "name": "rustc-demangle",
+        "version": "0.1.24",
+        "samePairInSignedStdRlibs": true,
+        "samePairInSignedLibraryLock": true,
+        "namedSourceNotices": [
+          {
+            "sourcePath": "vendor/rustc-demangle-0.1.24/LICENSE-APACHE",
+            "bytes": 10847,
+            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+          },
+          {
+            "sourcePath": "vendor/rustc-demangle-0.1.24/LICENSE-MIT",
+            "bytes": 1057,
+            "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+          }
+        ]
+      }
+    ],
     "version": "1.84.0",
     "releaseManifest": {
       "bytes": 840834,
@@ -3705,6 +3811,6 @@
     "releaseSignerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
   },
   "replayProgramSha256": "6f9aa3a0be10bf2c0b255327d27ee0b4dc0c448725e87156a91c72e97436ea8a",
-  "custodyManifestSha256": "6fadc493baf558ddcf38b9fa5b2992e2f20a76460e1871fdcc13fed101f895bd",
-  "replaySha256": "f54602a857892bc9c3a6fdca14042abf55843c8a3319319774e51b629dfff32a"
+  "custodyManifestSha256": "c622e780641f250fdbf526713c6aea5e7931b70b12df9c523d123193726b95df",
+  "replaySha256": "d98546fe64280012ce3b383a59b85178aea725abd6851b66f12a62f7c2cc043f"
 }

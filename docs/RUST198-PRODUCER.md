@@ -306,14 +306,22 @@ The package's VCS metadata identifies the exact source commit for each.
 All 55 packaged `src/` files from those five crates match their source
 commits. Four source trees provide five named notice bodies. The
 `crc32c` 0.6.8 README matches across the package and source and declares
-Apache-2.0 or MIT. Its separate notice body remains unresolved.
+Apache-2.0 or MIT. Its `src/combine.rs` matches across both archives and
+retains Mark Adler's copyright attribution for a translation of zlib's
+`crc32.c`, with distribution terms referenced in `zlib.h`. The standalone
+license body, exact zlib source release and inclusion of the translated
+routine in the sccache binary remain open.
 
 The binary's standard-library paths contain the Rust source commit
 `9fc6b43126469e3858e2fe86cafb4f0fd5068869` for Rust 1.84.0. All 46 selected
 paths occur both in signed Rust source and in the x86-64 macOS standard-library
 `rlib` files authenticated by the signed release manifest. Three named
-standard-library notice bodies match files in that source. The original
-compiler invocation, link inputs, and complete notices remain open.
+standard-library notice bodies match files in that source. Twelve separate
+`/rust/deps/` path occurrences identify five toolchain crate pairs. Those
+pairs also occur in the signed standard-library archives and signed
+`library/Cargo.lock`. The signed source contains ten named notices for the
+five vendored crates. The original compiler invocation, linked inputs and
+complete notices remain open.
 
 The operator retains the exact publisher and mirror artifacts, crate and
 source archives, and replay under `sccache-r3-embedded-inputs-2026-12-07`.
