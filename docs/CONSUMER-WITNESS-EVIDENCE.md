@@ -227,7 +227,8 @@ logged START, immutable artifact identity and scope output.
   first-party capsule aggregator. The two Python and Go context scopes share
   one artifact. The replay derives FINISH values from published artifact bytes and
   the original logs. Removing a capsule or changing a successful outer job to
-  cancelled is refused. The original hosted `ci-complete` is still pending.
+  cancelled is refused. The hosted aggregate below reconciles the original
+  `ci-complete` output.
 - **.NET generator.** All three original shard envelopes reconcile against the
   current source frame and mutation inputs. The union covers 37 preserved
   baseline callbacks, nine source callbacks, nine fresh-installed callbacks,
@@ -253,8 +254,8 @@ logged START, immutable artifact identity and scope output.
   preserves the decompressed bytes and fails attestation verification. The
   original verifies again.
 
-The complete original acceptance matrix, upstream producer and notice closure,
-and a final release candidate remain open. The replay contains only synthetic
+Final release-candidate acceptance and complete upstream producer and notice
+closure remain open. The replay contains only synthetic
 acceptance and reports no model or field execution.
 
 The operator retains the complete replay under `main-matrix-47807959011`.
@@ -329,3 +330,48 @@ separately revalidates all eight original source/fresh receipt pairs at commit
 `6809bf39c3aba1f1b582742c741051667461754e`, including its changed harness,
 pinned native tool observations and explicit Windows POSIX exclusion. No producer,
 notice, licensed-cohort or independent evaluation closure is inferred.
+
+### Hosted aggregate at the December 7 source revision
+
+The [hosted completion record](measurements/main-hosted-aggregate-2026-12-07.json)
+binds the [original Verify run](https://github.com/stsepelin/checktrail/actions/runs/47807959011)
+and [its ci-complete job](https://github.com/stsepelin/checktrail/actions/runs/47807959011/job/146913526680)
+to `a6313d31093601fc46b3488d627cc0dde790da25`. The Checktrail planner accepts the
+run as a full exact-source baseline. All 163 expected jobs succeeded in attempt
+
+1. Marking one expected job skipped causes the baseline validator to reject it.
+
+The original aggregate log records completion of all 26 native consumer
+scopes and binds 25 producer artifacts. Every field matches the independent
+replay from the original publication data. The hosted .NET generator
+qualification covers three shards, 37 baseline callbacks, nine source and
+nine fresh-installed callbacks, 12 mutation controls and three compiling
+controls. The generator replay matches every field after sorting the three
+producer artifact references by shard. Removing one hosted producer artifact
+causes the comparison to fail. The final Gate A candidate and upstream
+producer and notice closure remain open.
+
+The operator retains the original log and job inventory under
+`main-aggregate-47807959011`. Use the exact clean `a6313d31` checkout with locked
+dependencies and an up-to-date compiled output at `CHECKOUT`. Set `CUSTODY`
+to the physical path of the new bundle, `MATRIX` to the physical path of
+`main-matrix-47807959011`, and `RESULTS_ROOT` to a private directory. Point
+`RECORD` and `MATRIX_RECORD` to the two published measurements in this evidence
+branch. Run the replay with Node.js, Python 3.9 or newer and `jq`.
+
+```sh
+RESULTS=$(mktemp -d "$RESULTS_ROOT/main-aggregate.XXXXXXXX") &&
+  (cd "$CHECKOUT" && node node_modules/typescript/bin/tsc) &&
+  CUSTODY_SHA256=$(jq -er .custodyManifestSha256 "$RECORD") &&
+  MATRIX_SHA256=$(jq -er .custodyManifestSha256 "$MATRIX_RECORD") &&
+  PROGRAM_SHA256=$(shasum -a 256 "$CUSTODY/replay.sh" | cut -d' ' -f1) &&
+  test "$PROGRAM_SHA256" = "$(jq -er .replayProgramSha256 "$RECORD")" &&
+  bash "$CUSTODY/replay.sh" "$CHECKOUT" "$CUSTODY" "$CUSTODY_SHA256" \
+    "$MATRIX" "$MATRIX_SHA256" "$RESULTS" &&
+  REPLAY_SHA256=$(shasum -a 256 "$RESULTS/measurement.json" | cut -d' ' -f1) &&
+  test "$REPLAY_SHA256" = "$(jq -er .replaySha256 "$RECORD")" &&
+  jq -S 'del(.replaySha256, .replayProgramSha256, .custodyManifestSha256)' \
+    "$RECORD" > "$RESULTS/published.json" &&
+  jq -S . "$RESULTS/measurement.json" > "$RESULTS/measured.json" &&
+  cmp "$RESULTS/published.json" "$RESULTS/measured.json"
+```

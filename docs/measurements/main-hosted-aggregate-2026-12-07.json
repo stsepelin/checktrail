@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "profile": "current-source-checktrail-main-hosted-aggregate",
+  "workPackage": "A13",
+  "baseline": {
+    "complete": true,
+    "commit": "a6313d31093601fc46b3488d627cc0dde790da25",
+    "run": "https://github.com/stsepelin/checktrail/actions/runs/47807959011",
+    "jobs": 163
+  },
+  "run": {
+    "id": 47807959011,
+    "attempt": 1,
+    "commit": "a6313d31093601fc46b3488d627cc0dde790da25",
+    "event": "push",
+    "updatedAt": "2026-12-07T19:36:54Z"
+  },
+  "job": {
+    "id": 146913526680,
+    "name": "ci-complete",
+    "completedAt": "2026-12-07T19:36:53Z",
+    "requiredSteps": [
+      {
+        "name": "Require every selected job and account for every unselected job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Select required native capsule inventory",
+        "conclusion": "success"
+      },
+      {
+        "name": "Acquire exact retained producer native artifacts",
+        "conclusion": "success"
+      },
+      {
+        "name": "Select complete current-source generator shard inventory",
+        "conclusion": "success"
+      },
+      {
+        "name": "Acquire exact retained generator fragment artifacts",
+        "conclusion": "success"
+      },
+      {
+        "name": "Require all generator shards before whole-profile qualification",
+        "conclusion": "success"
+      },
+      {
+        "name": "Reconcile selected current-source native consumer matrix",
+        "conclusion": "success"
+      }
+    ],
+    "originalLog": {
+      "bytes": 341732,
+      "sha256": "696657ea00233cba4b5a00f5e15cf3925053b94cfce113c46b55cbebda3e629e"
+    },
+    "inventory": {
+      "bytes": 56486,
+      "sha256": "7aad4636a386f7d209c4b639ac29439256d80919703188049ed8ef215d83a56c"
+    }
+  },
+  "nativeConsumer": {
+    "hostedLine": {
+      "bytes": 11214,
+      "sha256": "66bbedb7318c8d85e62446ab2440f4fd8d5c81ddf61a2a6452706c39cf01afc1"
+    },
+    "emittedAt": "2026-12-07T19:36:50.5229635Z",
+    "selectedScopes": [
+      "consumer-impact:ci-linux-node22",
+      "consumer-impact:ci-linux-node24",
+      "consumer-impact:ci-linux-node26",
+      "consumer-impact:ci-macos-node22",
+      "consumer-impact:ci-macos-node24",
+      "consumer-impact:ci-macos-node26",
+      "consumer-impact:native-linux-arm64-node22",
+      "consumer-impact:windows-node22",
+      "javascript-extensions:native-linux-arm64-node22",
+      "context-python:native-linux-arm64-node22",
+      "context-go:native-linux-arm64-node22",
+      "context-php:native-linux-arm64-node22",
+      "context-rust:native-linux-arm64-node22",
+      "context-java:native-linux-arm64-node22",
+      "context-kotlin:native-linux-arm64-node22",
+      "context-scala:native-linux-arm64-node22",
+      "context-csharp:native-linux-arm64-node22",
+      "context-fsharp:native-linux-arm64-node22",
+      "context-vb:native-linux-arm64-node22",
+      "context-ruby:native-linux-arm64-node22",
+      "context-swift:native-linux-arm64-node22",
+      "context-c:native-linux-arm64-node22",
+      "context-cpp:native-linux-arm64-node22",
+      "context-hcl:native-linux-arm64-node22",
+      "context-yaml:native-linux-arm64-node22",
+      "selected-clang:native-linux-arm64-node22"
+    ],
+    "producerArtifacts": 25,
+    "complete": true,
+    "exactReplayMatch": true
+  },
+  "dotnetGenerator": {
+    "hostedLine": {
+      "bytes": 11178,
+      "sha256": "132a93301874935bce2de58d91a1b87fb91eaa4f33194fe8896599f854dff26a"
+    },
+    "emittedAt": "2026-12-07T19:36:48.3760014Z",
+    "baselineCallbacks": 37,
+    "sourceCallbacks": 9,
+    "installedCallbacks": 9,
+    "mutationControls": 12,
+    "nativeCompileProofs": 3,
+    "producerArtifacts": 3,
+    "wholeProfileQualification": true,
+    "exactReplayMatchByShardIdentity": true
+  },
+  "mutationControls": {
+    "skippedExpectedJobRefused": true,
+    "missingProducerArtifactRefused": true
+  },
+  "wholeUpstreamClosureVerified": false,
+  "finalGateCandidateVerified": false,
+  "gateAComplete": false,
+  "replayProgramSha256": "468a96c3f29251e56964c507e322644baa1c2e319340176146b6e7fa6addb980",
+  "custodyManifestSha256": "6c587f443cc285fd1c978711469c4ca0be2149633c8e3e373a2721f6882bed03",
+  "replaySha256": "1030775c147bff655d6f3da20559c213917799fb53bf725243d05411affcf7b7"
+}
