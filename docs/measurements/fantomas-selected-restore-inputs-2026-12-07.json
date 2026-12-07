@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A10",
+  "gateARows": ["N1", "N4"],
+  "fantomasControl": {
+    "run": "https://github.com/stsepelin/checktrail/actions/runs/47783297742",
+    "attempt": 1,
+    "head": "5fd7610fa2d80d5df444c6267c5e61cdeccef05e",
+    "artifact": {
+      "name": "fantomas-a10-default-pipeline-47783297742-1",
+      "id": 16044720475,
+      "bytes": 11279123,
+      "sha256": "e6c2c1cacaee035fb6681cd2eb5e7d46bd83dd31475d09288857d4b31ca853ca"
+    },
+    "restoreReceipt": {
+      "bytes": 367212,
+      "sha256": "a98f2ed723d55006ced3781374e614fe1fffc70f064b5e73b6584a87bf635ea4"
+    }
+  },
+  "nugetVerification": {
+    "image": "mcr.microsoft.com/dotnet/sdk@sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+    "command": ["dotnet", "nuget", "verify", "--all"],
+    "revocationMode": "offline"
+  },
+  "fsLexYacc": {
+    "source": "https://github.com/fsprojects/FsLexYacc",
+    "sourceTag": "v13.0.0",
+    "sourceCommit": "059839862cf57cb46842c1f71e73238c2a18ac89",
+    "originalPublisherRun": "https://github.com/fsprojects/FsLexYacc/actions/runs/36054725971",
+    "attempt": 1,
+    "job": "https://github.com/fsprojects/FsLexYacc/actions/runs/36054725971/job/107818716104",
+    "buildAndReleaseStep": {
+      "name": "Build and release",
+      "conclusion": "success",
+      "startedAt": "2026-09-24T20:25:24Z",
+      "completedAt": "2026-09-24T20:28:31Z"
+    },
+    "publisherJobLog": {
+      "bytes": 927293,
+      "sha256": "a21b047f156a0b61ef44d447eee1e42b09b68beae7dd344c8ed03491bfba9239"
+    },
+    "packages": [
+      {
+        "version": "13.0.0",
+        "archiveUrl": "https://api.nuget.org/v3-flatcontainer/fslexyacc/13.0.0/fslexyacc.13.0.0.nupkg",
+        "bytes": 3251437,
+        "sha256": "419f5feda7c7be2c8c16fc22749896b616f403ee22664c9b875ffd922dcb0ea7",
+        "sha512": "3071e9650146e80074eef21706cebf5f0b72e0f1b872917c157ba4be759f8ef7b2151556c246e642a518e915c7749ad43bc45d197bf4d13cb04297848cb9e170",
+        "nugetContentHash": "ag2jfK6BSK7NeXAAd608y0e2uTxf3GzEX/DGT+/JcxR6rXT3FXRdfta5gOEt85zYkUeRPppo2dc3W3wWvIbb2A==",
+        "observedRestoreSource": "https://api.nuget.org/v3/index.json",
+        "metadataRepository": {
+          "type": "git",
+          "url": "https://github.com/fsprojects/FsLexYacc/",
+          "branch": "refs/heads/master",
+          "commit": "059839862cf57cb46842c1f71e73238c2a18ac89"
+        },
+        "licenseExpression": "MIT",
+        "packageNoticeMembers": [],
+        "repositorySignerSha256": "1F4B311D9ACC115C8DC8018B5A49E00FCE6DA8E2855F9F014CA6F34570BC482D",
+        "oneByteMemberNameChangeRejected": true,
+        "exactArchiveVerified": true
+      },
+      {
+        "version": "13.0.0",
+        "archiveUrl": "https://api.nuget.org/v3-flatcontainer/fslexyacc.runtime/13.0.0/fslexyacc.runtime.13.0.0.nupkg",
+        "bytes": 85230,
+        "sha256": "170c8fe2bc087fb5b67ad96b6d628d3410e251c6887a4d639df5509114154059",
+        "sha512": "19916e8e61071d6852d2dfc77dacad85d68dcfc5ed93780782084d52523d05a753f627748525c1bc8ac5c1ccdc9ddd0393ee360fc3b2686dacb0d4a2e54bbae0",
+        "nugetContentHash": "LcqQCJB+0ihvS8O36uN8c1c3vusKNZONY5lMo31kuqwdCf+1BrnVgnmvq/KeWAm7KtyUfTxsjSjbUWzlBPugzw==",
+        "observedRestoreSource": "https://api.nuget.org/v3/index.json",
+        "metadataRepository": {
+          "type": "git",
+          "url": "https://github.com/fsprojects/FsLexYacc/",
+          "branch": "refs/heads/master",
+          "commit": "059839862cf57cb46842c1f71e73238c2a18ac89"
+        },
+        "licenseExpression": "MIT",
+        "packageNoticeMembers": [],
+        "repositorySignerSha256": "1F4B311D9ACC115C8DC8018B5A49E00FCE6DA8E2855F9F014CA6F34570BC482D",
+        "oneByteMemberNameChangeRejected": true,
+        "exactArchiveVerified": true
+      }
+    ],
+    "observedTestAssemblies": [
+      {
+        "name": "FsLex.Core.Tests.dll",
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "name": "FsYacc.Core.Tests.dll",
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0
+      }
+    ],
+    "observedCompilerSdkVersion": "10.0.401",
+    "sourceLicense": {
+      "name": "LICENSE.txt",
+      "bytes": 1106,
+      "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201"
+    },
+    "remaining": "The publisher job identifies the package names and release version. A job output digest binding and the remaining build inputs and notices stay open."
+  },
+  "fsharpCore": {
+    "version": "10.1.203",
+    "archiveUrl": "https://api.nuget.org/v3-flatcontainer/fsharp.core/10.1.203/fsharp.core.10.1.203.nupkg",
+    "bytes": 3058847,
+    "sha256": "b8ecba5c6b8713aad28c8f3c2b98a633aeeffa877ae389ea429b99650202fcd5",
+    "sha512": "f7b15b691ef969f613256fdebb57722d4767b3814f5bb589d5727bd4de844d359c466350afa58070175de91b1146e6b1eadbf2ea117525d16206f595ebfce27d",
+    "nugetContentHash": "I2MFk72yHqfgI594gKFigq8PVIso0Mh1ZUgG9R4n8gyYQ4IwpBxmvecfjnKA7iMLdVHYULB70PsLwYW/K76gew==",
+    "observedRestoreSource": "https://api.nuget.org/v3/index.json",
+    "metadataRepository": {
+      "type": "git",
+      "url": "https://github.com/dotnet/dotnet",
+      "commit": "c23858a6d860abe3ca94f9ac630c3e61b2625664"
+    },
+    "licenseExpression": "MIT",
+    "packageNoticeMembers": [],
+    "repositorySignerSha256": "1F4B311D9ACC115C8DC8018B5A49E00FCE6DA8E2855F9F014CA6F34570BC482D",
+    "oneByteMemberNameChangeRejected": true,
+    "exactArchiveVerified": true,
+    "authorSignerSha256": "566A31882BE208BE4422F7CFD66ED09F5D4524A5994F50CCC8B05EC0528C1353",
+    "fsharpCoreMember": {
+      "source": {
+        "type": "git",
+        "url": "https://github.com/dotnet/dotnet",
+        "commit": "c23858a6d860abe3ca94f9ac630c3e61b2625664"
+      },
+      "publishedFantomasMember": "tools/net10.0/any/FSharp.Core.dll",
+      "sha256": "4a626d62bb15815b6404567aa1bd37d9f2208e8e3c99c3c346d0efcfca72af6c",
+      "signedPackageMatches": ["lib/netstandard2.1/FSharp.Core.dll"]
+    },
+    "sourceNotices": [
+      {
+        "member": "src/fsharp/License.txt",
+        "bytes": 1106,
+        "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201"
+      },
+      {
+        "member": "THIRD-PARTY-NOTICES.txt",
+        "bytes": 641802,
+        "sha256": "d8ba03a685423a9a5ce0a3c1366710f47d8ccf35e5a98729aa515b8df75b956b"
+      }
+    ]
+  },
+  "remaining": [
+    "Qualify the original FSharp.Core producer and its generated documents and fully reconcile the selected notices.",
+    "Continue the original .NET 11 runtime, seed and SDK input joins."
+  ]
+}

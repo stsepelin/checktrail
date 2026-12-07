@@ -371,6 +371,22 @@ has the detail. No JVM row closes.
 | N8 | SDK 10.0.401 | `P:80-81`; `scripts/fsharp-format-tools.Dockerfile:2`; `AI/fantomas.json:91-103`; `PQ/dotnet-sdk10-publisher-attestation.v1.json` | musl arm64 archive 232,549,940 B `830d3b4b…` and the other selected archives of the A05 record; prepared source `e34a38d2` and seed retained unused (`scripts/producer-sdk10/profile.json:141-202`) | **blocked**: withdrawn by the section 2a operator exception | **verified-in-repo (publisher attestation, 6 of 7 requirements)**: the `dotnet/dotnet` `v10.0.401` source release verifies with the pinned release key and equals the pinned commit; the `v10.0.112` source release of the 10.0.12 shared components verifies with the same key at commit `95017c71`, the commit the signed `v10.0.401` source names (#241); the CMS signatures of `release.json` and `releases.json` verify with the pinned signer and trust root, and both list the SHA-512 of each selected archive (#229; `docs/DOTNET-SDK10-PUBLISHER-ATTESTATION.md:12-30`). The OpenPGP route stays broken ([dotnet/core#10730](https://github.com/dotnet/core/issues/10730)). `a05Closed:false` | **verified-in-repo (publisher attestation)**: every notice-named member of both archives is byte-identical, or identical after line-ending conversion, to a notice file of one of the two signed source releases, and the two third-party notice files equal the files the publisher's build ships under their names (#241; `PQ/dotnet-sdk10-publisher-attestation.v1.json` `notices`) | runtime 10.0.12 (shared-component source `v10.0.112`); Roslyn 5.9.0; image layers (Shared). N6 is a member of this archive, not a prerequisite | `PQ/dotnet-sdk10-publisher-attestation.v1.json`, checked by `PQ/dotnet-sdk10-attestation.py check-record` | A05: regenerate the record once the verifier reads A02's state from the plan ledger. The record's `a02` input was observed while A02 was open, and the verifier requires it to stay not verified |
 <!-- prettier-ignore-end -->
 
+### A10 restore inputs (2026-12-07)
+
+The [restore input record](measurements/fantomas-selected-restore-inputs-2026-12-07.json)
+binds `FsLexYacc` and `FsLexYacc.Runtime` 13.0.0 to the original Fantomas run.
+Each package's full SHA-512 and NuGet signature content hash match the retained
+original restore receipt. The publisher's tagged pipeline built and pushed both
+package versions. It reported 14 passes in the two observed test assemblies.
+The publisher log identifies the released packages by name and version; the
+NuGet signatures authenticate the bytes used by Fantomas.
+
+The `FSharp.Core` 10.1.203 restore also matches its signed NuGet archive. Its
+.NET Standard 2.1 DLL is byte-identical to the DLL shipped in Fantomas 8.0.7.
+The archive names the exact .NET source commit, whose original license files
+are retained. FSharp.Core source-build and selected notice reconciliation
+remain open, alongside the other A10 producer inputs.
+
 ## Rust/bootstrap
 
 <!-- prettier-ignore-start -->
