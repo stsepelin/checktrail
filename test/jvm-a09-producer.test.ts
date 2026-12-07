@@ -7,6 +7,7 @@ import process from "node:process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
+import { scala2Artifacts } from "../src/scala2-artifacts.js";
 
 const repository = fileURLToPath(new URL("../../", import.meta.url));
 const folder = path.join(repository, ".github/jvm-a09-producer");
@@ -39,6 +40,7 @@ type Producer = {
     argv: string[];
     required: boolean;
   }[];
+  captureGlobs: string[];
   headers?: { path: string; bytes: number; sha256: string }[];
   images?: { variable: string; reference: string; targets: string[] }[];
 };
@@ -221,11 +223,9 @@ test("Scala distribution runs exactly the original ZIP packaging task", () => {
   const [output] = dist.outputs;
   assert.equal(dist.outputs.length, 1);
   assert.equal(output!.path, "target/universal/scala-2.13.18.zip");
-  const selection = read(
-    path.join(repository, "src/scala2-artifacts.ts"),
-  ).toString("utf8");
-  assert.ok(selection.includes(`archiveBytes: ${output!.publishedBytes},`));
-  assert.ok(selection.includes(`"${output!.publishedSha256}"`));
+  assert.equal(output!.publishedBytes, scala2Artifacts.archiveBytes);
+  assert.equal(output!.publishedSha256, scala2Artifacts.archiveSha256);
+  assert.deepEqual(dist.captureGlobs, []);
 });
 
 test("A09 JVM workflow is a manual budget-aligned single job", () => {

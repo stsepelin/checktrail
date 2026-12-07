@@ -11,8 +11,8 @@
   },
   {
     "file": "profiles.json",
-    "bytes": 26217,
-    "sha256": "2181923dc997e63231162e4891484dca6e33dcf77e3b9de577051094d11b34b0"
+    "bytes": 26181,
+    "sha256": "01ee2bfe4785a802e1c1f042ee0ae4caf9c5341d76e73171f82abf0e6e7ab1dd"
   },
   {
     "file": "reused/common.py",

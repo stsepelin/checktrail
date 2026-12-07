@@ -243,7 +243,6 @@ with the pinned sbt 1.10.11 release. Checktrail records the tag, source tree
 and toolchain pins before invoking the task. The workflow retains the produced
 ZIP and stage receipts for comparison with the existing Scala artifact pin.
 
-This scope covers the ZIP assembly step and its selected Maven inputs. The
-record also distinguishes the observed Scala compiler JDK from the packaging
-host, whose historical Java version remains open. The profile needs its own
+The receipt covers ZIP assembly. The resolved Maven archive identities and the
+historical packaging host's Java version remain open. The profile needs its own
 producer slot and an original terminal receipt before it can count toward J1.

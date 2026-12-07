@@ -564,7 +564,7 @@
         }
       ],
       "outputSearchNames": ["scala-2.13.18.zip"],
-      "captureGlobs": ["target/universal/scala-2.13.18.zip"],
+      "captureGlobs": [],
       "testReportGlobs": [],
       "expectedDurationMinutes": 15
     }
