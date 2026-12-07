@@ -46,8 +46,11 @@ They remain unverified with no recorded nested commit; a parent tree identity
 cannot supply it. Complete nested-source, notice and producer-build closure remain
 open. An optional `.gitmodules` file is considered absent only when the admitted
 root tree does not declare it; absence leaves root URL bindings unverified.
-Synthetic tests cover the parser and collector. Actual selected metadata replay
-and broader Gate A acceptance remain separate obligations.
+Synthetic tests cover the parser and collector. The
+[December 7 evidence record](measurements/emsdk4015-source-metadata-2026-12-07.json)
+records the actual frozen-role collection, Emscripten source metadata and exact
+nested Binaryen Gitlink bindings. Original build and complete notice
+qualification remain open.
 
 A separate passive nested-binding checker accepts the original admitted
 `.gitmodules` bytes, the expected root tree identity and bounded raw child-tree

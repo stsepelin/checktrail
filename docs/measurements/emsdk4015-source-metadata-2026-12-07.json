@@ -1,0 +1,482 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A12",
+  "rows": ["E1", "E4", "E5", "E7", "E8", "E12", "E13"],
+  "custodyReceipt": "emsdk-4015-source-metadata-2026-12-07",
+  "scope": "Read-only selected source metadata and exact archive comparisons. Original SDK build, tool execution, dependency consumption and complete notices remain open.",
+  "catalog": {
+    "path": "scripts/producer-qualification/emsdk-producer-metadata.v1.json",
+    "name": "emsdk-producer-metadata.v1.json",
+    "bytes": 8526,
+    "sha256": "5bc374f09c3bf254bbd7dcd32bf82335acadebafbca8dc69acca0125c8c4c716"
+  },
+  "metadataReceipt": {
+    "name": "metadata-manifest.json",
+    "bytes": 13616,
+    "sha256": "b4bea18d5287024cd2dcd0c0b2e17c47ddda2e270d5bc3e02677be779bde9fbf"
+  },
+  "requests": [
+    {
+      "role": "v8-commit",
+      "url": "https://chromium.googlesource.com/v8/v8/+/b74cc9a7cf395b7ab032986afebc9220fe7f4b20?format=JSON",
+      "status": 200,
+      "observedWireBytes": 1394,
+      "semanticAdmission": true
+    },
+    {
+      "role": "v8-root",
+      "url": "https://chromium.googlesource.com/v8/v8/+/b74cc9a7cf395b7ab032986afebc9220fe7f4b20/?format=JSON",
+      "status": 200,
+      "observedWireBytes": 7599,
+      "semanticAdmission": true
+    },
+    {
+      "role": "v8-license",
+      "url": "https://chromium.googlesource.com/v8/v8/+/b74cc9a7cf395b7ab032986afebc9220fe7f4b20/LICENSE?format=TEXT",
+      "status": 200,
+      "observedWireBytes": 4124,
+      "semanticAdmission": true
+    },
+    {
+      "role": "v8-deps",
+      "url": "https://chromium.googlesource.com/v8/v8/+/b74cc9a7cf395b7ab032986afebc9220fe7f4b20/DEPS?format=TEXT",
+      "status": 200,
+      "observedWireBytes": 47088,
+      "semanticAdmission": true
+    },
+    {
+      "role": "binaryen-commit",
+      "url": "https://chromium.googlesource.com/external/github.com/WebAssembly/binaryen/+/cf756c92997182276122c2f0a9ac567d2d39ef42?format=JSON",
+      "status": 200,
+      "observedWireBytes": 2360,
+      "semanticAdmission": true
+    },
+    {
+      "role": "binaryen-root",
+      "url": "https://chromium.googlesource.com/external/github.com/WebAssembly/binaryen/+/cf756c92997182276122c2f0a9ac567d2d39ef42/?format=JSON",
+      "status": 200,
+      "observedWireBytes": 3286,
+      "semanticAdmission": true
+    },
+    {
+      "role": "binaryen-license",
+      "url": "https://chromium.googlesource.com/external/github.com/WebAssembly/binaryen/+/cf756c92997182276122c2f0a9ac567d2d39ef42/LICENSE?format=TEXT",
+      "status": 200,
+      "observedWireBytes": 15380,
+      "semanticAdmission": true
+    },
+    {
+      "role": "binaryen-gitmodules",
+      "url": "https://chromium.googlesource.com/external/github.com/WebAssembly/binaryen/+/cf756c92997182276122c2f0a9ac567d2d39ef42/.gitmodules?format=TEXT",
+      "status": 200,
+      "observedWireBytes": 600,
+      "semanticAdmission": true
+    }
+  ],
+  "sourceRoots": [
+    {
+      "root": "v8",
+      "commit": "b74cc9a7cf395b7ab032986afebc9220fe7f4b20",
+      "tree": "67c442e41e3665793a999f5d5e434e2d1630bc88",
+      "treeBytesVerified": true,
+      "blobs": [
+        {
+          "role": "v8-license",
+          "path": "LICENSE",
+          "gitBlob": "9898b2d4833bfe87c05ba9106f082ed600bb2aab",
+          "bytes": 3093,
+          "sha256": "6ab33af8774a0f396ee3aeeb761e3229057682d6f9fa7f572e390c2cb3a6e509",
+          "state": "original-inert-source-retained"
+        },
+        {
+          "role": "v8-deps",
+          "path": "DEPS",
+          "gitBlob": "d01802cbb8b11fb0992398dca6ec47d661a26e6e",
+          "bytes": 35315,
+          "sha256": "e43481011e10c0084b620d1d289eaef3a8ca9e199cb3bbc56dfeb74406c3dd9a",
+          "state": "original-inert-source-retained"
+        }
+      ]
+    },
+    {
+      "root": "binaryen",
+      "commit": "cf756c92997182276122c2f0a9ac567d2d39ef42",
+      "tree": "2426a3627e5787455ddc9c476f67d88d0f949348",
+      "treeBytesVerified": true,
+      "blobs": [
+        {
+          "role": "binaryen-license",
+          "path": "LICENSE",
+          "gitBlob": "cf8e1b799262e35a7ce64d8f7f740bcfffb5a9a2",
+          "bytes": 11535,
+          "sha256": "64c0d02491e16eced74826440ecd2bcf7722d37fa586faf457b2494293afbffe",
+          "state": "original-inert-source-retained"
+        },
+        {
+          "role": "binaryen-gitmodules",
+          "path": ".gitmodules",
+          "gitBlob": "a674125e389cde81c655c3aeed1dfad468867bd2",
+          "bytes": 449,
+          "sha256": "189175b91d55227cb6bca3028330f29ab2d9212c0b94c8ba992423dea9bd2be2",
+          "state": "original-inert-source-retained"
+        }
+      ]
+    }
+  ],
+  "binaryenSourceArchive": {
+    "name": "binaryen-source.tar.gz",
+    "bytes": 5635344,
+    "sha256": "ae68318b0a6127a0684a534c5563397ab04f18d9e8b9db84e6b830f3a0ccffff",
+    "url": "https://codeload.github.com/WebAssembly/binaryen/tar.gz/cf756c92997182276122c2f0a9ac567d2d39ef42",
+    "rootLicensePath": "LICENSE",
+    "rootLicenseMatchesGitilesBlob": true
+  },
+  "binaryenNestedGitlinks": {
+    "catalog": {
+      "path": "scripts/producer-qualification/emsdk-binaryen-submodule-metadata.v1.json",
+      "name": "emsdk-binaryen-submodule-metadata.v1.json",
+      "bytes": 2022,
+      "sha256": "b9b794bbccce35b379f5f9dfe3c1ca42dc99ff85e4dca033d4ce6c6c2cc11f9b"
+    },
+    "receipt": {
+      "name": "binaryen-gitlink-bindings.json",
+      "bytes": 4896,
+      "sha256": "a26cb24608d05bd4cf63d1cc364940f9f433f38e3cad0f7b505e230da8056893"
+    },
+    "trees": [
+      {
+        "path": "test",
+        "gitTree": "992b25f9fc2fef2ce651f484e70337425bbba3d9",
+        "parentPath": "",
+        "parentTree": "2426a3627e5787455ddc9c476f67d88d0f949348",
+        "wireBytes": 12363,
+        "wireSha256": "669cd50c903ae502b531c73c3418c5841c8055386a70b7a644264d8f2a201e27",
+        "entries": 85,
+        "treeBytesVerified": true
+      },
+      {
+        "path": "third_party",
+        "gitTree": "737622c2f8b88099f1db02409c1c5abd5bf3fff2",
+        "parentPath": "",
+        "parentTree": "2426a3627e5787455ddc9c476f67d88d0f949348",
+        "wireBytes": 1732,
+        "wireSha256": "7a47fa54f12ecbdc8c175e4aa880b3b4187820e64471d550dd9eb44994e2f3aa",
+        "entries": 12,
+        "treeBytesVerified": true
+      },
+      {
+        "path": "test/spec",
+        "gitTree": "8f2c4754eda64f8b73b8aa69b7cffd4fe08748ac",
+        "parentPath": "test",
+        "parentTree": "992b25f9fc2fef2ce651f484e70337425bbba3d9",
+        "wireBytes": 18871,
+        "wireSha256": "8fab25ad0971f845ddf800c8efa5d147cc7dc4e23c5aac96b1a17e4f92b318f4",
+        "entries": 128,
+        "treeBytesVerified": true
+      }
+    ],
+    "bindings": [
+      {
+        "path": "third_party/googletest",
+        "url": "https://github.com/google/googletest.git",
+        "commit": "e2239ee6043f73722e7aa812a459f54a28552929",
+        "binding": {
+          "treePath": "third_party",
+          "gitTree": "737622c2f8b88099f1db02409c1c5abd5bf3fff2",
+          "entryName": "googletest"
+        }
+      },
+      {
+        "path": "test/spec/testsuite",
+        "url": "https://github.com/WebAssembly/testsuite.git",
+        "commit": "e05365077e13a1d86ffe77acfb1a835b7aa78422",
+        "binding": {
+          "treePath": "test/spec",
+          "gitTree": "8f2c4754eda64f8b73b8aa69b7cffd4fe08748ac",
+          "entryName": "testsuite"
+        }
+      },
+      {
+        "path": "third_party/fuzztest",
+        "url": "https://github.com/google/fuzztest",
+        "commit": "5bbbddfc241c8c87902d4a80cda5697dd8c20199",
+        "binding": {
+          "treePath": "third_party",
+          "gitTree": "737622c2f8b88099f1db02409c1c5abd5bf3fff2",
+          "entryName": "fuzztest"
+        }
+      },
+      {
+        "path": "third_party/mimalloc",
+        "url": "https://github.com/microsoft/mimalloc.git",
+        "commit": "fbd8b99c2b828428947d70fdc046bb55609be93e",
+        "binding": {
+          "treePath": "third_party",
+          "gitTree": "737622c2f8b88099f1db02409c1c5abd5bf3fff2",
+          "entryName": "mimalloc"
+        }
+      }
+    ],
+    "oneByteEditedTree": "Git tree bytes mismatch",
+    "restoredTreeBindingsEqualOriginal": true
+  },
+  "emscriptenSourceArchive": {
+    "bytes": 34344232,
+    "sha256": "f34167d75a3ae556d0a8cf4803c4e78c347e6f39d3afcc93cb201201afa3e2e3",
+    "url": "https://codeload.github.com/emscripten-core/emscripten/tar.gz/09f52557f0d48b65b8c724853ed8f4e8bf80e669",
+    "commit": "09f52557f0d48b65b8c724853ed8f4e8bf80e669",
+    "archiveEntries": 11875,
+    "admittedFiles": [
+      {
+        "file": "LICENSE",
+        "bytes": 5093,
+        "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+      },
+      {
+        "file": "bootstrap.py",
+        "bytes": 3574,
+        "sha256": "e44cf180711afd9479a94f00a433cb52047d0a04b24e6ecc767fab69a1eead54"
+      },
+      {
+        "file": "package-lock.json",
+        "bytes": 229733,
+        "sha256": "aae26b1660cfaf5c404640f0dfc121c0d5335179900bd8c66942a48218b2d695"
+      },
+      {
+        "file": "package.json",
+        "bytes": 897,
+        "sha256": "de4e6a3526085f10d813f00efd78469bfe37ada0f83aec58bb0f0b425f16336c"
+      },
+      {
+        "file": "tools/install.py",
+        "bytes": 3379,
+        "sha256": "b3e9a43ea6190fb538ebbcbf1212da474bf951a09fddf26f48c33d1543e396b5"
+      }
+    ],
+    "lockfileVersion": 3,
+    "registryLockEntriesWithIntegrity": 470,
+    "lockEntriesWithoutDevFlag": 215,
+    "optionalLockEntries": 56,
+    "installedRegistrySetObserved": false
+  },
+  "clangBootstrap": {
+    "name": "bootstrap-clang-linux-x64.tar.xz",
+    "bytes": 55581368,
+    "sha256": "50e91dcfe35b3c2bd1b16c03a17d6d144bcde9d0936d3c54c5a3b9ccedce2583",
+    "url": "https://commondatastorage.googleapis.com/chromium-browser-clang/Linux_x64/clang-llvmorg-22-init-6852-g2384a6a2-1.tar.xz",
+    "v8DepsBlob": "d01802cbb8b11fb0992398dca6ec47d661a26e6e",
+    "selectedGeneration": "1757353529940089",
+    "observedRevisionMember": "cr_build_revision",
+    "observedRevision": "llvmorg-22-init-6852-g2384a6a2-1",
+    "declaredUpdaterCommit": "8e6c4696e2aee88cf2c60c1e6a527069fb735c14",
+    "declaredV8DepotToolsCommit": "35982166cc6ed8b6e9e3ff37ac419bae28e4951f",
+    "updaterClosureVerified": false,
+    "originalCallerDepotToolsRevisionVerified": false
+  },
+  "debianStretchSysroot": {
+    "archive": {
+      "name": "sysroot-debian-stretch-amd64-v2.tar.xz",
+      "bytes": 57245972,
+      "sha256": "01cffcc3263e8372ba07864d3475612dea03eb708f1d899ce8caae72a357d110",
+      "url": "https://wasm.storage.googleapis.com/sysroot_debian_stretch_amd64_v2.tar.xz"
+    },
+    "copyrightInventoryReceipt": {
+      "name": "sysroot-copyright-inventory.json",
+      "bytes": 30135,
+      "sha256": "0ba2d197fa672db727d95cdc1887c5eaaa6dd7eebe3badbd8114a506352c5f5c"
+    },
+    "observedTarEntries": 13944,
+    "debianVersionMember": "9.13",
+    "copyrightPaths": 158,
+    "physicalCopyrightFiles": 158,
+    "copyrightSymlinks": 0,
+    "resolvedCopyrightSymlinks": 0,
+    "physicalCommonLicenseFiles": 13,
+    "dpkgStatusPresent": false,
+    "actualPackageConsumptionVerified": false
+  },
+  "rawCommitObjectAuthenticationCompleted": false,
+  "producerBuildReproduced": false,
+  "gateAComplete": false,
+  "cmakeBootstrap": {
+    "selectedArchive": {
+      "name": "cmake-3.21.3-linux-x86_64.tar.gz",
+      "bytes": 44689957,
+      "sha256": "a19aa9fcf368e9d923cdb29189528f0fe00a0d08e752ba4e547af91817518696",
+      "url": "https://wasm.storage.googleapis.com/cmake-3.21.3-linux-x86_64.tar.gz"
+    },
+    "signedPublisherArchiveUrl": "https://github.com/Kitware/CMake/releases/download/v3.21.3/cmake-3.21.3-linux-x86_64.tar.gz",
+    "signedPublisherSourceArchive": {
+      "name": "cmake-3.21.3.tar.gz",
+      "bytes": 9630442,
+      "sha256": "d14d06df4265134ee42c4d50f5a60cb8b471b7b6a47da8e5d914d49dd783794f",
+      "url": "https://github.com/Kitware/CMake/releases/download/v3.21.3/cmake-3.21.3.tar.gz"
+    },
+    "checksumList": {
+      "name": "cmake-3.21.3-SHA-256.txt",
+      "bytes": 1452,
+      "sha256": "e92e0c9a8bf205cff04714ea304b3796a36fa67326b6447f48284b8c4f738c55",
+      "url": "https://github.com/Kitware/CMake/releases/download/v3.21.3/cmake-3.21.3-SHA-256.txt"
+    },
+    "checksumListSignature": {
+      "name": "cmake-3.21.3-SHA-256.txt.asc",
+      "bytes": 833,
+      "sha256": "51579123d78e7dbf68ecb923c7d6ddc9a688d6e7999fa340ab91b5835c95c98e",
+      "url": "https://github.com/Kitware/CMake/releases/download/v3.21.3/cmake-3.21.3-SHA-256.txt.asc"
+    },
+    "verifiedSigningFingerprint": "C6C265324BBEBDC350B513D02D2CEF1034921684",
+    "verifiedPrimaryFingerprint": "CBA23971357C2E6590D9EFD3EC8FEF3A7BFB4EDA",
+    "oneByteEditedManifestStatus": "BADSIG",
+    "restoredManifestStatus": "VALIDSIG",
+    "shippedNoticeSourceJoins": {
+      "doc/cmake/Copyright.txt": {
+        "bytes": 5324,
+        "sha256": "f1a4326266aada65b307dac05161a9d02d3dba4fb08b50cb26e3c24cc8a86e97",
+        "sameByteSourcePaths": ["Copyright.txt"]
+      },
+      "doc/cmake/cmcurl/COPYING": {
+        "bytes": 1088,
+        "sha256": "6fd1a1c008b5ef4c4741dd188c3f8af6944c14c25afa881eb064f98fb98358e7",
+        "sameByteSourcePaths": ["Utilities/cmcurl/COPYING"]
+      },
+      "doc/cmake/cmlibarchive/COPYING": {
+        "bytes": 3116,
+        "sha256": "e1e3d4ba9d0b0ccba333b5f5539f7c6c9a3ef3d57a96cd165d2c45eaa1cd026d",
+        "sameByteSourcePaths": ["Utilities/cmlibarchive/COPYING"]
+      },
+      "doc/cmake/cmliblzma/COPYING": {
+        "bytes": 2775,
+        "sha256": "bcb02973ef6e87ea73d331b3a80df7748407f17efdb784b61b47e0e610d3bb5c",
+        "sameByteSourcePaths": ["Utilities/cmliblzma/COPYING"]
+      },
+      "doc/cmake/cmlibrhash/COPYING": {
+        "bytes": 736,
+        "sha256": "953e55838353335148c90b5a38a4894292680b1d4c37228ffddddbf18ce54bf5",
+        "sameByteSourcePaths": ["Utilities/cmlibrhash/COPYING"]
+      },
+      "doc/cmake/cmlibuv/LICENSE": {
+        "bytes": 3143,
+        "sha256": "6d20216ae022fbeed23916f48508fd807ece3d8464992330643b0e64e5c0c24b",
+        "sameByteSourcePaths": ["Utilities/cmlibuv/LICENSE"]
+      },
+      "doc/cmake/cmnghttp2/COPYING": {
+        "bytes": 1156,
+        "sha256": "6b94f3abc1aabd0c72a7c7d92a77f79dda7c8a0cb3df839a97890b4116a2de2a",
+        "sameByteSourcePaths": ["Utilities/cmnghttp2/COPYING"]
+      },
+      "doc/cmake/cmsys/Copyright.txt": {
+        "bytes": 1813,
+        "sha256": "7aa92ae0b86f73f81947d177639556fe7f8ea42a74762ecdf563e3daf7106a40",
+        "sameByteSourcePaths": ["Source/kwsys/Copyright.txt"]
+      },
+      "doc/cmake/cmzlib/Copyright.txt": {
+        "bytes": 1037,
+        "sha256": "4ea4d30188bbd4d7b5b39561c0d7fbbd593c789ff139f7e4956bb8d78cc564e1",
+        "sameByteSourcePaths": ["Utilities/cmzlib/Copyright.txt"]
+      },
+      "doc/cmake/cmzstd/LICENSE": {
+        "bytes": 1530,
+        "sha256": "2c1a7fa704df8f3a606f6fc010b8b5aaebf403f3aeec339a12048f1ba7331a0b",
+        "sameByteSourcePaths": ["Utilities/cmzstd/LICENSE"]
+      }
+    },
+    "historicalReleaseBuildVerified": false
+  },
+  "ninjaBootstrap": {
+    "selectedArchive": {
+      "name": "ninja-1.12.1.chromium.4.zip",
+      "bytes": 182403,
+      "sha256": "3f1f1cc0f69a1bcfdf67fb6c2bc7419b1dd812bb8d0e79afa9bfa8a3553b5082",
+      "url": "https://chrome-infra-packages.appspot.com/dl/infra/3pp/tools/ninja/linux-amd64/+/version:2@1.12.1.chromium.4"
+    },
+    "instance": "Px8cwPaaG8_fZ_tsK8dBmx3YEruNDnmvqb-oo1U7UIIC",
+    "cipdVersion": "version:2@1.12.1.chromium.4",
+    "cipdVersionUrl": "https://chrome-infra-packages.appspot.com/p/infra/3pp/tools/ninja/linux-amd64/+/version:2@1.12.1.chromium.4",
+    "archiveMembers": {
+      ".cipdpkg/manifest.json": {
+        "bytes": 110,
+        "sha256": "f11cac27435e65b358eb1f8f809bc74e1fb02d988cb7fbb302a9275e916dc889"
+      },
+      "COPYING": {
+        "bytes": 11358,
+        "sha256": "eb7e9ab9690124c5c9f42bdc81383d886a3dede26345b6ed15bbad7caf81f7ea"
+      },
+      "README.chromium": {
+        "bytes": 429,
+        "sha256": "1fe89ec10494f9bc4be9ff5279f73bf9879d1971080748a8e1be57423654866e"
+      },
+      "ninja": {
+        "bytes": 416480,
+        "sha256": "09f0e5a8a2cf762b24b4d3ed464ffb2529e650d2efc36bab31da36aa93791efc"
+      }
+    },
+    "observedUpstreamTagCommit": "2daa09ba270b0a43e1929d29b073348aa985dfaa",
+    "copiedLicenseMatchesObservedUpstreamSource": true,
+    "metadataApiReceipt": {
+      "name": "ninja-cipd-list-metadata.raw",
+      "bytes": 239916,
+      "sha256": "81498dc14be3cfb6caa23103d134d5afabae60a51953e7ed6fc99557aa737fe4"
+    },
+    "attachedStatements": [
+      {
+        "key": "luci-slsa-vsa",
+        "fingerprint": "050a8005117e64676cc219dff8783445",
+        "attachedAt": "2025-10-22T16:25:16.859894Z",
+        "envelope": {
+          "name": "ninja-cipd-050a8005117e64676cc219dff8783445.dsse.json",
+          "bytes": 1396,
+          "sha256": "8c0aef5d3862d6f1802358c0e3697f7a3374592b5a0f83b070060ec4591b5c8b"
+        },
+        "predicateType": "https://slsa.dev/verification_summary/v1",
+        "verificationKeysDeclared": [
+          "keystore://76574:prod:vsa_signing_public_key"
+        ],
+        "signatureIndependentlyVerified": false,
+        "claimedVerificationResult": "FAILED",
+        "claimedVerifiedLevels": [
+          "BCID_L_FAILED",
+          "SLSA_BUILD_LEVEL_0",
+          "FAILED"
+        ]
+      },
+      {
+        "key": "luci-slsa-VSA",
+        "fingerprint": "094ac303b5883c07adf766a601301c8d",
+        "attachedAt": "2025-09-27T07:20:01.143552Z",
+        "envelope": {
+          "name": "ninja-cipd-094ac303b5883c07adf766a601301c8d.dsse.json",
+          "bytes": 1392,
+          "sha256": "a3a6c0033a52338ee493e4553730a3fa898223a09806897c9d1769647b3d35d0"
+        },
+        "predicateType": "https://slsa.dev/verification_summary/v1",
+        "verificationKeysDeclared": [
+          "keystore://76574:prod:vsa_signing_public_key"
+        ],
+        "signatureIndependentlyVerified": false,
+        "claimedVerificationResult": "PASSED",
+        "claimedVerifiedLevels": ["BCID_L0", "SLSA_BUILD_LEVEL_0"]
+      },
+      {
+        "key": "provenance",
+        "fingerprint": "fe407d71b6884735b694c9a55115ac2d",
+        "attachedAt": "2024-06-21T04:16:13.301716Z",
+        "envelope": {
+          "name": "ninja-cipd-fe407d71b6884735b694c9a55115ac2d.dsse.json",
+          "bytes": 176636,
+          "sha256": "2fd04de9cf8ff89494e88ae79afb54ef75426b5b298946006040515b2e18a7dd"
+        },
+        "predicateType": "https://slsa.dev/provenance/v0.2",
+        "verificationKeysDeclared": [
+          "gcpkms://projects/chops-kms/locations/global/keyRings/chrome-official/cryptoKeys/official-signing-key/cryptoKeyVersions/1"
+        ],
+        "signatureIndependentlyVerified": false,
+        "claimedRecipeEntryPoint": "3pp",
+        "claimedBuildStarted": "2024-06-21 04:13:14.873501 +0000 UTC",
+        "claimedBuildFinished": "2024-06-21 04:16:13.123306652 +0000 UTC",
+        "claimedMaterialsEntries": 933
+      }
+    ],
+    "authenticOriginalProducerBuildVerified": false
+  }
+}

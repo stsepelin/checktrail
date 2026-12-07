@@ -358,6 +358,14 @@ The A06 sentence "Earlier Rust 1.90 evidence does not substitute for this
 producer" stays: it excludes earlier evidence and selects nothing. A selection
 source found later restores an entry through another explicit plan update.
 
+**Revision (2026-12-07): emsdk Python distribution inputs.** Row E11 now
+includes the seven wheel distributions physically present in the selected Python
+3.13.3 archive and the OpenSSL 3.5.0 and liblzma 5.8.1 versions identified in its
+ARM64 extensions. The shipped license measurements and original packaging
+recipe are in the [emsdk Node and Python record](measurements/emsdk4015-node22-python313-inputs-2026-12-07.json).
+Historical Homebrew archives, builder execution and remaining notice joins stay
+open under A12.
+
 ## 5. Execution and failure policy
 
 1. **Use stock hosted infrastructure.** Linux uses Ubuntu 26.04; keep the existing

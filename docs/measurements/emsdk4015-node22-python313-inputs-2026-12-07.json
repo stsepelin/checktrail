@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A12",
+  "rows": ["E6", "E11"],
+  "custodyReceipt": "node22-emsdk-inputs-2026-12-07",
+  "node": {
+    "release": "https://nodejs.org/en/blog/release/v22.16.0",
+    "keyring": {
+      "url": "https://raw.githubusercontent.com/nodejs/release-keys/481637f813e912c4aa3622d7964ab426c97b8e8d/gpg/pubring.kbx",
+      "name": "publisher-keyring.kbx",
+      "bytes": 95960,
+      "sha256": "610b8d249da3d5733f5a128def2dd0294dbbf5b5713e6ca2529db8db419dee00"
+    },
+    "verifiedReleaseAndTagSignerFingerprint": "C0D6248439F1D5604AAFFB4021D900FFDB233756",
+    "checksumList": {
+      "url": "https://nodejs.org/dist/v22.16.0/SHASUMS256.txt",
+      "name": "SHASUMS256.txt",
+      "bytes": 3777,
+      "sha256": "e1f5ad5e2a5654721e7b89d84d27f406e582c46ca0b5cde304c5dcdd7bab8b31"
+    },
+    "checksumListSignature": {
+      "url": "https://nodejs.org/dist/v22.16.0/SHASUMS256.txt.sig",
+      "name": "SHASUMS256.txt.sig",
+      "bytes": 566,
+      "sha256": "0cc41c503d4ed79f3c928db67698149cd0db5a6058c428cf665062039b4451c4"
+    },
+    "signedTag": {
+      "object": "665c462b76b7428c64bcee76a67e27ee75aa4e97",
+      "commit": "9774069718d9f80578079d252dddf37ae6fd550d",
+      "url": "https://api.github.com/repos/nodejs/node/git/tags/665c462b76b7428c64bcee76a67e27ee75aa4e97"
+    },
+    "mutationControls": {
+      "checksumEdit": "BADSIG",
+      "checksumOriginal": "VALIDSIG",
+      "tagTargetEdit": "BADSIG",
+      "tagOriginal": "VALIDSIG"
+    },
+    "signedSourceArchive": {
+      "url": "https://nodejs.org/dist/v22.16.0/node-v22.16.0.tar.xz",
+      "bytes": 48547612,
+      "name": "node-v22.16.0.tar.xz",
+      "publisherFilename": "node-v22.16.0.tar.xz",
+      "sha256": "720894f323e5c1ac24968eb2676660c90730d715cb7f090be71a668662a17c37"
+    },
+    "noticeAndVendoredFileComparison": {
+      "name": "notice-and-vendored-file-comparison.json",
+      "bytes": 279223,
+      "sha256": "b4d67a1fbf4d1a2d67aac4e8b511adff18346f006e687ef813b59712d71fd42e"
+    },
+    "sdkArchives": {
+      "darwin-arm64": {
+        "archive": {
+          "bytes": 47716750,
+          "name": "emsdk-darwin-arm64.tar.gz",
+          "publisherFilename": "node-v22.16.0-darwin-arm64.tar.gz",
+          "sha256": "1d7f34ec4c03e12d8b33481e5c4560432d7dc31a0ef3ff5a4d9a8ada7cf6ecc9"
+        },
+        "selectedUrl": "https://storage.googleapis.com/webassembly/emscripten-releases-builds/deps/node-v22.16.0-darwin-arm64.tar.gz?generation=1748537245520779",
+        "signedPublisherUrl": "https://nodejs.org/dist/v22.16.0/node-v22.16.0-darwin-arm64.tar.gz",
+        "nodeBinary": {
+          "bytes": 110503408,
+          "sha256": "a45751fbfe88440bebff63cd44814e4ed6deb642bc3e3c4a14c4f8ae0ed9e019"
+        },
+        "namedNoticeOrAttributionMembersMatchingSource": 219,
+        "filenameMatchedCodeModulesExcluded": 1,
+        "shippedNpmAndCorepack": {
+          "corepack": {
+            "differentOrAbsentSamePath": [],
+            "name": "corepack",
+            "regularMembers": 54,
+            "samePathAndBytes": 54,
+            "version": "0.32.0"
+          },
+          "npm": {
+            "differentOrAbsentSamePath": [],
+            "name": "npm",
+            "regularMembers": 2379,
+            "samePathAndBytes": 2379,
+            "version": "10.9.2"
+          }
+        }
+      },
+      "linux-x64": {
+        "archive": {
+          "bytes": 30425588,
+          "name": "emsdk-linux-x64.tar.xz",
+          "publisherFilename": "node-v22.16.0-linux-x64.tar.xz",
+          "sha256": "f4cb75bb036f0d0eddf6b79d9596df1aaab9ddccd6a20bf489be5abe9467e84e"
+        },
+        "selectedUrl": "https://webassembly.storage.googleapis.com/emscripten-releases-builds/deps/node-v22.16.0-linux-x64.tar.xz",
+        "signedPublisherUrl": "https://nodejs.org/dist/v22.16.0/node-v22.16.0-linux-x64.tar.xz",
+        "nodeBinary": {
+          "bytes": 121509208,
+          "sha256": "8142d37c6f2f372ef040419e7a111a6baf17df89f8078d02447d6c639ae20c1d"
+        },
+        "namedNoticeOrAttributionMembersMatchingSource": 219,
+        "filenameMatchedCodeModulesExcluded": 1,
+        "shippedNpmAndCorepack": {
+          "corepack": {
+            "differentOrAbsentSamePath": [],
+            "name": "corepack",
+            "regularMembers": 54,
+            "samePathAndBytes": 54,
+            "version": "0.32.0"
+          },
+          "npm": {
+            "differentOrAbsentSamePath": [],
+            "name": "npm",
+            "regularMembers": 2379,
+            "samePathAndBytes": 2379,
+            "version": "10.9.2"
+          }
+        }
+      }
+    },
+    "publisherBuildExecutionVerified": false,
+    "checktrailOriginalSourceObservation": {
+      "runUrl": "https://github.com/stsepelin/checktrail/actions/runs/41281232556",
+      "runId": 41281232556,
+      "attempt": 1,
+      "head": "c5b7d3944f7fa66c19bc295b916f505de63235f2",
+      "jobId": 124773409273,
+      "jobConclusion": "success",
+      "recordedStages": [
+        {
+          "number": 7,
+          "name": "Observe original configure build and test-only commands",
+          "conclusion": "success",
+          "started_at": "2026-11-01T06:33:28Z",
+          "completed_at": "2026-11-01T08:33:19Z"
+        },
+        {
+          "number": 8,
+          "name": "Retain original outcomes and selected build output identities",
+          "conclusion": "success",
+          "started_at": "2026-11-01T08:33:19Z",
+          "completed_at": "2026-11-01T08:33:25Z"
+        }
+      ],
+      "checkedBuildAndTestCommandTerminalState": "selected-original-node-build-and-original-test-command-recorded",
+      "controllerLog": {
+        "name": "checktrail-41281232556-job.log",
+        "bytes": 25560,
+        "sha256": "73a759eb422670669de4a8781bfd77c909236a3c65601ce1783334b902dcfb70"
+      },
+      "recordedTransport": {
+        "artifactId": 13076178852,
+        "bytes": 275134436,
+        "sha256": "4a0aae157ac396ad25004b6a523c9c9ed142f3fd7ac3b52dfbacde0f1772bb2b",
+        "observedArtifactMetadataStatus": 404
+      },
+      "builtBinaryComparisonAvailable": false,
+      "perTestOutcomesAvailable": false,
+      "actualGccHeaderAndLinkInputSelectionVerified": false
+    }
+  },
+  "python": {
+    "selectedArchive": {
+      "name": "python-3.13.3-0-macos-arm64.tar.gz",
+      "bytes": 44280478,
+      "sha256": "2b0899d7ade9463b0c909ef23aeea27546a4f412637998d817a49718bc2bac19",
+      "url": "https://storage.googleapis.com/webassembly/emscripten-releases-builds/deps/python-3.13.3-0-macos-arm64.tar.gz?generation=1748456863463157",
+      "observedDecodedBytes": 126140928,
+      "observedDecodedSha256": "3a00567a59ae559c93edef63a27651c20d6b82535bfd6080aea172a37733631c"
+    },
+    "selectedRecipe": {
+      "url": "https://github.com/emscripten-core/emsdk/blob/389a68bc35dcff7ebae4614e1615099dafda00d1/scripts/update_python.py",
+      "script": {
+        "name": "emsdk-update_python.py.source",
+        "bytes": 7334,
+        "sha256": "78c1ce94bed0c65b3fe97c9e7ec90d6088617321b0aba95f3e907c15860cac09"
+      },
+      "observedSourceTreeArchive": {
+        "name": "emsdk-389a68bc.tar.gz",
+        "bytes": 203172,
+        "sha256": "cdaa3bc973c609d9b0b1dab72de52f0b60427e6b95e30eecf9ec014514dddc67"
+      },
+      "declaredCpythonTag": "v3.13.3",
+      "declaredMacosArm64Minimum": "11.0",
+      "declaredHomebrewInputs": ["openssl", "xz", "pkg-config"],
+      "wheelInstallDeclarations": [
+        "ensurepip --upgrade",
+        "requests==2.32.3",
+        "psutil==7.0.0"
+      ],
+      "producerExecutionVerified": false
+    },
+    "signedCpythonSource": {
+      "url": "https://www.python.org/ftp/python/3.13.3/Python-3.13.3.tar.xz",
+      "name": "Python-3.13.3.tar.xz",
+      "bytes": 22654240,
+      "sha256": "40f868bcbdeb8149a3149580bb9bfd407b3321cd48f0be631af955ac92c0e041",
+      "signature": {
+        "name": "Python-3.13.3.tar.xz.asc",
+        "bytes": 963,
+        "sha256": "4195ada13466fdb4e3ca71747bf25817135ba3d94d0aa282f0b75fc6bcd49865"
+      },
+      "pinnedKeyUrl": "https://github.com/Yhg1s.gpg",
+      "verifiedPrimaryFingerprint": "7169605F62C751356D054A26A821E680E5FA6305",
+      "oneByteEditedArchiveStatus": "BADSIG",
+      "restoredArchiveStatus": "VALIDSIG"
+    },
+    "installedPythonBinary": {
+      "bytes": 5424280,
+      "sha256": "051ecc026af314195484c2a8e3ae3de85db8a09ae7998d9cace75323e7a40d81"
+    },
+    "cpythonRootLicense": {
+      "bytes": 13809,
+      "installed": "lib/python3.13/LICENSE.txt",
+      "sha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb",
+      "source": "LICENSE"
+    },
+    "standardLibraryPythonFiles": {
+      "differentOrAbsentSamePath": [
+        "lib/python3.13/_sysconfigdata__darwin_darwin.py",
+        "lib/python3.13/config-3.13-darwin/python-config.py"
+      ],
+      "examined": 695,
+      "samePathAndBytes": 693
+    },
+    "installedPackages": [
+      {
+        "name": "certifi",
+        "version": "2025.4.26",
+        "wheelTags": ["py3-none-any"],
+        "namedPackageNotices": {
+          "certifi-2025.4.26.dist-info/licenses/LICENSE": {
+            "bytes": 989,
+            "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
+          }
+        },
+        "publisherWheelNoticeMatch": {
+          "bytes": 159618,
+          "filename": "certifi-2025.4.26-py3-none-any.whl",
+          "metadataUrl": "https://pypi.org/pypi/certifi/2025.4.26/json",
+          "namedNoticesMatch": true,
+          "sha256": "30350364dfe371162649852c63336a15c70c6510c2ad5015b21c2345311805f3",
+          "url": "https://files.pythonhosted.org/packages/4a/7e/3db2bd1b1f9e95f7cddca6d6e75e2f2bd9f51b1246e546d88addca0106bd/certifi-2025.4.26-py3-none-any.whl"
+        }
+      },
+      {
+        "name": "charset-normalizer",
+        "version": "3.4.2",
+        "wheelTags": ["cp313-cp313-macosx_10_13_universal2"],
+        "namedPackageNotices": {
+          "charset_normalizer-3.4.2.dist-info/licenses/LICENSE": {
+            "bytes": 1071,
+            "sha256": "6d0d41bfe170ac6c7dc248c9a63e254d0fb45a60d50a8257d0af92c6e249b887"
+          }
+        },
+        "publisherWheelNoticeMatch": {
+          "bytes": 199622,
+          "filename": "charset_normalizer-3.4.2-cp313-cp313-macosx_10_13_universal2.whl",
+          "metadataUrl": "https://pypi.org/pypi/charset-normalizer/3.4.2/json",
+          "namedNoticesMatch": true,
+          "sha256": "926ca93accd5d36ccdabd803392ddc3e03e6d4cd1cf17deff3b989ab8e9dbcf0",
+          "url": "https://files.pythonhosted.org/packages/ea/12/a93df3366ed32db1d907d7593a94f1fe6293903e3e92967bebd6950ed12c/charset_normalizer-3.4.2-cp313-cp313-macosx_10_13_universal2.whl"
+        }
+      },
+      {
+        "name": "idna",
+        "version": "3.10",
+        "wheelTags": ["py3-none-any"],
+        "namedPackageNotices": {
+          "idna-3.10.dist-info/LICENSE.md": {
+            "bytes": 1541,
+            "sha256": "a59f0b0ef3635874109a4461ca44ff7a70d50696e814767bfaf721d4c9b0db0f"
+          }
+        },
+        "publisherWheelNoticeMatch": {
+          "bytes": 70442,
+          "filename": "idna-3.10-py3-none-any.whl",
+          "metadataUrl": "https://pypi.org/pypi/idna/3.10/json",
+          "namedNoticesMatch": true,
+          "sha256": "946d195a0d259cbba61165e88e65941f16e9b36ea6ddb97f00452bae8b1287d3",
+          "url": "https://files.pythonhosted.org/packages/76/c6/c88e154df9c4e1a2a66ccf0005a88dfb2650c1dffb6f5ce603dfbd452ce3/idna-3.10-py3-none-any.whl"
+        }
+      },
+      {
+        "name": "pip",
+        "version": "25.0.1",
+        "wheelTags": ["py3-none-any"],
+        "namedPackageNotices": {
+          "pip-25.0.1.dist-info/AUTHORS.txt": {
+            "bytes": 11018,
+            "sha256": "1eace90552df4f5941b61a907e20e555e16483ae6127b650bef5a1a2af8102c0"
+          },
+          "pip-25.0.1.dist-info/LICENSE.txt": {
+            "bytes": 1093,
+            "sha256": "634300a669d49aeae65b12c6c48c924c51a4cdf3d1ff086dc3456dc8bcaa2104"
+          }
+        }
+      },
+      {
+        "name": "psutil",
+        "version": "7.0.0",
+        "wheelTags": ["cp36-abi3-macosx_11_0_arm64"],
+        "namedPackageNotices": {
+          "psutil-7.0.0.dist-info/LICENSE": {
+            "bytes": 1548,
+            "sha256": "b89c063b3786e28e0c0a38f1931db61fed35e69dd2a2966fbecffee0f46c8d10"
+          }
+        },
+        "publisherWheelNoticeMatch": {
+          "bytes": 239535,
+          "filename": "psutil-7.0.0-cp36-abi3-macosx_11_0_arm64.whl",
+          "metadataUrl": "https://pypi.org/pypi/psutil/7.0.0/json",
+          "namedNoticesMatch": true,
+          "sha256": "39db632f6bb862eeccf56660871433e111b6ea58f2caea825571951d4b6aa3da",
+          "url": "https://files.pythonhosted.org/packages/04/8b/30f930733afe425e3cbfc0e1468a30a18942350c1a8816acfade80c005c4/psutil-7.0.0-cp36-abi3-macosx_11_0_arm64.whl"
+        }
+      },
+      {
+        "name": "requests",
+        "version": "2.32.3",
+        "wheelTags": ["py3-none-any"],
+        "namedPackageNotices": {
+          "requests-2.32.3.dist-info/LICENSE": {
+            "bytes": 10142,
+            "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b"
+          }
+        },
+        "publisherWheelNoticeMatch": {
+          "bytes": 64928,
+          "filename": "requests-2.32.3-py3-none-any.whl",
+          "metadataUrl": "https://pypi.org/pypi/requests/2.32.3/json",
+          "namedNoticesMatch": true,
+          "sha256": "70761cfe03c773ceb22aa2f671b4757976145175cdfca038c02654d061d6dcc6",
+          "url": "https://files.pythonhosted.org/packages/f9/9b/335f9764261e915ed497fcdeb11df5dfd6f7bf257d4a6a2a686d80da4d54/requests-2.32.3-py3-none-any.whl"
+        }
+      },
+      {
+        "name": "urllib3",
+        "version": "2.4.0",
+        "wheelTags": ["py3-none-any"],
+        "namedPackageNotices": {
+          "urllib3-2.4.0.dist-info/licenses/LICENSE.txt": {
+            "bytes": 1093,
+            "sha256": "130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686"
+          }
+        },
+        "publisherWheelNoticeMatch": {
+          "bytes": 128680,
+          "filename": "urllib3-2.4.0-py3-none-any.whl",
+          "metadataUrl": "https://pypi.org/pypi/urllib3/2.4.0/json",
+          "namedNoticesMatch": true,
+          "sha256": "4e16665048960a0900c702d4a66415956a584919c03361cac9f1df5c5dd7e813",
+          "url": "https://files.pythonhosted.org/packages/6b/11/cc635220681e93a0183390e26485430ca2c7b5f9d33b15c74c2861cb8091/urllib3-2.4.0-py3-none-any.whl"
+        }
+      }
+    ],
+    "bundledEnsurepipWheel": {
+      "bytes": 1841526,
+      "differentOrAbsentSamePath": [],
+      "installedPipFiles": 431,
+      "installedPipFilesMatchWheel": 431,
+      "path": "Lib/ensurepip/_bundled/pip-25.0.1-py3-none-any.whl",
+      "sha256": "c46efd13b6aa8279f33f2864459c8ce587ea6a1a59ee20de055868d8f7688f7f",
+      "distInfoNamedNoticesMatch": true,
+      "vendoredNamedNoticeFilesMatching": 0
+    },
+    "observedStaticLibraryVersions": [
+      {
+        "member": "lib/python3.13/lib-dynload/_ssl.cpython-313-darwin.so",
+        "extension": {
+          "name": "_ssl.so",
+          "bytes": 5179176,
+          "sha256": "3bdaf1dc378513ba68083fd99cbe781897cfbf73a865501157d75670d9272bc5"
+        },
+        "embeddedVersionText": "OpenSSL 3.5.0 8 Apr 2025",
+        "signedUpstreamSource": {
+          "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.0/openssl-3.5.0.tar.gz",
+          "name": "openssl-3.5.0.tar.gz",
+          "bytes": 53136912,
+          "sha256": "344d0a79f1a9b08029b0744e2cc401a43f9c90acd1044d09a530b4885a8e9fc0",
+          "signature": {
+            "name": "openssl-3.5.0.tar.gz.asc",
+            "bytes": 833,
+            "sha256": "cdede0397099346374e8b31fcc5cc490e4a05205a7426eb34a02cf9800de044b"
+          },
+          "pinnedKeyUrl": "https://openssl-library.org/source/pubkeys.asc",
+          "verifiedPrimaryFingerprint": "BA5473A2B0587B07FB27CF2D216094DFD0CB81EF",
+          "oneByteEditedArchiveStatus": "BADSIG",
+          "restoredArchiveStatus": "VALIDSIG",
+          "namedSourceNotices": {
+            "ACKNOWLEDGEMENTS.md": {
+              "bytes": 159,
+              "sha256": "58dee45791f007ced048114717f86672778fe75c551827c57e760861446ce3c3"
+            },
+            "AUTHORS.md": {
+              "bytes": 1022,
+              "sha256": "b9f638dfc06b59c2d3b808186c3b30f713805a5db390f5b77b1703ac58acb83e"
+            },
+            "LICENSE.txt": {
+              "bytes": 10175,
+              "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+            },
+            "external/perl/Text-Template-1.56/LICENSE": {
+              "bytes": 18412,
+              "sha256": "9837f05336ef3cbacb6a96e1672a0426d81ad01191f214b8d48e22ca62338181"
+            },
+            "external/perl/Text-Template-1.56/t/author-pod-syntax.t": {
+              "bytes": 300,
+              "sha256": "305c657c6b73f10767a0ea286b8a73d693940f4cbb8b6a0a4d34e2b5a1c04635"
+            },
+            "external/perl/Text-Template-1.56/t/author-signature.t": {
+              "bytes": 431,
+              "sha256": "9a339818bc8fe7f23595b06538321f26436cb3318c81446d88cd8af2d2ff4806"
+            }
+          }
+        },
+        "arm64MachODefinedTextSymbols": [
+          "_OpenSSL_version",
+          "_OpenSSL_version_num"
+        ],
+        "machODynamicLibraryLoadCommands": ["/usr/lib/libSystem.B.dylib"]
+      },
+      {
+        "member": "lib/python3.13/lib-dynload/_lzma.cpython-313-darwin.so",
+        "extension": {
+          "name": "_lzma.so",
+          "bytes": 172072,
+          "sha256": "27d41fdf83f7d086fc5bdfb246bc9d7c851b968b1856a923727ab39e6e41a7c9"
+        },
+        "embeddedVersionText": "5.8.1",
+        "signedUpstreamSource": {
+          "url": "https://github.com/tukaani-project/xz/releases/download/v5.8.1/xz-5.8.1.tar.xz",
+          "name": "xz-5.8.1.tar.xz",
+          "bytes": 1461872,
+          "sha256": "0b54f79df85912504de0b14aec7971e3f964491af1812d83447005807513cd9e",
+          "signature": {
+            "name": "xz-5.8.1.tar.xz.sig",
+            "bytes": 566,
+            "sha256": "a2702a38d65b883b6de40c34a2c48f776a91a3287f48d7236a4ae146bcd6f375"
+          },
+          "pinnedKeyUrl": "https://tukaani.org/misc/lasse_collin_pubkey.txt",
+          "verifiedPrimaryFingerprint": "3690C240CE51B4670D30AD1C38EE757D69184620",
+          "oneByteEditedArchiveStatus": "BADSIG",
+          "restoredArchiveStatus": "VALIDSIG",
+          "namedSourceNotices": {
+            "AUTHORS": {
+              "bytes": 2146,
+              "sha256": "01e6df90d71d591f4307db3f397a5a4fac93b18533f5a3862156f1a0a7dc8610"
+            },
+            "COPYING": {
+              "bytes": 3119,
+              "sha256": "616a3ad264ce29b8f1cb97e53037b139d406899ca8d1f799651e17bfa09830b8"
+            },
+            "COPYING.0BSD": {
+              "bytes": 607,
+              "sha256": "0b01625d853911cd0e2e088dcfb743261034a091bb379246cb25a14cc4c74bf1"
+            },
+            "COPYING.GPLv2": {
+              "bytes": 18092,
+              "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+            },
+            "COPYING.GPLv3": {
+              "bytes": 35149,
+              "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+            },
+            "COPYING.LGPLv2.1": {
+              "bytes": 26530,
+              "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+            }
+          }
+        },
+        "arm64MachODefinedTextSymbols": [
+          "_lzma_version_number",
+          "_lzma_version_string"
+        ],
+        "machODynamicLibraryLoadCommands": ["/usr/lib/libSystem.B.dylib"]
+      }
+    ],
+    "actualHomebrewBuildInputsVerified": false,
+    "comparisonReceipt": {
+      "name": "python-installed-notice-joins.json",
+      "bytes": 9271,
+      "sha256": "6ce54fec62204dfa2108112249eacea9b2830768ffab93abd7668991b374c101"
+    }
+  },
+  "gateAComplete": false
+}
