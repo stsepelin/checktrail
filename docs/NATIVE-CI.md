@@ -1327,6 +1327,8 @@ engine and harness to a fresh build of the exact source. A skipped event in
 either cohort fails verification. This records the synthetic setup controls.
 Release acceptance, field-evaluation authorization and demonstrated quality
 have separate requirements.
+On ARM64, the log-packet digest covers the outer controller summary that
+contains the evaluation receipt.
 
 The Checktrail operator retains the replay under evidence ID
 `independent-evaluation-runtime-47807959011`. The measurement identifies the
@@ -1353,6 +1355,8 @@ offline installation. The replay compares the exact harness and rebuilt engine,
 checks the observed runtime identities, and rejects a skipped event in either
 cohort. These jobs exercise the resource and package upgrade fixtures. The
 final release candidate and its artifact closure remain open.
+On ARM64, the log-packet digest covers the outer controller summary that
+contains the resource-readiness receipt.
 
 The Checktrail operator retains the complete replay under evidence ID
 `resource-release-runtime-47807959011`. Verify `check.mjs` against the

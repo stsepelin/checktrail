@@ -4,8 +4,8 @@
   "analysisDate": "2026-12-07",
   "replayProgram": {
     "file": "check.mjs",
-    "bytes": 7833,
-    "sha256": "413c6ce46663ef896dacb4a74075abf38439783592be25b294a1801cd4580aec"
+    "bytes": 7884,
+    "sha256": "e7c9234345384f231ff68bcb68689dc129ee28646d1a1153562f1218923491b1"
   },
   "run": {
     "conclusion": null,
@@ -27,7 +27,7 @@
   },
   "custodyManifest": {
     "bytes": 1846,
-    "sha256": "d99fc481a003771fdea8a1e3711427db9939e6b3cdc709120c2f762560653e1b",
+    "sha256": "96ab7fc281aa33cf1b1497091bc5bef666367166a6855069679ae6862ad476f8",
     "evidenceId": "resource-release-runtime-47807959011",
     "access": "Checktrail operator-held evidence"
   },
@@ -118,10 +118,10 @@
         "bytes": 42616,
         "sha256": "9b9abaed422a2a9b58cfd47c7ea75d825591265aba4b12c23acab16835cca606"
       },
-      "packet": {
+      "logPacket": {
         "bytes": 13047,
         "sha256": "4a80065e85d6d05fe3260d75a58380a26d4681753570807374e0f3796d5a6b04",
-        "embeddedInArm64Summary": false
+        "kind": "resource-readiness-receipt"
       },
       "sourceCases": 9,
       "installedCases": 9,
@@ -170,10 +170,10 @@
         "bytes": 42613,
         "sha256": "949d81b680825f17b7ed3ee8d9884e36d4708cac64a52b69f1fec8df26b6d658"
       },
-      "packet": {
+      "logPacket": {
         "bytes": 13045,
         "sha256": "8488b370516e6470f2b3d1761f9ca84a840ebb36983ebe72469c309d33becdb7",
-        "embeddedInArm64Summary": false
+        "kind": "resource-readiness-receipt"
       },
       "sourceCases": 9,
       "installedCases": 9,
@@ -222,10 +222,10 @@
         "bytes": 47757,
         "sha256": "3e092e8529325de2baf204d5e4f6c633f156371a6d33fdabf7d4b1770991ea36"
       },
-      "packet": {
+      "logPacket": {
         "bytes": 13047,
         "sha256": "1c61f9aac9f085396d1cf4bf193fc78aa041e77438c4a4759e4916306a03a720",
-        "embeddedInArm64Summary": false
+        "kind": "resource-readiness-receipt"
       },
       "sourceCases": 9,
       "installedCases": 9,
@@ -273,10 +273,10 @@
         "bytes": 44964,
         "sha256": "55ba88e25a81ff5bf6c1ee49baf3f15160cf9609a5a1e46c9b1461e2164b62bb"
       },
-      "packet": {
+      "logPacket": {
         "bytes": 13003,
         "sha256": "34a6923010ba827aa66edd453a2baa8f0266efc01139abbd694bbc72eb86fc8f",
-        "embeddedInArm64Summary": false
+        "kind": "resource-readiness-receipt"
       },
       "sourceCases": 9,
       "installedCases": 9,
@@ -324,10 +324,10 @@
         "bytes": 46450,
         "sha256": "1fee8ce080204db9bdcbaf4df04cac3e7fc8477b84557d3e954823bd3c2801d3"
       },
-      "packet": {
+      "logPacket": {
         "bytes": 13001,
         "sha256": "e1470c6c2f9bcba2a9c48f5c567fa5e64aed5787b40a1f2798e56b3032e5163b",
-        "embeddedInArm64Summary": false
+        "kind": "resource-readiness-receipt"
       },
       "sourceCases": 9,
       "installedCases": 9,
@@ -375,10 +375,10 @@
         "bytes": 43605,
         "sha256": "ed1df7870ce9e1b580201d4ece618b972cdde9a86d5c374d5a0f01cdca5f23b9"
       },
-      "packet": {
+      "logPacket": {
         "bytes": 13001,
         "sha256": "2c0670ec3b4384b957b7c7c5a14de8a4bce6ff6afdcdc3491629c38d61582ae6",
-        "embeddedInArm64Summary": false
+        "kind": "resource-readiness-receipt"
       },
       "sourceCases": 9,
       "installedCases": 9,
@@ -427,10 +427,10 @@
         "bytes": 52719,
         "sha256": "fef95613f5111e0d39548e0f571219b3cb77a81b06b27f7d4d7a793e87fca030"
       },
-      "packet": {
+      "logPacket": {
         "bytes": 18305,
         "sha256": "d7adda20b5b9b3ac8104f7ab1a4bbede621c523d66378f5ad993bc88d3d82dec",
-        "embeddedInArm64Summary": true
+        "kind": "arm64-controller-summary"
       },
       "sourceCases": 9,
       "installedCases": 9,
@@ -478,10 +478,10 @@
         "bytes": 44841,
         "sha256": "bc2d250794fd757303d12b56c61ccde3cc26d030ea2a8be651b0a3ecb035283b"
       },
-      "packet": {
+      "logPacket": {
         "bytes": 12901,
         "sha256": "3aa63f744edc8fe1573fec16927a75faa89b06f7cdd82b6f3745b909ddb3db8c",
-        "embeddedInArm64Summary": false
+        "kind": "resource-readiness-receipt"
       },
       "sourceCases": 9,
       "installedCases": 9,

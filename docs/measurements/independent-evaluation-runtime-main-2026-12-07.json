@@ -4,14 +4,14 @@
   "analysisDate": "2026-12-07",
   "replayCustodyManifest": {
     "bytes": 473,
-    "sha256": "62a77ed65053affc91a49af307fa7d1595219f5dc2d72a75a530ea3a58dd963b",
+    "sha256": "9e055b91b0f5f632280dee8da9923e734fd9b0b5f15bb91b3926d647140df796",
     "evidenceId": "independent-evaluation-runtime-47807959011",
     "access": "Checktrail operator-held evidence"
   },
   "replayProgram": {
     "file": "ct-codex-a14-reconcile.mjs",
-    "bytes": 9096,
-    "sha256": "e4f3a685ea72b4d6bff43985126c77aea265118a3de80db783fb9c27e543a949"
+    "bytes": 9141,
+    "sha256": "a9435f531e45f97894f6f84d4d9fc8d7c185239b0e16a4bf27c42d70947d00b7"
   },
   "run": {
     "conclusion": null,
@@ -126,10 +126,10 @@
         "sourceLogLine": 613,
         "loggedAt": "2026-12-07T13:38:14.9684087Z"
       },
-      "controllerPacket": {
+      "logPacket": {
         "bytes": 20537,
         "sha256": "710a1321c53c4667d51ffe321eddcbd3c22bf79ed89a721295a01310cce7df78",
-        "embeddedInArm64Summary": false
+        "kind": "independent-evaluation-receipt"
       },
       "startedAt": "2026-12-07T13:37:49.234Z",
       "finishedAt": "2026-12-07T13:38:14.958Z",
@@ -178,10 +178,10 @@
         "sourceLogLine": 612,
         "loggedAt": "2026-12-07T13:40:11.4958522Z"
       },
-      "controllerPacket": {
+      "logPacket": {
         "bytes": 20541,
         "sha256": "75a64126a786abc5009303b2784174332e57facda072881d6ba8a70e736be1dd",
-        "embeddedInArm64Summary": false
+        "kind": "independent-evaluation-receipt"
       },
       "startedAt": "2026-12-07T13:39:38.010Z",
       "finishedAt": "2026-12-07T13:40:11.483Z",
@@ -230,10 +230,10 @@
         "sourceLogLine": 612,
         "loggedAt": "2026-12-07T13:40:29.3449710Z"
       },
-      "controllerPacket": {
+      "logPacket": {
         "bytes": 20541,
         "sha256": "5a5f8f3f458c91b01d8bfcf5b05e145477df24bcb616fefbe766e97f7682f5a8",
-        "embeddedInArm64Summary": false
+        "kind": "independent-evaluation-receipt"
       },
       "startedAt": "2026-12-07T13:40:02.204Z",
       "finishedAt": "2026-12-07T13:40:29.336Z",
@@ -282,10 +282,10 @@
         "sourceLogLine": 614,
         "loggedAt": "2026-12-07T12:20:35.7345250Z"
       },
-      "controllerPacket": {
+      "logPacket": {
         "bytes": 20444,
         "sha256": "1cbb25165d004651ee86c0a7e0541bb6eb3fe031bb7fb8b6c15e2d0d3bbcb741",
-        "embeddedInArm64Summary": false
+        "kind": "independent-evaluation-receipt"
       },
       "startedAt": "2026-12-07T12:20:10.097Z",
       "finishedAt": "2026-12-07T12:20:35.724Z",
@@ -334,10 +334,10 @@
         "sourceLogLine": 613,
         "loggedAt": "2026-12-07T12:29:47.4474090Z"
       },
-      "controllerPacket": {
+      "logPacket": {
         "bytes": 20449,
         "sha256": "fb312d979b04bca432e170096f160c1d17c75f21ad40c0cb3f9ad76a29d7924a",
-        "embeddedInArm64Summary": false
+        "kind": "independent-evaluation-receipt"
       },
       "startedAt": "2026-12-07T12:29:17.105Z",
       "finishedAt": "2026-12-07T12:29:47.435Z",
@@ -386,10 +386,10 @@
         "sourceLogLine": 614,
         "loggedAt": "2026-12-07T12:36:00.4128620Z"
       },
-      "controllerPacket": {
+      "logPacket": {
         "bytes": 20444,
         "sha256": "811e629c59bbe2a0b62a6aaa9f056c4e9d9517d625fba3dd5d7094f4928b1962",
-        "embeddedInArm64Summary": false
+        "kind": "independent-evaluation-receipt"
       },
       "startedAt": "2026-12-07T12:35:27.937Z",
       "finishedAt": "2026-12-07T12:36:00.397Z",
@@ -438,10 +438,10 @@
         "sourceLogLine": 598,
         "loggedAt": "2026-12-07T14:11:28.6303433Z"
       },
-      "controllerPacket": {
+      "logPacket": {
         "bytes": 2063173,
         "sha256": "8ec7146d957624cb139f5b790e0cb75418ec583427051bdb06e682c3bd93fd1e",
-        "embeddedInArm64Summary": true
+        "kind": "arm64-controller-summary"
       },
       "startedAt": "2026-12-07T14:04:49.641Z",
       "finishedAt": "2026-12-07T14:05:23.827Z",
@@ -490,10 +490,10 @@
         "sourceLogLine": 563,
         "loggedAt": "2026-12-07T12:32:01.8966948Z"
       },
-      "controllerPacket": {
+      "logPacket": {
         "bytes": 20422,
         "sha256": "d41fdcd6aaad37890e316e0aab7e46ea97cdd4e3184f5d57553e65894bdab8a4",
-        "embeddedInArm64Summary": false
+        "kind": "independent-evaluation-receipt"
       },
       "startedAt": "2026-12-07T12:27:37.123Z",
       "finishedAt": "2026-12-07T12:32:01.885Z",
