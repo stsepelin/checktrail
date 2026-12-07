@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "date": "2026-12-07",
-  "scope": "Material identity and scoped build and delivery evidence for W5, W11 and W12. A08 stays open.",
+  "scope": "Material identity and scoped build and delivery evidence for W5, W11, W12 and W14. A08 stays open.",
   "wasiSdkObservation": {
     "run": 47463490759,
     "attempt": 1,
@@ -34,7 +34,7 @@
       }
     },
     "embeddedCrateIdentitiesMatchingPublisher": 23,
-    "unlockedInstallScope": "The original command reran with Checktrail's offline registry. Its lock agrees with the reconstructed set. The historical publisher lock is unavailable.",
+    "unlockedInstallScope": "The original install command reran with Checktrail's offline registry. A separate offline lock-generation control matched the reconstructed set. Neither the replayed install resolution lock nor the historical publisher lock was captured.",
     "winsplitWindowsOnly": {
       "rootCrateSHA256": "baf08212b996e5acc1338cb354247de0d7cd82ada2e6568cdc5a662a998fddbd",
       "manifestSHA256": "e509760a0af251e2f3ec92b616a8759c60329f45598d96db2ff2afff6dbea013",
@@ -108,7 +108,7 @@
         "bundleFile": "wasi-sdk34-input-attestations-2026-12-07/reactor.jsonl"
       }
     ],
-    "scope": "Successful original build and publication job metadata at the release commit, three exact immutable release asset digest matches, and three independently verified publication attestations. Logs and original build archive are unavailable. The exact build environment and complete adapter notices remain open.",
+    "scope": "Original adapter build and provider packaging job metadata at the release commit, three exact immutable release asset digest matches, and three verified publication attestations. Logs and original build archive are unavailable. The build facet, exact build environment and complete adapter notices remain open.",
     "attestationReplay": {
       "artifact": "Use the named release asset or the exact regular WASM member from the checksum-pinned crate.",
       "command": "gh attestation verify <wasm-file> --repo bytecodealliance/wasmtime --bundle <bundle-file> --predicate-type https://slsa.dev/provenance/v1 --source-ref refs/tags/v46.0.3 --source-digest c5569e6aa03be8ac1a9343d39685a844155a2fc1 --signer-workflow bytecodealliance/wasmtime/.github/workflows/publish-artifacts.yml --deny-self-hosted-runners",
@@ -131,28 +131,52 @@
         "file": "cargo-1.96.0-aarch64-apple-darwin.tar.xz",
         "url": "https://static.rust-lang.org/dist/2026-05-28/cargo-1.96.0-aarch64-apple-darwin.tar.xz",
         "bytes": 8865716,
-        "sha256": "c042858192b7b6d66fe59b3bbbbd0f6e3cac6e8a478dc4cc091cde9eddea3c8b"
+        "sha256": "c042858192b7b6d66fe59b3bbbbd0f6e3cac6e8a478dc4cc091cde9eddea3c8b",
+        "detachedSignature": {
+          "sha256": "073e1b75ff32c447c4abda99209bcefeeee3306998a50d87f93c5418ed7a8d62",
+          "bytes": 801,
+          "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signatureTimestamp": "1779989555"
+        }
       },
       {
         "id": "rust-std",
         "file": "rust-std-1.96.0-aarch64-apple-darwin.tar.xz",
         "url": "https://static.rust-lang.org/dist/2026-05-28/rust-std-1.96.0-aarch64-apple-darwin.tar.xz",
         "bytes": 27477148,
-        "sha256": "439c4f71060b913e00db3a2e01340b2da0aa49978b843e36871f3250267c63f8"
+        "sha256": "439c4f71060b913e00db3a2e01340b2da0aa49978b843e36871f3250267c63f8",
+        "detachedSignature": {
+          "sha256": "d9ef507cd8c2b02138cc2ee6f7045ee3c4e8bb406b37f5b76386b72f2d610a69",
+          "bytes": 801,
+          "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signatureTimestamp": "1779989559"
+        }
       },
       {
         "id": "rustc",
         "file": "rustc-1.96.0-aarch64-apple-darwin.tar.xz",
         "url": "https://static.rust-lang.org/dist/2026-05-28/rustc-1.96.0-aarch64-apple-darwin.tar.xz",
         "bytes": 67773712,
-        "sha256": "1bb7b0bad1d2a42fc4173ede6dd460de2774fc1858a8369329d3e081e4e3426c"
+        "sha256": "1bb7b0bad1d2a42fc4173ede6dd460de2774fc1858a8369329d3e081e4e3426c",
+        "detachedSignature": {
+          "sha256": "48d95936bd6dcc6811862f4f2d49a50e6b55fc6cb84631e5946ee8b739078903",
+          "bytes": 801,
+          "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "signatureTimestamp": "1779989557"
+        }
       }
     ],
     "source": {
       "file": "rustc-1.96.0-src.tar.xz",
       "url": "https://static.rust-lang.org/dist/2026-05-28/rustc-1.96.0-src.tar.xz",
       "sha256": "b99ce16cdf0ecfc761b585ac84d131b46733465a02f8ecd0ff2de9713c62ee09",
-      "bytes": 241429160
+      "bytes": 241429160,
+      "detachedSignature": {
+        "sha256": "e5e87862304767e049d04785b3fdcf6879e06a60f2b61e8c80135350d29f9b9e",
+        "bytes": 801,
+        "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+        "signatureTimestamp": "1779989556"
+      }
     },
     "namedNoticeAssociations": [
       {
@@ -241,6 +265,67 @@
       }
     ],
     "noticeScope": "Two generated copyright reports and complete inline notice attribution remain open.",
-    "controls": "Changing the signed manifest date invalidated the signature. Restored bytes verified against the pinned Rust signing key."
+    "controls": "All four detached signatures independently verified against the pinned Rust signing key. Changing the signed manifest date invalidated its signature; the restored manifest verified again."
+  },
+  "w14": {
+    "repository": "bytecodealliance/wasm-tools",
+    "tag": "v1.257.0",
+    "head": "4a81bc1cf7be471dd04afa45f7d34c643e7e6d9b",
+    "directSelection": "Run 47463490759 reported five downloads in wasi-libc's external project for wasip2/wasip3 component embedding. The recipe used the v1.257.0 release URL without a hash check. The download bodies were not captured.",
+    "release": {
+      "id": 373199175,
+      "assetId": 521078607,
+      "publishedAt": "2026-08-19T16:32:49Z",
+      "immutable": true,
+      "assetUpdatedAt": "2026-08-19T16:32:47Z",
+      "file": "wasm-tools-1.257.0-aarch64-macos.tar.gz",
+      "bytes": 5149129,
+      "sha256": "f0a585f21ad3b1e8dedec2226fb5decebc2f0be20569b5372c7ce7ee30be23d5"
+    },
+    "build": {
+      "run": 32275667495,
+      "attempt": 1,
+      "job": 96142386662,
+      "event": "merge_group",
+      "originalLogsAvailable": false,
+      "originalJobArtifactCount": 0,
+      "recipePaths": ["ci/build-release-artifacts.sh", "ci/build-tarballs.sh"],
+      "recipeSha256": [
+        "bae85e6f9c35d5ac3ab7f48e3bde6ac5d94ae114e90c19e9320493f13b43c408",
+        "7afe9f755632bd00cffdd7c05b687bc508d718aa570652faa8add676f16204ec"
+      ]
+    },
+    "signedDelivery": {
+      "run": 32276495591,
+      "attempt": 1,
+      "job": 96145063498,
+      "workflow": ".github/workflows/publish.yml",
+      "sourceRef": "refs/heads/main",
+      "bundleFile": "wasi-sdk34-input-attestations-2026-12-07/wasm-tools.jsonl",
+      "bundleSha256": "9f94f398ca7f77da0edde06e4c8d8bc759667f4893a356e21eadba210af22243",
+      "buildProvenanceReplay": "gh attestation verify <archive> --repo bytecodealliance/wasm-tools --bundle <bundle-file> --predicate-type https://slsa.dev/provenance/v1 --source-ref refs/heads/main --source-digest 4a81bc1cf7be471dd04afa45f7d34c643e7e6d9b --signer-workflow bytecodealliance/wasm-tools/.github/workflows/publish.yml --deny-self-hosted-runners",
+      "releaseReplay": "gh release verify-asset v1.257.0 <archive> --repo bytecodealliance/wasm-tools"
+    },
+    "notices": [
+      {
+        "member": "wasm-tools-1.257.0-aarch64-macos/LICENSE-APACHE",
+        "sourcePath": "LICENSE-APACHE",
+        "bytes": 10847,
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+      },
+      {
+        "member": "wasm-tools-1.257.0-aarch64-macos/LICENSE-Apache-2.0_WITH_LLVM-exception",
+        "sourcePath": "LICENSE-Apache-2.0_WITH_LLVM-exception",
+        "bytes": 12243,
+        "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+      },
+      {
+        "member": "wasm-tools-1.257.0-aarch64-macos/LICENSE-MIT",
+        "sourcePath": "LICENSE-MIT",
+        "bytes": 1023,
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    ],
+    "scope": "The current publisher archive matches immutable release metadata and both signed publication statements. The three top-level license bodies match the release source. The original build output and historical downloaded bodies remain unbound."
   }
 }

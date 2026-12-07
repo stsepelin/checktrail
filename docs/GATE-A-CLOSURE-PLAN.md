@@ -553,6 +553,18 @@ These resolve R-WA5 and R-WA6 and correct W5. The carrier is
   Wasmtime 48.0.1 C API producer facet, the notice closure in A12 and rows for
   the new edges.
 
+### Decision (2026-12-07): Wasm Tools used by the WASI SDK
+
+A08's [original build record](measurements/wasi-sdk34-producer-2026-12-05.json)
+observed five downloads of Wasm Tools 1.257.0 aarch64-macos. The WASI SDK's
+selected wasi-libc recipe calls it to embed components in the wasip2 and wasip3
+sysroots. Section 4 includes this tool as row W14 in the
+[A02 reconciliation](GATE-A-A02-RECONCILIATION.md#wasi).
+The pinned publisher archive and named licenses are verified. The historical
+download bodies and original build facet remain open. The same recipe declares
+`wit-bindgen` 0.60.0 and `wkg` 0.15.0. Neither was downloaded or run in the
+observed build, so this decision adds no required producer row for them.
+
 ## 6. Final acceptance and reporting
 
 At each work session, resume the first open item whose dependencies and permissions
