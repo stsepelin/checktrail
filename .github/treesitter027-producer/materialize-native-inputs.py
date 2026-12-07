@@ -115,7 +115,8 @@ def prepare(archives,rows,destination):
    if not row['materialization'].get('originalInstallerOnly'):need(digest(archives[row['id']])==row['sha256'],'Original archive changed during materialization')
   # Publish while the stage is still writable, then lock it: macOS 15 refuses a
   # non-root rename of a directory its owner cannot write.
-  os.rename(stage,destination);destination.chmod(0o555);return {'materialized':True,'ownerUID':os.getuid(),'allSourceAndSDKCodeUnexecuted':True,'nativeExecutionGranted':False,'bounds':bounds,'files':ledger}
+  # From here this invocation's tree lives at destination, and cleanup follows it.
+  os.rename(stage,destination);stage=destination;destination.chmod(0o555);return {'materialized':True,'ownerUID':os.getuid(),'allSourceAndSDKCodeUnexecuted':True,'nativeExecutionGranted':False,'bounds':bounds,'files':ledger}
  except BaseException:
   if stage.exists():
    # Entries cannot be removed from a read-only directory, the stage included.

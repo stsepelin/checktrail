@@ -196,6 +196,13 @@ class EntryPoints(unittest.TestCase):
   with patch.object(E.C,'run_context',lambda env:('137','1')),patch.object(E.C,'namespace',lambda env:work),patch.object(E,'pack',side_effect=AssertionError('nothing to pack')),contextlib.redirect_stdout(io.StringIO()) as printed:
    self.assertEqual(1,E.main(['--work',str(work),'--nonce=a11-tree027-r2']))
   ready=json.loads(printed.getvalue());self.assertFalse(ready['encryptedCaptureReady']);self.assertFalse(ready['captureNamespaceCreated']);self.assertFalse(os.path.lexists(work))
+ def test_an_owned_namespace_proceeds_to_capture_staging(self):
+  E=self.module();work=self.root/'checktrail-tree027-137-1';env={'GITHUB_RUN_ID':'137','GITHUB_RUN_ATTEMPT':'1'};seen=[]
+  class Staged(Exception):pass
+  def stage(w,e):seen.append((w,e));raise Staged()
+  with patch.object(E.C,'run_context',lambda e:('137','1')),patch.object(E.C,'owned_marker',lambda w,e:{'work':str(w)}),patch.object(E.C,'stage_capture',stage):
+   with self.assertRaises(Staged):E.capture(work,env,'a11-tree027-r2')
+  self.assertEqual([(work,env)],seen)
  def test_a_nonce_with_a_leading_hyphen_reaches_capture_as_one_argument(self):
   E=self.module();seen=[]
   with patch.object(E,'capture',lambda work,env,nonce:seen.append(nonce) or {'encryptedCaptureReady':True}),contextlib.redirect_stdout(io.StringIO()):self.assertEqual(0,E.main(['--work','/private/tmp/checktrail-tree027-1-1','--nonce=-release1']))
