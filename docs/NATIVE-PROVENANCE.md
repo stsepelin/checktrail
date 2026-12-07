@@ -115,9 +115,24 @@ verifies the eight source and installed receipt pairs from the exact `a6313d31`
 main revision. Each pair accounts for all nine required callbacks in both
 cohorts. The replay compares the emitted engine and test trees with a fresh
 build of that revision, and binds each hosted image to its original job log.
-The ARM64 receipt's inner container is recorded separately from its Ubuntu
-host. Final candidate acceptance, upstream producer closure and original
+The ARM64 receipt's inner container digest matches the BuildKit export for the
+provenance image. The Ubuntu host identity comes from the same job's runner
+image log. Final candidate acceptance, upstream producer closure and original
 notice coverage are still open.
+
+The Checktrail operator retains the original receipt ZIPs, job logs, replay
+program and digest-pinned manifest under evidence ID
+`native-provenance-runtime-47807959011`. The Actions artifacts expire after
+seven days. To replay from operator custody, verify the supplied manifest and
+program hashes against the measurement and put the retained bundle in `CUSTODY`.
+Use a clean worktree at the measurement's `sourceBinding.gitHead` with its exact
+locked dependencies installed. Build the first-party code and read the retained
+packets with these commands.
+
+```sh
+node node_modules/typescript/bin/tsc
+node "$CUSTODY/ct-codex-native-provenance-replay.mjs" "$PWD" "$CUSTODY"
+```
 
 The source controller now observes the repository's literal TypeScript build in a
 fresh temporary output directory before acceptance. It binds all current `src`

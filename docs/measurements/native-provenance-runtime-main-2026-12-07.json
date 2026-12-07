@@ -3,22 +3,26 @@
   "profile": "checktrail-native-provenance-selected-main-runtime-reconciliation",
   "analysisDate": "2026-12-07",
   "custodyManifest": {
-    "bytes": 4921,
-    "sha256": "17bc15cf9cae3294fb5dadd74e13ae22c3e72c9b55842b642be647d8464417d2"
+    "bytes": 4922,
+    "sha256": "e54e4acd4bc1a99d78cc3ba0e5017e7bd494d947fb3ea615edc70cab76456c2c",
+    "access": "Checktrail operator-held evidence",
+    "evidenceId": "native-provenance-runtime-47807959011"
   },
   "replayProgram": {
-    "bytes": 8975,
-    "sha256": "257bcc5a3aa55fc574cf1a8c0a2a26a5e1f9cd2f7373b42f20b3501703ff6010"
+    "bytes": 10275,
+    "sha256": "1203facc034e1f02ef3e10eac58d40c562d94368a714a7a41f863eb6dcfd5552",
+    "file": "ct-codex-native-provenance-replay.mjs"
   },
   "method": {
     "githubArtifactTransportDigestRechecked": true,
     "exactGitSourceAndBuildInputsRechecked": true,
     "localTypeScriptBuildComparedToCapturedEngineAndTests": true,
     "hostedImageVersionMatchedToOriginalJobLog": true,
-    "arm64ContainerIdentityMatchedToJobLog": true,
     "changedSourceEventRejectedAsSkipped": true,
     "changedInstalledEventRejectedAsSkipped": true,
-    "sourceAndFreshInstalledCallbacksPerSlot": 9
+    "sourceAndFreshInstalledCallbacksPerSlot": 9,
+    "arm64BuildKitImageExportMatchedToReceipt": true,
+    "changedBuildKitImageExportRejectedWithReceiptEchoUnchanged": true
   },
   "run": {
     "conclusion": null,
@@ -156,6 +160,7 @@
           "sha256": "e6addded703a45d4a4505663e6a5fc97dd2912fe7305c9c5a789ab18abaedab0"
         }
       },
+      "buildKitImageExport": null,
       "source": {
         "cases": 9,
         "status": "passed",
@@ -221,6 +226,7 @@
           "sha256": "47125533287f499b063baa6887809cfc294596468fe8829593e231b2d96840dc"
         }
       },
+      "buildKitImageExport": null,
       "source": {
         "cases": 9,
         "status": "passed",
@@ -286,6 +292,7 @@
           "sha256": "a9212a07fc901f08d5c7f0f3ed2120f0875146aa2cdacc3303c3d82e0b8bc8fe"
         }
       },
+      "buildKitImageExport": null,
       "source": {
         "cases": 9,
         "status": "passed",
@@ -350,6 +357,7 @@
           "sha256": "09c513c8dc9f6da340282c52a36c23a944a8e6442372245efa1a7f76cac2c477"
         }
       },
+      "buildKitImageExport": null,
       "source": {
         "cases": 9,
         "status": "passed",
@@ -414,6 +422,7 @@
           "sha256": "9071b5de33dc36ae55a1a1c28ba09af21b91263a750f86cc7a5cde5cbcbc40a6"
         }
       },
+      "buildKitImageExport": null,
       "source": {
         "cases": 9,
         "status": "passed",
@@ -478,6 +487,7 @@
           "sha256": "d980840a43f65bbee973954f4163add04ff472bd980bdd1700e8171b1eca2113"
         }
       },
+      "buildKitImageExport": null,
       "source": {
         "cases": 9,
         "status": "passed",
@@ -543,6 +553,10 @@
           "sha256": "433d045972ef207f958bba2637a6827f2a1d511b7ab15d80fdddd2aa63244eb6"
         }
       },
+      "buildKitImageExport": {
+        "digest": "sha256:95e3a7648ec85b33e1c920f9cc7d7746615d2564d9870f5dae2492ac6e8a7269",
+        "lineNumber": 280
+      },
       "source": {
         "cases": 9,
         "status": "passed",
@@ -607,6 +621,7 @@
           "sha256": "129212e00651e7e3c68a7078cd6e88c51846b90e0f2b33f1074212054e62763f"
         }
       },
+      "buildKitImageExport": null,
       "source": {
         "cases": 9,
         "status": "passed",
