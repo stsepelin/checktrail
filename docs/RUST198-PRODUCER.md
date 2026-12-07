@@ -316,20 +316,21 @@ The selection covers `rustc`, `cargo` and `rust-std` on x86-64 GNU/Linux and on
 arm64 GNU/Linux and musl, plus arm64 GNU/Linux Clippy and Rustfmt and the
 `wasm32-unknown-unknown` standard library. The replay rejects a one-byte
 change to a staged Rustfmt license body in a valid tar stream. The original
-stream passes again. All 47 named notice occurrences selected by the replay
-match a named file in the corresponding signed source archive. Common license
-texts can match multiple source paths. The source path in each record is one
-byte-equal example.
+stream passes again. Of 53 named notice occurrences, 47 match a named file in
+the signed source. The other six are copies of two generated copyright
+reports. Both report hashes match the reports in the earlier Rust 1.98.0
+[copyright report comparison](measurements/rust-copyright-source-joins-2026-12-07.json).
+Common license texts can match multiple source paths. The source path in
+each record is one byte-equal example.
 
 The signed source's `src/stage0` pins the July 16, 2026 Rust 1.97.1 manifest
 and six Linux bootstrap archive candidates for `rustc`, `cargo` and `rust-std`.
 The two GNU/Linux host triples come from the selected build recipes. The
 record compares the six downloaded archive hashes against the stage0 pins and
-the separately verified signed manifest. Of the 26 named notice
-occurrences, 24 match files in the signed 1.97.1 source. The other two are
-identical copies of the generated `COPYRIGHT-library.html` report. Their
-SHA-256 matches the macOS 1.97.1 report covered by the earlier
-[copyright report comparison](measurements/rust-copyright-source-joins-2026-12-07.json).
+the separately verified signed manifest. Of 28 named notice occurrences,
+24 match files in the signed 1.97.1 source. The other four are two copies each
+of `COPYRIGHT.html` and `COPYRIGHT-library.html`. Their hashes match the
+macOS 1.97.1 reports in the earlier comparison.
 
 The four original job-log endpoints returned HTTP 410. Step timings and
 conclusions come from retained GitHub job metadata. Actual transitive tool
@@ -347,6 +348,8 @@ uses GnuPG, `jq` and Python 3.9 or newer.
 ```sh
 RECORD=docs/measurements/rust1981-original-publisher-ci-2026-12-07.json
 RESULTS=$(mktemp -d "$RESULTS_ROOT/rust-r7.XXXXXXXX") &&
+  PROGRAM_SHA256=$(shasum -a 256 "$CUSTODY/replay.sh" | cut -d' ' -f1) &&
+  test "$PROGRAM_SHA256" = "$(jq -er .replayProgramSha256 "$RECORD")" &&
   bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RESULTS" &&
   REPLAY_SHA256=$(shasum -a 256 "$RESULTS/measurement.json" | cut -d' ' -f1) &&
   test "$REPLAY_SHA256" = "$(jq -er .replaySha256 "$RECORD")" &&

@@ -44,7 +44,7 @@
     "bytes": 242787896,
     "sha256": "0ed06fdaffd4722a7702e0b4eebfafc897ab8f513e8e1b247cdd7e5c6df6ded2"
   },
-  "bootstrapNamedNoticeCount": 26,
+  "bootstrapNamedNoticeCount": 28,
   "bootstrapNamedNoticeSourceMatches": 24,
   "stage0": {
     "bytes": 54643,
@@ -78,6 +78,13 @@
           "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
           "exampleNamedSourceFile": "LICENSE-MIT",
           "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.97.1-x86_64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT.html",
+          "bytes": 15287199,
+          "sha256": "0f5145af4007e81334d8d9777460e7a0c56f6e6bf33fe85159ccf6053ba098c6",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
         },
         {
           "member": "rustc-1.97.1-x86_64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT-library.html",
@@ -196,6 +203,13 @@
           "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
           "exampleNamedSourceFile": "LICENSE-MIT",
           "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.97.1-aarch64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT.html",
+          "bytes": 15287199,
+          "sha256": "0f5145af4007e81334d8d9777460e7a0c56f6e6bf33fe85159ccf6053ba098c6",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
         },
         {
           "member": "rustc-1.97.1-aarch64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT-library.html",
@@ -391,7 +405,7 @@
     }
   },
   "matchedDecompressedArchiveCount": 12,
-  "namedNoticeCount": 47,
+  "namedNoticeCount": 53,
   "namedNoticeSourceMatches": 47,
   "archives": [
     {
@@ -431,6 +445,20 @@
           "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
           "exampleNamedSourceFile": "LICENSE-MIT",
           "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.98.1-x86_64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT.html",
+          "bytes": 15380909,
+          "sha256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
+        },
+        {
+          "member": "rustc-1.98.1-x86_64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "bytes": 1512520,
+          "sha256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
         }
       ]
     },
@@ -572,6 +600,20 @@
           "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
           "exampleNamedSourceFile": "LICENSE-MIT",
           "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-musl/rustc/share/doc/rust/COPYRIGHT.html",
+          "bytes": 15380909,
+          "sha256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
+        },
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-musl/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "bytes": 1512520,
+          "sha256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
         }
       ]
     },
@@ -713,6 +755,20 @@
           "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
           "exampleNamedSourceFile": "LICENSE-MIT",
           "byteEqualSourceCandidateCount": 1
+        },
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT.html",
+          "bytes": 15380909,
+          "sha256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
+        },
+        {
+          "member": "rustc-1.98.1-aarch64-unknown-linux-gnu/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "bytes": 1512520,
+          "sha256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6",
+          "exampleNamedSourceFile": null,
+          "byteEqualSourceCandidateCount": 0
         }
       ]
     },
@@ -958,6 +1014,6 @@
   "originalTransitiveUseTraced": false,
   "gateAComplete": false,
   "replayProgramSha256": "f33ce4aaf7c4cd342e91d3460be6ec20680b1fe12383d031facd0a4237415bf3",
-  "custodyManifestSha256": "d6127f808c4ed51f1c12bbf9efd8803a6954e8d43253f8a28f5574d52011c21e",
-  "replaySha256": "1bec066784a3c4c96106359c7548b29dc7cfa2a2084bfa966cf5ef2803824862"
+  "custodyManifestSha256": "6820569d1a7afbecd65702affc2b1e8408eba66342cef55cff98fb3a7d6755ed",
+  "replaySha256": "13a9789c358156bc512d6f021a4bf5d700b915eb487c4bf941fab9098209e8cb"
 }
