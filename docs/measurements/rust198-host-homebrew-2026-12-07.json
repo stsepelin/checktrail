@@ -1,0 +1,878 @@
+{
+  "schemaVersion": 1,
+  "profile": "rust198-r5-recorded-homebrew-tool-joins",
+  "checktrailRun": 47777785353,
+  "checktrailRunAttempt": 1,
+  "originalReceiptZip": {
+    "bytes": 99657,
+    "sha256": "874b652755aff8d4b73e1d2c55352c8492ce55602f2c6d5d1df962b6a85f1884"
+  },
+  "originalPrepareSha256": "d11b9fc8992ecf7c0c532e75757f28b30389f0858f2f5d7b7241adc08dbbd560",
+  "runner": {
+    "macOS": "15.8.2",
+    "imageVersion": "20261130.0572.1"
+  },
+  "allRecordedToolNames": [
+    "ar",
+    "clang",
+    "clang++",
+    "cmake",
+    "git",
+    "hdiutil",
+    "ld",
+    "make",
+    "ninja",
+    "pkgbuild",
+    "python3",
+    "ranlib",
+    "strip",
+    "xar"
+  ],
+  "bottles": {
+    "cmake": {
+      "receiptExecutable": {
+        "bytes": 15185960,
+        "sha256": "7cf2c72965d1d236cf5aea47501aa7fad9c62b7a26cd1b0cb352a4f0866271ad"
+      },
+      "bottleExecutable": {
+        "path": "cmake/4.5.1/bin/cmake",
+        "bytes": 15185960,
+        "sha256": "7cf2c72965d1d236cf5aea47501aa7fad9c62b7a26cd1b0cb352a4f0866271ad"
+      },
+      "matchesRecordedTool": true,
+      "relocation": null,
+      "bottle": {
+        "name": "cmake--4.5.1.arm64_sequoia.bottle.tar.gz",
+        "bytes": 21092299,
+        "sha256": "4c539c1f95ed398d2eef8d3e8f0e5de3e96b918c6af91aa3ad337408adb26d7e"
+      },
+      "manifest": {
+        "bytes": 3617,
+        "sha256": "f69f150fc7496985db4d3a2cbc3fa6fd07c2ad8ea5b0dbecf49dcaac03b153f9"
+      },
+      "signer": {
+        "workflow": "https://github.com/Homebrew/homebrew-core/.github/workflows/publish-commit-bottles.yml@refs/heads/main",
+        "sourceCommit": "9fbf102c978388aded9ceac2aeaa2ed83bb1a133",
+        "invocation": "https://github.com/Homebrew/homebrew-core/actions/runs/44630884479/attempts/1",
+        "bundle": {
+          "bytes": 12913,
+          "sha256": "c998da175122dedfd31e90d84fc7983276666252075aac6a0c311eebbf02cc4a"
+        }
+      },
+      "formula": {
+        "path": "cmake/4.5.1/.brew/cmake.rb",
+        "bytes": 2185,
+        "sha256": "f12a85beb3e6bb6025f1209f45eb4a40d3a483f99c7100e39bf63c2fbce6ca57",
+        "declaredMainSourceSha256": "a79bf33cbe05686fdf79c2bbbcfe5e8e62ad16d3d540fa737cbedfeed41fb69e"
+      },
+      "sourceArchives": {
+        "cmake-4.5.1.tar.gz": {
+          "bytes": 13897760,
+          "sha256": "a79bf33cbe05686fdf79c2bbbcfe5e8e62ad16d3d540fa737cbedfeed41fb69e"
+        }
+      },
+      "notices": [
+        {
+          "path": "cmake/4.5.1/LICENSE.rst",
+          "bytes": 1498,
+          "sha256": "4382e7c1879ac90e3f101a395d23846fa4dbcaa1eed7265b43681e348754825d",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/LICENSE.rst"
+            }
+          ]
+        },
+        {
+          "path": "cmake/4.5.1/share/doc/cmake/LICENSE.rst",
+          "bytes": 1498,
+          "sha256": "4382e7c1879ac90e3f101a395d23846fa4dbcaa1eed7265b43681e348754825d",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/LICENSE.rst"
+            }
+          ]
+        },
+        {
+          "path": "cmake/4.5.1/share/doc/cmake/cmcppdap/NOTICE",
+          "bytes": 173,
+          "sha256": "3103ac74433b12f1728cc0e09babe67620c5e3ab15d79d222b49d5d226681a6c",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/Utilities/cmcppdap/NOTICE"
+            }
+          ]
+        },
+        {
+          "path": "cmake/4.5.1/share/doc/cmake/cmlibarchive/COPYING",
+          "bytes": 3089,
+          "sha256": "30e556b3959e3985d66efefec5eaac51d4995053caa1d3cffe6eb916f146f229",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/Utilities/cmlibarchive/COPYING"
+            }
+          ]
+        },
+        {
+          "path": "cmake/4.5.1/share/doc/cmake/cmliblzma/COPYING",
+          "bytes": 3885,
+          "sha256": "ee3b35b82f7bb0ba5fd9f13ca34ebbe757a59c05bfde5ab9d50ff4188ed33396",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/Utilities/cmliblzma/COPYING"
+            }
+          ]
+        },
+        {
+          "path": "cmake/4.5.1/share/doc/cmake/cmlibrhash/COPYING",
+          "bytes": 736,
+          "sha256": "953e55838353335148c90b5a38a4894292680b1d4c37228ffddddbf18ce54bf5",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/Utilities/cmlibrhash/COPYING"
+            }
+          ]
+        },
+        {
+          "path": "cmake/4.5.1/share/doc/cmake/cmlibuv/LICENSE",
+          "bytes": 1079,
+          "sha256": "16de0c32b265cb7d46a6d3bd614f259dd4d693a5e26b3407b04aae8d73041f0c",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/Utilities/cmlibuv/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "cmake/4.5.1/share/doc/cmake/cmrapidhash/LICENSE",
+          "bytes": 1056,
+          "sha256": "66bd64605a9dd4830c15ecdbef51ad0af49e467958e543fcd712c330646e7bfd",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/Utilities/cmrapidhash/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "cmake/4.5.1/share/doc/cmake/cmsys/Copyright.txt",
+          "bytes": 1813,
+          "sha256": "7aa92ae0b86f73f81947d177639556fe7f8ea42a74762ecdf563e3daf7106a40",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/Source/kwsys/Copyright.txt"
+            }
+          ]
+        },
+        {
+          "path": "cmake/4.5.1/share/doc/cmake/cmzstd/LICENSE",
+          "bytes": 1549,
+          "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+          "exactSourceMatches": [
+            {
+              "archive": "cmake-4.5.1.tar.gz",
+              "member": "cmake-4.5.1/Utilities/cmzstd/LICENSE"
+            }
+          ]
+        }
+      ]
+    },
+    "git": {
+      "receiptExecutable": {
+        "bytes": 3775712,
+        "sha256": "6f487a07ba5c4d48ebd60ebddac1fe723b01c02593673eaa4dc4acbf33be98f3"
+      },
+      "bottleExecutable": {
+        "path": "git/2.56.1/bin/git",
+        "bytes": 3775712,
+        "sha256": "31277c162026358be2d052d84c90c815af3a9ed614b36148f61aac52e48b0f18"
+      },
+      "matchesRecordedTool": false,
+      "relocation": {
+        "engine": "ruby-macho 7.0.0",
+        "prefix": "/opt/homebrew",
+        "executable": {
+          "bytes": 3775712,
+          "sha256": "8c6c33222c7828e845f74eeef86e5d7c59ec6f8f5d4dfc3d9f5429b7e0ae0955"
+        }
+      },
+      "bottle": {
+        "name": "git--2.56.1.arm64_sequoia.bottle.tar.gz",
+        "bytes": 24238324,
+        "sha256": "d83ae791d1e30d2b9c5541d4f84f46dc2867d0dc0a23ae765af404b84fe4eff5"
+      },
+      "manifest": {
+        "bytes": 21182,
+        "sha256": "1e59aa9e3d9c7b5e6036069a8b2d13ccfbdf5884e5f575aa4f05345fe0720430"
+      },
+      "signer": {
+        "workflow": "https://github.com/Homebrew/homebrew-core/.github/workflows/publish-commit-bottles.yml@refs/heads/main",
+        "sourceCommit": "159d9f4c2ee71cae525cae5f1ef7902b054dfb3e",
+        "invocation": "https://github.com/Homebrew/homebrew-core/actions/runs/43013275049/attempts/1",
+        "bundle": {
+          "bytes": 14893,
+          "sha256": "1dff4ade2b67d22ba21e9d63e1d6d0e6ed6a4bfde3ff47637b99ecbb0d8ea4f8"
+        }
+      },
+      "formula": {
+        "path": "git/2.56.1/.brew/git.rb",
+        "bytes": 8152,
+        "sha256": "5f2e6c785fdbcee30b9b1635e048b3ae62c61d934a0e9248b8e7a3a38739b174",
+        "declaredMainSourceSha256": "f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
+      },
+      "sourceArchives": {},
+      "notices": [
+        {
+          "path": "git/2.56.1/COPYING",
+          "bytes": 18765,
+          "sha256": "5b2198d1645f767585e8a88ac0499b04472164c0d2da22e75ecf97ef443ab32e",
+          "exactSourceMatches": []
+        },
+        {
+          "path": "git/2.56.1/share/git-core/contrib/subtree/COPYING",
+          "bytes": 17987,
+          "sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+          "exactSourceMatches": []
+        }
+      ]
+    },
+    "ninja": {
+      "receiptExecutable": {
+        "bytes": 370312,
+        "sha256": "a75ab11ced61c31783228dff8303975d62eb7e7761cbd12c537a95792a4fbc3f"
+      },
+      "bottleExecutable": {
+        "path": "ninja/1.13.2/bin/ninja",
+        "bytes": 370312,
+        "sha256": "a75ab11ced61c31783228dff8303975d62eb7e7761cbd12c537a95792a4fbc3f"
+      },
+      "matchesRecordedTool": true,
+      "relocation": null,
+      "bottle": {
+        "name": "ninja--1.13.2.arm64_sequoia.bottle.tar.gz",
+        "bytes": 160373,
+        "sha256": "700fe3bd75ca15b2778454947a215334a71997dcf92a3b644bfeb06f79c2508e"
+      },
+      "manifest": {
+        "bytes": 2056,
+        "sha256": "920876a8bda1a029ce8cc102037047f1ea8d97e337448e903791172fd97a4da4"
+      },
+      "signer": {
+        "workflow": "https://github.com/Homebrew/homebrew-core/.github/workflows/publish-commit-bottles.yml@refs/heads/main",
+        "sourceCommit": "c79c55eac9d38ef6e0b177dce8925eef03751ae3",
+        "invocation": "https://github.com/Homebrew/homebrew-core/actions/runs/19550367171/attempts/1",
+        "bundle": {
+          "bytes": 11938,
+          "sha256": "0ad91e89cd097d493d029ecfaee694221f0de91809b99896af7a50708d7329be"
+        }
+      },
+      "formula": {
+        "path": "ninja/1.13.2/.brew/ninja.rb",
+        "bytes": 1300,
+        "sha256": "42c86860b78e1688b26aec685e09c848662d35ce4789473a73b91fe8276d407c",
+        "declaredMainSourceSha256": "974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17"
+      },
+      "sourceArchives": {
+        "ninja-1.13.2-source-tag.tar.gz": {
+          "bytes": 292385,
+          "sha256": "974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17"
+        }
+      },
+      "notices": [
+        {
+          "path": "ninja/1.13.2/COPYING",
+          "bytes": 11358,
+          "sha256": "eb7e9ab9690124c5c9f42bdc81383d886a3dede26345b6ed15bbad7caf81f7ea",
+          "exactSourceMatches": [
+            {
+              "archive": "ninja-1.13.2-source-tag.tar.gz",
+              "member": "ninja-1.13.2/COPYING"
+            }
+          ]
+        }
+      ]
+    },
+    "python3": {
+      "receiptExecutable": {
+        "bytes": 34640,
+        "sha256": "fe4fd6c475964c108a2f4b105dcb46f849f4fc2c84d1b46f37443b0eb492fc38"
+      },
+      "bottleExecutable": {
+        "path": "python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/bin/python3.15",
+        "bytes": 34640,
+        "sha256": "e6c76188911a98651f5635488cb03c7375341759a232a4e66a1bc9ad8ba20e7e"
+      },
+      "matchesRecordedTool": true,
+      "relocation": {
+        "engine": "ruby-macho 7.0.0",
+        "prefix": "/opt/homebrew",
+        "executable": {
+          "bytes": 34640,
+          "sha256": "fe4fd6c475964c108a2f4b105dcb46f849f4fc2c84d1b46f37443b0eb492fc38"
+        },
+        "wrongPrefixControl": {
+          "prefix": "/opt/homebrex",
+          "executable": {
+            "bytes": 34640,
+            "sha256": "116c789baa960d7bc04715bdf411ffc161b5ed04d2b1325409d2c454d8a53a67"
+          },
+          "matchesRecordedTool": false
+        }
+      },
+      "bottle": {
+        "name": "python@3.15--3.15.2.arm64_sequoia.bottle.tar.gz",
+        "bytes": 20320941,
+        "sha256": "3b82ce3572a5aa75a3c0c33da828c1ede71812d7078b9752ed2224c8b02fa871"
+      },
+      "manifest": {
+        "bytes": 21339,
+        "sha256": "60c28fe50ac739175331f212aa06fce6e1114c222138370e15b68da5d4162ced"
+      },
+      "signer": {
+        "workflow": "https://github.com/Homebrew/homebrew-core/.github/workflows/publish-commit-bottles.yml@refs/heads/main",
+        "sourceCommit": "10448271f08e4f4ae3831b06a59e2cae071a1def",
+        "invocation": "https://github.com/Homebrew/homebrew-core/actions/runs/40433033351/attempts/1",
+        "bundle": {
+          "bytes": 14841,
+          "sha256": "e423ac621b6ccc456480d22e615a058c70a838a6328ad4da5fec59afda119854"
+        }
+      },
+      "formula": {
+        "path": "python@3.15/3.15.2/.brew/python@3.15.rb",
+        "bytes": 22173,
+        "sha256": "a9a913040cff5e2bb38397d050d1dd31bcbc3b9c1c80ded9ffe0d4a1b58ea43b",
+        "declaredMainSourceSha256": "f74e1db0eabd651cd01e4e2a00201bd41866abe74869ab716f9bf33cbbaa0943"
+      },
+      "sourceArchives": {
+        "Python-3.15.2.tgz": {
+          "bytes": 35882840,
+          "sha256": "f74e1db0eabd651cd01e4e2a00201bd41866abe74869ab716f9bf33cbbaa0943"
+        },
+        "pip-26.2.2.tar.gz": {
+          "bytes": 1863336,
+          "sha256": "3a8e5c800492787f33a4114ef54444546c340df428974ebba17e0fd47e11af2f"
+        }
+      },
+      "notices": [
+        {
+          "path": "python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/LICENSE.txt",
+          "bytes": 13804,
+          "sha256": "b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231",
+          "exactSourceMatches": [
+            {
+              "archive": "Python-3.15.2.tgz",
+              "member": "Python-3.15.2/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/share/doc/python3.15/examples/Tools/msi/bundle/bootstrap/LICENSE.txt",
+          "bytes": 3273,
+          "sha256": "cb95daf98edda8e08a242e1060691b6941f0911692bf468a3f9c5e4b58c09b8f",
+          "exactSourceMatches": [
+            {
+              "archive": "Python-3.15.2.tgz",
+              "member": "Python-3.15.2/Tools/msi/bundle/bootstrap/LICENSE.txt"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/LICENSE",
+          "bytes": 13804,
+          "sha256": "b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231",
+          "exactSourceMatches": [
+            {
+              "archive": "Python-3.15.2.tgz",
+              "member": "Python-3.15.2/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/cachecontrol/LICENSE.txt",
+          "bytes": 558,
+          "sha256": "86eeee87be2a43f3ff1f56496f451f69243926f025fedbb033666c304c4c161b",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/cachecontrol/LICENSE.txt"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/certifi/LICENSE",
+          "bytes": 989,
+          "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/certifi/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/distlib/LICENSE.txt",
+          "bytes": 14531,
+          "sha256": "808e10c8a6ab8deb149ff9b3fb19f447a808094606d712a9ca57fead3552599d",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/distlib/LICENSE.txt"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/distro/LICENSE",
+          "bytes": 11325,
+          "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/distro/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/idna/LICENSE.md",
+          "bytes": 1541,
+          "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/idna/LICENSE.md"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/msgpack/COPYING",
+          "bytes": 614,
+          "sha256": "492dedba85da5872f78e6091bcd1fea474d660d35acb4dee964b8aab3f007427",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/msgpack/COPYING"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/packaging/LICENSE",
+          "bytes": 197,
+          "sha256": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/packaging/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/packaging/LICENSE.APACHE",
+          "bytes": 10174,
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/packaging/LICENSE.APACHE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/packaging/LICENSE.BSD",
+          "bytes": 1344,
+          "sha256": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/packaging/LICENSE.BSD"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/pkg_resources/LICENSE",
+          "bytes": 1023,
+          "sha256": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/pkg_resources/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/platformdirs/LICENSE",
+          "bytes": 1089,
+          "sha256": "29e0fd62e929850e86eb28c3fdccf0cefdf4fa94879011cffb3d0d4bed6d4db6",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/platformdirs/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/pygments/LICENSE",
+          "bytes": 1331,
+          "sha256": "a9d66f1d526df02e29dce73436d34e56e8632f46c275bbdffc70569e882f9f17",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/pygments/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/pyproject_hooks/LICENSE",
+          "bytes": 1081,
+          "sha256": "1b22b049b5267d6dfc23a67bf4a84d8ec04b9fdfb1a51d360e42b4342c8b4154",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/pyproject_hooks/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/requests/LICENSE",
+          "bytes": 10142,
+          "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/requests/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/resolvelib/LICENSE",
+          "bytes": 751,
+          "sha256": "f388fd38cad13112c1dc0f669bbe80e7f84541edbafb72f3030d2ca7642c3c9d",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/resolvelib/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/rich/LICENSE",
+          "bytes": 1056,
+          "sha256": "deed7c17a4318158190a3ea239cc879a5a50271cebb98ae7025f48fbe58dca15",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/rich/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/tomli/LICENSE",
+          "bytes": 1072,
+          "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/tomli/LICENSE"
+            },
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/tomli_w/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/tomli_w/LICENSE",
+          "bytes": 1072,
+          "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/tomli/LICENSE"
+            },
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/tomli_w/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/truststore/LICENSE",
+          "bytes": 1086,
+          "sha256": "33be7b7e8fa4fd19b1760e1a8ed8a668bdab852c91b692dd41424bcb725a9fca",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/truststore/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip/_vendor/urllib3/LICENSE.txt",
+          "bytes": 1093,
+          "sha256": "130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/urllib3/LICENSE.txt"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/LICENSE.txt",
+          "bytes": 1093,
+          "sha256": "634300a669d49aeae65b12c6c48c924c51a4cdf3d1ff086dc3456dc8bcaa2104",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/LICENSE.txt"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/cachecontrol/LICENSE.txt",
+          "bytes": 558,
+          "sha256": "86eeee87be2a43f3ff1f56496f451f69243926f025fedbb033666c304c4c161b",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/cachecontrol/LICENSE.txt"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/certifi/LICENSE",
+          "bytes": 989,
+          "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/certifi/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/distlib/LICENSE.txt",
+          "bytes": 14531,
+          "sha256": "808e10c8a6ab8deb149ff9b3fb19f447a808094606d712a9ca57fead3552599d",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/distlib/LICENSE.txt"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/distro/LICENSE",
+          "bytes": 11325,
+          "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/distro/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/idna/LICENSE.md",
+          "bytes": 1541,
+          "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/idna/LICENSE.md"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/msgpack/COPYING",
+          "bytes": 614,
+          "sha256": "492dedba85da5872f78e6091bcd1fea474d660d35acb4dee964b8aab3f007427",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/msgpack/COPYING"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/packaging/LICENSE",
+          "bytes": 197,
+          "sha256": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/packaging/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.APACHE",
+          "bytes": 10174,
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/packaging/LICENSE.APACHE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.BSD",
+          "bytes": 1344,
+          "sha256": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/packaging/LICENSE.BSD"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/pkg_resources/LICENSE",
+          "bytes": 1023,
+          "sha256": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/pkg_resources/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/platformdirs/LICENSE",
+          "bytes": 1089,
+          "sha256": "29e0fd62e929850e86eb28c3fdccf0cefdf4fa94879011cffb3d0d4bed6d4db6",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/platformdirs/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/pygments/LICENSE",
+          "bytes": 1331,
+          "sha256": "a9d66f1d526df02e29dce73436d34e56e8632f46c275bbdffc70569e882f9f17",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/pygments/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/pyproject_hooks/LICENSE",
+          "bytes": 1081,
+          "sha256": "1b22b049b5267d6dfc23a67bf4a84d8ec04b9fdfb1a51d360e42b4342c8b4154",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/pyproject_hooks/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/requests/LICENSE",
+          "bytes": 10142,
+          "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/requests/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/resolvelib/LICENSE",
+          "bytes": 751,
+          "sha256": "f388fd38cad13112c1dc0f669bbe80e7f84541edbafb72f3030d2ca7642c3c9d",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/resolvelib/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/rich/LICENSE",
+          "bytes": 1056,
+          "sha256": "deed7c17a4318158190a3ea239cc879a5a50271cebb98ae7025f48fbe58dca15",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/rich/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/tomli/LICENSE",
+          "bytes": 1072,
+          "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/tomli/LICENSE"
+            },
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/tomli_w/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/tomli_w/LICENSE",
+          "bytes": 1072,
+          "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/tomli/LICENSE"
+            },
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/tomli_w/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/truststore/LICENSE",
+          "bytes": 1086,
+          "sha256": "33be7b7e8fa4fd19b1760e1a8ed8a668bdab852c91b692dd41424bcb725a9fca",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/truststore/LICENSE"
+            }
+          ]
+        },
+        {
+          "path": "python@3.15/3.15.2/lib/python3.15/site-packages/pip-26.2.2.dist-info/licenses/src/pip/_vendor/urllib3/LICENSE.txt",
+          "bytes": 1093,
+          "sha256": "130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686",
+          "exactSourceMatches": [
+            {
+              "archive": "pip-26.2.2.tar.gz",
+              "member": "pip-26.2.2/src/pip/_vendor/urllib3/LICENSE.txt"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "wholeHostToolClosureVerified": false,
+  "originalTransitiveUseTraced": false,
+  "gateAComplete": false,
+  "replaySha256": "e94904d910f3ab8832e9a7acf87b3137ff0897f092820445862873734ce892de",
+  "replayProgramSha256": "e1fbb639617038ae593a2cf72dfe87b12dcfbcbe46d9360af405df9ae0a5f6fa",
+  "custodyManifestSha256": "5eb83b223a240500a6f6bb090f0d28abfdf1582f0db1c07843a2a7bcd4fd296a",
+  "relocationEnvironment": {
+    "ruby": "4.0.7",
+    "rubyMacho": "7.0.0",
+    "prefix": "/opt/homebrew"
+  }
+}

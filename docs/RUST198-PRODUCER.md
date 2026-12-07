@@ -242,6 +242,46 @@ in both reports to `license-metadata.json` inside the corresponding signed
 source archive. The source-level REUSE inputs, remaining inline and copied
 notices, and SDK, tool and bootstrap obligations keep A06 open.
 
+### Recorded Homebrew inputs
+
+The [Homebrew host tool comparison](measurements/rust198-host-homebrew-2026-12-07.json)
+starts from `PREPARE.json` in the exact retained receipt ZIP for run `47777785353`,
+attempt 1. It compares four of the original 14 host-tool identities with the
+`arm64_sequoia` bottles for the versions observed in the runner's Cellar. The
+operator verified the four bottle digests and the corresponding hosted Homebrew
+`publish-commit-bottles.yml` Sigstore bundles offline with the pinned trust root.
+
+| Tool          | Recorded executable comparison                                                                  | Packaged notice source joins                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| CMake 4.5.1   | Byte-identical to the signed bottle member.                                                     | Ten named bodies match the Kitware-signed source archive, including the copied top-level license.              |
+| Ninja 1.13.2  | Byte-identical to the signed bottle member.                                                     | `COPYING` matches the exact source archive pinned by the signed bottle's formula.                              |
+| Python 3.15.2 | Byte-identical after replaying placeholder relocation and ad-hoc signing with ruby-macho 7.0.0. | Three named bodies match the formula's CPython source archive, and 41 match its pip 26.2.2 source archive.     |
+| Git 2.56.1    | Equal size with different executable hashes before and after the tested relocation.             | The candidate bottle carries two named bodies. The original executable and its notice attribution remain open. |
+
+Relocating the Python launcher to `/opt/homebrex` leaves its size unchanged and
+fails the original SHA-256 comparison. Replaying `/opt/homebrew` restores the
+match. These comparisons bind the recorded tool identities. The remaining host
+tool and dependency notices, the complete copied or generated notice inventory,
+and actual transitive use remain open.
+
+The operator retains the four bottles, original source archives and replay under
+`rust198-host-homebrew-2026-12-07`. Verify the SHA-256 of `replay.sh` and
+`custody-manifest.json` against the record. Set `CUSTODY` to the verified physical
+bundle path, `CUSTODY_SHA256` to its recorded manifest hash, and `RECEIPT_ZIP` to
+the retained original Rust receipt ZIP. Use a private `RESULTS` directory, the
+pinned repository Sigstore root at `TRUSTED_ROOT`, the Ruby 4.0.7 executable at
+`RUBY_BIN` and the ruby-macho 7.0.0 library directory at `RUBY_MACHO`. The replay
+also uses GitHub CLI, GnuPG and Python 3.9 or newer on `PATH`.
+
+```sh
+bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RECEIPT_ZIP" \
+  "$TRUSTED_ROOT" "$RUBY_BIN" "$RUBY_MACHO" "$RESULTS"
+```
+
+Compare the emitted `measurement.json` with the recorded replay SHA-256.
+
+### Rust 1.98.1 delivery
+
 For R7, the separately signed 1.98.1 manifest covers the three x86-64 Linux
 archives in the web Tree-sitter profile. The pinned Rust container's arm64
 platform uses the musl target. All 165 files named by the three signed publisher
