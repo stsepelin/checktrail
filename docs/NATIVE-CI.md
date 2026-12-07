@@ -1318,3 +1318,25 @@ Prospective configuration/procedure policy selection is privately frozen;
 changed revisions and effective host/case readiness require separate evidence.
 Full upstream build/license closure and Gate A remain open. These controls invoke
 no model or field trial and do not measure quality.
+
+The [December 7 reconciliation](measurements/independent-evaluation-runtime-main-2026-12-07.json)
+replays the original synthetic evaluation protocol receipts from eight Tasks
+jobs on `a6313d31`. All nine required callbacks appear once as passed in each
+source and fresh offline installation ledger. The replay matches the captured
+engine and harness to a fresh build of the exact source. A skipped event in
+either cohort fails verification. This records the synthetic setup controls.
+Release acceptance, field-evaluation authorization and demonstrated quality
+have separate requirements.
+
+The Checktrail operator retains the replay under evidence ID
+`independent-evaluation-runtime-47807959011`. The measurement identifies the
+original log bundle and both custody manifest hashes. Verify the replay
+program's SHA-256 and set `PROGRAM` to that file. Put the original logs and their manifest in `INPUT_CUSTODY`,
+and set `INPUT_MANIFEST_SHA256` to the recorded `inputCustodyManifest.sha256`.
+With the pinned dependencies installed in a clean worktree at the recorded
+run head, build the source and verify the retained ledgers.
+
+```sh
+node node_modules/typescript/bin/tsc
+node "$PROGRAM" "$PWD" "$INPUT_CUSTODY" "$INPUT_MANIFEST_SHA256"
+```
