@@ -1331,8 +1331,11 @@ have separate requirements.
 The Checktrail operator retains the replay under evidence ID
 `independent-evaluation-runtime-47807959011`. The measurement identifies the
 original log bundle and both custody manifest hashes. Verify the replay
-program's SHA-256 and set `PROGRAM` to that file. Put the original logs and their manifest in `INPUT_CUSTODY`,
-and set `INPUT_MANIFEST_SHA256` to the recorded `inputCustodyManifest.sha256`.
+program's SHA-256 and set `PROGRAM` to the verified file. Set `INPUT_CUSTODY`
+to the complete `native-provenance-runtime-47807959011` bundle, including
+`run.json`, `jobs.jsonl`, `runner-image-logs.json`, the original job logs and
+`custody-manifest.json`. Set `INPUT_MANIFEST_SHA256` to the recorded
+`inputCustodyManifest.sha256`.
 With the pinned dependencies installed in a clean worktree at the recorded
 run head, build the source and verify the retained ledgers.
 
