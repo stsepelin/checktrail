@@ -1,9 +1,19 @@
-import hashlib,importlib.util,io,json,os,shutil,stat,tarfile,tempfile,unittest,subprocess,sys
+import errno,hashlib,importlib.util,io,json,os,shutil,stat,tarfile,tempfile,unittest,subprocess,sys
 from pathlib import Path
+from unittest import mock
 HERE=Path(__file__).parent
 spec=importlib.util.spec_from_file_location('materialize',HERE/'materialize-native-inputs.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+RENAME=os.rename
+def runner_rename(source,target,*args,**kwargs):
+ """The macos-15 hosted runner's rule: a non-root user cannot rename a directory its owner cannot write."""
+ s=os.lstat(source)
+ if stat.S_ISDIR(s.st_mode) and not s.st_mode&stat.S_IWUSR and os.getuid()!=0:raise PermissionError(errno.EACCES,'Permission denied',str(source))
+ return RENAME(source,target,*args,**kwargs)
 class Controls(unittest.TestCase):
- def setUp(self):self.temp=tempfile.TemporaryDirectory(prefix='synthetic-native-inputs-');self.root=Path(self.temp.name).resolve()
+ def setUp(self):
+  self.temp=tempfile.TemporaryDirectory(prefix='synthetic-native-inputs-');self.root=Path(self.temp.name).resolve()
+  # This Mac permits that rename; every control here runs under the runner's stricter rule instead.
+  rename=mock.patch.object(m.os,'rename',runner_rename);rename.start();self.addCleanup(rename.stop)
  def tearDown(self):
   for path in self.root.rglob('*'):
    if path.is_dir() and not path.is_symlink():path.chmod(0o700)
@@ -77,6 +87,26 @@ class Controls(unittest.TestCase):
   finally:
    # Only the synthetic copied fixture is made removable; actual HERE is untouched.
    for directory in [carrier,*[x for x in carrier.rglob('*') if x.is_dir()]]:directory.chmod(0o700)
+ def test_publish_under_the_runner_rename_rule_yields_a_locked_tree(self):
+  path,row=self.archive();m.prepare({'sdk':path},[row],self.root/'prepared')
+  self.assertEqual(0o555,stat.S_IMODE((self.root/'prepared').stat().st_mode));self.assertEqual(0o555,stat.S_IMODE((self.root/'prepared/runtime').stat().st_mode));self.assertEqual([],list(self.root.glob('tree027-input-stage-*')))
+  with self.assertRaises(PermissionError):runner_rename(self.root/'prepared',self.root/'moved')
+ def test_publish_failure_removes_the_stage_and_keeps_its_own_error(self):
+  path,row=self.archive()
+  def refuse(source,target,*args,**kwargs):
+   if Path(source).name.startswith('tree027-input-stage-'):raise OSError(errno.EIO,'synthetic publish failure 137')
+   return runner_rename(source,target,*args,**kwargs)
+  with mock.patch.object(m.os,'rename',refuse):
+   with self.assertRaises(OSError) as caught:m.prepare({'sdk':path},[row],self.root/'prepared')
+  self.assertEqual(errno.EIO,caught.exception.errno);self.assertNotIsInstance(caught.exception,PermissionError)
+  self.assertEqual([],list(self.root.glob('tree027-input-stage-*')));self.assertFalse(os.path.lexists(self.root/'prepared'))
+ def test_late_refusal_removes_a_stage_whose_directories_are_already_locked(self):
+  path,row=self.archive();real=m.digest;calls=[]
+  def changed(p):
+   calls.append(p);return '0'*64 if len(calls)>1 and Path(p)==path else real(p)
+  with mock.patch.object(m,'digest',changed):
+   with self.assertRaisesRegex(ValueError,'Original archive changed during materialization'):m.prepare({'sdk':path},[row],self.root/'prepared')
+  self.assertGreater(len(calls),1);self.assertEqual([],list(self.root.glob('tree027-input-stage-*')));self.assertFalse(os.path.lexists(self.root/'prepared'))
  def test_existing_destination_is_preserved(self):
   path,row=self.archive();target=self.root/'prepared';target.mkdir();(target/'original').write_bytes(b'preserve')
   with self.assertRaisesRegex(ValueError,'Fresh'):m.prepare({'sdk':path},[row],target)

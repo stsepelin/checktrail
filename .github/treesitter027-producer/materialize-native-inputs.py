@@ -113,10 +113,13 @@ def prepare(archives,rows,destination):
   for name in sorted(directories,key=lambda x:-x.count('/')):(stage/name).chmod(0o555)
   for row in rows:
    if not row['materialization'].get('originalInstallerOnly'):need(digest(archives[row['id']])==row['sha256'],'Original archive changed during materialization')
-  stage.chmod(0o555);os.rename(stage,destination);return {'materialized':True,'ownerUID':os.getuid(),'allSourceAndSDKCodeUnexecuted':True,'nativeExecutionGranted':False,'bounds':bounds,'files':ledger}
+  # Publish while the stage is still writable, then lock it: macOS 15 refuses a
+  # non-root rename of a directory its owner cannot write.
+  os.rename(stage,destination);destination.chmod(0o555);return {'materialized':True,'ownerUID':os.getuid(),'allSourceAndSDKCodeUnexecuted':True,'nativeExecutionGranted':False,'bounds':bounds,'files':ledger}
  except BaseException:
   if stage.exists():
-   for path in stage.rglob('*'):
+   # Entries cannot be removed from a read-only directory, the stage included.
+   for path in [stage,*stage.rglob('*')]:
     if path.is_dir() and not path.is_symlink():path.chmod(0o700)
    shutil.rmtree(stage)
   raise

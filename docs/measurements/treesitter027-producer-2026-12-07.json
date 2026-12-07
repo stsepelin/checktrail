@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "scope": "A11 Tree-sitter 0.27.0 original native producer attempts; aggregate public record",
+  "selection": "tree-sitter-native-0.27.0-6070dbf",
+  "carrier": ".github/treesitter027-producer/",
+  "workflow": ".github/workflows/native-tree027-producer.yml",
+  "attempts": [
+    {
+      "run": 47781534393,
+      "attempt": 1,
+      "job": 146501432385,
+      "head": "5fd7610fa2d80d5df444c6267c5e61cdeccef05e",
+      "url": "https://github.com/stsepelin/checktrail/actions/runs/47781534393",
+      "nonce": "a11-tree027-r1",
+      "runner": {
+        "label": "macos-15",
+        "image": "macos-15-arm64",
+        "imageVersion": "20261130.0572.1"
+      },
+      "queuedAt": "2026-12-07T08:34:01Z",
+      "startedAt": "2026-12-07T08:44:03Z",
+      "completedAt": "2026-12-07T08:44:31Z",
+      "terminalState": "completed",
+      "conclusion": "failure",
+      "stages": [
+        { "step": "Set up job", "conclusion": "success", "seconds": 2 },
+        { "step": "Checkout", "conclusion": "success", "seconds": 6 },
+        {
+          "step": "Install the frozen first-party controller",
+          "conclusion": "success",
+          "seconds": 0
+        },
+        {
+          "step": "Synthetic controls",
+          "conclusion": "failure",
+          "seconds": 17
+        },
+        {
+          "step": "Observe the original producer",
+          "conclusion": "skipped",
+          "seconds": 0
+        },
+        {
+          "step": "Encrypt the capture",
+          "conclusion": "failure",
+          "seconds": 0,
+          "result": "FileNotFoundError: the producer namespace was never created"
+        },
+        {
+          "step": "Upload the encrypted capture",
+          "conclusion": "failure",
+          "seconds": 0,
+          "result": "no encrypted-upload directory; no artifact"
+        },
+        {
+          "step": "Remove the producer namespace and controller",
+          "conclusion": "success",
+          "seconds": 1,
+          "result": "namespace never created"
+        }
+      ],
+      "controls": {
+        "modulesRun": ["test-native-controller.py", "test-materializer.py"],
+        "modulesNotRun": [
+          "test-encrypted-capture.py",
+          "test-lifecycle.py",
+          "test-common-lifecycle.py",
+          "test-lifecycle-regression.py",
+          "test-common-lifecycle-regression.py"
+        ],
+        "test-native-controller.py": {
+          "tests": 47,
+          "errors": 0,
+          "failures": 0
+        },
+        "test-materializer.py": {
+          "tests": 9,
+          "errors": 3,
+          "failures": 1,
+          "failing": [
+            "test_original_bytes_modes_and_symlinks_are_materialized_without_execution",
+            "test_compatible_component_directories_merge_without_losing_original_payloads",
+            "test_original_cargo_checksum_file_is_derived_from_preserved_payload_bytes",
+            "test_all_public_controls_run_with_a_locked_carrier_without_writes"
+          ]
+        }
+      },
+      "cause": "materialize-native-inputs.py prepare() made its stage directory 0555 before renaming it to the destination. On the macos-15 runner a non-root rename of a directory its owner cannot write fails with EACCES; this Mac permits it, so the controls had only passed here. The failure cleanup then made the stage's subdirectories writable but not the stage itself, so shutil.rmtree raised PermissionError on 'runtime' and masked the rename error. The fourth failure is the locked-carrier control rerunning the same three tests. The synthetic controls run as the runner user; production runs prepare() as root, which these permission checks do not stop.",
+      "classification": "controller defect before any upstream execution (section 5.5)",
+      "upstreamCodeExecuted": false,
+      "originalCommandWindowOpened": false,
+      "measurement": false,
+      "sourceBuild": false,
+      "capturedOrExported": false,
+      "consumesMeasuredAttempt": false,
+      "repair": "prepare() renames the stage while it is still writable and makes the published tree read-only afterwards; failure cleanup also unlocks the stage itself. Every materializer control now runs under the runner's rename rule, and the original code fails them with the runner's own signature. The encryption step reports a producer that never created its namespace as a refusal instead of crashing.",
+      "privateEvidence": [
+        {
+          "file": "job.log",
+          "sha256": "3bca2c04a301495f21f5eab84f8bcd4e8db1b7fdee4024291c333937634f448b"
+        },
+        {
+          "file": "run.json",
+          "sha256": "99cefa6c21b5efab1da1974a5931b2aa54f9f8625aae24cdc845b0a80434cde2"
+        },
+        {
+          "file": "jobs.json",
+          "sha256": "a928d685b031b0d49fdb5a945001d38322a53dd78b70ce55a9e57a10833b959f"
+        },
+        {
+          "file": "artifacts.json",
+          "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c"
+        }
+      ]
+    }
+  ],
+  "a11State": "open",
+  "gateAComplete": false
+}

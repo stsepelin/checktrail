@@ -191,6 +191,11 @@ class EntryPoints(unittest.TestCase):
   self.assertTrue(gone,'the utility session must not outlive the outer cleanup')
   outer=json.loads((work/'capture/PHASES.json').read_bytes())[0]['ownedProcessCleanup'];self.assertTrue(outer['complete']);self.assertEqual([int(signal.SIGTERM)],[r['signal'] for r in outer['signals'] if r['kind']=='group' and r.get('sent')])
   inner=json.loads((out/'NODE.receipt.json').read_bytes());self.assertEqual('RunnerTermination',inner['startOrSupervisionErrorType']);self.assertTrue(inner['ownedProcessCleanup']['complete']);self.assertIn(int(signal.SIGKILL),[r['signal'] for r in inner['ownedProcessCleanup']['signals'] if r.get('sent')])
+ def test_a_producer_refused_before_its_namespace_reports_cleanly(self):
+  E=self.module();work=self.root/'checktrail-tree027-137-1'
+  with patch.object(E.C,'run_context',lambda env:('137','1')),patch.object(E.C,'namespace',lambda env:work),patch.object(E,'pack',side_effect=AssertionError('nothing to pack')),contextlib.redirect_stdout(io.StringIO()) as printed:
+   self.assertEqual(1,E.main(['--work',str(work),'--nonce=a11-tree027-r2']))
+  ready=json.loads(printed.getvalue());self.assertFalse(ready['encryptedCaptureReady']);self.assertFalse(ready['captureNamespaceCreated']);self.assertFalse(os.path.lexists(work))
  def test_a_nonce_with_a_leading_hyphen_reaches_capture_as_one_argument(self):
   E=self.module();seen=[]
   with patch.object(E,'capture',lambda work,env,nonce:seen.append(nonce) or {'encryptedCaptureReady':True}),contextlib.redirect_stdout(io.StringIO()):self.assertEqual(0,E.main(['--work','/private/tmp/checktrail-tree027-1-1','--nonce=-release1']))
