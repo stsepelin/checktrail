@@ -97,6 +97,7 @@
         "suite": "noble",
         "component": "universe",
         "url": "https://snapshot.ubuntu.com/ubuntu/20260823T085214Z/pool/universe/a/asciidoctor/asciidoctor_2.0.20-1_all.deb",
+        "archiveFilename": "asciidoctor_2.0.20-1_all.deb",
         "archive": {
           "bytes": 44242,
           "sha256": "9bec055b4f46ecc14fb0bae531f5d30e0bfcb3745076e4e0d76d0fc46a25a27e"
@@ -115,6 +116,7 @@
         "suite": "noble",
         "component": "main",
         "url": "https://snapshot.ubuntu.com/ubuntu/20260823T085214Z/pool/main/l/lua5.4/liblua5.4-0_5.4.6-3build2_amd64.deb",
+        "archiveFilename": "liblua5.4-0_5.4.6-3build2_amd64.deb",
         "archive": {
           "bytes": 166226,
           "sha256": "6a520259e5b06e86191a25af6d448387cdd2b3d291a0aa956ce272e84d071260"
@@ -128,6 +130,7 @@
         "suite": "noble",
         "component": "main",
         "url": "https://snapshot.ubuntu.com/ubuntu/20260823T085214Z/pool/main/liby/libyaml/libyaml-0-2_0.2.5-1build1_amd64.deb",
+        "archiveFilename": "libyaml-0-2_0.2.5-1build1_amd64.deb",
         "archive": {
           "bytes": 51492,
           "sha256": "f5271b120d936dcc7ddf17b9e718df41d55386a6075555d0c634925eaef0b2ac"
@@ -141,6 +144,7 @@
         "suite": "noble",
         "component": "universe",
         "url": "https://snapshot.ubuntu.com/ubuntu/20260823T085214Z/pool/universe/p/pandoc/pandoc_3.1.3+ds-2_amd64.deb",
+        "archiveFilename": "pandoc_3.1.3+ds-2_amd64.deb",
         "archive": {
           "bytes": 26854268,
           "sha256": "021cf93191aea780c273e82ca3ab575b1522992705b6c28e350aa502573a27b5"
@@ -159,6 +163,7 @@
         "suite": "noble",
         "component": "universe",
         "url": "https://snapshot.ubuntu.com/ubuntu/20260823T085214Z/pool/universe/h/haskell-pandoc/pandoc-data_3.1.3-1_all.deb",
+        "archiveFilename": "pandoc-data_3.1.3-1_all.deb",
         "archive": {
           "bytes": 92428,
           "sha256": "18d10b2dff0104cd79748050e3dac78f222d526497b7fb6ce39d64aa9361c6ff"
@@ -177,6 +182,7 @@
         "suite": "noble",
         "component": "universe",
         "url": "https://snapshot.ubuntu.com/ubuntu/20260823T085214Z/pool/universe/a/asciidoctor/ruby-asciidoctor_2.0.20-1_all.deb",
+        "archiveFilename": "ruby-asciidoctor_2.0.20-1_all.deb",
         "archive": {
           "bytes": 174326,
           "sha256": "c697a0e680fbaf05d5e3e070fda937358ab5db7212efc057cea5c3ab540c31bd"
@@ -195,7 +201,13 @@
     "pandocVersion": "3.1.3",
     "rubyRuntime": "ruby 2.6.10p210 (2022-04-12 revision 67958) [universal.arm64e-darwin26]",
     "pandocImage": "sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486 linux/amd64",
-    "sourceAsciiDocMtimeUtc": "2026-08-23T08:52:14Z",
+    "signedSourceAsciiDocTimes": {
+      "ccache-4.14/LICENSE.adoc": "2026-08-23T08:35:18Z",
+      "ccache-4.14/doc/authors.adoc": "2026-08-23T08:35:18Z",
+      "ccache-4.14/doc/manual.adoc": "2026-08-23T08:35:18Z",
+      "ccache-4.14/doc/news.adoc": "2026-08-23T08:35:18Z"
+    },
+    "replayAsciiDocMtimeUtc": "2026-08-23T08:52:14Z",
     "originalRunnerPackageReceiptsRetained": false,
     "outputBytesMatch": true,
     "changedRevisionDocumentRefused": true,
@@ -247,7 +259,7 @@
       }
     }
   },
-  "replayProgramSha256": "ac723ebb1af4c6d85901e46aa0c90b37968e8fab5fac7e03f3ae08167898b442",
-  "custodyManifestSha256": "f75297137fcb5f65c81f83bef410649d5b190a8e1e8e0610c415e05e51c45961",
-  "replaySha256": "7efd7180f3f1c0ecb97fae19245bc362d649a90afdea71140fabc98ac044a74a"
+  "replayProgramSha256": "f68e8cb036956ee5ff483680e2aae6d18e8d1e510092d422fde038748ef7c602",
+  "custodyManifestSha256": "0b2e6798da397e141d7722ad3e9ad1aaca0e5e3907d23754664161b677e00079",
+  "replaySha256": "a12195b3fa28f5434d381a6a76cd941b3b2c55007938be9be8ba44eefb7f0484"
 }

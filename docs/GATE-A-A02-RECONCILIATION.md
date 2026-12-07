@@ -436,13 +436,15 @@ Four HTML documents and the man page name Asciidoctor 2.0.20. The HTML footer
 timestamp matches the original preparation step's start. Signed Ubuntu
 indexes at that timestamp list Asciidoctor 2.0.20-1 and Pandoc 3.1.3+ds-2.
 The replay verifies the exact packages and retains their packaged copyright
-files. It uses Asciidoctor with the measured local Ruby runtime and the
-verified Ubuntu AMD64 Pandoc executable in an offline container.
+files. It extracts the authenticated filenames and rejects an extra package.
+It uses Asciidoctor with the measured local Ruby runtime and the verified
+Ubuntu AMD64 Pandoc executable in an offline container.
 
-All four HTML documents, the man page and all four Markdown documents
-reproduce byte for byte from the signed source archive. Changing the supplied
-release revision to 4.15 produces a different license document. The document
-generated with revision 4.14 matches again. The original host's installed
+The signed AsciiDoc sources carry an archive timestamp of 08:35:18 UTC. The
+replay sets their timestamp to 08:52:14 UTC, the time in the released HTML
+footers. All four HTML documents, the man page and all four Markdown documents
+then reproduce byte for byte. The same comparison rejects a license document
+generated with revision 4.15 and accepts the revision 4.14 original again. The original host's installed
 package receipts, linked ccache inputs and complete notice coverage remain open.
 
 The operator retains the signed releases, Ubuntu snapshot indexes, packages
