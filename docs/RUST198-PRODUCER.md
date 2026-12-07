@@ -302,12 +302,17 @@ publisher's [original CI run](https://github.com/rust-lang/rust/actions/runs/334
 and the selected signed release archives. Four jobs in attempt 1 recorded
 successful `run the build` and `upload artifacts to S3` steps. The signed
 source contains the job definitions and four target-specific Dockerfiles, which
-match the files retrieved at the exact commit.
+match the files retrieved at the exact commit. The x86-64 GNU/Linux recipe
+declares a 36-core CodeBuild runner and the arm64 GNU/Linux recipe declares an
+8-core hosted runner. Qualification under Gate A section 2a remains open.
 
 The publisher's staging bucket still served 12 selected archives at that
 commit. The signed releases have different compressed hashes. All 12 pairs
-decompress to the same full tar streams, including their member metadata. The
-selection covers `rustc`, `cargo` and `rust-std` on x86-64 GNU/Linux and on
+decompress to the same full tar streams, including their member metadata.
+The job associated with each archive is inferred from the signed target recipe.
+The commit-keyed object URL and successful upload step identify the commit and
+publish operation. An attempt-specific file or digest receipt remains missing.
+The selection covers `rustc`, `cargo` and `rust-std` on x86-64 GNU/Linux and on
 arm64 GNU/Linux and musl, plus arm64 GNU/Linux Clippy and Rustfmt and the
 `wasm32-unknown-unknown` standard library. The replay rejects a one-byte
 change to a staged Rustfmt license body in a valid tar stream. The original
@@ -317,7 +322,8 @@ texts can match multiple source paths. The source path in each record is one
 byte-equal example.
 
 The signed source's `src/stage0` pins the July 16, 2026 Rust 1.97.1 manifest
-and six Linux bootstrap archives for `rustc`, `cargo` and `rust-std`. The
+and six Linux bootstrap archive candidates for `rustc`, `cargo` and `rust-std`.
+The two GNU/Linux host triples come from the selected build recipes. The
 record compares the six downloaded archive hashes against the stage0 pins and
 the separately verified signed manifest. Of the 26 named notice
 occurrences, 24 match files in the signed 1.97.1 source. The other two are

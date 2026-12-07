@@ -326,6 +326,18 @@ tools the original job installed on its runner: Rust 1.96.0, which builds
 release order, not observed (see "Recorded deviations" under the A08 decisions
 below).
 
+**Revision (2026-12-07) for Rust 1.98.1 Linux bootstrap candidates.**
+The selected R7 recipes in the signed Rust 1.98.1 source at `48a229ce…` cover
+`x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` build hosts.
+The job definitions and corresponding dist Dockerfiles are bound in the
+[R7 evidence](measurements/rust1981-original-publisher-ci-2026-12-07.json).
+Its signed `src/stage0` pins the Rust 1.97.1 `rustc`, `cargo` and `rust-std`
+archive candidates for those Linux triples. The six archive identities match
+the signed bootstrap manifest. Confirm actual historical consumption in R7
+and carry the confirmed producer and notice edges through A06 and A12. R2
+covers the separate `aarch64-apple-darwin` bootstrap selected by the Rust
+1.98.0 carrier.
+
 **Revision (2026-12-03): Emscripten/tooling entries without a selection source.**
 This family no longer lists "selected emsdk 3 LLVM/Ninja, Binaryen,
 libc++/c++abi, Emscripten, Node SDK and CMake producers" or a "selected Rust

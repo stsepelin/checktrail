@@ -308,6 +308,7 @@
         }
       },
       "recipe": "src/ci/docker/host-x86_64/dist-x86_64-linux/Dockerfile",
+      "declaredRunner": "codebuild-ubuntu-22-36c-$github.run_id-$github.run_attempt",
       "recipeIdentity": {
         "bytes": 3433,
         "sha256": "2595e01380df7e43f219315fa5bba8ed2eed834555104b6d469eb8507fc5910d"
@@ -332,6 +333,7 @@
         }
       },
       "recipe": "src/ci/docker/host-aarch64/dist-aarch64-linux/Dockerfile",
+      "declaredRunner": "ubuntu-24.04-arm64-8core-32gb",
       "recipeIdentity": {
         "bytes": 3033,
         "sha256": "bf1ffc66df93a337ae80ab44ae27162eeecbecb2926229b9ed2c63ce3cb3195d"
@@ -356,6 +358,7 @@
         }
       },
       "recipe": "src/ci/docker/host-x86_64/dist-arm-linux-musl/Dockerfile",
+      "declaredRunner": "ubuntu-24.04",
       "recipeIdentity": {
         "bytes": 993,
         "sha256": "1cbf994d6ccfe7a72bb5501e888e8fcbb30e0639f4600e85ff548edca6214050"
@@ -380,6 +383,7 @@
         }
       },
       "recipe": "src/ci/docker/host-x86_64/dist-various-2/Dockerfile",
+      "declaredRunner": "ubuntu-24.04",
       "recipeIdentity": {
         "bytes": 6984,
         "sha256": "8c3e4c7259a10258e66d075e39186894b745febf75b9103daa4096c23b00165a"
@@ -405,7 +409,7 @@
         "sha256": "e3ef3e13fd3dd6e92e362138c2c698bef665cf018f908cf55402292c7780644b"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803641,
+      "expectedBuilderJobFromRecipe": 99766803641,
       "namedNotices": [
         {
           "member": "rustc-1.98.1-x86_64-unknown-linux-gnu/LICENSE-APACHE",
@@ -445,7 +449,7 @@
         "sha256": "c2e4829bddd0cbf94ee0a2a6d901eee1d5e5465cbbf8cb635b465d44f57345a0"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803641,
+      "expectedBuilderJobFromRecipe": 99766803641,
       "namedNotices": [
         {
           "member": "cargo-1.98.1-x86_64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-APACHE",
@@ -506,7 +510,7 @@
         "sha256": "18281293acd42f1b11ec3b618dec50659d8f8dd39b4aa8eee7a0b09228c25f89"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803641,
+      "expectedBuilderJobFromRecipe": 99766803641,
       "namedNotices": [
         {
           "member": "rust-std-1.98.1-x86_64-unknown-linux-gnu/LICENSE-APACHE",
@@ -546,7 +550,7 @@
         "sha256": "7c80ca45853f50087f8b7a0e490a0fbcabdcb47095e5884a83ca96cf7420f132"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803802,
+      "expectedBuilderJobFromRecipe": 99766803802,
       "namedNotices": [
         {
           "member": "rustc-1.98.1-aarch64-unknown-linux-musl/LICENSE-APACHE",
@@ -586,7 +590,7 @@
         "sha256": "dec9ad9c55fe207c4bf8de648ecf68b039b373203ee7722c3f86bc287e8186f6"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803802,
+      "expectedBuilderJobFromRecipe": 99766803802,
       "namedNotices": [
         {
           "member": "cargo-1.98.1-aarch64-unknown-linux-musl/LICENSE-APACHE",
@@ -647,7 +651,7 @@
         "sha256": "9b68456c51e6633e6c6c18b4893b13cd13b980c3a109ef7a0eb8c86d201e67bb"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803802,
+      "expectedBuilderJobFromRecipe": 99766803802,
       "namedNotices": [
         {
           "member": "rust-std-1.98.1-aarch64-unknown-linux-musl/LICENSE-APACHE",
@@ -687,7 +691,7 @@
         "sha256": "8bdcadc7e736232b42df85a48caeaebb69d1194f3dc405fc3755a27054fb6325"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803475,
+      "expectedBuilderJobFromRecipe": 99766803475,
       "namedNotices": [
         {
           "member": "rustc-1.98.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
@@ -727,7 +731,7 @@
         "sha256": "113ae5a42bf48e750ce2f7c7614bde9abae6d0f62044770db75dfeb276ffae41"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803475,
+      "expectedBuilderJobFromRecipe": 99766803475,
       "namedNotices": [
         {
           "member": "cargo-1.98.1-aarch64-unknown-linux-gnu/cargo/share/doc/cargo/LICENSE-APACHE",
@@ -788,7 +792,7 @@
         "sha256": "0d1d12cbd9b9730a97b81689ab3c0760eba6825b9045bc5923b79a2663078627"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803475,
+      "expectedBuilderJobFromRecipe": 99766803475,
       "namedNotices": [
         {
           "member": "rust-std-1.98.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
@@ -828,7 +832,7 @@
         "sha256": "be9a0f90dc9c980b402d41ae10d00b84c17f50ec7ea3c5f48fdc1dcb730ba47a"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803475,
+      "expectedBuilderJobFromRecipe": 99766803475,
       "namedNotices": [
         {
           "member": "clippy-1.98.1-aarch64-unknown-linux-gnu/LICENSE-APACHE",
@@ -875,7 +879,7 @@
         "sha256": "38b9685efe292c053dcd27d5f8099b45832d8deb54063ab6550c48b5b0b975e2"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803475,
+      "expectedBuilderJobFromRecipe": 99766803475,
       "namedNotices": [
         {
           "member": "rustfmt-1.98.1-aarch64-unknown-linux-gnu/rustfmt-preview/share/doc/rustfmt/LICENSE-APACHE",
@@ -922,7 +926,7 @@
         "sha256": "68fc84e740459af250ba5e80d597b5c24bd74c36d44dfdd9f2502edc9bd96e73"
       },
       "compressedBytesEqual": false,
-      "builderJob": 99766803731,
+      "expectedBuilderJobFromRecipe": 99766803731,
       "namedNotices": [
         {
           "member": "rust-std-1.98.1-wasm32-unknown-unknown/LICENSE-APACHE",
@@ -949,10 +953,11 @@
     }
   ],
   "validOneByteTarMutationRefused": true,
+  "sourceBuildQualification": "open",
   "rawJobLogsRetained": false,
   "originalTransitiveUseTraced": false,
   "gateAComplete": false,
   "replayProgramSha256": "f33ce4aaf7c4cd342e91d3460be6ec20680b1fe12383d031facd0a4237415bf3",
-  "custodyManifestSha256": "7d30656a1bf1fc4d3af07002c9b99bf1ee59ad196a8f5ba4f3d5e6630faf0536",
-  "replaySha256": "d805bfc1086ad0a0dcfb4a0b919fc8db048d782b6c4f2019b7f9c0c26d36efb0"
+  "custodyManifestSha256": "d6127f808c4ed51f1c12bbf9efd8803a6954e8d43253f8a28f5574d52011c21e",
+  "replaySha256": "1bec066784a3c4c96106359c7548b29dc7cfa2a2084bfa966cf5ef2803824862"
 }
