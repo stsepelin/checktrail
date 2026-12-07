@@ -24,7 +24,7 @@
     "refusal": {
       "category": "http-error",
       "httpStatus": 403,
-      "reason": "rate limit exceeded"
+      "reason": "rate-limited"
     },
     "sourceBuildFacetEstablished": false,
     "dispatchedAgain": false
@@ -37,6 +37,7 @@
       "headSha": "aadf33471a920594031ae1c5ca0c7a463209658e",
       "runner": "GitHub Actions 1000073642",
       "labels": ["macos-15"],
+      "status": "completed",
       "conclusion": "failure",
       "startedAt": "2026-12-07T08:09:37Z",
       "completedAt": "2026-12-07T08:10:09Z",
@@ -141,7 +142,7 @@
     "failure": {
       "category": "http-error",
       "httpStatus": 403,
-      "reason": "rate limit exceeded"
+      "reason": "rate-limited"
     },
     "requests": 1,
     "archiveRequests": 0,
@@ -214,9 +215,9 @@
   ],
   "privateReceipts": [
     {
-      "file": "run.json",
-      "bytes": 357,
-      "sha256": "313d42fb787d9ec3b2457bd46aba43d18ef78a64838764f244a16bd58eb79e6e"
+      "file": "run-api.json",
+      "bytes": 12394,
+      "sha256": "949084ae5c79251452fe8552a35b907b1255a0c3ad98c6fd542b9b9c2c5c2aaa"
     },
     {
       "file": "jobs.json",

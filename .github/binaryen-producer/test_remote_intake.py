@@ -160,6 +160,12 @@ class TokenScope(unittest.TestCase):
    result=r.worker('synthetic-selection.json',self.root/'out')
   self.assertTrue(opener.calls[0].startswith('https://api.github.com/'));self.assertEqual(opener.headers[0].get('Authorization'),'Bearer '+TOKEN)
   self.assertEqual(result['apiAuthentication']['authenticatedRequests'],16)
+ def test_worker_refuses_a_set_but_empty_token_and_stamps_its_run(self):
+  policy,body,bodies=fixture();opener=Opener(bodies);out=self.root/'out'
+  with mock.patch.object(r,'load_selection',return_value=(policy,body)),mock.patch.object(m,'opener_chain',return_value=opener),mock.patch.dict(os.environ,{'CHECKTRAIL_GITHUB_API_TOKEN':'','GITHUB_RUN_ID':'137','GITHUB_RUN_ATTEMPT':'2'}):
+   with self.assertRaisesRegex(ValueError,'Malformed API token'):r.worker('synthetic-selection.json',out)
+  self.assertEqual(opener.calls,[]);receipt=json.loads((out/'INTAKE.json').read_bytes())
+  self.assertEqual(receipt['githubRun'],{'runId':137,'runAttempt':2});self.assertEqual(receipt['state'],'incomplete')
  def redirecting(self):
   seen=[]
   class Fake(urllib.request.HTTPSHandler):

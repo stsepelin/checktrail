@@ -77,7 +77,7 @@ def publish(store,name,value):
   if value.get('state') in ['eight-root-custody-verified-not-producer-complete','nested-source-custody-verified-not-producer-complete']:(store.root/name).unlink(missing_ok=True)
   raise
 
-def run(selection,selection_body,output,opener=None,clock=None,token=None):
+def run(selection,selection_body,output,opener=None,clock=None,token=None,stamp=None):
  budget=m.Budget(LIMITS,clock=clock);top=m.Store(Path(output));top.budget=budget
  parent=m.Store(top.root/'parent');parent.budget=budget;nested=m.Store(top.root/'nested');nested.budget=budget
  raw_directory=top.root/'raw-commits';raw_directory.mkdir(mode=0o700)
@@ -86,7 +86,7 @@ def run(selection,selection_body,output,opener=None,clock=None,token=None):
  def authentication():
   rows=parent.request_rows+nested.request_rows
   return {'scheme':'bearer-token' if token else 'none','authenticatedRequests':sum(1 for x in rows if x.get('authenticated')),'unauthenticatedRequests':sum(1 for x in rows if not x.get('authenticated')),'tokenRetained':False}
- raw_rows=[];cohort={'schemaVersion':1,'selectionSHA256':m.digest(selection_body),'state':'incomplete','sourceCodeExecuted':False,'producerComplete':False,'fullOriginalNoticeClosure':False,'publisherSignaturesLocallyVerified':False,'gateAComplete':False}
+ raw_rows=[];cohort={**({'githubRun':stamp} if stamp else {}),'schemaVersion':1,'selectionSHA256':m.digest(selection_body),'state':'incomplete','sourceCodeExecuted':False,'producerComplete':False,'fullOriginalNoticeClosure':False,'publisherSignaturesLocallyVerified':False,'gateAComplete':False}
  top.json('INTAKE-PENDING.json',cohort);top.json('INTAKE.json',cohort)
  try:
   # Token validation runs inside the guarded operation so a refusal keeps its receipt.
@@ -129,7 +129,11 @@ def run(selection,selection_body,output,opener=None,clock=None,token=None):
 def worker(manifest,output):
  selection,body=load_selection(Path(manifest));output=Path(output)
  m.need(shutil.disk_usage(output.parent).free>=2*1024**3,'Less than 2GiB local intake reserve')
- return run(selection,body,output,token=os.environ.get('CHECKTRAIL_GITHUB_API_TOKEN') or None)
+ # Set-but-empty is refused by the client, never mistaken for anonymous mode.
+ token=os.environ['CHECKTRAIL_GITHUB_API_TOKEN'] if 'CHECKTRAIL_GITHUB_API_TOKEN' in os.environ else None
+ run_id,attempt=os.environ.get('GITHUB_RUN_ID',''),os.environ.get('GITHUB_RUN_ATTEMPT','')
+ stamp={'runId':int(run_id),'runAttempt':int(attempt)} if re.fullmatch('[1-9][0-9]*',run_id) and re.fullmatch('[1-9][0-9]*',attempt) else None
+ return run(selection,body,output,token=token,stamp=stamp)
 
 def supervise(manifest,output,started=None,runner=None,clock=None):
  clock=clock or time.monotonic;runner=runner or subprocess.run;started=clock() if started is None else started
