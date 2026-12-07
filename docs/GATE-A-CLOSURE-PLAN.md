@@ -565,6 +565,13 @@ download bodies and original build facet remain open. The same recipe declares
 `wit-bindgen` 0.60.0 and `wkg` 0.15.0. Neither was downloaded or run in the
 observed build, so this decision adds no required producer row for them.
 
+The Wasmtime 46.0.3 adapter recipe selects a separate Wasm Tools input,
+1.0.27 x86_64-linux. Its build job installs this archive and then uses
+`wasm-tools metadata add` to write the three selected adapter binaries.
+Section 4 records it as W15, a child of W11. The currently delivered 1.0.27
+archive and its license are retained. Its original build and the exact
+historically used bytes remain open.
+
 ## 6. Final acceptance and reporting
 
 At each work session, resume the first open item whose dependencies and permissions

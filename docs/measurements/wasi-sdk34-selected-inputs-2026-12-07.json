@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "date": "2026-12-07",
-  "scope": "Material identity and scoped build and delivery evidence for W5, W11, W12 and W14. A08 stays open.",
+  "scope": "Material identity and scoped build and delivery evidence for W5, W11, W12, W14 and W15. A08 stays open.",
   "wasiSdkObservation": {
     "run": 47463490759,
     "attempt": 1,
@@ -111,8 +111,19 @@
     "scope": "Original adapter build and provider packaging job metadata at the release commit, three exact immutable release asset digest matches, and three verified publication attestations. Logs and original build archive are unavailable. The build facet, exact build environment and complete adapter notices remain open.",
     "attestationReplay": {
       "artifact": "Use the named release asset or the exact regular WASM member from the checksum-pinned crate.",
-      "command": "gh attestation verify <wasm-file> --repo bytecodealliance/wasmtime --bundle <bundle-file> --predicate-type https://slsa.dev/provenance/v1 --source-ref refs/tags/v46.0.3 --source-digest c5569e6aa03be8ac1a9343d39685a844155a2fc1 --signer-workflow bytecodealliance/wasmtime/.github/workflows/publish-artifacts.yml --deny-self-hosted-runners",
-      "negativeControl": "A one-byte change to the command adapter was rejected. The original verified again."
+      "command": "gh attestation verify <wasm-file> --repo bytecodealliance/wasmtime --bundle <bundle-file> --predicate-type https://slsa.dev/provenance/v1 --source-ref refs/tags/v46.0.3 --source-digest c5569e6aa03be8ac1a9343d39685a844155a2fc1 --signer-workflow bytecodealliance/wasmtime/.github/workflows/publish-artifacts.yml --deny-self-hosted-runners --custom-trusted-root docs/measurements/artifact-identities-2026-10-21/sigstore-trusted-root.jsonl",
+      "negativeControl": "A one-byte change to the command adapter was rejected. The original verified again.",
+      "trustedRoot": {
+        "file": "docs/measurements/artifact-identities-2026-10-21/sigstore-trusted-root.jsonl",
+        "sha256": "65ca537f6ed8a47fd0e560c421baa1f6c1efb8b25fc200d8c5c02c0e92eb2b9c"
+      }
+    },
+    "openChildInput": {
+      "row": "W15",
+      "use": "wasm-tools metadata add writes each of the three adapter outputs",
+      "selectionWorkflow": ".github/workflows/main.yml",
+      "selectionWorkflowSHA256": "99bf78199a662307332eb2fef2f9dad37584dbf46e14f07672932926e13461d0",
+      "originalJob": 96503028523
     }
   },
   "w12": {
@@ -288,12 +299,13 @@
       "job": 96142386662,
       "event": "merge_group",
       "originalLogsAvailable": false,
-      "originalJobArtifactCount": 0,
       "recipePaths": ["ci/build-release-artifacts.sh", "ci/build-tarballs.sh"],
       "recipeSha256": [
         "bae85e6f9c35d5ac3ab7f48e3bde6ac5d94ae114e90c19e9320493f13b43c408",
         "7afe9f755632bd00cffdd7c05b687bc508d718aa570652faa8add676f16204ec"
-      ]
+      ],
+      "artifactsAvailableAtObservation": 0,
+      "historicalUploadCount": "Unknown. The original job's artifact-upload step succeeded."
     },
     "signedDelivery": {
       "run": 32276495591,
@@ -303,8 +315,13 @@
       "sourceRef": "refs/heads/main",
       "bundleFile": "wasi-sdk34-input-attestations-2026-12-07/wasm-tools.jsonl",
       "bundleSha256": "9f94f398ca7f77da0edde06e4c8d8bc759667f4893a356e21eadba210af22243",
-      "buildProvenanceReplay": "gh attestation verify <archive> --repo bytecodealliance/wasm-tools --bundle <bundle-file> --predicate-type https://slsa.dev/provenance/v1 --source-ref refs/heads/main --source-digest 4a81bc1cf7be471dd04afa45f7d34c643e7e6d9b --signer-workflow bytecodealliance/wasm-tools/.github/workflows/publish.yml --deny-self-hosted-runners",
-      "releaseReplay": "gh release verify-asset v1.257.0 <archive> --repo bytecodealliance/wasm-tools"
+      "buildProvenanceReplay": "gh attestation verify <archive> --repo bytecodealliance/wasm-tools --bundle <bundle-file> --predicate-type https://slsa.dev/provenance/v1 --source-ref refs/heads/main --source-digest 4a81bc1cf7be471dd04afa45f7d34c643e7e6d9b --signer-workflow bytecodealliance/wasm-tools/.github/workflows/publish.yml --deny-self-hosted-runners --custom-trusted-root docs/measurements/artifact-identities-2026-10-21/sigstore-trusted-root.jsonl",
+      "releaseReplay": "gh release verify-asset v1.257.0 <archive> --repo bytecodealliance/wasm-tools",
+      "trustedRoot": {
+        "file": "docs/measurements/artifact-identities-2026-10-21/sigstore-trusted-root.jsonl",
+        "sha256": "65ca537f6ed8a47fd0e560c421baa1f6c1efb8b25fc200d8c5c02c0e92eb2b9c"
+      },
+      "releaseReplayNetwork": "GitHub release verification queries the current named release."
     },
     "notices": [
       {
@@ -327,5 +344,30 @@
       }
     ],
     "scope": "The current publisher archive matches immutable release metadata and both signed publication statements. The three top-level license bodies match the release source. The original build output and historical downloaded bodies remain unbound."
+  },
+  "w15": {
+    "repository": "bytecodealliance/wasm-tools",
+    "tag": "wasm-tools-1.0.27",
+    "sourceHead": "861bfaa8bf48fd3afb4d01595cfc75c08fc69d34",
+    "selectedBy": "Wasmtime adapter job 96503028523's Install wasm-tools step uses an unchecked Linux x86_64 release download",
+    "asset": {
+      "id": 98303560,
+      "releaseId": 94701523,
+      "url": "https://github.com/bytecodealliance/wasm-tools/releases/download/wasm-tools-1.0.27/wasm-tools-1.0.27-x86_64-linux.tar.gz",
+      "bytes": 5269822,
+      "sha256": "1287632214095bfc940ee7be56d7a5a0a4af21d7977052ee50ff95231e6eaea3",
+      "publishedAt": "2023-03-06T23:05:54Z",
+      "updatedAt": "2023-03-06T23:06:43Z",
+      "immutableRelease": false,
+      "githubDigestPresent": false,
+      "attestationLookupHTTPStatus": 404
+    },
+    "license": {
+      "archiveMember": "wasm-tools-1.0.27-x86_64-linux/LICENSE",
+      "sourcePath": "LICENSE",
+      "bytes": 12243,
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+    },
+    "scope": "The current archive and its source-matched license are retained. The source producer, historically used archive bytes, signature and complete notice attribution remain open."
   }
 }
