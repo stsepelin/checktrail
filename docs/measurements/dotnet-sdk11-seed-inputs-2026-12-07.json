@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A10",
+  "gateARow": "N7",
+  "dependentBuild": {
+    "record": "docs/measurements/dotnet-sdk11-original-producer-2026-11-16.json",
+    "recordSHA256": "0d5e575a81ba19db99b90cf86762f70632c4ead6957b980cada6dd8c2b0750fd",
+    "sourceCommit": "3551975be08744f0418857c5bed8ab1545c5dd47",
+    "pinnedSeedConfiguration": [
+      {
+        "path": "global.json",
+        "sha256": "dfb8efe1078974f50ae2cc39828df657c51661b33505d89c530d0e5eed356417"
+      },
+      {
+        "path": "eng/Versions.props",
+        "sha256": "81546eb97a1b6ef9c300fed34026c2d5bf42c0b7aca8774938042eb59137b7a3"
+      },
+      {
+        "path": "eng/Version.Details.xml",
+        "sha256": "7211be8afc33c7fbdda408649d986839d6ced277b687a62f4f86ab871aa86060"
+      },
+      {
+        "path": "eng/download-source-built-archive.sh",
+        "sha256": "b96b1140d133d99e01ca2757ce697654c62e53e18f33deeb03304052a036ac0e"
+      }
+    ]
+  },
+  "embeddedSeedCommit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4",
+  "seedSDK": {
+    "file": "dotnet-sdk-11.0.100-rc.1.26420.103-linux-arm64.tar.gz",
+    "url": "https://ci.dot.net/public/Sdk/11.0.100-rc.1.26420.103/dotnet-sdk-11.0.100-rc.1.26420.103-linux-arm64.tar.gz",
+    "bytes": 199857718,
+    "sha256": "42ea74e976c7c9570e427dffe48678cf96391a705db1c9aeddfc7afe4521eb22",
+    "detachedSigHttpStatus": 404,
+    "members": {
+      "./shared/Microsoft.AspNetCore.App/11.0.0-rc.1.26420.103/.version": {
+        "bytes": 63,
+        "sha256": "553b3e4f3bd82fee19ae5c097c4cf3fbb4909ad790b56e588dc4b1bd8dd791ab",
+        "versionLines": [
+          "1d599674e31ad86ca9e6e1dad7055b531e4d58e4",
+          "11.0.0-rc.1.26420.103"
+        ]
+      },
+      "./shared/Microsoft.NETCore.App/11.0.0-rc.1.26420.103/.version": {
+        "bytes": 63,
+        "sha256": "553b3e4f3bd82fee19ae5c097c4cf3fbb4909ad790b56e588dc4b1bd8dd791ab",
+        "versionLines": [
+          "1d599674e31ad86ca9e6e1dad7055b531e4d58e4",
+          "11.0.0-rc.1.26420.103"
+        ]
+      },
+      "./ThirdPartyNotices.txt": {
+        "bytes": 78151,
+        "sha256": "d30078edf6426ec7ef9427b3048b407fee214d1eb7834a681a3a09290387d591"
+      },
+      "./sdk/11.0.100-rc.1.26420.103/.version": {
+        "bytes": 110,
+        "sha256": "ec970c719c6cbbc3c179dd4fc98929030c5ea589e02f0ec9116569f804f1fb23",
+        "versionLines": [
+          "1d599674e31ad86ca9e6e1dad7055b531e4d58e4",
+          "11.0.100-rc.1.26420.103",
+          "linux-arm64",
+          "11.0.100-rc.1.26420.103",
+          "11.0.100"
+        ]
+      },
+      "./LICENSE.txt": {
+        "bytes": 1116,
+        "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+      }
+    },
+    "licenseSourceMatches": [
+      "src/runtime/LICENSE.TXT",
+      "src/sdk/LICENSE.TXT",
+      "src/aspnetcore/LICENSE.txt"
+    ],
+    "thirdPartyNoticeScope": "The exact shipped body is retained. The source packaging inputs that produced it remain open."
+  },
+  "seedSourceBuiltArtifacts": {
+    "file": "Private.SourceBuilt.Artifacts.11.0.100-rc.1.26420.103.centos.10-x64.tar.gz",
+    "url": "https://ci.dot.net/public/source-build/Private.SourceBuilt.Artifacts.11.0.100-rc.1.26420.103.centos.10-x64.tar.gz",
+    "bytes": 918635529,
+    "sha256": "b5975790573b3ec1a684ffd9412feeb2e17b510e5a2ab7df95996e7508a47819",
+    "detachedSigHttpStatus": 404,
+    "inventory": {
+      "regularMembers": 379,
+      "nupkg": 373,
+      "otherMembers": 7
+    },
+    "selectedSourceBindings": {
+      ".version": {
+        "bytes": 112,
+        "sha256": "95c71a384835f533df20c0177e602c6bdd69545b906cb37b72d3687b2817bd14",
+        "lines": [
+          "1d599674e31ad86ca9e6e1dad7055b531e4d58e4",
+          "11.0.100-rc.1.26420.103",
+          "centos.10-x64",
+          "11.0.100-rc.1.26420.103",
+          "11.0.100"
+        ]
+      },
+      "VerticalManifest.xml": {
+        "bytes": 140257,
+        "sha256": "5984faf857696e6db9ccf0d75ea03b4141726798e39193c602f91e6230e6e938",
+        "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+      },
+      "PackageVersions.props": {
+        "bytes": 83725,
+        "sha256": "22df7f5f27634e916f24b6419797dd8e7064266c353b22811c424dbdabfa513a"
+      }
+    }
+  },
+  "arm64Replacements": {
+    "feed": "dotnet11",
+    "feedIndexSHA256": "7473c6211e4fa0559bead76b55e5533a6d47572df51f73979da5fa1f9f266e5e",
+    "totalSelected": 15,
+    "verifiedExactAndSigned": 13,
+    "authorCertificateSHA256": "566A31882BE208BE4422F7CFD66ED09F5D4524A5994F50CCC8B05EC0528C1353",
+    "verificationToolImage": "mcr.microsoft.com/dotnet/sdk@sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+    "verificationMethod": "dotnet nuget verify --all in a read-only Linux ARM64 container with networking disabled and certificate revocation set to offline.",
+    "verificationLogSHA256": "ef6076d4e79c747a8038e9d62722c7f9574c99084bdb519eb82c3fbf6c389c34",
+    "negativeControl": "Changing one compressed byte of the ILCompiler package's third-party notice kept its signature entry intact. The verifier returned NU3008. The original verified again.",
+    "negativeLogSHA256": "7233b7bdb219583dc27c3a3676e05502356d5f5aba9ff6c430bfea8154097cd3",
+    "restoredLogSHA256": "5a025e1d539e3501e86e9f02e573d701e1c27c992496cf58fc7cdac5c6b6585f",
+    "members": [
+      {
+        "id": "Microsoft.AspNetCore.App.Runtime.linux-arm64",
+        "state": "exact",
+        "bytes": 12313605,
+        "sha256": "11847c507a82f990b0095e297500531d23615a3a2f17bfa3ff06431e4b8f9fb6",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "5JewV+bqFCFlGMjVPpIQ2yFOF+QPy6UXkrhoU7EBrLtutAVIgOOdkJaYVQzWdZyOJmlYxrsjXlXEWUZDPLu27g==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "Microsoft.DotNet.ILCompiler",
+        "state": "exact",
+        "bytes": 91351,
+        "sha256": "7e6720741b53c8db0547ce849d2d6d71b0f568ac5516ce975384ef8ed50ded8b",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "aa4EYwsHo3eFyBiePdWZgs4DInll3u5Myzo2OztXARr0JrJpKBVl0bfbdeL0A0SMMzbZNS5vLbnLAdNf6cSn7w==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "Microsoft.NETCore.App.Crossgen2.linux-arm64",
+        "state": "exact",
+        "bytes": 13905819,
+        "sha256": "dacebaa07963f5ab665804e5a518839a5617cec8d7cb52ddda8466bc4486cee8",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "9gArCDHlATkGTedyWf4Qp7Lb24aqKOBRUyTrFUD4gxN6FE54ha52XbUDdij5SrMFJPQyWaMzUzcW6CqPJlJ9ag==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "Microsoft.NETCore.App.Host.linux-arm64",
+        "state": "exact",
+        "bytes": 4871330,
+        "sha256": "0eac56df65677211465100978b1f1e1e31deb7596706e08d4c0a0fe70e992e9a",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "DJ/Ym5tqBiwHkbfITWj4MXTl59M7SswHQ31l3JcPaWTRVKL8n6jaZ7/KTxUjLgMSzfbANtEoDCpPNrZfovdYnA==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "Microsoft.NETCore.App.Runtime.linux-arm64",
+        "state": "exact",
+        "bytes": 39927416,
+        "sha256": "a0e3750ff92c3275e1b30732a2d40ef28ea82c86a1d308c4faf5a23c5aa3a988",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "VIaJkXOfffiCsEG1DQ+c4S7GeDE95pyVipAT5AZwv0oMxNI9CynDaq2O8ydGqFB04V9SDOb/Ma4UIz21xQqbUw==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "Microsoft.NETCore.DotNetAppHost",
+        "state": "exact",
+        "bytes": 34786,
+        "sha256": "60d52e977a3306a1fd4aacc866f9cb34f459db8d2c1751dce8319a7bdfb4f1b6",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "rhm9+nA0Kb7sS/ejNCaErYwz8Ik+GRrwP/A5TIFzMIcpYE4OGR/P9zngrInCrAN1Qa+G3WvL3ULI+4rs1CFPWQ==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "Microsoft.NETCore.ILAsm",
+        "state": "exact",
+        "bytes": 34591,
+        "sha256": "7cf81c5ac1fa0818621571b40bb9a50147cebbe2fd3a7f3b183a443afbda707d",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "rSHxgq8dVdiNtf4YV6NZ+P44H0twW5S7w74ichXw+uTl7ELYpkvTyrn45vDonXNe/DMpUmqohVwQLY4eQX3+0A==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "Microsoft.NETCore.ILDAsm",
+        "state": "exact",
+        "bytes": 34602,
+        "sha256": "032e47f7366f3d85df136749d1934b937dc43be7f5451145ca28a5375b2ddecb",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "R5AwvWVlubHup+OrD3k8APnY5xtfqDXJBSXgsnDI3CLiVKtCRkuwvIgvWZmjP3iZkd7ZSdanzcxkEAn9cp/xeg==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "Microsoft.NETCore.TestHost",
+        "state": "public-dotnet11-feed-404",
+        "expectedBytes": 34625,
+        "expectedSha256": "e1fc19c84754d85bb37537eb008412a557b27caf86d6ce8b8b06a57f337ea54e",
+        "version": "11.0.0-rc.1.26420.103",
+        "otherPublicCatalogs": {
+          "dotnet-public": 404,
+          "nuget.org": 404
+        }
+      },
+      {
+        "id": "runtime.linux-arm64.Microsoft.DotNet.ILCompiler",
+        "state": "exact",
+        "bytes": 15167340,
+        "sha256": "847bc55e0c86d8f1ccc97d98fde0432d870572ce9757994a4e9a9e43ae991eaa",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "pczpxDkoCbvRYmbtHe9QZd45DCpdTq+YdL6XhGUm2mEa2lftPd//9dLAh2Qa9pO6sgYcR8EZ35Id0WY0+AZPqg==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "runtime.linux-arm64.Microsoft.NETCore.DotNetAppHost",
+        "state": "exact",
+        "bytes": 7063516,
+        "sha256": "8c00e86811751307c4b69a55d2a813e78030e776b16578d9a2ab15443d0d6135",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "lEFbR7XZVdf0IXj545AMO7Zzh14669MdTvY6eceAoo9B7zPQV/NuMl3PSbUf4MgmOIxD4sMo9ANfe2xUQGBU0w==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "runtime.linux-arm64.Microsoft.NETCore.ILAsm",
+        "state": "exact",
+        "bytes": 528719,
+        "sha256": "ad444ad0f4db461eaad472c84b90f1594c59f25fb6700ba059da77b927e6f195",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "KautvF5s0QHsHOOe/eoFjcKNuH5+2SoTXlRD83gloIqzQaOTYU7nzVSiTYkZsa3+SCqVFuUcOx1bRnBs8QDmiQ==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "runtime.linux-arm64.Microsoft.NETCore.ILDAsm",
+        "state": "exact",
+        "bytes": 532764,
+        "sha256": "d28b0d1677d01ffec30752cb9a9244722455ed12eadce2511fda23411c2a5184",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "k0y6rle+7HWbOcLy2lDJB/dwsLA/QE8wmKi+eAaVmS42Cy+JJ7TvkyoBF2o4kjxdzcsxaqZK1n+dmeNJlMFEaw==",
+        "authorVerification": "passed"
+      },
+      {
+        "id": "runtime.linux-arm64.Microsoft.NETCore.TestHost",
+        "state": "public-dotnet11-feed-404",
+        "expectedBytes": 334548,
+        "expectedSha256": "0f8559d28220d84e1e715a108e9022202a1847acae8668c152d25816d76af502",
+        "version": "11.0.0-rc.1.26420.103",
+        "otherPublicCatalogs": {
+          "dotnet-public": 404,
+          "nuget.org": 404
+        }
+      },
+      {
+        "id": "runtime.linux-arm64.runtime.native.System.IO.Ports",
+        "state": "exact",
+        "bytes": 43544,
+        "sha256": "59389b1a6a8f879a28ac46e12606f4da56f94c4a0e628d8250ba2947e22a4c7c",
+        "repository": {
+          "type": "git",
+          "url": "https://github.com/dotnet/dotnet",
+          "commit": "1d599674e31ad86ca9e6e1dad7055b531e4d58e4"
+        },
+        "hasSignature": true,
+        "version": "11.0.0-rc.1.26420.103",
+        "authorSignatureContentHash": "q6lN2AtDSMVrDGLONDmblIhEF+VLVdURhSp7sdHzAXzmf/E56lJZSFRemJ821MksZHivqp6v3smLKN7QmWRBgw==",
+        "authorVerification": "passed"
+      }
+    ]
+  },
+  "remaining": "Two exact TestHost replacement packages, seed source build observation, and source attribution for the shipped third-party notices and transitive runtime notices remain open.",
+  "gateAComplete": false
+}
