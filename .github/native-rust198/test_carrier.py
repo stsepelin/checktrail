@@ -1,6 +1,6 @@
 """Synthetic controls for the budget-aligned Rust carrier: no upstream source or SDK runs."""
 from pathlib import Path
-import copy,hashlib,json,os,plistlib,signal,subprocess,sys,tempfile,time,types,unittest
+import ast,copy,hashlib,json,os,plistlib,re,signal,subprocess,sys,tempfile,time,types,unittest
 from unittest import mock
 HERE=Path(__file__).resolve().parent;sys.path.insert(0,str(HERE))
 import carrier as C
@@ -59,6 +59,47 @@ class Manifest(unittest.TestCase):
   self.assertTrue(C.check_source_stage0('\n'.join(lines),self.p['inputs']))
   with self.assertRaisesRegex(ValueError,'Source stage0 hash'):C.check_source_stage0('\n'.join(lines[:-1]+[lines[-1][:-1]+'0']),self.p['inputs'])
   with self.assertRaisesRegex(ValueError,'compiler selection'):C.check_source_stage0('\n'.join(l.replace('1.97.1','1.97.0') for l in lines),self.p['inputs'])
+
+def observed(runtime=True,host=0,build=0,stdout='sccache 0.10.0\n',stderr=''):
+ return {'runtimePresent':runtime,'hostTranslation':{'exitCode':host,'stdout':'','stderr':'' if host==0 else 'arch: posix_spawnp: /usr/bin/true: Bad CPU type in executable\n'},'buildAccountSccache':{'exitCode':build,'stdout':stdout,'stderr':stderr,'stdoutMatchesExpected':stdout.strip()=='sccache 0.10.0'}}
+
+class Rosetta(unittest.TestCase):
+ def test_translation_and_the_build_accounts_sccache_admit(self):
+  self.assertEqual(C.require_rosetta(observed()),{'stockRosettaRuntimeObserved':True,'version':'sccache 0.10.0'})
+ def test_a_missing_runtime_or_failed_host_translation_names_rosetta(self):
+  for case in [observed(runtime=False),observed(host=1),observed(runtime=False,host=1,build=1)]:
+   with self.subTest(case=case),self.assertRaisesRegex(ValueError,'Rosetta is not available on this host'):C.require_rosetta(case)
+ def test_a_build_account_failure_is_named_separately_from_rosetta(self):
+  with self.assertRaisesRegex(ValueError,'does not start as the build account'):C.require_rosetta(observed(build=126,stdout='',stderr='sh: Permission denied'))
+  with self.assertRaisesRegex(ValueError,'different version'):C.require_rosetta(observed(stdout='sccache 0.10.1\n'))
+ def test_the_observation_keeps_exit_codes_and_bounded_output_of_both_probes(self):
+  calls=[]
+  def quick(argv,timeout=60,user=None,env=None):
+   calls.append((argv,user));return subprocess.CompletedProcess(argv,1 if user else 0,b'',b'E'*5000 if user else b'')
+  with mock.patch.object(C,'quick',side_effect=quick):value=C.rosetta(Path('/synthetic/tools/sccache'))
+  self.assertEqual(calls,[(['/usr/bin/arch','-x86_64','/usr/bin/true'],None),(['/usr/bin/arch','-x86_64','/synthetic/tools/sccache','--version'],'nobody')])
+  self.assertEqual(value['buildAccountSccache']['exitCode'],1);self.assertEqual(len(value['buildAccountSccache']['stderr']),C.OUTPUT_EXCERPT_BYTES);self.assertEqual(value['hostTranslation']['exitCode'],0)
+  with self.assertRaisesRegex(ValueError,'does not start as the build account'):C.require_rosetta({**value,'runtimePresent':True})
+ def test_a_probe_that_times_out_or_cannot_start_keeps_the_earlier_probe(self):
+  for failure in [subprocess.TimeoutExpired(['arch'],120,output=b'partial',stderr=b'slow'),PermissionError(13,'Permission denied')]:
+   def quick(argv,timeout=60,user=None,env=None):
+    if user:raise failure
+    return subprocess.CompletedProcess(argv,0,b'',b'')
+   with self.subTest(failure=type(failure).__name__),mock.patch.object(C,'quick',side_effect=quick):value=C.rosetta(Path('/synthetic/sccache'))
+   self.assertEqual(value['hostTranslation']['exitCode'],0);self.assertIsNone(value['buildAccountSccache']['exitCode'])
+   self.assertTrue(value['buildAccountSccache'].get('timedOut') or value['buildAccountSccache']['launchError']['errno']==13)
+   with self.assertRaisesRegex(ValueError,'does not start as the build account'):C.require_rosetta({**value,'runtimePresent':True})
+ def test_the_version_is_matched_on_the_whole_output_not_the_excerpt(self):
+  padded=b'sccache 0.10.0'+b' '*(C.OUTPUT_EXCERPT_BYTES+10)+b'unexpected trailer'
+  def quick(argv,timeout=60,user=None,env=None):return subprocess.CompletedProcess(argv,0,padded if user else b'',b'')
+  with mock.patch.object(C,'quick',side_effect=quick):value=C.rosetta(Path('/synthetic/sccache'))
+  self.assertFalse(value['buildAccountSccache']['stdoutMatchesExpected'])
+  with self.assertRaisesRegex(ValueError,'different version'):C.require_rosetta({**value,'runtimePresent':True})
+ def test_host_queries_start_in_a_directory_every_account_can_enter(self):
+  with tempfile.TemporaryDirectory() as folder:
+   previous=os.getcwd();os.chdir(folder)
+   try:self.assertEqual(C.quick(['/bin/pwd']).stdout.decode().strip(),'/')
+   finally:os.chdir(previous)
 
 class Sccache(unittest.TestCase):
  def test_only_a_thin_x86_64_macho_is_the_original_sccache(self):
@@ -556,6 +597,31 @@ class Logs(unittest.TestCase):
    logs=C.Logs(Path('.'));logs.feed(stream,b'noise\nBuil');logs.feed(stream,b'ding LLVM for aarch64-apple-darwin\n  finished in 1234.567 seconds\nx')
    stream.seek(0);self.assertEqual(len(stream.read()),40)
   self.assertEqual([s['line'] for s in logs.steps],['Building LLVM for aarch64-apple-darwin','  finished in 1234.567 seconds']);self.assertEqual(logs.last_line(),'x')
+
+class Record(unittest.TestCase):
+ """The public A06 attempt record agrees with the pins this carrier enforces."""
+ def setUp(self):self.r=json.loads((HERE.parent.parent/'docs/measurements/rust198-original-producer-2026-12-05.json').read_bytes());self.p=profile()
+ def test_verified_inputs_are_the_profile_pins_under_the_pinned_key(self):
+  v=self.r['verifiedOnHostedRunner'];self.assertEqual({i['id']:(i['url'],i['bytes'],i['sha256']) for i in v['inputs']},{i['id']:(i['url'],i['bytes'],i['sha256']) for i in self.p['inputs']})
+  self.assertTrue(all(i['signature']['primaryKeyFingerprint']==C.RUST_KEY_FINGERPRINT for i in v['inputs']))
+  self.assertEqual((v['releaseKey']['sha256'],v['releaseKey']['primaryFingerprint']),(C.RUST_KEY_SHA256,C.RUST_KEY_FINGERPRINT))
+  self.assertEqual({k:v['stage0ChannelManifest'][k] for k in ['url','bytes','sha256']},C.CHANNEL);self.assertEqual(v['stage0ChannelManifest']['crossCheckedStage0Archives'],3)
+  self.assertEqual((v['sccache']['bytes'],v['sccache']['sha256']),(self.p['originalSccache']['bytes'],self.p['originalSccache']['sha256']))
+ def test_a_setup_failure_claims_neither_a_build_nor_a_measurement(self):
+  o=self.r['outcome'];self.assertEqual(o['classification'],'setup-failure')
+  self.assertEqual((o['originalCommandsStarted'],o['section2aMeasurement'],o['sourceBuildFacetEstablished']),(False,False,False))
+  build=[s for j in self.r['jobs'] if j['name']=='producer' for s in j['steps'] if s['name'].startswith('Run the original configure')]
+  self.assertEqual([s['conclusion'] for s in build],['skipped'])
+ def test_notice_members_are_the_selected_three_and_bodies_stay_private(self):
+  # Read as data: importing the custody module would load its own `common` into this interpreter.
+  tree=ast.parse((HERE.parent/'native-rust198-notices/notice_custody.py').read_text())
+  files=next(ast.literal_eval(node.value) for node in tree.body if isinstance(node,ast.Assign) and [t.id for t in node.targets if isinstance(t,ast.Name)]==['FILES'])
+  n=self.r['xcodeNotices'];self.assertEqual([(m['name'],m['bytes']) for m in n['members']],[tuple(f) for f in files])
+  self.assertEqual(n['recipientPublicSHA256'],hashlib.sha256((HERE.parent/'native-rust198-notices/recipient-public.json').read_bytes()).hexdigest())
+  self.assertEqual((n['bodiesPublic'],n['recoveredAuthenticated'],n['xcodeBuild']),(False,True,'17C52'))
+ def test_the_record_names_no_private_location(self):
+  text=json.dumps(self.r);self.assertNotIn('/Users/',text);self.assertNotIn('checktrail-evidence',text)
+  self.assertTrue(all(re.fullmatch(r'[A-Za-z0-9_./-]+',row['file']) and not row['file'].startswith('/') for row in self.r['privateReceipts']+self.r['diagnostic']['privateReceipts']))
 
 class Cohort(unittest.TestCase):
  def test_cohort_lists_every_carrier_file_and_the_workflow_pins_it(self):

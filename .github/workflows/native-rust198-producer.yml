@@ -40,7 +40,7 @@ jobs:
           import hashlib,json,os,pathlib,re,stat
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt)
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/native-rust198'
-          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='a5639c1b617db3f53858edceae482cb3743e32783cab89645771adc0bd06c7fa'
+          raw=(source/'PUBLIC-COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='d160076767dd45550dbe5b17b3d9f035da3eefd729d799c1158cecf51f92cc60'
           rows=json.loads(raw);names=[r['file'] for r in rows];assert len(names)==len(set(names))
           assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}==set(names)|{'PUBLIC-COHORT.json'}
           destination=pathlib.Path('/private/tmp')/('checktrail-rust198-controller-'+run+'-'+attempt);assert not os.path.lexists(destination)
