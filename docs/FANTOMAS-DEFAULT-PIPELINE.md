@@ -96,16 +96,18 @@ and aligns methods by row, declaring type, name and signature. It compares each
 method's header, instruction bytes and exception sections at the recorded RVA.
 
 Four DLLs have identical method bodies. In Fantomas.FCS, 639 bodies have
-instruction byte differences. All of these differences are `ldstr` token
-operands. Resolving those operands in the user-string heap leaves two references
-to one changed `LexFilter.fs` source path. The whole DLL identities, metadata
-stream comparisons and PDB comparisons are recorded separately.
+instruction byte differences. All 2,355 operand changes are `ldstr` tokens
+that resolve to the same strings in both builds. Two other methods have
+byte-identical bodies and each loads the same token, `0x7001f220`. That token
+resolves to a different `LexFilter.fs` source path in each build. The
+measurement records the whole DLL identities, metadata streams and PDB
+comparisons separately.
 
 The published and replayed Fantomas packages contain the same `.deps.json`.
 The 21 third-party runtime packages and FSharp.Core in that manifest each
 supply one exact DLL to both Fantomas packages. All 22 public NuGets passed
-`dotnet nuget verify --all` in the pinned SDK with network disabled and offline
-revocation mode. NuGet's content hash for each signed package equals the
+`dotnet nuget verify --all` using the pinned Linux ARM64 .NET 10.0.401 SDK,
+with networking disabled and certificate revocation checks in offline mode. NuGet's content hash for each signed package equals the
 manifest's SHA-512. A one-byte change to EditorConfig's license kept the ZIP
 valid and failed signature verification with `NU3008`. The original verified
 again.
@@ -115,7 +117,9 @@ notice at the source commit named by the signed package, with only CRLF-to-LF
 conversion for two. The measurement retains 19 root notice identities across
 16 source commits. It also retains the three Microsoft aggregate NOTICE files'
 identities and SemanticVersioning's package LICENSE identity. The aggregate
-notice sections and SemanticVersioning source commit remain open.
+notice sections and SemanticVersioning source commit remain open. The follow-up
+custody manifest binds the scripts, logs and retained inputs from this local
+analysis. The original run supplies the replayed package.
 
 ## Notices
 

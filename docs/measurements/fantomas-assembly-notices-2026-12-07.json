@@ -4,6 +4,11 @@
   "runId": 47783297742,
   "runAttempt": 1,
   "originalRunRecord": "fantomas-default-pipeline-2026-12-07.json",
+  "followUpCustody": {
+    "bytes": 17268,
+    "sha256": "6563364de9bab43fd98c65f9cd16f4192197611ad6c83657965d63e50d867011",
+    "covers": "Local follow-up inputs, comparison scripts, verification logs and source notice blobs."
+  },
   "qualification": {
     "a10Closed": false,
     "originalPublisherExecutionObserved": false,
@@ -16,6 +21,7 @@
     "opcodeTable": "https://github.com/dotnet/runtime/blob/v10.0.0/src/coreclr/inc/opcode.def",
     "opcodeTableSha256": "53da8edf795fef2ae49f363b3681548ee7ae9e8428f2b319870127d896f6bdec",
     "nugetVerifierImage": "mcr.microsoft.com/dotnet/sdk@sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+    "nugetVerifierSdkVersion": "10.0.401",
     "nugetVerifier": "dotnet nuget verify --all PACKAGE, network disabled and revocation mode offline",
     "nugetContentHash": "NuGet.Packaging.PackageArchiveReader.GetContentHash",
     "dllComparison": "raw PE/CLI parsing and resolved CIL string operands; no assembly execution",
@@ -211,7 +217,22 @@
       "embeddedPdbPackedBytesEqual": false,
       "changedUserStringBinding": {
         "resolvedFile": "src/Compiler/SyntaxTree/LexFilter.fs",
-        "references": 2,
+        "references": [
+          {
+            "methodDefRow": 13851,
+            "methodName": "undentationLimit@779",
+            "builtToken": "0x7001f220",
+            "publishedToken": "0x7001f220",
+            "methodBodiesByteIdentical": true
+          },
+          {
+            "methodDefRow": 13861,
+            "methodName": "checkNesting@1411",
+            "builtToken": "0x7001f220",
+            "publishedToken": "0x7001f220",
+            "methodBodiesByteIdentical": true
+          }
+        ],
         "builtUtf16ValueAndKindByteSha256": "890f1409bd6b3fead1905c6c97c621f2298e8c8a79dfff298c98469a011ccae3",
         "publishedUtf16ValueAndKindByteSha256": "9e17e91fd2ef63cccb71d42785823fd2275988d99359d8753c2dbc1ac04adf79"
       }
