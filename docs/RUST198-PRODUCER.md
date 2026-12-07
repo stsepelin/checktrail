@@ -271,14 +271,23 @@ bundle path, `CUSTODY_SHA256` to its recorded manifest hash, and `RECEIPT_ZIP` t
 the retained original Rust receipt ZIP. Use a private `RESULTS` directory, the
 pinned repository Sigstore root at `TRUSTED_ROOT`, the Ruby 4.0.7 executable at
 `RUBY_BIN` and the ruby-macho 7.0.0 library directory at `RUBY_MACHO`. The replay
-also uses GitHub CLI, GnuPG and Python 3.9 or newer on `PATH`.
+also uses GitHub CLI, GnuPG, `jq` and Python 3.9 or newer on `PATH`.
 
 ```sh
 bash "$CUSTODY/replay.sh" "$CUSTODY" "$CUSTODY_SHA256" "$RECEIPT_ZIP" \
   "$TRUSTED_ROOT" "$RUBY_BIN" "$RUBY_MACHO" "$RESULTS"
 ```
 
-Compare the emitted `measurement.json` with the recorded replay SHA-256.
+Compare the emitted `measurement.json` with the recorded replay SHA-256. Then compare
+its fields with the checked-in measurement after removing the replay pins and
+relocation environment fields that document the local replay.
+
+```sh
+jq -S 'del(.replaySha256, .replayProgramSha256, .custodyManifestSha256, .relocationEnvironment)' \
+  docs/measurements/rust198-host-homebrew-2026-12-07.json > "$RESULTS/published.json" &&
+  jq -S . "$RESULTS/measurement.json" > "$RESULTS/measured.json" &&
+  cmp "$RESULTS/published.json" "$RESULTS/measured.json"
+```
 
 ### Rust 1.98.1 delivery
 
