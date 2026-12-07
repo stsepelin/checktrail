@@ -7,6 +7,28 @@ separate from measured evidence. The [main-source hosted record](measurements/co
 qualifies the complete selected scope set at its recorded source; it does not
 qualify changed revisions, arbitrary consumer behavior or review quality.
 
+The [December 7 receipt reconciliation](measurements/consumer-runtime-main-2026-12-07.json)
+checks the eight `consumer-impact` runtime capsules and their original stdout
+and stderr on main at `a6313d31`. Both ZIPs for each runtime match their GitHub
+transport digests. The replay compares each raw stream with the receipt and
+capsule, checks the exact tracked source and rebuilt engine and test trees,
+and reconciles the source and fresh installed ledgers. Windows uses the
+separate consumer job for those artifacts. Each cohort accounts for nine
+profile callbacks and 45 foundation terminal events. The remaining consumer
+scopes and the exact aggregate FINISH selections are outside this measurement.
+
+The Checktrail operator retains the complete replay bundle under evidence ID
+`consumer-runtime-47807959011`. Verify `check.mjs` against `replayProgram.sha256`
+in the measurement. Set `CUSTODY` to the bundle directory and
+`MANIFEST_SHA256` to the recorded `custodyManifest.sha256`. With the pinned
+dependencies installed in a clean worktree at the measurement's `frame.commit`,
+build the first-party code and verify the retained ledgers.
+
+```sh
+node node_modules/typescript/bin/tsc
+node "$CUSTODY/check.mjs" "$PWD" "$CUSTODY" "$MANIFEST_SHA256"
+```
+
 The optional test helper captures source bytes before and after the native
 invocation, the observed compiler/interpreter and executable bytes, bounded
 physical stdout/stderr, and the actual producer/consumer answers and source

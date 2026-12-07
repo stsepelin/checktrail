@@ -1,0 +1,567 @@
+{
+  "schemaVersion": 1,
+  "profile": "checktrail-consumer-runtime-capsule-and-stream-reconciliation",
+  "analysisDate": "2026-12-07",
+  "replayProgram": {
+    "file": "check.mjs",
+    "bytes": 9384,
+    "sha256": "37f96c1fcb4ff4da8855ea67126cb0626f6cdaca79d74d9dec2da0ca569397ae"
+  },
+  "runId": 47807959011,
+  "workflowAttempt": 1,
+  "custodyManifest": {
+    "bytes": 8753,
+    "sha256": "f60118c3175d0d7df90ddee6152f20fb2d4a9d3e5f559833cf23643dd9fa0fd9",
+    "evidenceId": "consumer-runtime-47807959011",
+    "access": "Checktrail operator-held evidence"
+  },
+  "frame": {
+    "schemaVersion": 1,
+    "profile": "native-consumer-current-source-frame-v1",
+    "commit": "a6313d31093601fc46b3488d627cc0dde790da25",
+    "gitTree": "209f749c5870e391838edb3c65fb1a89a580f3b7",
+    "sourceManifestSha256": "c667c4b2727b4072decde3bc4bd833274dce06029c7058a3b1b91d386d826da2",
+    "sourceFiles": 3351,
+    "sourceBytes": 125850994,
+    "engineSha256": "1b2f51573b53da1a6edba3f9171007997d8e17d2805ffd027c98d7bdafe8356b",
+    "engineManifestSha256": "3fd3db99e9b92d8cdf49b25657b9430945aca71677426a45db4767242a6856f1",
+    "harnessSha256": "79cbdb819331e205195cca4f7bc72cf8c8bea5b60b848779d46f5cfde3ea6332",
+    "harnessManifestSha256": "3b8b6a3cd58dcf49a1681c965e0f2a7da723cbe8a67ec6947cf297cfaa785ce3",
+    "inventorySha256": "3d8a3ac78bc02af4228688ed23fcc6f4ef79769b9618257392a28f99283139be",
+    "inventoryScopeSha256": "533cd3c311de30ce505e99c776b41c583e1dc42981679d82d13626526a9c942f",
+    "requirementsSha256": "06acc1b811d341cf6782d212e2e0d12856715e8746453cb1b17561afc71f8316",
+    "packageManifestSha256": "aa34145a124b0040f28f805cddb51729e912f5d84e6cd9901f5def3a97f73103",
+    "packageLockSha256": "3d9c1ae8732307340d2de2343cb95efe9e98597a24fdee3f04d7bded8a6427bc",
+    "clean": true,
+    "hostAttestationPerformed": false,
+    "gateAComplete": false
+  },
+  "exactAggregateFinishClaimsReconciled": false,
+  "otherConsumerScopesReconciled": false,
+  "gateAComplete": false,
+  "slots": [
+    {
+      "slot": "ci-linux-node22",
+      "job": {
+        "name": "tasks-runtime (ci-linux-node22)",
+        "id": 146592711126,
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-linux-node22",
+        "node": "22.23.3",
+        "platform": "linux",
+        "architecture": "x64",
+        "osRelease": "7.0.0-1018-aws",
+        "osVersion": "#19-Ubuntu SMP PREEMPT Tue Nov 10 20:30:58 UTC 2026",
+        "distributionId": "ubuntu",
+        "distributionVersion": "26.04",
+        "distributionSha256": "cf72627ff81aef345d0a9f3807eb80f1035e0f80fe2932d12d94efc02fd68104",
+        "imageOS": "ubuntu26",
+        "imageVersion": "20261129.15.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd",
+        "nodeExecutableSha256": "fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "rawStreamArtifact": {
+        "id": 16065007540,
+        "name": "consumer-runtime-receipts-tasks-runtime-ci-linux-node22-1",
+        "bytes": 62796,
+        "sha256": "a5c5dd433c30f60afda37c7306d4ffd6a72fc2f756f72770e8906fc294f18f40"
+      },
+      "capsuleArtifact": {
+        "id": 16064947819,
+        "name": "native-consumer-tasks-runtime-ci-linux-node22-1",
+        "bytes": 3783,
+        "sha256": "ff81337b56aefbf5999e498c12d0a5225791b93a0cfdb65ee4d564947515cca6"
+      },
+      "capture": {
+        "stdout": {
+          "file": "controller.stdout",
+          "bytes": 844186,
+          "sha256": "0ce67f84ac57d62af6327c6cd603014c1fabc06d2652a10a1384c445f7dc7002"
+        },
+        "stderr": {
+          "file": "controller.stderr",
+          "bytes": 9578,
+          "sha256": "06bcbffa673a7d09792c534a840515f44ea4c1693074cc58973328fc4ad2d856"
+        }
+      },
+      "capsuleSha256": "79b1f1789d35ffeca180cde3fa27d6792f4c165f7a029798b555b771d4488773",
+      "capsuleBytesSha256": "b326196a493c7312fa6b319e30595dde1e8e11cbc2c88f8780428b53454dab33",
+      "rawReceiptSha256": "da2c5ec8fa3a63afca13025b4a449b5242efeb3463bfa97e8e6946424e31530e",
+      "sourceCases": 9,
+      "sourceFoundationTerminalEvents": 45,
+      "freshCases": 9,
+      "freshFoundationTerminalEvents": 45,
+      "freshInstallTarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+    },
+    {
+      "slot": "ci-linux-node24",
+      "job": {
+        "name": "tasks-runtime (ci-linux-node24)",
+        "id": 146592711141,
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-linux-node24",
+        "node": "24.21.0",
+        "platform": "linux",
+        "architecture": "x64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+        "distributionId": "ubuntu",
+        "distributionVersion": "26.04",
+        "distributionSha256": "cf72627ff81aef345d0a9f3807eb80f1035e0f80fe2932d12d94efc02fd68104",
+        "imageOS": "ubuntu26",
+        "imageVersion": "20261129.15.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd",
+        "nodeExecutableSha256": "7fde7b8afa198da66257f42ee2001d874c7355631e6d1579a5fb5ef1f246df4c",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "rawStreamArtifact": {
+        "id": 16066280741,
+        "name": "consumer-runtime-receipts-tasks-runtime-ci-linux-node24-1",
+        "bytes": 69339,
+        "sha256": "4f23a018198a8791c3a96ef5801dfa3197324d0550a5943e12ad5e7647c0c926"
+      },
+      "capsuleArtifact": {
+        "id": 16064508972,
+        "name": "native-consumer-tasks-runtime-ci-linux-node24-1",
+        "bytes": 3781,
+        "sha256": "e67a57ab53229fdca8e3eec7e1ab9fa1fac0637f8f2de9db33231b1750e49008"
+      },
+      "capture": {
+        "stdout": {
+          "file": "controller.stdout",
+          "bytes": 988219,
+          "sha256": "02ca129421177ef2f0078d1ee0db4b328ce97ab49de98ca37a856e20793fa0fa"
+        },
+        "stderr": {
+          "file": "controller.stderr",
+          "bytes": 9582,
+          "sha256": "c1e1f85036b0a0a264304ecc295dfb0c038cb4d7db6708d7041c4afe42afbffd"
+        }
+      },
+      "capsuleSha256": "8e68b866ccf1c276087c919eb343be4e1521f325dd5275c94bbb0facf3a8d262",
+      "capsuleBytesSha256": "67dcff7b6ec9e042517c793b6c028f7ff6b9874ff163d0085f796291cc5a455c",
+      "rawReceiptSha256": "5d3aa1ecfe222f591c8b0185c7268df6d2aa188170dcee5f3d5e2ff446bd0922",
+      "sourceCases": 9,
+      "sourceFoundationTerminalEvents": 45,
+      "freshCases": 9,
+      "freshFoundationTerminalEvents": 45,
+      "freshInstallTarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+    },
+    {
+      "slot": "ci-linux-node26",
+      "job": {
+        "name": "tasks-runtime (ci-linux-node26)",
+        "id": 146592711095,
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-linux-node26",
+        "node": "26.10.0",
+        "platform": "linux",
+        "architecture": "x64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+        "distributionId": "ubuntu",
+        "distributionVersion": "26.04",
+        "distributionSha256": "cf72627ff81aef345d0a9f3807eb80f1035e0f80fe2932d12d94efc02fd68104",
+        "imageOS": "ubuntu26",
+        "imageVersion": "20261129.15.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd",
+        "nodeExecutableSha256": "ab9c8eecf9f82d6693cdc3accced17034065c8d96213b0aa76a7e803d20ae1da",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "rawStreamArtifact": {
+        "id": 16066401549,
+        "name": "consumer-runtime-receipts-tasks-runtime-ci-linux-node26-1",
+        "bytes": 68095,
+        "sha256": "16f211344a4532fdd0ec404968602fb988023ee94a5e289c6e065eaa7bb8fa76"
+      },
+      "capsuleArtifact": {
+        "id": 16066310849,
+        "name": "native-consumer-tasks-runtime-ci-linux-node26-1",
+        "bytes": 3784,
+        "sha256": "5d7a87b4de211dec39ab024804660a2fadc9e92d9b5c74bc060fe9b52321b7a0"
+      },
+      "capture": {
+        "stdout": {
+          "file": "controller.stdout",
+          "bytes": 988214,
+          "sha256": "a8f7a18de8ea35d5a153d031f7fab938c2f33af01c011b93544c59688e4f4fd3"
+        },
+        "stderr": {
+          "file": "controller.stderr",
+          "bytes": 9577,
+          "sha256": "fa71121b61fefd2857ef602d828c83f8ce5233789cf2ca59fd8973812fa09899"
+        }
+      },
+      "capsuleSha256": "3c27f90a7380aff46e4a6b2c704ac863fd5817eec9a66d74289a70094c758416",
+      "capsuleBytesSha256": "996e646b5de584e8cd80250900e5bb49db34b5c7ee72573c1509598f6799c4cb",
+      "rawReceiptSha256": "2c7217f0b7ac718ae72ada9f36d11013aa1af0a42cf2072f333b16d752f817bf",
+      "sourceCases": 9,
+      "sourceFoundationTerminalEvents": 45,
+      "freshCases": 9,
+      "freshFoundationTerminalEvents": 45,
+      "freshInstallTarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+    },
+    {
+      "slot": "ci-macos-node22",
+      "job": {
+        "name": "tasks-runtime (ci-macos-node22)",
+        "id": 146592711253,
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-macos-node22",
+        "node": "22.23.3",
+        "platform": "darwin",
+        "architecture": "arm64",
+        "osRelease": "25.6.0",
+        "osVersion": "Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "macos26",
+        "imageVersion": "20261130.0538.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "b5eaefb829ec3b61176f83ed7fddc333a9d92e762ec4e558f55baadc4314297d",
+        "nodeExecutableSha256": "68f4d07ca49e0500cc135c7e0a445093e228e42e126ac22306d045f0a8c2636b",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "rawStreamArtifact": {
+        "id": 16058349057,
+        "name": "consumer-runtime-receipts-tasks-runtime-ci-macos-node22-1",
+        "bytes": 65737,
+        "sha256": "8bb2c0597aa2bab24ad1dc4b33e7affd8daaa14be7b149e2a49992fb25811c5b"
+      },
+      "capsuleArtifact": {
+        "id": 16059287630,
+        "name": "native-consumer-tasks-runtime-ci-macos-node22-1",
+        "bytes": 3785,
+        "sha256": "8dfeabedc65c819e13700815c901004a3884c7991f0904e3d7d9c7025534e3ce"
+      },
+      "capture": {
+        "stdout": {
+          "file": "controller.stdout",
+          "bytes": 910686,
+          "sha256": "5542b9f818de5c8b04b0ff4410e93aefd4d4f2b56808d752d75bfd653af92e52"
+        },
+        "stderr": {
+          "file": "controller.stderr",
+          "bytes": 9578,
+          "sha256": "6091b8d5ecc82058d5773cb9d651d423ddcb81c887db9851d0d117491dc3f6e1"
+        }
+      },
+      "capsuleSha256": "da376311c84e6b5f8122b9ebf59b2b0c00af9a3351229caad6d924b273537ac2",
+      "capsuleBytesSha256": "02d154536df9aa903f599afa3cce0a8106f81e435f2501296b3349a6e7099776",
+      "rawReceiptSha256": "036542ced5bc0fa49d2ac4ef38251be275434d0fe9a0545e69c48e2142abfba0",
+      "sourceCases": 9,
+      "sourceFoundationTerminalEvents": 45,
+      "freshCases": 9,
+      "freshFoundationTerminalEvents": 45,
+      "freshInstallTarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+    },
+    {
+      "slot": "ci-macos-node24",
+      "job": {
+        "name": "tasks-runtime (ci-macos-node24)",
+        "id": 146592711066,
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-macos-node24",
+        "node": "24.20.0",
+        "platform": "darwin",
+        "architecture": "arm64",
+        "osRelease": "25.6.0",
+        "osVersion": "Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "macos26",
+        "imageVersion": "20261130.0538.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "b5eaefb829ec3b61176f83ed7fddc333a9d92e762ec4e558f55baadc4314297d",
+        "nodeExecutableSha256": "9d050fd455b56426e25d4d603c7c501cbb2630348e836cf221dcce748e90588a",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "rawStreamArtifact": {
+        "id": 16060342663,
+        "name": "consumer-runtime-receipts-tasks-runtime-ci-macos-node24-1",
+        "bytes": 73709,
+        "sha256": "2c135af8aea389367adc359eba2eb7a386d10bbf206236b527fb166c46808d00"
+      },
+      "capsuleArtifact": {
+        "id": 16059393876,
+        "name": "native-consumer-tasks-runtime-ci-macos-node24-1",
+        "bytes": 3778,
+        "sha256": "aafc507ab1e061de9629327355a24b8da1e58b32bf5986b289798ed1ae14d3c0"
+      },
+      "capture": {
+        "stdout": {
+          "file": "controller.stdout",
+          "bytes": 1107490,
+          "sha256": "70982da58d30244c1f4740c62c3b1ab2915bf31a4703c154eddc1c962045a76d"
+        },
+        "stderr": {
+          "file": "controller.stderr",
+          "bytes": 9579,
+          "sha256": "ba1a6ab5f45af51853b69d6ecc06b4cbce81e69834a8592afe1bfb13cb92b676"
+        }
+      },
+      "capsuleSha256": "4396ec6ac50ceaec5b6c3e3a026b9bb5dc018ecc1305e613eae7421ef9d4eb0f",
+      "capsuleBytesSha256": "c5bec27108fcfc767156121a3c7393df263ec7583f37019b1291b9456476c0f4",
+      "rawReceiptSha256": "a5c9e4eb82cd66cae63ad54cb47e334ba93892f0a5882388048711ac7fa25c88",
+      "sourceCases": 9,
+      "sourceFoundationTerminalEvents": 45,
+      "freshCases": 9,
+      "freshFoundationTerminalEvents": 45,
+      "freshInstallTarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+    },
+    {
+      "slot": "ci-macos-node26",
+      "job": {
+        "name": "tasks-runtime (ci-macos-node26)",
+        "id": 146592711129,
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "ci-macos-node26",
+        "node": "26.9.0",
+        "platform": "darwin",
+        "architecture": "arm64",
+        "osRelease": "25.6.0",
+        "osVersion": "Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "macos26",
+        "imageVersion": "20261130.0538.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1",
+        "gitExecutableSha256": "b5eaefb829ec3b61176f83ed7fddc333a9d92e762ec4e558f55baadc4314297d",
+        "nodeExecutableSha256": "8bebc3d846767864093af8619b1a6dc2ff01dea4f643b8bdb5e8cbd51bf6756d",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "rawStreamArtifact": {
+        "id": 16060543433,
+        "name": "consumer-runtime-receipts-tasks-runtime-ci-macos-node26-1",
+        "bytes": 73161,
+        "sha256": "7a533f8d8a83da099e71e936066d43aefdfe215c130ad53fd5d2d59d5e1b362b"
+      },
+      "capsuleArtifact": {
+        "id": 16060518536,
+        "name": "native-consumer-tasks-runtime-ci-macos-node26-1",
+        "bytes": 3785,
+        "sha256": "84aba04c948f20e4e2c933a648e1a6b97febc6bed30c1d2c10e360e5f6964ff5"
+      },
+      "capture": {
+        "stdout": {
+          "file": "controller.stdout",
+          "bytes": 1107497,
+          "sha256": "422f1ec943786ca2463bec16cb07e61669b79dba8fdbe8186f5b8463810f9a0b"
+        },
+        "stderr": {
+          "file": "controller.stderr",
+          "bytes": 9581,
+          "sha256": "0104df803fe91429e7c7341c907c78a9cb829f7dd1017620f675f86eee08ef88"
+        }
+      },
+      "capsuleSha256": "b2d4ff4cba0369ca70db483998e0a876a08d94841eb60ee1aa3a8eb56358837d",
+      "capsuleBytesSha256": "09b603d9e064dfbaca3e1528e1b28b83ba3b39fab03e74cedc98438dddcc51a4",
+      "rawReceiptSha256": "7e3419a24bcfb648ce3ea49029126422261de78428b182509ff0660b410e2240",
+      "sourceCases": 9,
+      "sourceFoundationTerminalEvents": 45,
+      "freshCases": 9,
+      "freshFoundationTerminalEvents": 45,
+      "freshInstallTarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+    },
+    {
+      "slot": "native-linux-arm64-node22",
+      "job": {
+        "name": "tasks-runtime-arm64",
+        "id": 146592711113,
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "native-linux-arm64-node22",
+        "node": "22.23.2",
+        "platform": "linux",
+        "architecture": "arm64",
+        "osRelease": "7.0.0-1020-azure",
+        "osVersion": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:39:34 UTC 2026",
+        "distributionId": "debian",
+        "distributionVersion": "13",
+        "distributionSha256": "14c430da04c2d571793fc68a8f5e17fce3d7a746e316c3f23192590861b18bd7",
+        "imageOS": null,
+        "imageVersion": null,
+        "containerReference": "sha256:746a3bb303edb1e230155a8e4cb043ca2bbff037e41ce05870ad6e96ba4ff49d",
+        "containerImageId": "sha256:746a3bb303edb1e230155a8e4cb043ca2bbff037e41ce05870ad6e96ba4ff49d",
+        "baseNodeReference": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+        "baseSystemReference": "docker.io/library/golang@sha256:ae5a2316d12f3e78fd99177dad452e6ad4f240af2d71d57b480c3477f250fec6",
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.47.3",
+        "gitExecutableSha256": "a0e562e4bd3c4c79379e91d8c07a10104b2cefe8fac966dc6bd4874a57a807f3",
+        "nodeExecutableSha256": "f3f0ca97002a6c8da4bd66987911dcc6f61d88658e5aff9d596ec27e2fda1157",
+        "systemPowerShellSha256": null,
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "rawStreamArtifact": {
+        "id": 16067957573,
+        "name": "consumer-runtime-receipts-tasks-runtime-arm64-single-1",
+        "bytes": 64530,
+        "sha256": "7e2461824cbe4a34eafb5817a1165b8654bdd5df1a813d0beb735d01e645296f"
+      },
+      "capsuleArtifact": {
+        "id": 16067418274,
+        "name": "native-consumer-tasks-runtime-arm64-single-1",
+        "bytes": 3843,
+        "sha256": "28215606cceb54ce5e69799ace1ae236772e3878baca5c397bd8027a36cc07ee"
+      },
+      "capture": {
+        "stdout": {
+          "file": "controller.stdout",
+          "bytes": 845480,
+          "sha256": "7914f4eff8f3400bdc1a2ad59dd12f9c494c6458a24c0454a9d1a6f13d6b4be6"
+        },
+        "stderr": {
+          "file": "controller.stderr",
+          "bytes": 12205,
+          "sha256": "1e5fdf533b9630f188a451806b29a9fe10d9b3e3343d28d8a1bdc5edac34242e"
+        }
+      },
+      "capsuleSha256": "0d853c26c07ba658ed69bcdcfaf8e02c63b583e0125d3dbe44d85bf11ccfa08b",
+      "capsuleBytesSha256": "f263168f725b1f5865fc112944be1d47cca951c4553a8eb04f0cf502cab9fee0",
+      "rawReceiptSha256": "ce28883a9bae6ec64b24d344f1d11eb50b79e759b25e311024011f8038151006",
+      "sourceCases": 9,
+      "sourceFoundationTerminalEvents": 45,
+      "freshCases": 9,
+      "freshFoundationTerminalEvents": 45,
+      "freshInstallTarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+    },
+    {
+      "slot": "windows-node22",
+      "job": {
+        "name": "tasks-runtime (windows-consumer-node22)",
+        "id": 146592711171,
+        "conclusion": "success"
+      },
+      "runtime": {
+        "slot": "windows-node22",
+        "node": "22.23.3",
+        "platform": "win32",
+        "architecture": "x64",
+        "osRelease": "10.0.26100",
+        "osVersion": "Windows Server 2025 Datacenter",
+        "distributionId": null,
+        "distributionVersion": null,
+        "distributionSha256": null,
+        "imageOS": "win25-vs2026",
+        "imageVersion": "20261129.326.1",
+        "containerReference": null,
+        "containerImageId": null,
+        "baseNodeReference": null,
+        "baseSystemReference": null,
+        "containerDefinitionSha256": "30d5b108af240fc9dff2a5a0d560b7796cc80e399578516432bc5d5c3b2a1fcc",
+        "gitVersion": "git version 2.56.1.windows.1",
+        "gitExecutableSha256": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48",
+        "nodeExecutableSha256": "9c9245166b4a8e182e0b797da9c20136117ff24368eaff1fec8343a123c8db0e",
+        "systemPowerShellSha256": "c604343dbc68f6c3816cb9595ef86cb39fdfbf5ee60342ca5349c9324767497e",
+        "hostedImageMetadataAttested": false,
+        "containerImageMetadataAttested": false
+      },
+      "rawStreamArtifact": {
+        "id": 16058592061,
+        "name": "consumer-runtime-receipts-tasks-runtime-windows-node22-1",
+        "bytes": 64215,
+        "sha256": "0ba9ed289a542a37b0a8f06117771228f67a5f9af785be453ba3e7f48c83edce"
+      },
+      "capsuleArtifact": {
+        "id": 16059415064,
+        "name": "native-consumer-tasks-runtime-windows-node22-1",
+        "bytes": 3789,
+        "sha256": "a841f4bb995cc925f7e7139def066d3e0c9ccc625ecadcabf33fe09f7850b0ef"
+      },
+      "capture": {
+        "stdout": {
+          "file": "controller.stdout",
+          "bytes": 899343,
+          "sha256": "b20d4a7ecbfc8de270b97573bfa4ae228f5777d69d341aa71317721a90a6c120"
+        },
+        "stderr": {
+          "file": "controller.stderr",
+          "bytes": 9549,
+          "sha256": "c3b874f8ccfd12073bd64346b93a351a3f55fb4cb73c15b1ef11292514f96655"
+        }
+      },
+      "capsuleSha256": "adc062a74ffe862406cbef20c7ba8802f2d5dec1250717d21be394dd370e967a",
+      "capsuleBytesSha256": "8981eda65d282ce6ed6651c04dd7d5764a4c818641809f63c3e442a68e5656a2",
+      "rawReceiptSha256": "92059562091f06dec46e0f90212094d29d0413198f66d978bc744eece095adab",
+      "sourceCases": 9,
+      "sourceFoundationTerminalEvents": 45,
+      "freshCases": 9,
+      "freshFoundationTerminalEvents": 45,
+      "freshInstallTarballSha256": "16fb0b8e8b02f4bded088f11026409c9f7992af6b5525c339b6ca6117b9b85d8"
+    }
+  ],
+  "method": {
+    "exactZipTransportDigestsRechecked": true,
+    "retainedInputDigestsRechecked": true,
+    "comparedRawStreamsWithCaptureManifestsAndCapsules": true,
+    "changedStdoutByteRejected": true,
+    "successRequiredForOriginalOuterJob": true,
+    "successRequiredForCapsuleAndReceiptUploadsAndPublishStep": true,
+    "exactGitSourceAndFreshBuildCompared": true,
+    "declaredSourceAndInstalledCaseLedgersValidated": true
+  },
+  "scope": "The eight consumer-impact runtime scopes for javascript and shared-json on the captured main revision. Other consumer scopes and exact aggregate FINISH selection remain outside this measurement."
+}
