@@ -374,12 +374,13 @@ has the detail. No JVM row closes.
 ### A10 restore inputs (2026-12-07)
 
 The [restore input record](measurements/fantomas-selected-restore-inputs-2026-12-07.json)
-binds `FsLexYacc` and `FsLexYacc.Runtime` 13.0.0 to the original Fantomas run.
-Each package's full SHA-512 and NuGet signature content hash match the retained
-original restore receipt. The publisher's tagged pipeline built and pushed both
-package versions. It reported 14 passes in the two observed test assemblies.
-The publisher log identifies the released packages by name and version; the
-NuGet signatures authenticate the bytes used by Fantomas.
+binds `FsLexYacc` and `FsLexYacc.Runtime` 13.0.0 to Checktrail's replay of the
+original Fantomas default pipeline. Each package's full SHA-512 and NuGet signature
+content hash match the replay's restore receipt. The publisher's `master` build
+at `05983986` built and pushed both package versions, then created the release
+tag. It reported 14 passes in the two observed test assemblies. The whole-run
+log identifies the released packages by name and version. The NuGet signatures
+authenticate the bytes restored by Checktrail's run.
 
 The `FSharp.Core` 10.1.203 restore also matches its signed NuGet archive. Its
 .NET Standard 2.1 DLL is byte-identical to the DLL shipped in Fantomas 8.0.7.

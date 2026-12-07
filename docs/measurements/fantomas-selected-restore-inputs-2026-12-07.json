@@ -16,7 +16,8 @@
     "restoreReceipt": {
       "bytes": 367212,
       "sha256": "a98f2ed723d55006ced3781374e614fe1fffc70f064b5e73b6584a87bf635ea4"
-    }
+    },
+    "scope": "Checktrail replay of the original Fantomas default pipeline."
   },
   "nugetVerification": {
     "image": "mcr.microsoft.com/dotnet/sdk@sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
@@ -25,7 +26,6 @@
   },
   "fsLexYacc": {
     "source": "https://github.com/fsprojects/FsLexYacc",
-    "sourceTag": "v13.0.0",
     "sourceCommit": "059839862cf57cb46842c1f71e73238c2a18ac89",
     "originalPublisherRun": "https://github.com/fsprojects/FsLexYacc/actions/runs/36054725971",
     "attempt": 1,
@@ -35,10 +35,6 @@
       "conclusion": "success",
       "startedAt": "2026-09-24T20:25:24Z",
       "completedAt": "2026-09-24T20:28:31Z"
-    },
-    "publisherJobLog": {
-      "bytes": 927293,
-      "sha256": "a21b047f156a0b61ef44d447eee1e42b09b68beae7dd344c8ed03491bfba9239"
     },
     "packages": [
       {
@@ -102,7 +98,22 @@
       "bytes": 1106,
       "sha256": "480d420fd388a3ce0cecb73d79aee3f02f70fee060e95f4727b1335feff33201"
     },
-    "remaining": "The publisher job identifies the package names and release version. A job output digest binding and the remaining build inputs and notices stay open."
+    "remaining": "The publisher job identifies the package names and release version. A job output digest binding and the remaining build inputs and notices stay open.",
+    "buildRef": "refs/heads/master",
+    "releaseTag": "v13.0.0",
+    "wholeRunLog": {
+      "bytes": 927293,
+      "sha256": "a21b047f156a0b61ef44d447eee1e42b09b68beae7dd344c8ed03491bfba9239",
+      "exportCommand": [
+        "gh",
+        "run",
+        "view",
+        "36054725971",
+        "--repo",
+        "fsprojects/FsLexYacc",
+        "--log"
+      ]
+    }
   },
   "fsharpCore": {
     "version": "10.1.203",
