@@ -553,6 +553,22 @@ These resolve R-WA5 and R-WA6 and correct W5. The carrier is
   Wasmtime 48.0.1 C API producer facet, the notice closure in A12 and rows for
   the new edges.
 
+### Wasmtime 48.0.1 publisher evidence (2026-12-07)
+
+The [W6 record](measurements/wasmtime48-c-api-publisher-evidence-2026-12-07.json)
+verifies the exact aarch64-macos C API archive that Tree-sitter selects. The
+immutable release attestation binds its digest to `v48.0.1`. The signed SLSA
+attestation also binds the digest to Wasmtime's publishing workflow and exact
+source commit. The same retained bundle rejected changed archive bytes and
+verified the restored archive. A wrong source commit was also rejected.
+
+The original full and minimal macOS jobs both report successful build,
+packaging and upload steps, and the same-commit publishing job reports a
+successful merge and attestation. The published archive contains both variants
+and its root `LICENSE` matches the source file byte for byte. GitHub has expired
+the detailed job logs. W6 remains open for source-build qualification, the
+exact producer and consumer input joins, and the complete dependency notices.
+
 ## 6. Final acceptance and reporting
 
 At each work session, resume the first open item whose dependencies and permissions

@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "producer": "Wasmtime 48.0.1 aarch64-macos C API",
+  "gateARow": "W6",
+  "observedDate": "2026-12-07",
+  "consumerSelection": ".github/treesitter027-producer/native-inputs.json",
+  "source": {
+    "repository": "https://github.com/bytecodealliance/wasmtime",
+    "tag": "v48.0.1",
+    "commit": "7bac2c2775808aaec5d4aa5627a5e447b51102cf"
+  },
+  "archive": {
+    "url": "https://github.com/bytecodealliance/wasmtime/releases/download/v48.0.1/wasmtime-v48.0.1-aarch64-macos-c-api.tar.xz",
+    "bytes": 12858876,
+    "sha256": "9e3c636ed487a41026ff76388c5fa6f3a48ea0968408d033ed4b5e8082c20d69",
+    "regularFiles": 230,
+    "directories": 14,
+    "libraries": [
+      {
+        "member": "wasmtime-v48.0.1-aarch64-macos-c-api/lib/libwasmtime.a",
+        "bytes": 41388600,
+        "sha256": "eece6775f1e73d61dc58b7b179099f0457f50daee5eb80e221192c780ffe531c"
+      },
+      {
+        "member": "wasmtime-v48.0.1-aarch64-macos-c-api/lib/libwasmtime.dylib",
+        "bytes": 25205024,
+        "sha256": "bdcb27849cef4ecb62415302aa44ee27167ca8312036f4a8a2e84fb9090e7fc5"
+      },
+      {
+        "member": "wasmtime-v48.0.1-aarch64-macos-c-api/min/lib/libwasmtime.a",
+        "bytes": 1847632,
+        "sha256": "ca247e5289f71caeb945d5c73c20690dac6a563279b2eddd155940537317f349"
+      },
+      {
+        "member": "wasmtime-v48.0.1-aarch64-macos-c-api/min/lib/libwasmtime.dylib",
+        "bytes": 1095568,
+        "sha256": "47de0882752b87e18f6db5a553168f1761c91c92217b1ae65e274d281d4c5f22"
+      }
+    ]
+  },
+  "originalReleaseJobs": {
+    "buildRun": "https://github.com/bytecodealliance/wasmtime/actions/runs/32768584719",
+    "publishRun": "https://github.com/bytecodealliance/wasmtime/actions/runs/32771085639",
+    "publishJob": "https://github.com/bytecodealliance/wasmtime/actions/runs/32771085639/job/97571345754",
+    "declaredRunner": "macos-15",
+    "target": "aarch64-apple-darwin",
+    "variants": {
+      "full": {
+        "job": "https://github.com/bytecodealliance/wasmtime/actions/runs/32768584719/job/97563656230",
+        "start": "2026-08-24T19:31:10Z",
+        "end": "2026-08-24T19:47:45Z",
+        "steps": [
+          {
+            "name": "Run ./ci/build-release-artifacts.sh \"aarch64-macos\" \"aarch64-apple-darwin\"",
+            "conclusion": "success",
+            "startedAt": "2026-08-24T19:32:05Z",
+            "completedAt": "2026-08-24T19:47:36Z"
+          },
+          {
+            "name": "Run ./ci/build-tarballs.sh \"aarch64-macos\" \"aarch64-apple-darwin\"",
+            "conclusion": "success",
+            "startedAt": "2026-08-24T19:47:36Z",
+            "completedAt": "2026-08-24T19:47:39Z"
+          },
+          {
+            "name": "Run actions/upload-artifact@v6",
+            "conclusion": "success",
+            "startedAt": "2026-08-24T19:47:39Z",
+            "completedAt": "2026-08-24T19:47:41Z"
+          }
+        ]
+      },
+      "minimal": {
+        "job": "https://github.com/bytecodealliance/wasmtime/actions/runs/32768584719/job/97563656220",
+        "start": "2026-08-24T19:31:10Z",
+        "end": "2026-08-24T19:35:33Z",
+        "steps": [
+          {
+            "name": "Run ./ci/build-release-artifacts.sh \"aarch64-macos-min\" \"aarch64-apple-darwin\"",
+            "conclusion": "success",
+            "startedAt": "2026-08-24T19:32:00Z",
+            "completedAt": "2026-08-24T19:35:28Z"
+          },
+          {
+            "name": "Run ./ci/build-tarballs.sh \"aarch64-macos-min\" \"aarch64-apple-darwin\"",
+            "conclusion": "success",
+            "startedAt": "2026-08-24T19:35:28Z",
+            "completedAt": "2026-08-24T19:35:29Z"
+          },
+          {
+            "name": "Run actions/upload-artifact@v6",
+            "conclusion": "success",
+            "startedAt": "2026-08-24T19:35:29Z",
+            "completedAt": "2026-08-24T19:35:30Z"
+          }
+        ]
+      }
+    },
+    "publishSteps": [
+      {
+        "name": "Run ./.github/actions/fetch-run-id",
+        "conclusion": "success",
+        "startedAt": "2026-08-24T19:57:06Z",
+        "completedAt": "2026-08-24T19:57:07Z"
+      },
+      {
+        "name": "Run gh run download ${COMMIT_RUN_ID}",
+        "conclusion": "success",
+        "startedAt": "2026-08-24T19:57:07Z",
+        "completedAt": "2026-08-24T19:58:24Z"
+      },
+      {
+        "name": "Run ./ci/merge-artifacts.sh",
+        "conclusion": "success",
+        "startedAt": "2026-08-24T19:58:24Z",
+        "completedAt": "2026-08-24T20:03:01Z"
+      },
+      {
+        "name": "Run actions/attest-build-provenance@v1",
+        "conclusion": "success",
+        "startedAt": "2026-08-24T20:03:04Z",
+        "completedAt": "2026-08-24T20:03:38Z"
+      },
+      {
+        "name": "Run sed '/---------------/Q' RELEASES.md > relnotes.md",
+        "conclusion": "success",
+        "startedAt": "2026-08-24T20:03:38Z",
+        "completedAt": "2026-08-24T20:03:55Z"
+      }
+    ],
+    "linkage": "The pinned publisher workflow selects the CI run for its commit. Its merger combines the full and minimal artifacts. The contemporaneous CI run held both successful macOS jobs. The later workflow dispatch started after publication.",
+    "logAvailability": "GitHub returned HTTP 410 for all three job logs. The API still reports the listed step outcomes. The exact downloaded artifact IDs and build environment were not observed."
+  },
+  "recipe": [
+    {
+      "path": ".github/workflows/main.yml",
+      "bytes": 63416,
+      "sha256": "0b85312e046f9476cf1cae66a4a58d9b90915d86a38b4a9856ae1680b2f522b5"
+    },
+    {
+      "path": ".github/workflows/publish-artifacts.yml",
+      "bytes": 1933,
+      "sha256": "478e138a42b7f039e47303146c225122c64a0a94d85357b50c7e1073dbf22d42"
+    },
+    {
+      "path": ".github/actions/fetch-run-id/action.yml",
+      "bytes": 607,
+      "sha256": "5071a8e0d2fe1fed630506835e2af4a5a3de8e83e1a6931799951b2e0ee34c8d"
+    },
+    {
+      "path": "ci/build-build-matrix.js",
+      "bytes": 4041,
+      "sha256": "fa86b16b7a7d3306fe3d6c9ae3d62944c7174c9f7bfcb6ef9ff86728dff86713"
+    },
+    {
+      "path": "ci/build-release-artifacts.sh",
+      "bytes": 4154,
+      "sha256": "99426c2513cc1b151d7ad508d73023dce67bd778ed511bb065dd9e2eca8f1c29"
+    },
+    {
+      "path": "ci/build-tarballs.sh",
+      "bytes": 2703,
+      "sha256": "f204a284b45d0a846f9a7455ae9604a7ca18db45d57b9681af7d87305ac1fa23"
+    },
+    {
+      "path": "ci/merge-artifacts.sh",
+      "bytes": 1767,
+      "sha256": "38a79fd082503174a171e37f8b759f9e8e0490918ee0ff91661bab86629ad361"
+    }
+  ],
+  "attestations": {
+    "verifier": "gh 2.102.1",
+    "immutableRelease": {
+      "predicateType": "https://in-toto.io/attestation/release/v0.2",
+      "releaseId": "375958097",
+      "verifiedReceiptSha256": "5e5999ace8619d9464ce46208cebeba887ae024c3b23029e3d39450fccb947ce"
+    },
+    "signedBuild": {
+      "predicateType": "https://slsa.dev/provenance/v1",
+      "invocation": "https://github.com/bytecodealliance/wasmtime/actions/runs/32771085639/attempts/1",
+      "workflow": ".github/workflows/publish-artifacts.yml",
+      "sourceRef": "refs/tags/v48.0.1",
+      "sourceCommit": "7bac2c2775808aaec5d4aa5627a5e447b51102cf",
+      "selfHostedRunnersRejected": true,
+      "bundleSha256": "933e0241ed82af1d0301f26f4cb0c67f2bdabf4a224a39128f00b1b5a391cb64",
+      "wrongSourceRejected": true,
+      "changedArchiveRejectedWithSameBundle": true,
+      "restoredArchiveVerified": true
+    }
+  },
+  "license": {
+    "archiveMember": "wasmtime-v48.0.1-aarch64-macos-c-api/LICENSE",
+    "sourceMember": "LICENSE",
+    "bytes": 12243,
+    "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+    "archiveMatchesSource": true
+  },
+  "unresolved": [
+    "Qualify the complete C API source-build facet under the Gate A producer rules and capture exact original job inputs and output joins.",
+    "Reconcile the selected consumer linkage, including the separately selected Wasmtime crates, and the complete dependency notice set in A12."
+  ]
+}
