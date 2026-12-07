@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A06",
+  "gateARow": "R3",
+  "release": {
+    "url": "https://github.com/mozilla/sccache/releases/tag/v0.10.0",
+    "assetId": 232160369,
+    "archiveUrl": "https://github.com/mozilla/sccache/releases/download/v0.10.0/sccache-v0.10.0-x86_64-apple-darwin.tar.gz",
+    "bytes": 7124455,
+    "sha256": "6d4a77802ec83607478df7b6338be28171e65e58a38a49497ebec1fbb300fce4",
+    "checksumAssetId": 232160373,
+    "checksumUrl": "https://github.com/mozilla/sccache/releases/download/v0.10.0/sccache-v0.10.0-x86_64-apple-darwin.tar.gz.sha256",
+    "checksumListsExactArchive": true,
+    "publisherSignatureVerified": false,
+    "selectedMirrorBinary": {
+      "bytes": 15340648,
+      "sha256": "0925fe78012c21e39790653b5e6b20b7498441718cb8bb3a043866896f378568"
+    },
+    "matchesArchiveBinaryMember": true
+  },
+  "source": {
+    "tag": "v0.10.0",
+    "tagObject": "40c3d6bf4df77d3061798b264ffb7f9649838aef",
+    "tagSignatureVerified": false,
+    "tagCommit": "e3d1ed560a28d114bd26299b0f717b372e7fc3d2",
+    "archiveUrl": "https://codeload.github.com/mozilla/sccache/tar.gz/e3d1ed560a28d114bd26299b0f717b372e7fc3d2",
+    "archive": {
+      "name": "source.tar.gz",
+      "bytes": 394574,
+      "sha256": "51f2d5d26ec4d9c6898708e67e33ab8c2478579a5a181253a94806ced534e2de"
+    },
+    "releaseWorkflow": {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 16491,
+      "sha256": "566f5a3a9569d042d56553b2e98f3bdcaa1bc87f1e29e34dafe5dcb31a1918db"
+    },
+    "buildCommand": [
+      "cargo",
+      "build",
+      "--locked",
+      "--release",
+      "--bin",
+      "sccache",
+      "--target",
+      "x86_64-apple-darwin",
+      "--features=openssl/vendored"
+    ],
+    "declaredRunner": "macos-13",
+    "declaredRustChannel": "stable",
+    "declaredDeploymentTarget": "10.13",
+    "exactHistoricalRustVersionVerified": false,
+    "originalBuildReceiptRetained": false,
+    "packagingCopiedFiles": {
+      "LICENSE": {
+        "bytes": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "exactTaggedSourceBytes": true
+      },
+      "README.md": {
+        "bytes": 15268,
+        "sha256": "7b1a4272127232f5b2e96852dfcdd469134a0ab90147cdca83088ade7d6042aa",
+        "exactTaggedSourceBytes": true
+      }
+    }
+  },
+  "vendoredOpenssl": {
+    "selection": "The tagged x86_64 build recipe enables openssl/vendored. Cargo.lock pins these three crates.",
+    "cargoLock": {
+      "path": "Cargo.lock",
+      "bytes": 96766,
+      "sha256": "08d8d180a75627606df344820b8fcfb3d4759494a2730903193185f0ae7838a5"
+    },
+    "crates": {
+      "openssl": {
+        "lock": {
+          "version": "0.10.64",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "95a0481286a310808298130d22dd1fef0fa571e05a8f44ec801801e84b216b1f"
+        },
+        "archive": {
+          "bytes": 272306,
+          "sha256": "95a0481286a310808298130d22dd1fef0fa571e05a8f44ec801801e84b216b1f",
+          "url": "https://static.crates.io/crates/openssl/openssl-0.10.64.crate"
+        },
+        "namedNoticeMembers": {
+          "openssl-0.10.64/LICENSE": {
+            "bytes": 618,
+            "sha256": "f3d4287b4a21c5176fea2f9bd4ae800696004e2fb8e05cbc818be513f188a941"
+          }
+        }
+      },
+      "openssl-src": {
+        "lock": {
+          "version": "300.2.1+3.2.0",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "3fe476c29791a5ca0d1273c697e96085bbabbbea2ef7afd5617e78a4b40332d3"
+        },
+        "archive": {
+          "bytes": 9571211,
+          "sha256": "3fe476c29791a5ca0d1273c697e96085bbabbbea2ef7afd5617e78a4b40332d3",
+          "url": "https://static.crates.io/crates/openssl-src/openssl-src-300.2.1+3.2.0.crate"
+        },
+        "namedNoticeMembers": {
+          "openssl-src-300.2.1+3.2.0/LICENSE-APACHE": {
+            "bytes": 10847,
+            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+          },
+          "openssl-src-300.2.1+3.2.0/LICENSE-MIT": {
+            "bytes": 1057,
+            "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+          },
+          "openssl-src-300.2.1+3.2.0/openssl/LICENSE.txt": {
+            "bytes": 10175,
+            "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+          },
+          "openssl-src-300.2.1+3.2.0/openssl/external/perl/Text-Template-1.56/LICENSE": {
+            "bytes": 18412,
+            "sha256": "9837f05336ef3cbacb6a96e1672a0426d81ad01191f214b8d48e22ca62338181"
+          }
+        }
+      },
+      "openssl-sys": {
+        "lock": {
+          "version": "0.9.101",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "dda2b0f344e78efc2facf7d195d098df0dd72151b26ab98da807afc26c198dff"
+        },
+        "archive": {
+          "bytes": 68568,
+          "sha256": "dda2b0f344e78efc2facf7d195d098df0dd72151b26ab98da807afc26c198dff",
+          "url": "https://static.crates.io/crates/openssl-sys/openssl-sys-0.9.101.crate"
+        },
+        "namedNoticeMembers": {
+          "openssl-sys-0.9.101/LICENSE-MIT": {
+            "bytes": 1057,
+            "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+          }
+        }
+      }
+    },
+    "actualOriginalBuildInputsVerified": false
+  },
+  "custodyReceipt": "sccache-r3-release-notices-2026-12-07",
+  "archiveComparisonReceipt": {
+    "name": "sccache-license-comparison.json",
+    "bytes": 1626,
+    "sha256": "7883f8aa1432d1c56a735eef74c9f29404e66a99d7382fa3c6c4d1b3ee0fd0ca"
+  },
+  "crateNoticeReceipt": {
+    "name": "openssl-source-notice-joins.json",
+    "bytes": 1842,
+    "sha256": "31f1b749a8076f6d5d1b7f9bd91a9c4288acf2677c4fcbaa950c0b5f10209efd"
+  },
+  "remaining": "Original producer execution and selected environment, complete selected dependencies and notices including vendored OpenSSL."
+}
