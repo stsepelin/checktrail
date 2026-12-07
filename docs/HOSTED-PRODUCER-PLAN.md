@@ -124,6 +124,15 @@ a 21-minute finalization reserve for staging, an upload of at most 2 GiB and
 cleanup, and 5 minutes of job overhead. A build still running when the
 controller window ends is the measured exhaustion.
 
+The source intake sends the job's read-only token, only as an unredirected
+`Authorization` header and only to `api.github.com`. Hosted runners share
+egress addresses, so anonymous REST requests can find the per-address limit
+already spent; attempt 1 (run 47777798831) stopped that way before any archive
+request ([record](measurements/binaryen132-original-producer-2026-12-07.json)).
+Archive downloads from `codeload.github.com` stay anonymous, redirects stay
+refused, and the intake receipt counts authenticated requests without keeping
+the token.
+
 Before any project command, the run binds every selected root's named notice
 files to the committed
 [notice record](measurements/binaryen132-source-notices/notices.v1.json):
