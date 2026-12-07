@@ -77,13 +77,16 @@ def publish(store,name,value):
   if value.get('state') in ['eight-root-custody-verified-not-producer-complete','nested-source-custody-verified-not-producer-complete']:(store.root/name).unlink(missing_ok=True)
   raise
 
-def run(selection,selection_body,output,opener=None,clock=None):
+def run(selection,selection_body,output,opener=None,clock=None,token=None):
  budget=m.Budget(LIMITS,clock=clock);top=m.Store(Path(output));top.budget=budget
  parent=m.Store(top.root/'parent');parent.budget=budget;nested=m.Store(top.root/'nested');nested.budget=budget
  raw_directory=top.root/'raw-commits';raw_directory.mkdir(mode=0o700)
  allowed={url for row in selection['sources'] for url in urls(row)}
  m.need(len(allowed)==24,'Selected requests are not unique')
- parent_client=m.Client(parent,budget,allowed,opener);nested_client=m.Client(nested,budget,allowed,opener)
+ parent_client=m.Client(parent,budget,allowed,opener,token);nested_client=m.Client(nested,budget,allowed,opener,token)
+ def authentication():
+  rows=parent.request_rows+nested.request_rows
+  return {'scheme':'bearer-token' if token else 'none','authenticatedRequests':sum(1 for x in rows if x.get('authenticated')),'unauthenticatedRequests':sum(1 for x in rows if not x.get('authenticated')),'tokenRetained':False}
  raw_rows=[];cohort={'schemaVersion':1,'selectionSHA256':m.digest(selection_body),'state':'incomplete','sourceCodeExecuted':False,'producerComplete':False,'fullOriginalNoticeClosure':False,'publisherSignaturesLocallyVerified':False,'gateAComplete':False}
  top.json('INTAKE-PENDING.json',cohort);top.json('INTAKE.json',cohort)
  try:
@@ -112,12 +115,12 @@ def run(selection,selection_body,output,opener=None,clock=None):
   top.guard();encoded=(json.dumps(raw_record,indent=2,sort_keys=True)+'\n').encode();descriptor=os.open(raw_directory/'RESULT.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
   with os.fdopen(descriptor,'wb') as stream:stream.write(encoded);stream.flush();os.fsync(stream.fileno())
   top.guard();m.need(budget.counts['requests']==24 and budget.counts['archiveRequests']==8 and budget.counts['commitRequests']==8 and budget.counts['treeRequests']==8 and budget.counts['blobRequests']==0,'Unexpected final request cohort')
-  cohort.update(state='eight-root-custody-verified-not-producer-complete',sources=8,ordinaryBlobs=sum(x['ordinaryBlobCountAndBytes']['count'] for x in roots)+row['ordinaryBlobCountAndBytes']['count'],parentTerminal=pin(parent_body),nestedTerminal=pin((nested.root/'TERMINAL.json').read_bytes()),rawCommitRecord=pin(encoded),actualRequestsAndBytes=dict(budget.counts),elapsedSeconds=budget.elapsed())
+  cohort.update(apiAuthentication=authentication(),state='eight-root-custody-verified-not-producer-complete',sources=8,ordinaryBlobs=sum(x['ordinaryBlobCountAndBytes']['count'] for x in roots)+row['ordinaryBlobCountAndBytes']['count'],parentTerminal=pin(parent_body),nestedTerminal=pin((nested.root/'TERMINAL.json').read_bytes()),rawCommitRecord=pin(encoded),actualRequestsAndBytes=dict(budget.counts),elapsedSeconds=budget.elapsed())
   publish(top,'INTAKE.json',cohort)
   m.need(m.json_data((top.root/'INTAKE.json').read_bytes())==cohort,'Physical intake receipt differs');top.guard()
   return cohort
  except BaseException as error:
-  cohort.update(state='incomplete',failure=type(error).__name__+': '+str(error),actualRequestsAndBytes=dict(budget.counts),elapsedSeconds=budget.elapsed())
+  cohort.update(apiAuthentication=authentication(),state='incomplete',failure=type(error).__name__+': '+str(error),actualRequestsAndBytes=dict(budget.counts),elapsedSeconds=budget.elapsed())
   try:top.json('INTAKE.json',cohort)
   except BaseException:(top.root/'INTAKE.json').unlink(missing_ok=True)
   raise
@@ -125,7 +128,7 @@ def run(selection,selection_body,output,opener=None,clock=None):
 def worker(manifest,output):
  selection,body=load_selection(Path(manifest));output=Path(output)
  m.need(shutil.disk_usage(output.parent).free>=2*1024**3,'Less than 2GiB local intake reserve')
- return run(selection,body,output)
+ return run(selection,body,output,token=os.environ.get('CHECKTRAIL_GITHUB_API_TOKEN') or None)
 
 def supervise(manifest,output,started=None,runner=None,clock=None):
  clock=clock or time.monotonic;runner=runner or subprocess.run;started=clock() if started is None else started

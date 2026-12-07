@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "kind": "binaryen132-original-arm64-producer-attempt",
+  "selection": "binaryen132-original-arm64-hosted-v1",
+  "run": {
+    "id": 47777798831,
+    "url": "https://github.com/stsepelin/checktrail/actions/runs/47777798831",
+    "attempt": 1,
+    "head": "aadf33471a920594031ae1c5ca0c7a463209658e",
+    "event": "workflow_dispatch",
+    "workflow": ".github/workflows/native-binaryen132-producer.yml",
+    "conclusion": "failure",
+    "createdAt": "2026-12-07T08:09:34Z"
+  },
+  "host": {
+    "image": "macos-15-arm64",
+    "imageVersion": "20261130.0572.1"
+  },
+  "outcome": {
+    "classification": "setup-failure",
+    "stage": "Acquire exact official source inputs as inert data",
+    "originalCommandsStarted": false,
+    "section2aMeasurement": false,
+    "refusal": "HTTPError: HTTP Error 403: rate limit exceeded",
+    "sourceBuildFacetEstablished": false,
+    "dispatchedAgain": false
+  },
+  "jobs": [
+    {
+      "name": "producer",
+      "runner": "GitHub Actions 1000073642",
+      "labels": ["macos-15"],
+      "conclusion": "failure",
+      "startedAt": "2026-12-07T08:09:37Z",
+      "completedAt": "2026-12-07T08:10:09Z",
+      "seconds": 32,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "startedAt": "2026-12-07T08:09:37Z",
+          "completedAt": "2026-12-07T08:09:38Z",
+          "seconds": 1
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success",
+          "startedAt": "2026-12-07T08:09:38Z",
+          "completedAt": "2026-12-07T08:09:43Z",
+          "seconds": 5
+        },
+        {
+          "name": "Bind the complete first-party helper cohort to the dispatched commit",
+          "conclusion": "success",
+          "startedAt": "2026-12-07T08:09:43Z",
+          "completedAt": "2026-12-07T08:09:44Z",
+          "seconds": 1
+        },
+        {
+          "name": "Verify the synthetic controller and refusal controls",
+          "conclusion": "success",
+          "startedAt": "2026-12-07T08:09:44Z",
+          "completedAt": "2026-12-07T08:10:02Z",
+          "seconds": 18
+        },
+        {
+          "name": "Acquire exact official source inputs as inert data",
+          "conclusion": "failure",
+          "startedAt": "2026-12-07T08:10:02Z",
+          "completedAt": "2026-12-07T08:10:03Z",
+          "seconds": 1
+        },
+        {
+          "name": "Validate all eight source and original raw Git objects before materialization",
+          "conclusion": "skipped",
+          "startedAt": "2026-12-07T08:10:03Z",
+          "completedAt": "2026-12-07T08:10:03Z",
+          "seconds": 0
+        },
+        {
+          "name": "Bind every selected source notice to the committed public record",
+          "conclusion": "skipped",
+          "startedAt": "2026-12-07T08:10:03Z",
+          "completedAt": "2026-12-07T08:10:03Z",
+          "seconds": 0
+        },
+        {
+          "name": "Observe the unchanged selected ARM64 build commands under the reviewed controller",
+          "conclusion": "skipped",
+          "startedAt": "2026-12-07T08:10:03Z",
+          "completedAt": "2026-12-07T08:10:03Z",
+          "seconds": 0
+        },
+        {
+          "name": "Retain metadata, original selected source notices, bounded logs and native output",
+          "conclusion": "success",
+          "startedAt": "2026-12-07T08:10:03Z",
+          "completedAt": "2026-12-07T08:10:03Z",
+          "seconds": 0
+        },
+        {
+          "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+          "conclusion": "success",
+          "startedAt": "2026-12-07T08:10:03Z",
+          "completedAt": "2026-12-07T08:10:05Z",
+          "seconds": 2
+        },
+        {
+          "name": "Remove only the quiescent owned producer workspace",
+          "conclusion": "success",
+          "startedAt": "2026-12-07T08:10:05Z",
+          "completedAt": "2026-12-07T08:10:05Z",
+          "seconds": 0
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success",
+          "startedAt": "2026-12-07T08:10:05Z",
+          "completedAt": "2026-12-07T08:10:06Z",
+          "seconds": 1
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "startedAt": "2026-12-07T08:10:06Z",
+          "completedAt": "2026-12-07T08:10:06Z",
+          "seconds": 0
+        }
+      ]
+    }
+  ],
+  "intake": {
+    "state": "incomplete",
+    "failure": "HTTPError: HTTP Error 403: rate limit exceeded",
+    "requests": 1,
+    "archiveRequests": 0,
+    "archiveBytes": 0,
+    "elapsedSeconds": 0.185,
+    "sourceCodeExecuted": false
+  },
+  "cohort": {
+    "sourceCommit": "aadf33471a920594031ae1c5ca0c7a463209658e",
+    "files": [
+      {
+        "path": ".github/binaryen-producer/capsule.py",
+        "gitBlob": "74e5f24ea7893e7fdbcfc04ec3574fb1750b4098"
+      },
+      {
+        "path": ".github/binaryen-producer/controller.py",
+        "gitBlob": "c1f6493b089e4593700a8e0962e8fd207fc2b50e"
+      },
+      {
+        "path": ".github/binaryen-producer/metadata_tools.py",
+        "gitBlob": "f23abaeba6a00e6d95d0ab75650878125ca42347"
+      },
+      {
+        "path": ".github/binaryen-producer/notice_record.py",
+        "gitBlob": "1bdffe9c21fcad9434efa576341ca737d30f360e"
+      },
+      {
+        "path": ".github/binaryen-producer/prepare_capsule.py",
+        "gitBlob": "6e43c8dfb123b13513a60597caefbd4215ed82a2"
+      },
+      {
+        "path": ".github/binaryen-producer/recover.py",
+        "gitBlob": "7730e496efe90570cfc99f101b73ef769639d88e"
+      },
+      {
+        "path": ".github/binaryen-producer/remote_intake.py",
+        "gitBlob": "fccbbad8269f92befcec8a80a2842da1e265015a"
+      },
+      {
+        "path": ".github/binaryen-producer/selection.json",
+        "gitBlob": "b0464e25b796964189e50fc82e95f8f835185bdf"
+      },
+      {
+        "path": ".github/binaryen-producer/test_controller.py",
+        "gitBlob": "aeeb9d59b17c4f497a61ef3cba235e11144e3b5b"
+      },
+      {
+        "path": ".github/binaryen-producer/test_lifecycle.py",
+        "gitBlob": "7b045cef2cd669b9067e6010eede0fcfc7fa64be"
+      },
+      {
+        "path": ".github/binaryen-producer/test_lifecycle_regression.py",
+        "gitBlob": "09bbdfca22d268c38e8d14b00a639e1b9c46abe2"
+      },
+      {
+        "path": ".github/binaryen-producer/test_notice_record.py",
+        "gitBlob": "810cc92c18eff6c87fc645e3f892fe4ee4427b10"
+      },
+      {
+        "path": ".github/binaryen-producer/test_remote_intake.py",
+        "gitBlob": "448a2fc3608102f61251a851f8d77c0c05630ec8"
+      }
+    ]
+  },
+  "notClaimed": [
+    "a source build",
+    "a section 2a measurement",
+    "historical runner, SDK 14.5 or publisher byte equality",
+    "upstream test execution"
+  ],
+  "privateReceipts": [
+    {
+      "file": "run.json",
+      "bytes": 357,
+      "sha256": "313d42fb787d9ec3b2457bd46aba43d18ef78a64838764f244a16bd58eb79e6e"
+    },
+    {
+      "file": "jobs.json",
+      "bytes": 3511,
+      "sha256": "f56952440e2abd2f3df676b1d9a2f943f58d36691d5706db87fa24ed02c1c258"
+    },
+    {
+      "file": "INTAKE.json",
+      "bytes": 689,
+      "sha256": "aaa156ba96f37a81707c14e8d487f3642f20b5c71ecb461c934bb3f8ca7c57f7"
+    },
+    {
+      "file": "binaryen-code.json",
+      "bytes": 3274,
+      "sha256": "3e95674bc53e2ce7400c4dc46803bd1ed14ce05a0ed40b102528c0ef5cb1efbb"
+    },
+    {
+      "file": "INTAKE-PENDING.json",
+      "bytes": 310,
+      "sha256": "f83ad278a36f054348c277cc2a06f3e1160cce798a95c588f69eb16d61bef709"
+    },
+    {
+      "file": "run-log.txt",
+      "bytes": 75261,
+      "sha256": "7d437a17290e9439dd5d2d2d9fb909cf64e01a1a7d4d6d6c3d9a39fcdcbef768"
+    }
+  ],
+  "repair": {
+    "cause": "The intake's first request, an unauthenticated GitHub REST metadata call for the Binaryen commit, returned HTTP 403 rate limit exceeded. Hosted macOS runners share egress addresses, so the anonymous per-address REST limit was already spent before the job's first request. No archive was requested and no source was acquired.",
+    "changes": [
+      "the intake step receives the job's read-only GITHUB_TOKEN",
+      "the token is sent only as an unredirected Authorization header on api.github.com metadata requests, never to codeload.github.com or any other host",
+      "redirects stay refused, and a redirect-following opener would still drop the header",
+      "the intake receipt records authenticated and unauthenticated request counts, never the token"
+    ],
+    "retry": "one bounded fresh dispatch of the repaired carrier on main; run 47777798831 is not rerun"
+  }
+}
