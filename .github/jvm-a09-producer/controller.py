@@ -17,7 +17,10 @@ from base64 import b64decode
 HERE = pathlib.Path(__file__).resolve().parent
 BUILD_USER = 'ct-a09-build'
 PRODUCERS = ('scala-asm', 'jline', 'jline-native', 'scala')
-SAFE_ENV = {'TRAVIS', 'ADOPTOPENJDK', 'SCALA_VER_BASE', 'SCALA_VER_SUFFIX'}
+SAFE_ENV = {'TRAVIS', 'ADOPTOPENJDK', 'SCALA_VER_BASE', 'SCALA_VER_SUFFIX', 'OCI_EXE'}
+# Only the JLine native profile selects a container engine, and only Docker holds
+# the digest-bound images its dockcross wrappers must run.
+ENGINE_ENV = {'jline-native': {'OCI_EXE': 'docker'}}
 UA = 'checktrail-a09-carrier'
 # Only the stage copies are the build user's. Logs, control files and downloads stay the
 # controller's, so the build cannot rename, replace or remove the evidence of its own run.
@@ -98,6 +101,8 @@ def validate_profiles(value):
         need(source['repository'].startswith('https://github.com/'), 'source repository ' + name)
         need(set(producer['tools']) <= set(value['tools']), 'unknown tool in ' + name)
         need(set(producer.get('environment', {})) <= SAFE_ENV, 'environment allowlist ' + name)
+        engine = {k: v for k, v in producer.get('environment', {}).items() if k == 'OCI_EXE'}
+        need(engine == ENGINE_ENV.get(name, {}), 'container engine selection is jline-native OCI_EXE=docker only: ' + name)
         need(producer['stages'] and all(s['copy'] in ('fresh', 'same') for s in producer['stages']), 'stages ' + name)
         need(producer['stages'][0]['copy'] == 'fresh', 'first stage needs a fresh copy ' + name)
         need(len({s['name'] for s in producer['stages']}) == len(producer['stages']), 'stage names unique ' + name)
@@ -331,6 +336,25 @@ def junit_summary(paths_and_bodies):
     need(totals['passed'] >= 0, 'inconsistent report totals')
     totals['failingCases'] = failing
     return totals
+
+
+def wrapper_engine(text, env, which):
+    """The container engine a generated dockcross wrapper will run.
+
+    A preset OCI_EXE wins only when the wrapper honors it; otherwise the wrapper
+    takes the first engine of its own search order that is on PATH."""
+    honors = re.search(r'^if \[ -z "\$OCI_EXE" \]; then$', text, re.M) is not None
+    if honors and env.get('OCI_EXE'):
+        return env['OCI_EXE']
+    for engine in re.findall(r'^\s*(?:el)?if which (podman|docker) >/dev/null', text, re.M):
+        if which(engine):
+            return engine
+    return None
+
+
+def engine_blocked(engine):
+    """Refuse a wrapper target unless it will run Docker, where the digest-bound image is."""
+    return None if engine == 'docker' else 'wrapper would run ' + str(engine) + ', not Docker, which holds the digest-bound image'
 
 
 def wrapper_image(text):
@@ -858,8 +882,11 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
                     tagged = quick(['docker', 'tag', image['reference'], name], check=False)
                 gen['wrapperImage'] = {'name': name, 'boundToDeclaredDigest': image['reference'], 'tagExit': tagged.returncode,
                                        'registryDigestOfName': registry.stdout.decode().strip().strip('"') if registry.returncode == 0 else None}
+                engine = wrapper_engine((copy / 'native' / image['wrapper']).read_text(errors='replace'), env,
+                                        lambda name: shutil.which(name, path=env['PATH']))
+                gen['wrapperEngine'] = engine
                 if tagged.returncode == 0:
-                    blocked = None
+                    blocked = engine_blocked(engine)
         for target in image['targets']:
             if blocked:
                 stages += not_run_targets([target], blocked)

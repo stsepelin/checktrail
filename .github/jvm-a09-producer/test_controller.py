@@ -75,6 +75,15 @@ class Profiles(unittest.TestCase):
     def test_unknown_producer_is_refused(self):
         self.refuses(lambda v: v['producers'].update(extra=v['producers']['jline']), 'selected producers')
 
+    def test_container_engine_outside_jline_native_is_refused(self):
+        self.refuses(lambda v: v['producers']['scala']['environment'].update(OCI_EXE='docker'), 'jline-native OCI_EXE=docker only')
+
+    def test_jline_native_engine_other_than_docker_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['environment'].update(OCI_EXE='podman'), 'jline-native OCI_EXE=docker only')
+
+    def test_jline_native_without_its_engine_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native'].update(environment={}), 'jline-native OCI_EXE=docker only')
+
     def test_changed_wording_stays_valid(self):
         C.validate_profiles(self.mutated(lambda v: v['producers']['scala'].update(originalRecipe='reworded but same pins')))
 
@@ -387,6 +396,33 @@ class Data(unittest.TestCase):
         text = '#!/usr/bin/env bash\nDEFAULT_DOCKCROSS_IMAGE=dockcross/linux-x86:20240104-6eda627\n'
         self.assertEqual(C.wrapper_image(text), 'dockcross/linux-x86:20240104-6eda627')
 
+    PODMAN_FIRST = ('if [ -z "$OCI_EXE" ]; then\n    if which podman >/dev/null 2>/dev/null; then\n        OCI_EXE=podman\n'
+                    '    elif which docker >/dev/null 2>/dev/null; then\n        OCI_EXE=docker\n    fi\nfi\n')
+
+    def test_wrapper_that_would_choose_podman_is_detected(self):
+        both = lambda name: '/usr/bin/' + name
+        self.assertEqual(C.wrapper_engine(self.PODMAN_FIRST, {}, both), 'podman')
+
+    def test_target_is_refused_unless_its_wrapper_runs_docker(self):
+        self.assertIn('podman', C.engine_blocked('podman'))
+        self.assertIsNotNone(C.engine_blocked(None))
+        self.assertIsNone(C.engine_blocked('docker'))
+
+    def test_wrapper_honors_docker_selection(self):
+        both = lambda name: '/usr/bin/' + name
+        self.assertEqual(C.wrapper_engine(self.PODMAN_FIRST, {'OCI_EXE': 'docker'}, both), 'docker')
+
+    def test_docker_first_wrapper_chooses_docker_beside_podman(self):
+        text = self.PODMAN_FIRST.replace('podman', 'TMP').replace('docker', 'podman').replace('TMP', 'docker')
+        self.assertEqual(C.wrapper_engine(text, {}, lambda name: '/usr/bin/' + name), 'docker')
+
+    def test_wrapper_ignoring_the_selection_still_chooses_podman(self):
+        text = self.PODMAN_FIRST.replace('if [ -z "$OCI_EXE" ]; then', 'if true; then')
+        self.assertEqual(C.wrapper_engine(text, {'OCI_EXE': 'docker'}, lambda name: '/usr/bin/' + name), 'podman')
+
+    def test_wrapper_without_podman_on_path_chooses_docker(self):
+        self.assertEqual(C.wrapper_engine(self.PODMAN_FIRST, {}, lambda name: '/usr/bin/docker' if name == 'docker' else None), 'docker')
+
     def test_wrapper_with_two_images_is_refused(self):
         with self.assertRaisesRegex(C.Refusal, 'exactly one'):
             C.wrapper_image('DEFAULT_DOCKCROSS_IMAGE=a/b:1\nDEFAULT_DOCKCROSS_IMAGE=a/c:2\n')
@@ -442,6 +478,15 @@ class Environment(unittest.TestCase):
         self.assertNotIn('A09_SYNTHETIC_SECRET', env)
         self.assertEqual(env['JAVA_HOME'], '/t/jdk8'); self.assertTrue(env['PATH'].startswith('/t/jdk8/bin:/t/sbt/bin:'))
         self.assertEqual((env['SCALA_VER_BASE'], env['SCALA_VER_SUFFIX'], env['TRAVIS']), ('2.13.18', '', 'true'))
+
+    def test_only_jline_native_builds_gain_the_engine_selection(self):
+        native = C.build_environment(PROFILES['producers']['jline-native'], {}, {}, '/h')
+        self.assertEqual(native['OCI_EXE'], 'docker')
+        for name in ('scala', 'scala-asm', 'jline'):
+            profile = PROFILES['producers'][name]
+            for stage in profile['stages']:
+                env = C.build_environment(profile, stage, {t: '/t/' + t for t in PROFILES['tools']}, '/h')
+                self.assertNotIn('OCI_EXE', env, name)
 
     def test_stage_toolchain_overrides_the_profile(self):
         profile = PROFILES['producers']['jline']

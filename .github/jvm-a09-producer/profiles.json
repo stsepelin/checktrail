@@ -226,11 +226,14 @@
         "Make runs under `script` so the recipe's `docker run -it` has a terminal on the hosted runner.",
         "Each target is invoked on its own (`make <target>`) instead of `make native-all`, so one target's failure is recorded without hiding the others.",
         "Images are pulled by their declared digest before their targets, and removed after them to bound disk use. The dockcross wrapper names its image by tag; the controller tags the pinned digest with that name so the wrapper runs the declared image and records the tag's current registry digest.",
-        "Before each target the controller deletes that target's checked-in prebuilt library from the build copy, so only a library the target recreates at the same path counts as its output."
+        "Before each target the controller deletes that target's checked-in prebuilt library from the build copy, so only a library the target recreates at the same path counts as its output.",
+        "OCI_EXE=docker is set for the dockcross wrappers. The hosted runner ships podman, which the 2024 wrappers prefer, while the digest-bound images are pulled and tagged in Docker; a wrapper that would still run any other engine is not run."
       ],
       "tools": [],
       "dockerGroup": true,
-      "environment": {},
+      "environment": {
+        "OCI_EXE": "docker"
+      },
       "path": [],
       "headers": [
         {

@@ -140,7 +140,14 @@ before its targets and removed after them. A dockcross wrapper names its image b
 tag, so the controller tags the pinned digest with that name, which makes the
 wrapper run the declared image, and records the tag's current registry digest.
 Each of the 15 targets runs as `make <target>` under `script`, because the
-recipe's `docker run -it` needs a terminal. Outputs are compared with the 15
+recipe's `docker run -it` needs a terminal. The build environment sets `OCI_EXE=docker`: the
+hosted runner ships podman, which the 2024 dockcross wrappers prefer, while the
+digest-bound images live in Docker. Before each wrapper target the controller
+reads the wrapper's own engine selection and does not run the target unless it
+resolves to Docker. The first dispatch (run 47779230870) ran without this
+setting: four wrappers chose podman, which could not see the bound images and
+stopped at its interactive image prompt. That attempt is kept as a controller
+defect under plan section 5.5, not as a measurement. Outputs are compared with the 15
 members of the published JAR.
 
 **scala (J1).** Recipe: scala/scala `.travis.yml` at `98f40d00`, job

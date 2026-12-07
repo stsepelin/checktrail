@@ -256,7 +256,7 @@ test(
     );
     const output = result.stdout + result.stderr;
     assert.equal(result.status, 0, output);
-    assert.match(output, /\nRan 102 tests in /u);
+    assert.match(output, /\nRan 112 tests in /u);
     assert.match(output, /\nOK\s*$/u);
   },
 );
