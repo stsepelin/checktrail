@@ -110,6 +110,15 @@ class Controls(unittest.TestCase):
   self.assertEqual(errno.EIO,caught.exception.errno);self.assertFalse(os.path.lexists(destination));self.assertEqual([],list(self.root.glob('tree027-input-stage-*')))
   # Near miss: the same destination is fresh again for a retry.
   m.prepare({'sdk':path},[row],destination);self.assertEqual(0o555,stat.S_IMODE(destination.stat().st_mode))
+ def test_failure_after_the_published_root_is_locked_removes_it(self):
+  path,row=self.archive();destination=self.root/'prepared';real=Path.chmod
+  def chmod(target,mode,*args,**kwargs):
+   value=real(target,mode,*args,**kwargs)
+   if Path(target)==destination and mode==0o555:raise OSError(errno.EIO,'synthetic failure after lock 137')
+   return value
+  with mock.patch.object(Path,'chmod',chmod):
+   with self.assertRaises(OSError) as caught:m.prepare({'sdk':path},[row],destination)
+  self.assertEqual(errno.EIO,caught.exception.errno);self.assertNotIsInstance(caught.exception,PermissionError);self.assertFalse(os.path.lexists(destination))
  def test_late_refusal_removes_a_stage_whose_directories_are_already_locked(self):
   path,row=self.archive();real=m.digest;calls=[]
   def changed(p):
