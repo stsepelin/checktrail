@@ -55,7 +55,7 @@ jobs:
               name=os.fsdecode(path);assert mode==b'100644' and kind==b'blob'
               assert re.fullmatch(re.escape(prefix)+r'/[a-z][a-z0-9_-]+\.(py|json)',name)
               entries[name]=identity.decode()
-          required={'capsule.py','controller.py','metadata_tools.py','notice_record.py','prepare_capsule.py','recover.py','remote_intake.py','selection.json','test_controller.py','test_lifecycle.py','test_lifecycle_regression.py','test_notice_record.py','test_remote_intake.py'}
+          required={'attempt_record.py','capsule.py','controller.py','metadata_tools.py','notice_record.py','prepare_capsule.py','recover.py','remote_intake.py','selection.json','test_attempt_record.py','test_controller.py','test_lifecycle.py','test_lifecycle_regression.py','test_notice_record.py','test_remote_intake.py'}
           assert {pathlib.Path(p).name for p in entries}==required
           actual={str(p.relative_to(root)) for p in (root/prefix).iterdir()}
           assert actual==set(entries)
@@ -97,13 +97,17 @@ jobs:
         run: |
           set -euo pipefail
           # unittest exits 0 for an empty or fully skipped suite; require executed tests.
-          for module in test_controller.py test_lifecycle.py test_lifecycle_regression.py test_notice_record.py test_remote_intake.py; do
+          for module in test_attempt_record.py test_controller.py test_lifecycle.py test_lifecycle_regression.py test_notice_record.py test_remote_intake.py; do
             output="$(/usr/bin/python3 -I -S -B "$SCRIPT_ROOT/$module" 2>&1)" || { printf '%s\n' "$output"; exit 1; }
             printf '%s\n' "$output"
             /usr/bin/python3 -I -S -c 'import re,sys; t=sys.stdin.read(); sys.exit(0 if re.search(r"\nRan [1-9][0-9]* tests? in ",t) and re.search(r"\nOK\s*$",t) else 1)' <<<"$output" || { echo "$module ran no tests or skipped some"; exit 1; }
           done
       - name: Acquire exact official source inputs as inert data
         timeout-minutes: 12
+        # Read-only job token: the intake sends it only to api.github.com, because
+        # a shared hosted egress address exhausts the anonymous REST limit.
+        env:
+          CHECKTRAIL_GITHUB_API_TOKEN: ${{ github.token }}
         run: >-
           /usr/bin/python3 -I -B "$SCRIPT_ROOT/remote_intake.py"
           --manifest "$SCRIPT_ROOT/selection.json"

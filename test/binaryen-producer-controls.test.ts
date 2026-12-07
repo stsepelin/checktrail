@@ -14,6 +14,7 @@ const workflowPath = path.join(
   ".github/workflows/native-binaryen132-producer.yml",
 );
 const modules = [
+  "test_attempt_record.py",
   "test_controller.py",
   "test_lifecycle.py",
   "test_lifecycle_regression.py",
@@ -25,6 +26,7 @@ const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
 type Step = {
+  env?: Record<string, string>;
   id?: string;
   name?: string;
   uses?: string;
@@ -176,6 +178,23 @@ test("Binaryen privileged steps import only the root-owned copy of the bound hel
       step.name,
     );
   }
+});
+
+test("Binaryen job token reaches the source intake step alone", () => {
+  const steps = workflow.jobs.producer!.steps;
+  const carrying = steps.filter((step) =>
+    JSON.stringify(step).includes("github.token"),
+  );
+  assert.equal(carrying.length, 1);
+  assert.equal(
+    carrying[0]!.name,
+    "Acquire exact official source inputs as inert data",
+  );
+  assert.deepEqual(carrying[0]!.env, {
+    CHECKTRAIL_GITHUB_API_TOKEN: "${{ github.token }}",
+  });
+  assert.ok(!workflowText.includes("secrets."));
+  assert.deepEqual(workflow.permissions, { contents: "read" });
 });
 
 test("Binaryen producer uploads a native capture only after staging accepted it", () => {
