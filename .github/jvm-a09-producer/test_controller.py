@@ -1,6 +1,8 @@
 """Synthetic controls for the A09 JVM producer controller; no upstream code runs."""
 import copy, importlib.util, io, json, os, pathlib, signal, subprocess, sys, tarfile, tempfile, time, unittest, uuid
 
+from unittest.mock import patch
+
 HERE = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('a09_controller', HERE / 'controller.py')
 C = importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
@@ -77,6 +79,33 @@ class Profiles(unittest.TestCase):
 
     def test_changed_wording_stays_valid(self):
         C.validate_profiles(self.mutated(lambda v: v['producers']['scala'].update(originalRecipe='reworded but same pins')))
+
+
+    def test_scala_distribution_output_must_be_required(self):
+        for optional in (False, 1, None):
+            with self.subTest(required=optional):
+                self.refuses(lambda v: v['producers']['scala-dist']['outputs'][0].update(required=optional),
+                             'Scala distribution archive must be a required output')
+
+
+class ScalaZipFacts(unittest.TestCase):
+    def test_zip_uses_the_effective_build_path_and_dropped_identity(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = pathlib.Path(temporary).resolve()
+            tool_dir = root / 'first'; tool_dir.mkdir()
+            physical = root / 'real-zip'; physical.write_bytes(b'zip-executable'); physical.chmod(0o755)
+            selected = tool_dir / 'zip'; selected.symlink_to(physical)
+            env = {'PATH': str(tool_dir) + ':/usr/bin'}
+            with patch.object(C, 'quick', return_value=subprocess.CompletedProcess([], 0, stdout=b'Zip version sentinel\n')) as quick:
+                fact = C.scala_zip_fact(env, 123, 456)
+            quick.assert_called_once_with([str(physical), '-v'], timeout=10, env=env, user=123, group=456)
+            self.assertEqual(fact, {'path': str(selected), 'resolvedPath': str(physical),
+                                    'version': 'Zip version sentinel', **C.file_identity(physical)})
+
+    def test_missing_zip_refuses_packaging_preparation(self):
+        with tempfile.TemporaryDirectory() as empty:
+            with self.assertRaisesRegex(C.Refusal, 'native zip executable is unavailable'):
+                C.scala_zip_fact({'PATH': empty}, 123, 456)
 
 
 class Signatures(unittest.TestCase):

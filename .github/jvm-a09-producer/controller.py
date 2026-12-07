@@ -105,6 +105,9 @@ def validate_profiles(value):
         need(producer['deviations'], 'every carrier states its deviations from the original recipe: ' + name)
         for o in producer['outputs']:
             safe_relative(o['path'])
+        if name == 'scala-dist':
+            need(len(producer['outputs']) == 1 and producer['outputs'][0].get('required') is True,
+                 'Scala distribution archive must be a required output')
         if name == 'jline-native':
             targets = [t for image in producer['images'] for t in image['targets']]
             need(len(targets) == len(set(targets)) == 15, 'native-all has 15 targets')
@@ -515,6 +518,9 @@ def prepare(args):
         os.chown(work / sub, account.pw_uid, account.pw_gid)
     need(not [r for r in process_rows() if r['uid'] == account.pw_uid], 'new build user already has processes')
     host = host_facts(profile)
+    if args.producer == 'scala-dist':
+        stage_env = build_environment(profile, profile['stages'][0], roots, work / 'home')
+        host['zip'] = scala_zip_fact(stage_env, account.pw_uid, account.pw_gid)
     marker.update({'state': 'prepared', 'buildUid': account.pw_uid, 'buildGid': account.pw_gid,
               'dockerGid': grp.getgrnam('docker').gr_gid if profile['dockerGroup'] else None,
               'startedEpoch': started, 'preparedEpoch': time.time(), 'inputs': inputs, 'toolRoots': roots,
@@ -545,6 +551,17 @@ def host_facts(profile):
     if profile['dockerGroup']:
         facts['docker'] = text(['docker', 'version', '--format', '{{json .}}'])
     return facts
+
+
+def scala_zip_fact(env, build_uid, build_gid):
+    selected = shutil.which('zip', path=env['PATH'])
+    need(selected is not None, 'native zip executable is unavailable on the Scala packaging PATH')
+    resolved = pathlib.Path(selected).resolve(strict=True)
+    identity = file_identity(resolved, limit=16 * (1 << 20))
+    reported = quick([str(resolved), '-v'], timeout=10, env=env, user=build_uid, group=build_gid)
+    version = reported.stdout.decode('utf-8', 'replace').strip()
+    need(0 < len(version) <= 4000, 'native zip version output is missing or oversized')
+    return {'path': selected, 'resolvedPath': str(resolved), 'version': version, **identity}
 
 
 # ---------------------------------------------------------------- processes and containers

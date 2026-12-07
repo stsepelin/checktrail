@@ -29,6 +29,7 @@ type Output = {
   target?: string;
   publishedBytes?: number;
   publishedSha256: string;
+  required: boolean;
 };
 type Producer = {
   source: { commit: string; tree: string };
@@ -225,6 +226,7 @@ test("Scala distribution runs exactly the original ZIP packaging task", () => {
   assert.equal(output!.path, "target/universal/scala-2.13.18.zip");
   assert.equal(output!.publishedBytes, scala2Artifacts.archiveBytes);
   assert.equal(output!.publishedSha256, scala2Artifacts.archiveSha256);
+  assert.equal(output!.required, true);
   assert.deepEqual(dist.captureGlobs, []);
 });
 
@@ -283,7 +285,7 @@ test(
     );
     const output = result.stdout + result.stderr;
     assert.equal(result.status, 0, output);
-    assert.match(output, /\nRan 102 tests in /u);
+    assert.match(output, /\nRan 105 tests in /u);
     assert.match(output, /\nOK\s*$/u);
   },
 );

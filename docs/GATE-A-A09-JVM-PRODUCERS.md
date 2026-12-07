@@ -160,13 +160,14 @@ the sbt/sbt `1.6.x` branch no longer exists; the runner from tag `v1.6.2` on tha
 line is used and recorded as a substitute. The launcher it downloads is compared
 with the sbt-launch 1.11.7 pin.
 
-The distribution ZIP (`9c90562f…`) is built by scala/scala-dist, a separate
-producer this carrier does not cover; J1 keeps it as an open child edge.
+The distribution ZIP (`9c90562f…`) is built by scala/scala-dist. The
+`scala-dist` profile runs this separate packaging producer. J1 awaits its receipt.
 
 ### Dispatch order and expected durations
 
-Cheapest first. None has been dispatched. Each needs a producer slot from the
-parent (at most two long producer jobs at once, plan section 5.2).
+Each dispatch needs an assigned producer slot. The plan allows at most two
+long producer jobs at once (section 5.2). Check the existing attempt records
+before dispatching a profile.
 
 | Order | Input `producer` | Expected job time | Basis                                                                                                                                                                                                                                                      |
 | ----- | ---------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -174,6 +175,7 @@ parent (at most two long producer jobs at once, plan section 5.2).
 | 2     | `jline`          | 20–40 min         | Upstream `master-build` `compile` jobs (`mvnw verify` with tests, warm Maven cache) take 2–4 min. The carrier runs two builds with a cold cache, javadoc and two JDK downloads.                                                                            |
 | 3     | `jline-native`   | 30–75 min         | No upstream timing exists: the Makefile is run by hand. Compilation is seconds per target; pulling the 8 cross-compilation images dominates.                                                                                                               |
 | 4     | `scala`          | 45–120 min        | Upstream merge CI on 2.13.x (run 46821170330) took 4.5 min for `publishLocal` without docs and 30 min for tests, with a warm sbt cache. A release builds locker and quick with the optimizer and scaladoc, from a cold cache. No release timing is public. |
+| 5     | `scala-dist`     | 15 min estimated  | Original `Universal / packageBin` resolves Maven inputs and runs native ZIP packaging. The carrier has no measured terminal duration yet.                                                                                                                  |
 
 Each run uploads `a09-jvm-<producer>-<run>-<attempt>` with 3-day retention:
 `RESULT.json`, `CLEANUP.json`, the stage logs, outputs, captured files and test
@@ -240,8 +242,10 @@ for the family. Font conversion and subsetting are not reproduced.
 The manual A09 workflow's `scala-dist` profile selects `scala/scala-dist`
 `v2.13.18` at `e400c628`, and runs the original `Universal / packageBin` task
 with the pinned sbt 1.10.11 release. Checktrail records the tag, source tree
-and toolchain pins before invoking the task. The workflow retains the produced
-ZIP and stage receipts for comparison with the existing Scala artifact pin.
+and toolchain pins before invoking the task, including the resolved native
+`zip` executable, version and digest from the packaging stage's PATH. The
+workflow retains the ZIP and stage receipts for comparison with the existing
+Scala artifact pin.
 
 The receipt covers ZIP assembly. The resolved Maven archive identities and the
 historical packaging host's Java version remain open. The profile needs its own
