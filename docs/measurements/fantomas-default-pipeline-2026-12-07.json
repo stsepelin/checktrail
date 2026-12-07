@@ -144,7 +144,13 @@
           "sha256": "a6210cd5e6a4620b34cbb2d9194fde6789d29376565de2e5eee130ffde00a78d"
         }
       ],
-      "matchedProjects": ["Fantomas.Core", "Fantomas.FCS"]
+      "matchedProjects": ["Fantomas.Core", "Fantomas.FCS"],
+      "projection": {
+        "fileName": ".NETStandard,Version=v2.0.AssemblyAttributes.fs",
+        "projectedBytes": 201,
+        "projectedSha256": "a6210cd5e6a4620b34cbb2d9194fde6789d29376565de2e5eee130ffde00a78d",
+        "projects": ["Fantomas.Core", "Fantomas.FCS"]
+      }
     },
     "host": {
       "ImageOS": "win25-vs2026",
@@ -153,6 +159,7 @@
       "python": "3.12.10"
     },
     "initDownloads": {
+      "capturedMembers": 91,
       "fcsCommit": "5e9647f158fe282462aba57ed83ada910a91b90e",
       "fcsTree": "bfbc86020ff2a277c0d5912d6c4c6db6d563a28b",
       "files": 91,
@@ -160,6 +167,7 @@
       "replayedFromUpstream": 91
     },
     "initStages": {
+      "completed": true,
       "pipelineFinishedMilliseconds": 446,
       "stages": [
         {
@@ -287,6 +295,15 @@
           "sha256": "582f2ef2851ce37e297de4063795c35d6e5088fa31c8b77a69669c0435e3f80c"
         }
       ],
+      "createdBy": {
+        "default-pipeline": [
+          "Fantomas.Client.0.12.0-beta-003.nupkg",
+          "Fantomas.Core.8.0.7.nupkg",
+          "Fantomas.FCS.8.0.7.nupkg",
+          "fantomas.8.0.7.nupkg"
+        ],
+        "separate-pack": []
+      },
       "differingMembers": [
         {
           "built": null,
@@ -518,12 +535,16 @@
         }
       ],
       "failed": 0,
+      "format": "assemblies",
       "passed": 4198,
-      "skipped": 9
+      "skipped": 9,
+      "summaries": []
     },
     "window": {
+      "jobBudgetMinutes": 300,
       "originalCommandExhausted": false,
       "originalCommandSeconds": 311.453,
+      "runStepLimitSeconds": 14100,
       "runStepSeconds": 314,
       "seconds": 13860
     }

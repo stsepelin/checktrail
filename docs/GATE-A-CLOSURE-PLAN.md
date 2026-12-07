@@ -565,7 +565,8 @@ These resolve R-WA5 and R-WA6 and correct W5. The carrier is
   - **Tests:** 4,198 passed, 0 failed and 9 skipped, across five assemblies.
   - **Pack:** produced the four packages.
   - **N5:** every Fantomas.Core and Fantomas.FCS `AssemblyAttributes.fs` MSBuild
-    wrote equals the projection, so N5 closes by observation.
+    wrote equals the projection. That observes N5's two Fantomas documents; its
+    .NET Standard 2.1 FSharp.Core document joins only through N4.
   - **N3:** the 91 vendored `.deps` files equal Fantomas's own transform of the
     upstream `dotnet/fsharp@5e9647f1` blobs, which binds N3's vendored inputs.
   - **Package:** the built `fantomas.8.0.7.nupkg` matches 33 of the pinned

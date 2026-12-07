@@ -308,7 +308,8 @@ itself is retained privately and bound by its manifest and receipt hashes.
 
 - **N5 by observation.** Every `.NETStandard,Version=v2.0.AssemblyAttributes.fs`
   MSBuild wrote for Fantomas.Core and Fantomas.FCS equals the projection
-  `a6210cd5…`.
+  `a6210cd5…`. This observes N5's two Fantomas documents; its .NET Standard
+  2.1 FSharp.Core document joins only through N4.
 - **N3 inputs.** Each of the 91 `.deps` files equals Fantomas's `updateFileRaw`
   applied to the upstream blob at `dotnet/fsharp@5e9647f1` (tree `bfbc8602`).
   As controls, neither the untransformed blobs nor the transform with LF line
