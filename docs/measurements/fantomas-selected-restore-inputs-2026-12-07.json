@@ -352,7 +352,9 @@
           "lines": [
             "c23858a6d860abe3ca94f9ac630c3e61b2625664",
             "10.0.203",
-            "win-x64"
+            "win-x64",
+            "10.0.203-servicing.26219.105",
+            "10.0.200"
           ]
         },
         "looseDll": {
@@ -424,7 +426,24 @@
           "bytes": 1465,
           "sha256": "71fd8b40738888afd77f0dcab897858afd55c5d9021872b52433e46def7237ff"
         },
-        "scope": "The selected NuGet package verifies an author and a repository signature. Both SDK library-pack packages verify the Microsoft author signature."
+        "scope": "The selected NuGet package verifies an author and a repository signature. Both SDK library-pack packages verify the Microsoft author signature.",
+        "packageArguments": [
+          {
+            "path": "/packages/selected.nupkg",
+            "origin": "NuGet.org",
+            "sha256": "b8ecba5c6b8713aad28c8f3c2b98a633aeeffa877ae389ea429b99650202fcd5"
+          },
+          {
+            "path": "/packages/win.nupkg",
+            "origin": "Windows x64 SDK library-pack",
+            "sha256": "0bca4111547093d3e341bb622f6be9361b5b736718f92e35dc0dfdb63a3364f9"
+          },
+          {
+            "path": "/packages/linux.nupkg",
+            "origin": "Linux ARM64 SDK library-pack",
+            "sha256": "bb37a456ccaaec65a2da47e26d9ad79b876575ef038f69f80d7628153b86a125"
+          }
+        ]
       }
     }
   },

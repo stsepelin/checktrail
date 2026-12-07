@@ -396,7 +396,7 @@ verifies a repository signature. Both Linux SDK library-pack DLLs have
 different hashes. The loose SDK DLLs also differ from the selected NuGet
 member. The
 [restore input record](measurements/fantomas-selected-restore-inputs-2026-12-07.json)
-(SHA-256 `5d45f2da9f8280430b6819c43b78bbabaa5a07b7db97f1d6160fecfa0430f69a`) binds the retained original catalog and signature.
+(SHA-256 `d626f51b754a006f1fdd9aad767e8fa7aaec298ea5bc3b23f8efbbb72549658d`) binds the retained original catalog and signature.
 The selected NuGet producer execution, generated documents, and complete
 notice reconciliation remain open.
 
