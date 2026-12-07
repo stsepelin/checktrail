@@ -126,7 +126,8 @@ def view_of(*layers):
 
 
 GCC12 = {'package': 'gcc-12', 'source': 'gcc-12', 'version': VERSION}
-DEFAULTS = {'package': 'gcc', 'source': 'gcc-defaults', 'version': '4:12.2.0-3'}
+DEFAULTS = {'package': 'gcc', 'architecture': 'amd64', 'source': 'gcc-defaults',
+            'version': '4:12.2.0-3', 'sourceVersion': '1.203'}
 LIBC = {'package': 'libc6', 'source': 'glibc', 'version': '2.36-9+deb12u13'}
 DRIVER = b'synthetic driver'
 LIBC_BODY = b'synthetic libc'
@@ -284,7 +285,7 @@ def valid_record():
                           for (component, member), body in sorted(NOTICE_BODIES.items())],
         'childEdges': [
             {'path': '/lib', 'type': 'symlink', 'linkname': 'usr/lib', 'owner': None, 'producerRecord': None},
-            {'path': '/usr/bin/gcc', 'type': 'symlink', 'linkname': 'gcc-12', 'owner': dict(DEFAULTS, sourceVersion='1.203'), 'producerRecord': None},
+            {'path': '/usr/bin/gcc', 'type': 'symlink', 'linkname': 'gcc-12', 'owner': dict(DEFAULTS), 'producerRecord': m.GCC_DEFAULTS_REFERENCE},
             {'path': '/usr/lib/x86_64-linux-gnu/libc.so.6', 'type': 'file', 'bytes': len(LIBC_BODY), 'sha256': sha(LIBC_BODY),
              'owner': dict(LIBC, sourceVersion='2.36-9+deb12u13'), 'producerRecord': m.CHILD_PRODUCER_RECORDS[('glibc', '2.36-9+deb12u13')]},
             {'path': '/lib64', 'type': 'symlink', 'linkname': 'usr/lib64', 'owner': None, 'producerRecord': None},
@@ -1529,6 +1530,10 @@ class CommittedRecord(unittest.TestCase):
     def setUp(self):
         self.record = json.loads(RECORD_PATH.read_text())
         self.record['verifier'] = dict(m.identity((REPOSITORY / m.VERIFIER_PATH).read_bytes()), path=m.VERIFIER_PATH)
+        for edge in self.record['childEdges']:
+            if edge['path'] in ('/usr/bin/gcc', '/usr/bin/g++'):
+                edge.update(producerRecord=m.GCC_DEFAULTS_REFERENCE,
+                            producerBinding='same signed source and version as the exact selected wrapper attestation')
 
     def outcome(self, record, root=REPOSITORY):
         m.check_record(record)
@@ -1690,7 +1695,7 @@ class CommittedRecord(unittest.TestCase):
         historical = json.loads(RECORD_PATH.read_text())
         self.assertTrue(self.outcome(historical))
         historical['observedAt'] = '2026-12-04T22:53:55+00:00'
-        self.refused(historical, 'Record was produced by a different verifier revision')
+        self.refused(historical, 'Child edge producer record differs from the expected binding')
         self.assertTrue(self.outcome(self.record))
         self.record['nodeProfilePinsReused'].reverse()
         self.assertTrue(self.outcome(self.record))
@@ -1728,6 +1733,7 @@ class CommittedRecord(unittest.TestCase):
             references |= {name.split('#', 1)[0] for row in self.record['consumers'] for name in row['records']}
             references |= {item['producerRecord'].split('#', 1)[0] for row in self.record['consumers'] for item in row['sourceBuiltInputs']}
             references |= {trace['observation']['path'] for trace in self.record['consumerTraces']}
+            references |= {edge['producerRecord'] for edge in self.record['childEdges'] if edge['producerRecord']}
             for reference in references:
                 (root / reference).parent.mkdir(parents=True, exist_ok=True)
                 (root / reference).write_bytes((REPOSITORY / reference).read_bytes())
@@ -1745,6 +1751,7 @@ class CommittedRecord(unittest.TestCase):
             references |= {name.split('#', 1)[0] for row in self.record['consumers'] for name in row['records']}
             references |= {item['producerRecord'].split('#', 1)[0] for row in self.record['consumers'] for item in row['sourceBuiltInputs']}
             references |= {trace['observation']['path'] for trace in self.record['consumerTraces']}
+            references |= {edge['producerRecord'] for edge in self.record['childEdges'] if edge['producerRecord']}
             for reference in references:
                 (root / reference).parent.mkdir(parents=True, exist_ok=True)
                 (root / reference).write_bytes((REPOSITORY / reference).read_bytes())
@@ -1816,12 +1823,63 @@ class CommittedRecord(unittest.TestCase):
         self.changed_repository('scripts/producer-qualification/c-producer-profiles.v1.json', change,
                                 'lib32asan8 differs from the transaction pin of profile glibc-u13')
 
+    def test_fresh_records_bind_both_exact_gcc_defaults_wrappers(self):
+        wrappers = [edge for edge in self.record['childEdges'] if edge['path'] in ('/usr/bin/gcc', '/usr/bin/g++')]
+        self.assertEqual(len(wrappers), 2)
+        self.assertTrue(self.outcome(self.record, REPOSITORY))
+        for edge in wrappers:
+            edge['producerRecord'] = None
+        self.record['verifier'] = dict(m.identity((REPOSITORY / m.VERIFIER_PATH).read_bytes()), path=m.VERIFIER_PATH)
+        # Even with the old timestamp, changes cannot inherit the exact snapshot exception.
+        self.refused(self.record, 'Child edge producer record differs from the expected binding')
+        for edge in wrappers:
+            owner = dict(edge['owner'])
+            del owner['architecture']
+            with self.assertRaisesRegex(m.Refused, 'Gcc-defaults selected wrapper identity differs'):
+                m.child_producer_reference(dict(edge, owner=owner))
+            self.assertIsNone(m.child_producer_reference(dict(edge, path='/usr/bin/cc')))
+            edge.update(m.child_edge_row(edge))
+            self.assertEqual(edge['producerRecord'], m.GCC_DEFAULTS_REFERENCE)
+        self.assertTrue(self.outcome(self.record, REPOSITORY))
+        def change(document):
+            del document['noticeChains']
+        self.changed_repository(m.GCC_DEFAULTS_REFERENCE, change, 'Gcc-defaults wrapper and notice evidence differs from its pin')
+
+    def test_fresh_record_cannot_reclassify_a_selected_wrapper_as_gcc12(self):
+        path = '/usr/bin/g++'
+        self.assertTrue(self.outcome(self.record))
+        edge = next(edge for edge in self.record['childEdges'] if edge['path'] == path)
+        self.record['childEdges'].remove(edge)
+        package = next(row for row in self.record['packages'] if row['package'] == 'g++-12')
+        owner = {key: package[key] for key in ('package', 'source', 'version')}
+        package['consumedFiles'].append({'path':path,'physicalPath':path,'type':'symlink','linkname':edge['linkname'],
+                                         'targetMatches':True,'consumers':edge['consumers'],'use':['symlink-on-executed-path']})
+        package['consumedFiles'].sort(key=lambda row: row['path'])
+        package['consumerEdges'] = sorted(set(package['consumerEdges']) | set(edge['consumers']))
+        for consumer in self.record['consumers']:
+            for entry in consumer['executedEntryPoints'] + consumer['candidateEntryPoints']:
+                for hop in entry['symlinkHops']:
+                    if hop['physicalPath'] == path:
+                        hop['owner'] = owner
+        self.refused(self.record, 'Child edges must contain both selected GCC wrapper paths exactly once')
+
+    def test_historical_attestation_needs_the_repository_verifier(self):
+        historical = json.loads(RECORD_PATH.read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / m.VERIFIER_PATH
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'changed checkout 137')
+            self.refused(historical, 'Running verifier differs from the repository copy', root)
+
     def test_child_edge_bound_to_a_record_of_another_producer_is_refused(self):
         other = 'docs/measurements/binutils-original-producer-2026-11-16.json'
+        source_identity = ('glibc', '2.36-9+deb12u13')
         for edge in self.record['childEdges']:
-            if edge['producerRecord']:
+            owner = edge['owner'] or {}
+            if (owner.get('source'), owner.get('sourceVersion')) == source_identity:
                 edge['producerRecord'] = other
-        with mock.patch.dict(m.CHILD_PRODUCER_RECORDS, {('glibc', '2.36-9+deb12u13'): other}):
+        with mock.patch.dict(m.CHILD_PRODUCER_RECORDS, {source_identity: other}):
             self.refused(self.record, 'Child producer record docs/measurements/binutils-original-producer-2026-11-16.json selects another profile')
 
     def test_dropped_newlib_and_gm2_notices_are_refused(self):

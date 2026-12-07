@@ -1840,7 +1840,7 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
     ".github/binaryen-producer/notice_record.py":
       "1bdffe9c21fcad9434efa576341ca737d30f360e",
     "scripts/producer-qualification/gcc12-attestation.py":
-      "d538031d8cbdf52985e122f707b235239290603f",
+      "2a4b5e55a7fd3df98fc5de30a5cc8a60c1035f79",
   };
   // Prose, retained data, locks and generated path inventories are not read
   // as code; every other tracked file is, including root configuration.

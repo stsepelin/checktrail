@@ -153,6 +153,12 @@ IMAGE_GCC12_PACKAGES = (
 
 # Child edges bind to an existing producer record only by source and version;
 # byte equality between that build and the image file is not claimed.
+GCC_DEFAULTS_REFERENCE = 'docs/measurements/gcc-defaults-1203-publisher-inputs-2026-12-07.json'
+# Canonical JSON digest of the unchanged A04 snapshot on a6313d31.
+HISTORICAL_ATTESTATION_SHA256 = 'cc78ec81834f96aafdf5e314a637b671429a3f564a85aab82ad2223146250b78'
+GCC_DEFAULTS_RECORD_SHA256 = '43bfad7bab22f894a06b2422a5cec36afe7e0b264d616fd9c58933b2d3c215cd'
+GCC_DEFAULTS_LINKS = {'/usr/bin/gcc': 'gcc', '/usr/bin/g++': 'g++'}
+
 CHILD_PRODUCER_RECORDS = {
     ('glibc', '2.36-9+deb12u13'): 'docs/measurements/glibc-u13-original-producer-2026-11-17.json',
     ('binutils', '2.40-2'): 'docs/measurements/binutils-original-producer-2026-11-16.json',
@@ -162,6 +168,10 @@ CHILD_PRODUCER_RECORDS = {
 # carry: a reference that keeps its file but changes what it describes is
 # refused. Keys are field paths; integers index lists.
 REFERENCED_RECORD_IDENTITIES = {
+    GCC_DEFAULTS_REFERENCE: {
+        ('sourcePackage',): 'gcc-defaults', ('sourceVersion',): '1.203', ('row',): 'G4',
+        ('a04SourceRecord', 'imageManifestSha256'): IMAGE_MANIFEST_SHA256,
+        ('checkedOriginalPublisherBuildExecution',): False},
     'scripts/producer-qualification/node-original.v1.json': {
         ('profile',): 'fresh-original-node2216-official-source-archive-build', ('image',): IMAGE,
         ('compilerEnvironment', 'CC'): 'unset', ('compilerEnvironment', 'CXX'): 'unset',
@@ -1218,7 +1228,6 @@ def workflow_at_head(head, path, objects):
     require(False, 'The workflow objects end before the file')
 
 
-HISTORICAL_ATTESTATION_SHA256 = 'cc78ec81834f96aafdf5e314a637b671429a3f564a85aab82ad2223146250b78'
 U14_CONSUMER = 'glibc-2.36-9+deb12u14-debian-build'
 U14_WORKFLOW_SHA256 = '3dd6d9b74370fada8b791ab6085645ec8355ef67a5c32e01bbcb47b8c82b744d'
 U14_OBSERVER_FILES = {
@@ -1510,10 +1519,18 @@ def check_record(record, consumers=None, image_packages=IMAGE_GCC12_PACKAGES, tr
         owner = edge['owner']
         require(owner is None or owner['source'] != SOURCE_PACKAGE, 'A gcc-12 file is recorded as a child edge instead of being attested')
         require('producerRecord' in edge and edge.get('producerBinding'), 'Child edge without a producer binding')
-        expected = None if owner is None else CHILD_PRODUCER_RECORDS.get((owner.get('source'), owner.get('sourceVersion')))
-        require(edge['producerRecord'] == expected, 'Child edge producer record differs from the expected binding: ' + edge['path'])
+        expected = child_producer_reference(edge)
+        legacy_unbound_wrapper = (expected == GCC_DEFAULTS_REFERENCE and edge['producerRecord'] is None and
+                                  historical_attestation(record))
+        require(edge['producerRecord'] == expected or legacy_unbound_wrapper,
+                'Child edge producer record differs from the expected binding: ' + edge['path'])
         require(edge.get('archiveComparison') == CHILD_ARCHIVE_COMPARISON, 'Child edge claims an archive comparison A04 did not perform: ' + edge['path'])
         require(edge['consumers'], 'Child edge without a consumer')
+
+    if consumers is CONSUMERS:
+        wrappers = [edge['path'] for edge in record['childEdges'] if edge['path'] in GCC_DEFAULTS_LINKS]
+        require(sorted(wrappers) == sorted(GCC_DEFAULTS_LINKS),
+                'Child edges must contain both selected GCC wrapper paths exactly once')
 
     source = record['source']
     data, rows = source_files(source['sourcesStanza'])
@@ -2451,6 +2468,25 @@ def running_verifier(repository):
     return identity(running)
 
 
+def historical_attestation(record):
+    body = json.dumps(record, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+    return sha256(body) == HISTORICAL_ATTESTATION_SHA256
+
+
+def child_producer_reference(edge):
+    owner = edge['owner']
+    package = GCC_DEFAULTS_LINKS.get(edge['path'])
+    if package:
+        require(edge.get('type') == 'symlink' and edge.get('linkname') == package + '-12' and owner == {
+            'package': package, 'architecture': 'amd64', 'version': '4:12.2.0-3',
+            'source': 'gcc-defaults', 'sourceVersion': '1.203'},
+            'Gcc-defaults selected wrapper identity differs: ' + edge['path'])
+        return GCC_DEFAULTS_REFERENCE
+    if owner is None:
+        return None
+    return CHILD_PRODUCER_RECORDS.get((owner.get('source'), owner.get('sourceVersion')))
+
+
 def child_edge_row(edge):
     row = dict(edge, consumers=sorted(edge['consumers']), via=sorted(edge['via']))
     row['archiveComparison'] = CHILD_ARCHIVE_COMPARISON
@@ -2460,9 +2496,12 @@ def child_edge_row(edge):
         row['producerBinding'] = ('not in the image; installed by the consumer transaction, whose package database is not retained here' if edge['type'] == 'absent'
                                   else 'not owned by any package; dpkg alternatives registration recorded where present')
     else:
-        row['producerRecord'] = CHILD_PRODUCER_RECORDS.get((owner['source'], owner['sourceVersion']))
-        row['producerBinding'] = ('same source and version as that producer record; byte equality with its output is not claimed'
-                                  if row['producerRecord'] else 'no producer record for this source and version in the repository')
+        row['producerRecord'] = child_producer_reference(row)
+        if row['producerRecord'] == GCC_DEFAULTS_REFERENCE:
+            row['producerBinding'] = 'scoped archive symlink and shared notice evidence for the selected image wrapper'
+        else:
+            row['producerBinding'] = ('same source and version as that producer record; byte equality with its output is not claimed'
+                                      if row['producerRecord'] else 'no producer record for this source and version in the repository')
     return row
 
 
@@ -2481,8 +2520,7 @@ def cross_check(record, root, original_receipt=None, *, public_only=False):
     """Bind the record to the repository records it reuses, and refuse a stale verifier."""
     root = Path(root)
     verifier = running_verifier(root)
-    historical = sha256(json.dumps(record, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')) == HISTORICAL_ATTESTATION_SHA256
-    require(record['verifier'] == dict(verifier, path=VERIFIER_PATH) or historical,
+    require(record['verifier'] == dict(verifier, path=VERIFIER_PATH) or historical_attestation(record),
             'Record was produced by a different verifier revision')
     require(record['requirements']['a02DependencyClosed'] == a02_requirement((root / PLAN_PATH).read_text()),
             'A02 dependency differs from the closure plan ledger')
@@ -2536,6 +2574,11 @@ def cross_check(record, root, original_receipt=None, *, public_only=False):
         if edge['producerRecord']:
             document = check_referenced_record(root, edge['producerRecord'])
             check_producer_names(document, edge['owner'], edge['producerRecord'])
+            if edge['producerRecord'] == GCC_DEFAULTS_REFERENCE:
+                rows = [row for row in document['selectedWrapperLinks'] if row['path'] == edge['path']]
+                require(len(rows) == 1 and rows[0]['owner'] == edge['owner'] and rows[0]['target'] == edge['linkname'] and
+                        rows[0]['matchesRetainedA04ImageLink'] is True,
+                        'Gcc-defaults measurement differs from the selected wrapper: ' + edge['path'])
     for consumer, expected in zip(record['consumers'], CONSUMERS):
         require(consumer['records'] == expected['records'] and consumer['sourceBuiltInputs'] == expected.get('sourceBuiltInputs', []),
                 'Consumer references differ from the fixed consumer list for ' + consumer['id'])
@@ -2568,7 +2611,10 @@ def check_referenced_record(root, reference, identities=None):
     path, _, fragment = reference.partition('#')
     target = Path(root) / path
     require(target.is_file(), 'Missing referenced record ' + reference)
-    document = json.loads(target.read_text())
+    raw = target.read_bytes()
+    if reference == GCC_DEFAULTS_REFERENCE:
+        require(sha256(raw) == GCC_DEFAULTS_RECORD_SHA256, 'Gcc-defaults wrapper and notice evidence differs from its pin')
+    document = json.loads(raw)
     if fragment:
         require(field_at(document, tuple(fragment.split('.'))) is not MISSING, 'Referenced record lacks ' + reference)
     for field, expected in identities[reference].items():
