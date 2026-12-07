@@ -1343,3 +1343,25 @@ run head, build the source and verify the retained ledgers.
 node node_modules/typescript/bin/tsc
 node "$PROGRAM" "$PWD" "$INPUT_CUSTODY" "$INPUT_MANIFEST_SHA256"
 ```
+
+## Synthetic resource and release readiness
+
+The [December 7 reconciliation](measurements/resource-release-readiness-main-2026-12-07.json)
+verifies the eight resource-readiness jobs on main at `a6313d31`. Every job
+retained nine passing source callbacks and the same nine callbacks from a fresh
+offline installation. The replay compares the exact harness and rebuilt engine,
+checks the observed runtime identities, and rejects a skipped event in either
+cohort. These jobs exercise the resource and package upgrade fixtures. The
+final release candidate and its artifact closure remain open.
+
+The Checktrail operator retains the complete replay under evidence ID
+`resource-release-runtime-47807959011`. Verify `check.mjs` against the
+measurement's `replayProgram.sha256`. Set `CUSTODY` to the complete bundle and
+`MANIFEST_SHA256` to the recorded `custodyManifest.sha256`. In a clean worktree
+at the recorded run head with its locked dependencies installed, build the
+first-party code and verify the retained ledgers.
+
+```sh
+node node_modules/typescript/bin/tsc
+node "$CUSTODY/check.mjs" "$PWD" "$CUSTODY" "$MANIFEST_SHA256"
+```
