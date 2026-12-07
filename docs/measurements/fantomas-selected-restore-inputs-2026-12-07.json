@@ -165,7 +165,113 @@
         "gitBlob": "cd3e0e3d04510767a5f5f9bc849cf10d95704350",
         "retained": "docs/measurements/artifact-identities-2026-10-21/fantomas-fcs-upstream-ThirdPartyNotices.txt"
       }
-    ]
+    ],
+    "publisherSourceRelease": {
+      "releaseUrl": "https://github.com/dotnet/dotnet/releases/tag/v10.0.203",
+      "releaseId": 311901772,
+      "observedTagCommit": "c23858a6d860abe3ca94f9ac630c3e61b2625664",
+      "signedArchivePaxComment": "c23858a6d860abe3ca94f9ac630c3e61b2625664",
+      "archiveUrl": "https://github.com/dotnet/dotnet/archive/refs/tags/v10.0.203.tar.gz",
+      "bytes": 301159106,
+      "sha256": "1850263625a756a2725f4424d7b87e9d42d5ee8c4fa7e9838c47913b9a1a10eb",
+      "openPgp": {
+        "signatureAssetId": 401842712,
+        "signatureUrl": "https://github.com/dotnet/dotnet/releases/download/v10.0.203/dotnet-10.0.203.tar.gz.sig",
+        "signature": {
+          "bytes": 827,
+          "sha256": "95281a5dd9cdbeb71328a28b061aea07c879058d7d7c2518a7f5a74a699dc146"
+        },
+        "keyUrl": "https://dot.net/release-key-2023",
+        "key": {
+          "bytes": 1662,
+          "sha256": "17aebc401e7999dd0642fa06d23780eba15bd916ebb118454f34db5c85f7194a"
+        },
+        "verifiedSignerFingerprint": "A30E1CAFB4BBD279FEC7E47CFDBF53C24DB4872E",
+        "changedArchiveSignatureStatus": "BADSIG",
+        "restoredArchiveSignatureStatus": "VALIDSIG",
+        "signatureScope": "Detached signature over the source archive bytes"
+      },
+      "matchedSourceNotices": [
+        "src/fsharp/License.txt",
+        "THIRD-PARTY-NOTICES.txt",
+        "src/fsharp/setup/resources/ThirdPartyNotices.txt"
+      ],
+      "sourceProjectMembers": {
+        "src/fsharp/src/FSharp.Core/FSharp.Core.fsproj": {
+          "bytes": 11267,
+          "sha256": "d08ad097e9b259d8e5eaf901f41bd8f8062efe537af2e522aef66c6d3bcdfffb"
+        },
+        "src/fsharp/eng/Versions.props": {
+          "bytes": 11780,
+          "sha256": "1f7704510ec4eb8fb1f39e0f9b173b511bacd3dec0e8cccef2e8a05874b7140f"
+        }
+      }
+    },
+    "publisherSdkComparison": {
+      "scope": "Related Linux ARM64 SDK distribution authenticated independently of the selected NuGet package",
+      "archiveUrl": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.203/dotnet-sdk-10.0.203-linux-arm64.tar.gz",
+      "bytes": 234634869,
+      "sha256": "1ce569940a7d7718df6702e0628e70183ea8a839f56902a8a2c700865c584bcc",
+      "sha512": "7fbc8e8b20b6d6cb40269544ea4b5e919dd7fc7b066b429f32e7fa9087224f17445b90c7807c46745cc42f299dd7ef65abd023bec03fc341ce07a5bb52a59218",
+      "catalog": {
+        "url": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json",
+        "bytes": 1204142,
+        "sha256": "482b9d79e76b331ef4cd5bcab02af3188f874ce78fd7aae07cb6163650da87c0",
+        "signatureUrl": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json.20261110162603.p7s",
+        "signature": {
+          "bytes": 10396,
+          "sha256": "a4a338ab9858854c72e2977e3224153ef4f2b2a8dc1bbf2a48b7d64fdf3a7d4d"
+        },
+        "cms": {
+          "openssl": {
+            "result": "VERIFIED",
+            "exitCode": 0,
+            "signerCertificateSha256": "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81",
+            "embeddedCertificateSha256": [
+              "46011ede1c147eb2bc731a539b7c047b7ee93e48b9d3c3ba710ce132bbdfac6b",
+              "da5e0590839dd2ea55ed3895800b2e7a9f44bd0c495506be18a0b9ca6d7cbe81"
+            ]
+          },
+          "purpose": "codesign",
+          "trustRootCertificateSha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
+          "revocationChecked": false,
+          "controls": {
+            "changedContent": {
+              "result": "BAD_SIGNATURE",
+              "exitCode": 4
+            },
+            "embeddedCertificatesAsAnchor": {
+              "result": "UNTRUSTED",
+              "exitCode": 4
+            },
+            "smimePurpose": {
+              "result": "WRONG_PURPOSE",
+              "exitCode": 4
+            }
+          },
+          "signatureVerified": true,
+          "certificateChainVerified": true,
+          "metadataSignature": {
+            "file": "releases.json.20261110162603.p7s",
+            "expiration": "2027-02-08T16:26:03.6514661+00:00"
+          },
+          "verifiedBeforeExpiration": true
+        }
+      },
+      "sourceCommitInSdkVersionFile": "c23858a6d860abe3ca94f9ac630c3e61b2625664",
+      "archiveMembers": {
+        "./sdk/10.0.203/.version": {
+          "bytes": 100,
+          "sha256": "ea1bd0e7cf357bd1d353c64e661998efa57dacc52451eb03044e3286d0ade94e"
+        },
+        "./sdk/10.0.203/FSharp/FSharp.Core.dll": {
+          "bytes": 4682512,
+          "sha256": "a2757c5340c48edb61a3afab63a488f2181a98649f67b72cb91d4a73bbcba6ae"
+        }
+      },
+      "selectedFantomasMemberSha256": "4a626d62bb15815b6404567aa1bd37d9f2208e8e3c99c3c346d0efcfca72af6c",
+      "sdkDllMatchesSelectedFantomasMember": false
+    }
   },
   "remaining": [
     "Qualify the original FSharp.Core producer and its generated documents and fully reconcile the selected notices.",
