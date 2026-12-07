@@ -16,7 +16,7 @@ from base64 import b64decode
 
 HERE = pathlib.Path(__file__).resolve().parent
 BUILD_USER = 'ct-a09-build'
-PRODUCERS = ('scala-asm', 'jline', 'jline-native', 'scala')
+PRODUCERS = ('scala-asm', 'jline', 'jline-native', 'scala', 'scala-dist')
 SAFE_ENV = {'TRAVIS', 'ADOPTOPENJDK', 'SCALA_VER_BASE', 'SCALA_VER_SUFFIX'}
 UA = 'checktrail-a09-carrier'
 # Only the stage copies are the build user's. Logs, control files and downloads stay the

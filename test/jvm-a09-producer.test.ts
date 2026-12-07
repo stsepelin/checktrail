@@ -32,7 +32,13 @@ type Output = {
 type Producer = {
   source: { commit: string; tree: string };
   outputs: Output[];
-  stages: { name: string }[];
+  stages: {
+    name: string;
+    copy: string;
+    cwd: string;
+    argv: string[];
+    required: boolean;
+  }[];
   headers?: { path: string; bytes: number; sha256: string }[];
   images?: { variable: string; reference: string; targets: string[] }[];
 };
@@ -199,6 +205,27 @@ test("A09 JVM carrier pins agree with the retained artifact and source records",
   const asm = read(path.join(identities, "scala-component-inventory.json"));
   for (const row of profiles.producers["scala-asm"]!.outputs)
     assert.ok(asm.includes(row.publishedSha256), row.path);
+});
+
+test("Scala distribution runs exactly the original ZIP packaging task", () => {
+  const dist = profiles.producers["scala-dist"]!;
+  assert.deepEqual(dist.stages, [
+    {
+      name: "original-universal-package",
+      copy: "fresh",
+      cwd: ".",
+      argv: ["sbt", "-batch", "Universal / packageBin"],
+      required: true,
+    },
+  ]);
+  const [output] = dist.outputs;
+  assert.equal(dist.outputs.length, 1);
+  assert.equal(output!.path, "target/universal/scala-2.13.18.zip");
+  const selection = read(
+    path.join(repository, "src/scala2-artifacts.ts"),
+  ).toString("utf8");
+  assert.ok(selection.includes(`archiveBytes: ${output!.publishedBytes},`));
+  assert.ok(selection.includes(`"${output!.publishedSha256}"`));
 });
 
 test("A09 JVM workflow is a manual budget-aligned single job", () => {

@@ -234,3 +234,16 @@ for the family. Font conversion and subsetting are not reproduced.
 - **J6:** reconcile the Source Code Pro license reference.
 - **J7, J8:** reconcile each archive's notice inventory with the notices of its
   source release, and record the build child edges.
+
+## Scala distribution packaging profile
+
+The manual A09 workflow's `scala-dist` profile selects `scala/scala-dist`
+`v2.13.18` at `e400c628`, and runs the original `Universal / packageBin` task
+with the pinned sbt 1.10.11 release. Checktrail records the tag, source tree
+and toolchain pins before invoking the task. The workflow retains the produced
+ZIP and stage receipts for comparison with the existing Scala artifact pin.
+
+This scope covers the ZIP assembly step and its selected Maven inputs. The
+record also distinguishes the observed Scala compiler JDK from the packaging
+host, whose historical Java version remains open. The profile needs its own
+producer slot and an original terminal receipt before it can count toward J1.

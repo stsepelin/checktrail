@@ -76,6 +76,13 @@
       "bytes": 9083702,
       "sha256": "067672629075b740e3d0a928e21021dd615a53287af36d4ccca44e87e081d102",
       "topDirectory": "apache-maven-3.9.8"
+    },
+    "sbt-1.10.11": {
+      "kind": "archive",
+      "url": "https://github.com/sbt/sbt/releases/download/v1.10.11/sbt-1.10.11.tgz",
+      "bytes": 58211742,
+      "sha256": "5034a64841b8a9cfb52a341e45b01df2b8c2ffaa87d8d2b0fe33c4cdcabd8f0c",
+      "topDirectory": "sbt"
     }
   },
   "producers": {
@@ -514,6 +521,52 @@
           "role": "sbt launcher 1.11.7 the runner downloaded from Maven Central"
         }
       ]
+    },
+    "scala-dist": {
+      "row": "J1",
+      "source": {
+        "repository": "https://github.com/scala/scala-dist",
+        "commit": "e400c6284b53dd5bfc6df69398da8d6527270c46",
+        "tree": "c1d60d44aca046b0f1bc4d81e8fc891474b393a2",
+        "tag": "v2.13.18",
+        "tagObject": "3f6466c56c8365af7a4ad9a76eadd68f72f420cb"
+      },
+      "originalRecipe": "scala/scala-dist README.md and project/ScalaDist.scala at e400c628. sbt Universal / packageBin resolves the scala-dist Maven artifact and its runtime dependencies, then assembles the selected Scala ZIP.",
+      "selectionNotes": [
+        "The annotated release tag selects version 2.13.18 through the original Git version settings.",
+        "The source pins sbt 1.10.11. The release archive matches its published checksum, and its bundled launcher matches the Maven launcher byte for byte.",
+        "The selected output is the universal ZIP. Its SHA-256 and size are the existing Scala profile pins."
+      ],
+      "deviations": [
+        "The historical packaging host and Java version remain unverified. The carrier uses Ubuntu 24.04 and the pinned Temurin 8u472 required by the existing Scala release profile.",
+        "The job invokes the selected ZIP packaging task. Upload, installer and documentation packaging have separate sbt tasks."
+      ],
+      "tools": ["temurin-8u472-b08-x64", "sbt-1.10.11"],
+      "dockerGroup": false,
+      "environment": {},
+      "path": ["${jdk:temurin-8u472-b08-x64}/bin", "${tool:sbt-1.10.11}/bin"],
+      "javaHome": "temurin-8u472-b08-x64",
+      "stages": [
+        {
+          "name": "original-universal-package",
+          "copy": "fresh",
+          "cwd": ".",
+          "argv": ["sbt", "-batch", "Universal / packageBin"],
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "path": "target/universal/scala-2.13.18.zip",
+          "publishedBytes": 22720670,
+          "publishedSha256": "9c90562f29b0a316e269474d6752bc8ec45b1cabf61d5401d7ca50407b3a9d2b",
+          "required": true
+        }
+      ],
+      "outputSearchNames": ["scala-2.13.18.zip"],
+      "captureGlobs": ["target/universal/scala-2.13.18.zip"],
+      "testReportGlobs": [],
+      "expectedDurationMinutes": 15
     }
   }
 }

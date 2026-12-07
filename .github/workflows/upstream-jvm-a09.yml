@@ -11,6 +11,7 @@ on:
           - jline
           - jline-native
           - scala
+          - scala-dist
 permissions:
   contents: read
 concurrency:
@@ -40,7 +41,7 @@ jobs:
           set -euo pipefail
           sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" /usr/bin/python3 -I -S -B - <<'PY_INSTALL'
           import hashlib,json,os,pathlib,re,stat
-          EXPECTED_COHORT_SHA256 = '08eb198cf6b66a06dcda3e11c6af79a27681da0e6ca3468543d1ada41506611b'
+          EXPECTED_COHORT_SHA256 = 'fc3b9685ab10d4f3d3d6ade3534ec24669a89e83c22b271b200fddd03b4f7cbc'
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[0-9a-f]{40}',os.environ['GITHUB_SHA'])
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/jvm-a09-producer'

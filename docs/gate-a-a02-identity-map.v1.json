@@ -667,6 +667,22 @@
       "keysSha256": "dd878982abd15ff5367372d3a62f9a117d3f0dbbd91ae0ca050e1c00c535cb97"
     },
     {
+      "match": "^(?:url:https://github\\.com/scala/scala-dist|git:scala/scala-dist@e400c6284b53dd5bfc6df69398da8d6527270c46)$",
+      "source": "jvm-a09-producer/",
+      "row": ["J1"],
+      "note": "The tagged source of the Scala 2.13.18 universal ZIP (J1).",
+      "count": 2,
+      "keysSha256": "f62f1f37e0d40237361a20006b662826f4950a01d2391cfaa83bfade3ab06199"
+    },
+    {
+      "match": "^url:https://github\\.com/sbt/sbt/releases/download/v1\\.10\\.11/sbt-1\\.10\\.11\\.tgz$",
+      "source": "jvm-a09-producer/",
+      "row": ["J1"],
+      "note": "sbt 1.10.11 selected by Scala distribution packaging (J1).",
+      "count": 2,
+      "keysSha256": "c3834da7daad30e92849be5355fd7f54cd5e7fcd63503c5e70a768f4a4180f23"
+    },
+    {
       "match": "^url:https://github\\.com/sbt/sbt/releases/download/v1\\.11\\.7/sbt-1\\.11\\.7\\.tgz$",
       "source": "jvm-a09-producer/",
       "row": ["J2"],
