@@ -120,27 +120,29 @@
       "package": "base-files",
       "version": "12.4+deb12u15",
       "architecture": "amd64",
-      "sourceField": "base-files",
+      "sourceField": null,
       "archive": {
         "url": "https://deb.debian.org/debian/pool/main/b/base-files/base-files_12.4+deb12u15_amd64.deb",
         "bytes": 70936,
         "sha256": "3eb1ea6d85488f488cc2a163b98ad640ef88cee4c79287cf14e361aaf6206f47"
       },
       "canonicalStanzaSha256": "c3b82da49575d10aab05e6241eb60a3447cd923bfee05635b727f034edd2c8e3",
-      "controlMatchesSignedFields": true
+      "controlMatchesSignedFields": true,
+      "impliedSourceName": "base-files"
     },
     {
       "package": "debian-archive-keyring",
       "version": "2023.3+deb12u2",
       "architecture": "all",
-      "sourceField": "debian-archive-keyring",
+      "sourceField": null,
       "archive": {
         "url": "https://deb.debian.org/debian/pool/main/d/debian-archive-keyring/debian-archive-keyring_2023.3+deb12u2_all.deb",
         "bytes": 178572,
         "sha256": "f699e2f88dca05212f2a452b58475f2993cb6993dfbafb1d0205a3291eb8b4b8"
       },
       "canonicalStanzaSha256": "b63e4fd335ca817c6b1fe5a28c351a26befd454fc994d9e42fe8e54b578812b3",
-      "controlMatchesSignedFields": true
+      "controlMatchesSignedFields": true,
+      "impliedSourceName": "debian-archive-keyring"
     }
   ],
   "signedSource": {
@@ -181,14 +183,28 @@
         "node-22.16.0-original-build",
         "ocaml-fiat-follow-up"
       ],
-      "matchesRetainedA04ImageLink": true
+      "matchesRetainedA04ImageLink": true,
+      "owner": {
+        "package": "gcc",
+        "architecture": "amd64",
+        "version": "4:12.2.0-3",
+        "source": "gcc-defaults",
+        "sourceVersion": "1.203"
+      }
     },
     {
       "ownerPackage": "g++",
       "path": "/usr/bin/g++",
       "target": "g++-12",
       "listedConsumerIds": ["node-22.16.0-original-build"],
-      "matchesRetainedA04ImageLink": true
+      "matchesRetainedA04ImageLink": true,
+      "owner": {
+        "package": "g++",
+        "architecture": "amd64",
+        "version": "4:12.2.0-3",
+        "source": "gcc-defaults",
+        "sourceVersion": "1.203"
+      }
     }
   ],
   "sameSourceArchiveWrappers": [
@@ -289,5 +305,17 @@
   },
   "checkedOriginalPublisherBuildExecution": false,
   "actualUnderlyingCompilerSelectionClosed": false,
-  "gateAComplete": false
+  "gateAComplete": false,
+  "a04SourceRecord": {
+    "path": "scripts/producer-qualification/gcc12-publisher-attestation.v1.json",
+    "sourceCommit": "a6313d31093601fc46b3488d627cc0dde790da25",
+    "bytes": 763939,
+    "sha256": "44f22f94db218af96f3cd011fd1b51713245812ce2dd226afc16e176ad11abd6",
+    "imageManifestSha256": "1f69b9224f068d408e6be7a3f536f67395d00c3497b97bdb99ee2d2c4c91954c"
+  },
+  "custodyManifest": {
+    "name": "custody-manifest.json",
+    "bytes": 4047,
+    "sha256": "639adde204915ff5147e7d2e9ae33cccd1d1f6612a146c633a13bdcaf5835c04"
+  }
 }
