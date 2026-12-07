@@ -248,7 +248,7 @@ stay outside Git.
 | A07 | Complete Binaryen 132's selected original ARM64 phases. **Open.**                                                                                                                                                                                                                                                                      | A02; actual hosted SDK/source admission            | Original configure/build-install/strip/package phases, complete selected sources/Gitlinks, outputs and notices on the explicitly admitted hosted environment. Preserve the distinction from historical runner/SDK/binary equality.                                                                                                                                                                                                                                                                                                                           |
 | A08 | Complete WASI SDK 34 and its selected support producers. **Open; the WASI SDK 34 arm64-macos source build is verified** ([run 47463490759](measurements/wasi-sdk34-producer-2026-12-05.json)); the Wasmtime 48.0.1 C API producer facet, the notice closure and the new edge rows remain.                                              | A02; declared compiler/runtime inputs              | Actual original build/capture/runtime adapters, selected Wasmtime producer, and the actual original unlocked Cargo resolution where required. Reuse completed source materialization; do not guess dependency resolution from a packaged lockfile.                                                                                                                                                                                                                                                                                                           |
 | A09 | Close Scala/JDK/JLine/ASM and selected component producer edges. **Open.**                                                                                                                                                                                                                                                             | A02; selected native/header/compiler inputs        | Whole selected JAR/component/native packaging and notices, with original JNI/test participation. Reuse completed JDK source-build/capture evidence. Decoded-cache cleanup and class-payload byte matches alone do not close whole producers.                                                                                                                                                                                                                                                                                                                 |
-| A10 | Close Fantomas and the selected .NET 11 producer/input graph. **Open.**                                                                                                                                                                                                                                                                | A02; selected compiler/reference/native inputs     | Reconcile original default-pipeline outcomes, generated/core/reference/package inputs and notices. Separate observed compilation/Pack facets from any unfinished required default producer.                                                                                                                                                                                                                                                                                                                                                                  |
+| A10 | Close Fantomas and the selected .NET 11 producer/input graph. **Open; the original default pipeline is source-built** ([run 47783297742](measurements/fantomas-default-pipeline-2026-12-07.json)); the bundled third-party notices, the FSharp.Core producer and the SDK 11 seed edge remain.                                          | A02; selected compiler/reference/native inputs     | Reconcile original default-pipeline outcomes, generated/core/reference/package inputs and notices. Separate observed compilation/Pack facets from any unfinished required default producer.                                                                                                                                                                                                                                                                                                                                                                  |
 | A11 | Integrate and execute the Tree-sitter 0.27.0 producer. **Open.**                                                                                                                                                                                                                                                                       | A03; actual original tool/input admission          | Integrate the focused process-lifecycle repair into its real driver/carrier bindings, then qualify permissions/capacity and execute original stages with complete capture/notices. Join selected Rust/emsdk/WASI producer edges in A12 without artificially waiting for unrelated source builds. Respect its separate export authorization. Do not substitute 0.27.1 web artifacts.                                                                                                                                                                          |
 | A12 | Close original notices/provenance and finish acceptance of `native-license-provenance`. **Open.**                                                                                                                                                                                                                                      | A02, A04–A11 and all actual selected child edges   | Complete original texts, copied/generated/component obligations and artifact-to-producer associations; all nine declared acceptance cases, source and offline installed behavior; unknown or changed input refusal. Reuse existing code and wire only genuinely missing behavior. A generic synthetic license fixture cannot stand for actual upstream closure.                                                                                                                                                                                              |
 | A13 | Complete the final current-source/native/installed matrix. **Open.**                                                                                                                                                                                                                                                                   | A03, A12; final code candidate                     | Every selected profile in its declared slots, every preserved required callback, exact OS/tool/dependency identities and a fresh offline installation from the exact built package. Reconcile all expected and terminal events; no optional skip closes a required slot. Execute the fixed candidate selections before certifying their completed freeze.                                                                                                                                                                                                    |
@@ -552,6 +552,39 @@ These resolve R-WA5 and R-WA6 and correct W5. The carrier is
   `crt1-command.o`. Those members match the publisher's. A08 stays open for the
   Wasmtime 48.0.1 C API producer facet, the notice closure in A12 and rows for
   the new edges.
+
+### A10 Fantomas 8.0.7 (2026-12-07)
+
+- **Attempt 1 (run 47783297742): source-built.** The run used one
+  `windows-2025` job of 9 min 14 s, against the 300-minute budget. The
+  original `dotnet fsi build.fsx -p Init` and the default pipeline
+  `dotnet fsi build.fsx` ran at `fsprojects/fantomas@13099e46` with the
+  CMS-verified publisher SDK 11.0.100-rc.1.26425.128 as the only resolvable SDK.
+  They took 5 min 11 s of the 231-minute window.
+  - **Pipeline:** all ten stages finished with exit 0.
+  - **Tests:** 4,198 passed, 0 failed and 9 skipped, across five assemblies.
+  - **Pack:** produced the four packages.
+  - **N5:** every Fantomas.Core and Fantomas.FCS `AssemblyAttributes.fs` MSBuild
+    wrote equals the projection, so N5 closes by observation.
+  - **N3:** the 91 vendored `.deps` files equal Fantomas's own transform of the
+    upstream `dotnet/fsharp@5e9647f1` blobs, which binds N3's vendored inputs.
+  - **Package:** the built `fantomas.8.0.7.nupkg` matches 33 of the pinned
+    package's 38 substantive members. The bundled FSharp.Core is identical, and
+    the five Fantomas-built assemblies differ. Historical byte equality is not
+    claimed.
+
+  `scripts/producer-qualification/fantomas-default-pipeline-evidence.py`
+  derives the [record](measurements/fantomas-default-pipeline-2026-12-07.json)'s
+  `derived` field from the retained capture, the job metadata, the pinned
+  published package and the FCS source. Run on the retained artifact, it
+  reproduces that field. A10 stays open for:
+  - the notices of the 21 third-party assemblies in the tool package;
+  - the FsLexYacc 13.0.0 edge;
+  - the producer of FSharp.Core (N4);
+  - the SDK 11 seed edge (N7).
+
+  The runner image's .NET runtimes that the tests ran on are recorded, not
+  pinned. The publisher's own release run stays unobserved.
 
 ## 6. Final acceptance and reporting
 

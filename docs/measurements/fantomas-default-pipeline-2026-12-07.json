@@ -1,0 +1,542 @@
+{
+  "artifact": {
+    "bytes": 11279123,
+    "digest": "sha256:e6c2c1cacaee035fb6681cd2eb5e7d46bd83dd31475d09288857d4b31ca853ca",
+    "expiresAt": "2026-12-14T08:54:14Z",
+    "id": 16044720475,
+    "name": "fantomas-a10-default-pipeline-47783297742-1",
+    "retainedPrivately": true
+  },
+  "attempt": 1,
+  "carrier": {
+    "controller.py": {
+      "bytes": 46153,
+      "sha256": "a43c3dcfbbf5a4b9da5d2b2b6088eb7316aa89bb4f4c6817729eb70005c225fb"
+    },
+    "profile.json": {
+      "bytes": 4752,
+      "sha256": "a2eebb69059167fc11a54432f951de0123de19741e12f5cf565c3f9ac5c0e969"
+    },
+    "test_controller.py": {
+      "bytes": 52078,
+      "sha256": "b917f3421bfc17b0bfda18429f94b2a76d494fcaa5337158490e18a1d8542894"
+    },
+    "winjob.py": {
+      "bytes": 8459,
+      "sha256": "82949385048ecc8ef18c8f397ab8ca6904d368aecc37359f142510f57f4586c7"
+    }
+  },
+  "claims": {
+    "a10Closed": false,
+    "authorSignatureOfFantomasClaimed": false,
+    "gateAComplete": false,
+    "historicalByteEqualityClaimed": false,
+    "publisherReleaseRunObserved": false,
+    "runnerImageRuntimesPinned": false
+  },
+  "conclusion": "success",
+  "derived": {
+    "capture": {
+      "captureErrors": [],
+      "manifestSha256": "44e70c1f27d29634534ac4b95e578993089d97ea6a7def88b2423c5169da23e9",
+      "members": 122,
+      "receiptSha256": "a98f2ed723d55006ced3781374e614fe1fffc70f064b5e73b6584a87bf635ea4",
+      "requiredEvidenceMissing": []
+    },
+    "checkout": {
+      "clean": true,
+      "commit": "13099e465c1c85da6e84451e7eed34c8f0934044",
+      "coreAutocrlf": ["true"],
+      "trackedFiles": 6263,
+      "tree": "e81937005d449e6ee078268458aeb99c76fafbdc"
+    },
+    "classification": "source-built",
+    "compileOutputs": 1121,
+    "defaultPipeline": {
+      "allStagesCompleted": true,
+      "pipelineFinishedMilliseconds": 297403,
+      "stages": [
+        {
+          "index": 0,
+          "milliseconds": 6607,
+          "name": "RestoreTools"
+        },
+        {
+          "index": 1,
+          "milliseconds": 3,
+          "name": "Clean"
+        },
+        {
+          "index": 2,
+          "milliseconds": 2641,
+          "name": "CheckFormat"
+        },
+        {
+          "index": 3,
+          "milliseconds": 68499,
+          "name": "BuildDebug"
+        },
+        {
+          "index": 4,
+          "milliseconds": 16075,
+          "name": "CheckScripts"
+        },
+        {
+          "index": 5,
+          "milliseconds": 81816,
+          "name": "Build"
+        },
+        {
+          "index": 6,
+          "milliseconds": 6468,
+          "name": "CheckDocScripts"
+        },
+        {
+          "index": 7,
+          "milliseconds": 68630,
+          "name": "UnitTests"
+        },
+        {
+          "index": 8,
+          "milliseconds": 3552,
+          "name": "Pack"
+        },
+        {
+          "index": 9,
+          "milliseconds": 43089,
+          "name": "Docs"
+        }
+      ]
+    },
+    "fsharpCoreRestored": {
+      "bytes": 3058847,
+      "matchesSelected": true,
+      "sha256": "b8ecba5c6b8713aad28c8f3c2b98a633aeeffa877ae389ea429b99650202fcd5"
+    },
+    "generatedDocuments": {
+      "documents": [
+        {
+          "bytes": 201,
+          "matchesProjection": true,
+          "path": "artifacts/obj/Fantomas.Core/debug/.NETStandard,Version=v2.0.AssemblyAttributes.fs",
+          "project": "Fantomas.Core",
+          "sha256": "a6210cd5e6a4620b34cbb2d9194fde6789d29376565de2e5eee130ffde00a78d"
+        },
+        {
+          "bytes": 201,
+          "matchesProjection": true,
+          "path": "artifacts/obj/Fantomas.Core/release/.NETStandard,Version=v2.0.AssemblyAttributes.fs",
+          "project": "Fantomas.Core",
+          "sha256": "a6210cd5e6a4620b34cbb2d9194fde6789d29376565de2e5eee130ffde00a78d"
+        },
+        {
+          "bytes": 201,
+          "matchesProjection": true,
+          "path": "artifacts/obj/Fantomas.FCS/debug/.NETStandard,Version=v2.0.AssemblyAttributes.fs",
+          "project": "Fantomas.FCS",
+          "sha256": "a6210cd5e6a4620b34cbb2d9194fde6789d29376565de2e5eee130ffde00a78d"
+        },
+        {
+          "bytes": 201,
+          "matchesProjection": true,
+          "path": "artifacts/obj/Fantomas.FCS/release/.NETStandard,Version=v2.0.AssemblyAttributes.fs",
+          "project": "Fantomas.FCS",
+          "sha256": "a6210cd5e6a4620b34cbb2d9194fde6789d29376565de2e5eee130ffde00a78d"
+        }
+      ],
+      "matchedProjects": ["Fantomas.Core", "Fantomas.FCS"]
+    },
+    "host": {
+      "ImageOS": "win25-vs2026",
+      "ImageVersion": "20261129.326.1",
+      "platform": "Windows-2025Server-10.0.26100-SP0",
+      "python": "3.12.10"
+    },
+    "initDownloads": {
+      "fcsCommit": "5e9647f158fe282462aba57ed83ada910a91b90e",
+      "fcsTree": "bfbc86020ff2a277c0d5912d6c4c6db6d563a28b",
+      "files": 91,
+      "mismatched": 0,
+      "replayedFromUpstream": 91
+    },
+    "initStages": {
+      "pipelineFinishedMilliseconds": 446,
+      "stages": [
+        {
+          "index": 0,
+          "milliseconds": 440,
+          "name": "Download FCS files"
+        }
+      ]
+    },
+    "job": {
+      "completedAt": "2026-12-07T08:54:34Z",
+      "conclusion": "success",
+      "id": 146507234370,
+      "label": "windows-2025",
+      "runner": "GitHub Actions 1000073658",
+      "seconds": 554,
+      "startedAt": "2026-12-07T08:45:20Z",
+      "steps": [
+        {
+          "conclusion": "success",
+          "seconds": 1,
+          "step": "Set up job"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 10,
+          "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 8,
+          "step": "Check out the exact Fantomas release commit the way its release workflow does"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 28,
+          "step": "Run the first-party controls, including the Windows job ownership controls"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 152,
+          "step": "Verify the checkout and install the selected publisher SDK as the only resolvable SDK"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 314,
+          "step": "Run the original Init and default pipeline inside the declared window"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 5,
+          "step": "Capture outcomes, generated documents, outputs and inputs"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 17,
+          "step": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 7,
+          "step": "Remove the work directory and the Fantomas checkout"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 0,
+          "step": "Post Check out the exact Fantomas release commit the way its release workflow does"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 10,
+          "step": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+        },
+        {
+          "conclusion": "success",
+          "seconds": 0,
+          "step": "Complete job"
+        }
+      ]
+    },
+    "notices": {
+      "checkoutLicense": {
+        "bytes": 10204,
+        "path": "LICENSE.md",
+        "sha256": "3593bf660474694c1546dbc3738417e74d9f206a2019d33ba346f4512d02e2d4"
+      },
+      "checkoutLicenseIsRetainedWithCrlf": true
+    },
+    "nugetInputs": 159,
+    "packages": {
+      "bundledFSharpCoreIdentical": true,
+      "comparison": {
+        "builtFile": {
+          "bytes": 7081533,
+          "sha256": "f0b9e071f381aa549a820d32b39268dd8b848fe2c4e21d1ce702d00555f56203"
+        },
+        "publishedFile": {
+          "bytes": 7093840,
+          "sha256": "cbf317a4583d7547666195fcada160fff695a1a6f4a7062701b01ee75d5d8971"
+        },
+        "substantiveAllIdentical": false,
+        "substantiveIdentical": 33,
+        "substantiveMembers": 38,
+        "wholeFileEqual": false
+      },
+      "created": [
+        {
+          "bytes": 7081533,
+          "file": "fantomas.8.0.7.nupkg",
+          "sha256": "f0b9e071f381aa549a820d32b39268dd8b848fe2c4e21d1ce702d00555f56203"
+        },
+        {
+          "bytes": 76563,
+          "file": "Fantomas.Client.0.12.0-beta-003.nupkg",
+          "sha256": "2294bdd3897c12cf166729bfb53291fce7c859d5f4102e0aa6d1ac29403544c9"
+        },
+        {
+          "bytes": 760379,
+          "file": "Fantomas.Core.8.0.7.nupkg",
+          "sha256": "e132b14ed54a67d8bf77a4a19bc519cd407306efaa9492cc8f588eddcc6805be"
+        },
+        {
+          "bytes": 2769054,
+          "file": "Fantomas.FCS.8.0.7.nupkg",
+          "sha256": "582f2ef2851ce37e297de4063795c35d6e5088fa31c8b77a69669c0435e3f80c"
+        }
+      ],
+      "differingMembers": [
+        {
+          "built": null,
+          "member": ".signature.p7s",
+          "published": {
+            "bytes": 13016,
+            "sha256": "0262c60529e3fbc90f58ad05e01373686983c1cebd0bd2ba582ad50326f7ad67"
+          },
+          "relation": "only-published",
+          "volatile": true
+        },
+        {
+          "built": {
+            "bytes": 122880,
+            "sha256": "1d2bd330328cbaea837d205bde4eec5d27a6d04e49f3d930c3f3147ef9107119"
+          },
+          "member": "tools/net10.0/any/Fantomas.Client.dll",
+          "published": {
+            "bytes": 122880,
+            "sha256": "4e69b63ef6c18b2568b297e41e54ccef2af6fdcbe0880c4dbce824a89f52a7b6"
+          },
+          "relation": "different",
+          "volatile": false
+        },
+        {
+          "built": {
+            "bytes": 1951232,
+            "sha256": "2d06ee45a16b12ae875415b166b78d95be1c7dfe4a5d8e41ce8330f445231f80"
+          },
+          "member": "tools/net10.0/any/Fantomas.Core.dll",
+          "published": {
+            "bytes": 1951232,
+            "sha256": "69738cba70e9e820d399b28b7ffb284063cbe3082a295b8f081369b192c68fbc"
+          },
+          "relation": "different",
+          "volatile": false
+        },
+        {
+          "built": {
+            "bytes": 36352,
+            "sha256": "8a95adb4b00bdf3f7dd5ae18a372ef504fe0dbe9b2ecfa3ec7e10d98cc045b7a"
+          },
+          "member": "tools/net10.0/any/Fantomas.EditorConfig.dll",
+          "published": {
+            "bytes": 36352,
+            "sha256": "55e4b68f066fb2922944b7c2282e05ac2d0d386d636a144cd93f7e8a1de25c9e"
+          },
+          "relation": "different",
+          "volatile": false
+        },
+        {
+          "built": {
+            "bytes": 6706176,
+            "sha256": "965a4e3d28ef646c1aab7cb4579e5a71680b14c3917039805ffe0c697b2e2e77"
+          },
+          "member": "tools/net10.0/any/Fantomas.FCS.dll",
+          "published": {
+            "bytes": 6706176,
+            "sha256": "0274b668420330d6633b9a41acdeaf2b774cddab6c03a23ab750e20863552ff4"
+          },
+          "relation": "different",
+          "volatile": false
+        },
+        {
+          "built": {
+            "bytes": 352768,
+            "sha256": "52cc85b1de33ca9752f31722b6a18489560f3306e5f9e521991153401339c1b1"
+          },
+          "member": "tools/net10.0/any/fantomas.dll",
+          "published": {
+            "bytes": 352768,
+            "sha256": "bde147b7f4a64e2d3c4f3bb8c1fa007acc3b1af672814b58d2e4cc0870f396e8"
+          },
+          "relation": "different",
+          "volatile": false
+        }
+      ]
+    },
+    "phases": [
+      {
+        "elapsedSeconds": 8.656,
+        "exitCode": 0,
+        "kind": "original",
+        "lingeringAtExit": ["MSBuild.exe", "conhost.exe"],
+        "lingeringCount": 2,
+        "name": "init",
+        "observed": true,
+        "ownedCleanupComplete": true,
+        "ran": true,
+        "reason": null,
+        "stoppedAtWindowEnd": false,
+        "timedOut": false
+      },
+      {
+        "elapsedSeconds": 302.797,
+        "exitCode": 0,
+        "kind": "original",
+        "lingeringAtExit": ["MSBuild.exe", "conhost.exe"],
+        "lingeringCount": 8,
+        "name": "default-pipeline",
+        "observed": true,
+        "ownedCleanupComplete": true,
+        "ran": true,
+        "reason": null,
+        "stoppedAtWindowEnd": false,
+        "timedOut": false
+      },
+      {
+        "elapsedSeconds": null,
+        "exitCode": null,
+        "kind": "separate-facet",
+        "lingeringAtExit": null,
+        "lingeringCount": null,
+        "name": "separate-pack",
+        "observed": null,
+        "ownedCleanupComplete": null,
+        "ran": false,
+        "reason": "default-pipeline-produced-the-package",
+        "stoppedAtWindowEnd": null,
+        "timedOut": null
+      },
+      {
+        "elapsedSeconds": 0.609,
+        "exitCode": 0,
+        "kind": "observation",
+        "lingeringAtExit": [],
+        "lingeringCount": 0,
+        "name": "package-signatures",
+        "observed": true,
+        "ownedCleanupComplete": true,
+        "ran": true,
+        "reason": null,
+        "stoppedAtWindowEnd": false,
+        "timedOut": false
+      }
+    ],
+    "sdk": {
+      "admittedImageDirectories": 85,
+      "listedRuntimes": [
+        "Microsoft.AspNetCore.App 8.0.6",
+        "Microsoft.AspNetCore.App 8.0.22",
+        "Microsoft.AspNetCore.App 8.0.34",
+        "Microsoft.AspNetCore.App 9.0.6",
+        "Microsoft.AspNetCore.App 9.0.23",
+        "Microsoft.AspNetCore.App 10.0.8",
+        "Microsoft.AspNetCore.App 10.0.11",
+        "Microsoft.AspNetCore.App 10.0.15",
+        "Microsoft.AspNetCore.App 11.0.0-rc.1.26425.128",
+        "Microsoft.NETCore.App 8.0.6",
+        "Microsoft.NETCore.App 8.0.22",
+        "Microsoft.NETCore.App 8.0.34",
+        "Microsoft.NETCore.App 9.0.6",
+        "Microsoft.NETCore.App 9.0.23",
+        "Microsoft.NETCore.App 10.0.8",
+        "Microsoft.NETCore.App 10.0.11",
+        "Microsoft.NETCore.App 10.0.15",
+        "Microsoft.NETCore.App 11.0.0-rc.1.26425.128",
+        "Microsoft.WindowsDesktop.App 8.0.6",
+        "Microsoft.WindowsDesktop.App 8.0.22",
+        "Microsoft.WindowsDesktop.App 8.0.34",
+        "Microsoft.WindowsDesktop.App 9.0.6",
+        "Microsoft.WindowsDesktop.App 9.0.23",
+        "Microsoft.WindowsDesktop.App 10.0.8",
+        "Microsoft.WindowsDesktop.App 10.0.11",
+        "Microsoft.WindowsDesktop.App 10.0.15",
+        "Microsoft.WindowsDesktop.App 11.0.0-rc.1.26425.128"
+      ],
+      "listedSdks": ["11.0.100-rc.1.26425.128"],
+      "rid": "win-x64",
+      "sha256": "0354c2bea15868c95d14e52b527c192e42f95353e7ccc2691dd37314725be36a",
+      "version": "11.0.100-rc.1.26425.128"
+    },
+    "signatures": {
+      "FSharp.Core.10.1.203": {
+        "signatureTypes": ["Author", "Repository"],
+        "verified": true
+      },
+      "fantomas.8.0.7": {
+        "signatureTypes": ["Repository"],
+        "verified": true
+      }
+    },
+    "tests": {
+      "assemblies": [
+        {
+          "assembly": "Fantomas.Core.Tests.dll",
+          "failed": 0,
+          "passed": 215,
+          "result": "Passed",
+          "skipped": 1,
+          "target": "net10.0",
+          "total": 216
+        },
+        {
+          "assembly": "Fantomas.Core.SnapshotTests.dll",
+          "failed": 0,
+          "passed": 3261,
+          "result": "Passed",
+          "skipped": 8,
+          "target": "net10.0",
+          "total": 3269
+        },
+        {
+          "assembly": "Fantomas.Client.Tests.dll",
+          "failed": 0,
+          "passed": 39,
+          "result": "Passed",
+          "skipped": 0,
+          "target": "net10.0",
+          "total": 39
+        },
+        {
+          "assembly": "Fantomas.Analyzers.Tests.dll",
+          "failed": 0,
+          "passed": 134,
+          "result": "Passed",
+          "skipped": 0,
+          "target": "net10.0",
+          "total": 134
+        },
+        {
+          "assembly": "Fantomas.Tests.dll",
+          "failed": 0,
+          "passed": 549,
+          "result": "Passed",
+          "skipped": 0,
+          "target": "net10.0",
+          "total": 549
+        }
+      ],
+      "failed": 0,
+      "passed": 4198,
+      "skipped": 9
+    },
+    "window": {
+      "originalCommandExhausted": false,
+      "originalCommandSeconds": 311.453,
+      "runStepSeconds": 314,
+      "seconds": 13860
+    }
+  },
+  "derivedBy": "scripts/producer-qualification/fantomas-default-pipeline-evidence.py derive",
+  "head": "5fd7610fa2d80d5df444c6267c5e61cdeccef05e",
+  "job": 146507234370,
+  "queuedAt": "2026-12-07T08:45:18Z",
+  "run": 47783297742,
+  "schemaVersion": 1,
+  "scope": "Fantomas 8.0.7 original Init and default pipeline at fsprojects/fantomas@13099e46 on the publisher SDK 11.0.100-rc.1.26425.128, attempt 1; aggregate public record derived from the retained capture",
+  "terminalState": "completed",
+  "url": "https://github.com/stsepelin/checktrail/actions/runs/47783297742",
+  "workPackage": "A10",
+  "workflow": ".github/workflows/fantomas-default-pipeline.yml"
+}

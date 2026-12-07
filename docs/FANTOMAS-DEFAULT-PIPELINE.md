@@ -5,9 +5,10 @@ This is the carrier and pre-run evidence for work package A10 of the
 producer/input graph, rows N1–N5 and N7 of the
 [A02 reconciliation](GATE-A-A02-RECONCILIATION.md#net). N6 and N8 belong to A05.
 
-**A10 stays open.** This change adds a dispatchable carrier and a verified SDK
-selection. No Fantomas build has run yet. Nothing here claims a source build,
-a reproduction or historical byte equality.
+**A10 stays open.** The carrier and the verified SDK selection are on `main`, and
+[attempt 1](#run-47783297742-source-built) is a source build of the original
+default pipeline. Nothing here claims a reproduction of the publisher's own
+release run or historical byte equality.
 
 ## What the original producer does
 
@@ -236,7 +237,7 @@ The public record then binds that capture by hash.
   facets are recorded separately: when the pipeline stops before Pack,
   `separate-pack` is labelled as outside the pipeline. The publisher's own
   release run stays unobserved, and the author signature stays uncovered.
-- **N2/N3.** These are observed outputs of that build. The `deps/` capture binds
+- **N2/N3.** These are observed outputs of that build. The `.deps/` capture binds
   the vendored FCS inputs. Byte equality with the published DLLs is recorded
   either way and is not required.
 - **N5.** It closes by observation for the two Fantomas documents if MSBuild
@@ -246,4 +247,81 @@ The public record then binds that capture by hash.
 - **N7.** The tag join is authenticated through the signed source release. The
   seed edge and upstream tests stay open.
 
-Ledger states are unchanged until the run's evidence is retained.
+## Run 47783297742: source-built
+
+The run was dispatched from `main` at `5fd7610f`: attempt 1, a single
+`windows-2025` job on image `win25-vs2026` 20261129.326.1, completed with
+conclusion `success`. The public record is
+[fantomas-default-pipeline-2026-12-07.json](measurements/fantomas-default-pipeline-2026-12-07.json).
+Its `derived` field is what
+[fantomas-default-pipeline-evidence.py](../scripts/producer-qualification/fantomas-default-pipeline-evidence.py)
+`derive` prints for the retained capture, together with the job metadata, the
+pinned published package and a checkout of the FCS source commit. The capture
+itself is retained privately and bound by its manifest and receipt hashes.
+
+| Step                        | Seconds |
+| --------------------------- | ------- |
+| Both checkouts              | 18      |
+| First-party controls        | 28      |
+| `prepare`                   | 152     |
+| `run` (window 13,860 s)     | 314     |
+| Capture, upload and cleanup | 29      |
+| Whole job                   | 554     |
+
+- **Controls.** All 64 controls passed, including the four Windows job-object
+  controls, which ran here for the first time.
+- **Original commands.** `Init` finished its one stage in 0.4 s. The default
+  pipeline finished all ten stages in 297 s with exit 0:
+
+  | Stage           | Seconds |
+  | --------------- | ------- |
+  | RestoreTools    | 6.6     |
+  | Clean           | 0.0     |
+  | CheckFormat     | 2.6     |
+  | BuildDebug      | 68.5    |
+  | CheckScripts    | 16.1    |
+  | Build           | 81.8    |
+  | CheckDocScripts | 6.5     |
+  | UnitTests       | 68.6    |
+  | Pack            | 3.6     |
+  | Docs            | 43.1    |
+
+  MSBuild nodes still running when each phase ended were recorded and
+  terminated, and each phase's job emptied.
+
+- **Tests.** 4,198 passed, 0 failed and 9 skipped, across five assemblies:
+  Fantomas.Core.Tests, Fantomas.Core.SnapshotTests, Fantomas.Client.Tests,
+  Fantomas.Analyzers.Tests and Fantomas.Tests. The tests ran on the runner
+  image's .NET 10 runtimes, which were admitted beside the selected SDK.
+- **Pack.** The pipeline created `fantomas`, `Fantomas.Core`, `Fantomas.FCS` and
+  `Fantomas.Client` packages, so the separate Pack facet was not needed.
+- **Package comparison.** Against the pinned `cbf317a4…`, 33 of 38 substantive
+  members are identical, including the bundled `FSharp.Core.dll`. The five
+  Fantomas-built assemblies differ:
+  - `fantomas.dll`
+  - `Fantomas.Core.dll`
+  - `Fantomas.FCS.dll`
+  - `Fantomas.Client.dll`
+  - `Fantomas.EditorConfig.dll`
+
+  The published package also carries its repository signature.
+
+- **N5 by observation.** Every `.NETStandard,Version=v2.0.AssemblyAttributes.fs`
+  MSBuild wrote for Fantomas.Core and Fantomas.FCS equals the projection
+  `a6210cd5…`.
+- **N3 inputs.** Each of the 91 `.deps` files equals Fantomas's `updateFileRaw`
+  applied to the upstream blob at `dotnet/fsharp@5e9647f1` (tree `bfbc8602`).
+  As controls, neither the untransformed blobs nor the transform with LF line
+  endings match any file.
+- **Signatures.** `dotnet nuget verify --all` verified the published Fantomas
+  package (repository signature only) and the restored FSharp.Core 10.1.203
+  (author and repository signatures), whose bytes equal the selected pin.
+- **Notices.** The checkout's `LICENSE.md` is the retained Fantomas license
+  with CRLF line endings.
+
+A10 stays open for:
+
+- the notices of the 21 third-party assemblies the tool package bundles;
+- the FsLexYacc 13.0.0 edge;
+- the producer of FSharp.Core (N4);
+- the SDK 11 seed edge (N7).
