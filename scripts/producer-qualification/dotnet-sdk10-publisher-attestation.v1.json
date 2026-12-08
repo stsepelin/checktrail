@@ -4,14 +4,14 @@
   "scope": "Publisher attestation of the .NET SDK 10.0.401 archives and their dotnet/dotnet source release for Gate A A05. Not a source build, reproduction or historical byte equality.",
   "classification": "publisher-attested",
   "classificationMeaning": "The producer is on the publisher-attested path; the attestation is attained only when classificationAttained (equal to a05Closed) is true.",
-  "classificationAttained": false,
+  "classificationAttained": true,
   "sourceBuildClaimed": false,
   "reproductionClaimed": false,
   "historicalByteEqualityClaimed": false,
-  "observedAt": "2026-12-03T08:30:14Z",
+  "observedAt": "2026-12-07T08:24:28Z",
   "verifier": {
-    "bytes": 142291,
-    "sha256": "18dc09e8da13e3eee4ce62d497752c98f577675b45ae0351bd79b92eb7ef18da",
+    "bytes": 146670,
+    "sha256": "b016eb690cb692bf89c012e8ea2a982095d9fcbdbd1d6114e1c3605cd4bdc9a0",
     "path": "scripts/producer-qualification/dotnet-sdk10-attestation.py"
   },
   "operatorExecution": {
@@ -325,7 +325,7 @@
       "purpose": "codesign",
       "opensslVersion": "OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)",
       "systemTrustStoreUsed": false,
-      "verifiedAt": "2026-12-03T09:24:09Z",
+      "verifiedAt": "2026-12-07T08:39:14Z",
       "meaning": "openssl cms -verify -binary over the exact bytes served, trusting only the pinned root; the signer certificate is pinned and must carry the code-signing purpose. Validity is checked at verifiedAt; revocation and the RFC 3161 timestamp token are not checked."
     },
     "openpgp": {
@@ -337,7 +337,7 @@
         "state": "open",
         "createdAt": "2026-11-30T15:03:00Z",
         "updatedAt": "2026-11-30T15:03:00Z",
-        "observedAt": "2026-12-03T08:30:14Z",
+        "observedAt": "2026-12-07T08:24:28Z",
         "commentedByThisProject": false
       }
     },
@@ -4402,12 +4402,7 @@
       }
     ]
   },
-  "unresolvedInputs": [
-    {
-      "id": "a02",
-      "reason": "A02 is open; A05 closure depends on it."
-    }
-  ],
+  "unresolvedInputs": [],
   "publisherAttestations": [],
   "requirements": {
     "selectedArchivesPinnedBySizeAndSha256": {
@@ -4431,10 +4426,20 @@
       "route": "Every notice-named member of both archives is byte-identical, or identical after line-ending conversion, to a notice file of the signed v10.0.401 or v10.0.112 source release; each notice whose producing build step is known is identical to the file that step ships."
     },
     "a02DependencyClosed": {
-      "state": "not-verified",
-      "reason": "The closure plan makes A05 closure depend on A02, which is open."
+      "state": "verified",
+      "evidence": {
+        "document": "docs/GATE-A-CLOSURE-PLAN.md",
+        "ledgerRow": "A02",
+        "state": "Closed",
+        "reconciliation": {
+          "document": "docs/GATE-A-A02-RECONCILIATION.md",
+          "row": "N8",
+          "producer": "SDK 10.0.401",
+          "cites": "scripts/producer-qualification/dotnet-sdk10-publisher-attestation.v1.json"
+        }
+      }
     }
   },
-  "a05Closed": false,
+  "a05Closed": true,
   "gateAComplete": false
 }

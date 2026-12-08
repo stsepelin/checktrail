@@ -6,7 +6,7 @@ For the separate opt-in C#/F#/VB SDK build profile, see [DOTNET-BUILD.md](DOTNET
 configured assembly. It requires one project-root `.csproj` marker, a prepared
 .NET SDK 10.0.401, Roslyn 5.9.0 from that SDK, and the .NET 10.0.12 runtime and
 reference pack. This profile has native evidence on arm64 Linux. The Gate A
-publisher-attestation evidence for SDK 10.0.401 and its open inputs are
+publisher attestation of SDK 10.0.401, which closes work package A05, is
 described in
 [DOTNET-SDK10-PUBLISHER-ATTESTATION.md](DOTNET-SDK10-PUBLISHER-ATTESTATION.md).
 

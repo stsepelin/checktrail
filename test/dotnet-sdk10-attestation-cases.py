@@ -295,7 +295,7 @@ def valid_record():
             'buildRecipeReference': {'state': 'verified'},
             'consumedSdkMembersMatchSelectedArchives': {'state': 'verified'},
             'completeNoticesReconciledWithSource': {'state': 'not-verified', 'reason': 'synthetic'},
-            'a02DependencyClosed': {'state': 'not-verified', 'reason': 'synthetic'},
+            'a02DependencyClosed': dict(m.A02_OPEN),
         },
         'a05Closed': False,
         'gateAComplete': False,
@@ -353,14 +353,23 @@ def cms_verify(record, names=('release.json', 'releases.json')):
 
 
 def resolve(record):
-    """Every requirement met except A02, which this profile cannot evidence."""
+    """Every requirement met except A02, which the ledger lists as open."""
     cms_verify(record)
     for archive in record['notices']['archives']:
         archive['members'][1] = tpn_identical_row()
     record['unresolvedInputs'] = [{'id': 'a02', 'reason': 'synthetic'}]
     record['requirements'] = {name: {'state': 'verified'} for name in m.REQUIREMENTS}
     record['requirements']['completeNoticesReconciledWithSource'] = {'state': 'verified', 'route': m.NOTICES_ROUTE}
-    record['requirements']['a02DependencyClosed'] = {'state': 'not-verified', 'reason': 'synthetic'}
+    record['requirements']['a02DependencyClosed'] = dict(m.A02_OPEN)
+    return record
+
+
+def close_a02(record):
+    """A02 as a closed ledger row yields it; A05 closes when nothing else is open."""
+    record['requirements']['a02DependencyClosed'] = {'state': 'verified', 'evidence': copy.deepcopy(m.A02_CLOSED_EVIDENCE)}
+    record['unresolvedInputs'] = [row for row in record['unresolvedInputs'] if row['id'] != 'a02']
+    record['a05Closed'] = record['classificationAttained'] = not record['unresolvedInputs'] and all(
+        value['state'] == 'verified' for value in record['requirements'].values())
     return record
 
 
@@ -377,12 +386,38 @@ class RecordControls(unittest.TestCase):
         summary = m.check_record(resolve(valid_record()))
         self.assertEqual((summary['a05Closed'], summary['binaryStatus'], summary['unresolved']), (False, 'verified', 1))
 
-    def test_record_claiming_a02_closed(self):
+    def test_record_with_a02_closed_by_the_ledger_closes_a05(self):
+        summary = m.check_record(close_a02(resolve(valid_record())))
+        self.assertEqual((summary['a05Closed'], summary['binaryStatus'], summary['unresolved']), (True, 'verified', 0))
+
+    def test_closed_a02_alone_does_not_close_a05(self):
+        record = close_a02(valid_record())
+        self.assertFalse(record['a05Closed'])
+        summary = m.check_record(record)
+        self.assertEqual((summary['a05Closed'], summary['unresolved']), (False, 3))
+
+    def test_record_claiming_a02_closed_without_the_ledger_evidence(self):
+        for evidence in (None, dict(m.A02_CLOSED_EVIDENCE, ledgerRow='A03'),
+                         dict(m.A02_CLOSED_EVIDENCE, reconciliation=dict(m.A02_CLOSED_EVIDENCE['reconciliation'], row='N6'))):
+            record = close_a02(resolve(valid_record()))
+            record['requirements']['a02DependencyClosed'] = {'state': 'verified'} if evidence is None else {'state': 'verified', 'evidence': evidence}
+            self.refused(record, 'A02 dependency differs from both closure plan ledger states')
+
+    def test_open_a02_with_another_reason(self):
         record = resolve(valid_record())
-        record['unresolvedInputs'] = []
-        record['requirements']['a02DependencyClosed'] = {'state': 'verified'}
-        record['a05Closed'] = record['classificationAttained'] = True
-        self.refused(record, 'A02 closure is not evidenced')
+        record['requirements']['a02DependencyClosed'] = {'state': 'not-verified', 'reason': 'A02 is fine, really.'}
+        self.refused(record, 'A02 dependency differs from both closure plan ledger states')
+
+    def test_closed_a02_still_listed_as_unresolved(self):
+        record = close_a02(resolve(valid_record()))
+        record['unresolvedInputs'] = [{'id': 'a02', 'reason': 'synthetic'}]
+        record['a05Closed'] = record['classificationAttained'] = False
+        self.refused(record, 'Unresolved inputs differ from the failed checks')
+
+    def test_closed_a02_with_a05_left_open(self):
+        record = close_a02(resolve(valid_record()))
+        record['a05Closed'] = record['classificationAttained'] = False
+        self.refused(record, 'a05Closed must be true only')
 
     def test_cms_verified_record_is_accepted_and_stays_open(self):
         summary = m.check_record(cms_verify(valid_record()))
@@ -2303,6 +2338,135 @@ class CmsControls(unittest.TestCase):
             m.classify_openssl_cms(0, 'bad signature\n')
 
 
+LEDGER = """# Plan
+
+## 3. Ordered work ledger
+
+| ID  | Work and initial state | Dependencies |
+| --- | ---------------------- | ------------ |
+| A01 | Publish the plan. **Closed** (#137). | None |
+| A02 | Reconcile producer facets. %s | A01 |
+| A05 | Close SDK 10.0.401. %s | A02 |
+
+## 4. Producer coverage checklist
+
+| Task | Scope | State |
+| ---- | ----- | ----- |
+| A02  | Plan revisions | Granted 2026-12-03 **Closed** |
+| A05  | Notice set | **Closed** |
+"""
+A02_RECONCILIATION = """# Synthetic A02 record
+
+| ID | Producer | Evidence identity |
+| -- | -------- | ----------------- |
+| N6 | reference pack 10.0.12 | `AI/synthetic.json` |
+| N8 | SDK 10.0.401 | `PQ/dotnet-sdk10-publisher-attestation.v1.json`, checked by `PQ/dotnet-sdk10-attestation.py check-record` |
+
+Prose that names N8 is not a row.
+"""
+
+
+def ledger(a02='**Closed** (2026-12-03): record checked.', a05='**Open.**'):
+    return LEDGER % (a02, a05)
+
+
+class LedgerControls(unittest.TestCase):
+    """A05's A02 dependency comes from the A02 row of the plan's ordered work ledger and the A02 record's SDK 10 row."""
+
+    def test_closed_ledger_row_with_the_producer_row_is_verified(self):
+        self.assertEqual(m.a02_requirement(ledger(), A02_RECONCILIATION), {'state': 'verified', 'evidence': m.A02_CLOSED_EVIDENCE})
+        self.assertEqual(m.A02_CLOSED_EVIDENCE['reconciliation'], {'document': 'docs/GATE-A-A02-RECONCILIATION.md', 'row': 'N8', 'producer': 'SDK 10.0.401',
+                                                                   'cites': 'scripts/producer-qualification/dotnet-sdk10-publisher-attestation.v1.json'})
+
+    def test_producer_row_citing_the_record_by_its_full_path_is_verified(self):
+        text = A02_RECONCILIATION.replace('`PQ/dotnet-sdk10-publisher-attestation.v1.json`', '`' + m.RECORD_PATH + '`')
+        self.assertEqual(m.a02_requirement(ledger(), text)['state'], 'verified')
+
+    def test_open_row_that_says_when_it_closes_stays_open(self):
+        self.assertEqual(m.a02_requirement(ledger('**Open.** It becomes **Closed** after a completeness pass.'), A02_RECONCILIATION), m.A02_OPEN)
+        self.assertEqual(m.a02_requirement(ledger('**Closed after review**.'), A02_RECONCILIATION), m.A02_OPEN)
+
+    def test_closed_marks_outside_the_a02_ledger_row_do_not_close_it(self):
+        # The A01 row and the A02 row of another table both carry **Closed**.
+        self.assertEqual(m.a02_requirement(ledger('**Open.**'), A02_RECONCILIATION), m.A02_OPEN)
+
+    def test_open_ledger_row_needs_no_producer_row(self):
+        self.assertEqual(m.a02_requirement(ledger('**Open.**'), '# Empty record\n'), m.A02_OPEN)
+
+    def test_ledger_without_a_single_a02_row_is_refused(self):
+        with self.assertRaisesRegex(m.Refused, 'no single A02 row'):
+            m.a02_requirement(ledger().replace('| A02 | Reconcile', '| A2 | Reconcile'), A02_RECONCILIATION)
+        with self.assertRaisesRegex(m.Refused, 'no single A02 row'):
+            m.a02_requirement(ledger().replace('| A05 | Close', '| A02 | Close'), A02_RECONCILIATION)
+        with self.assertRaisesRegex(m.Refused, 'no single ordered work ledger'):
+            m.a02_requirement(ledger().replace('## 3. Ordered work ledger', '## 3. Work'), A02_RECONCILIATION)
+        with self.assertRaisesRegex(m.Refused, 'no single ordered work ledger'):
+            m.a02_requirement(ledger() + '\n## 3. Ordered work ledger\n', A02_RECONCILIATION)
+        with self.assertRaisesRegex(m.Refused, 'no single A02 row'):
+            m.a02_requirement(ledger().replace('| A02 | Reconcile producer facets. **Closed** (2026-12-03): record checked. | A01 |',
+                                               '<!--\n| A02 | Reconcile producer facets. **Closed** (2026-12-03). | A01 |\n-->'), A02_RECONCILIATION)
+
+    def test_commented_fenced_and_archived_ledgers_do_not_close_a02(self):
+        closed_row = '| A02 | Reconcile producer facets. **Closed** (2026-12-03). | A01 |'
+        open_ledger = ledger('**Open.**')
+        variants = (
+            open_ledger.replace('| A05 |', '<!-- %s -->\n| A05 |' % closed_row),
+            open_ledger.replace('| A05 |', '```markdown\n%s\n```\n| A05 |' % closed_row),
+            open_ledger.replace('# Plan\n', '# Plan\n\n## 3. Ordered work ledger (archived)\n\n| ID | Work |\n| -- | ---- |\n%s\n' % closed_row),
+        )
+        for text in variants:
+            self.assertIn(closed_row, text)
+            self.assertEqual(m.a02_requirement(text, A02_RECONCILIATION), m.A02_OPEN)
+
+    def test_swapped_producer_rows_do_not_close_a02(self):
+        # Both rows cite the record, as N6 does in the A02 record; only the SDK row counts.
+        text = A02_RECONCILIATION.replace('`AI/synthetic.json`', '`PQ/dotnet-sdk10-publisher-attestation.v1.json`')
+        self.assertEqual(m.a02_requirement(ledger(), text)['state'], 'verified')
+        swapped = text.replace('| N6 |', '| NX |').replace('| N8 |', '| N6 |').replace('| NX |', '| N8 |')
+        with self.assertRaisesRegex(m.Refused, 'no single N8 row for SDK 10.0.401'):
+            m.a02_requirement(ledger(), swapped)
+
+    def test_bold_marker_inside_code_is_not_the_state(self):
+        self.assertEqual(m.a02_requirement(ledger('Was `**Closed**` once. **Open.**'), A02_RECONCILIATION), m.A02_OPEN)
+        self.assertTrue(m.ledger_closed(ledger(a05='Not `**Open.**`. **Closed** (2026-12-07).'), 'A05'))
+
+    def test_fence_with_an_info_string_does_not_close_the_fence(self):
+        closed_row = '| A02 | Reconcile producer facets. **Closed** (2026-12-03). | A01 |'
+        text = ledger('**Open.**').replace('| A05 |', '```markdown\n```markdown\n%s\n```\n| A05 |' % closed_row)
+        self.assertEqual(m.a02_requirement(text, A02_RECONCILIATION), m.A02_OPEN)
+
+    def test_unterminated_comment_or_fence_is_refused(self):
+        with self.assertRaisesRegex(m.Refused, 'Unterminated HTML comment'):
+            m.a02_requirement(ledger().replace('| A01 |', '<!-- example\n| A01 |'), A02_RECONCILIATION)
+        with self.assertRaisesRegex(m.Refused, 'Unterminated fenced block'):
+            m.a02_requirement(ledger() + '\n~~~\nexample\n', A02_RECONCILIATION)
+
+    def test_open_reason_keeps_the_v1_wording(self):
+        # The 2026-12-03 v1 record carries this reason and stays valid on its own.
+        self.assertEqual(m.A02_OPEN, {'state': 'not-verified', 'reason': 'The closure plan makes A05 closure depend on A02, which is open.'})
+        with self.assertRaisesRegex(m.Refused, 'A02 ledger row states no state'):
+            m.a02_requirement(ledger('Reconciled.'), A02_RECONCILIATION)
+
+    def test_closed_a02_without_this_producer_row_is_refused(self):
+        changes = (
+            ('| N8 | SDK', '| N9 | SDK'),
+            ('dotnet-sdk10-publisher-attestation.v1.json`,', 'gcc12-publisher-attestation.v1.json`,'),
+            ('| N6 | reference pack', '| N8 | reference pack'),
+            ('`PQ/dotnet-sdk10-publisher-attestation.v1.json`', '`PQ/dotnet-sdk10-publisher-attestation.v1.json.bak`'),
+            ('`PQ/dotnet-sdk10-publisher-attestation.v1.json`', 'PQ/dotnet-sdk10-publisher-attestation.v1.json'),
+            ('| N8 | SDK 10.0.401 |', '<!-- | N8 | SDK 10.0.401 | -->\n| N9 | SDK 10.0.401 |'),
+            ('| N8 | SDK 10.0.401 |', '| N8 | reference pack 10.0.12 |'),
+        )
+        for old, new in changes:
+            self.assertIn(old, A02_RECONCILIATION)
+            with self.assertRaisesRegex(m.Refused, 'no single N8 row for SDK 10.0.401 citing'):
+                m.a02_requirement(ledger(), A02_RECONCILIATION.replace(old, new))
+
+    def test_a05_ledger_state(self):
+        self.assertFalse(m.ledger_closed(ledger(), 'A05'))
+        self.assertTrue(m.ledger_closed(ledger(a05='**Closed** (2026-12-07).'), 'A05'))
+
+
 class RepositoryControls(unittest.TestCase):
     """cross_check against a synthetic repository holding the reused pins."""
 
@@ -2353,6 +2517,8 @@ class RepositoryControls(unittest.TestCase):
         pins = m.repository_pin_sets(self.root)
         for row in self.record['components']['pinSets']:
             row['pinsSha256'] = m.canonical_digest(pins[row['name']])
+        self.put(m.PLAN_PATH, ledger('**Open.**').encode())
+        self.put(m.A02_RECORD_PATH, A02_RECONCILIATION.encode())
 
     def put(self, path, data):
         target = self.root / path
@@ -2371,6 +2537,55 @@ class RepositoryControls(unittest.TestCase):
 
     def test_synthetic_repository_binds_the_record(self):
         self.assertTrue(m.cross_check(self.record, self.root))
+
+    def close(self, a05='**Open.**'):
+        # cross_check binds the record to the repository and leaves the
+        # record's own consistency to check_record, so only the flags change.
+        self.put(m.PLAN_PATH, ledger(a05=a05).encode())
+        close_a02(self.record)
+        self.record['a05Closed'] = self.record['classificationAttained'] = True
+
+    def test_ledger_closing_a02_binds_a_closed_record(self):
+        self.close()
+        self.assertTrue(m.cross_check(self.record, self.root))
+
+    def test_record_closing_a02_while_the_ledger_lists_it_open(self):
+        self.close()
+        self.put(m.PLAN_PATH, ledger('**Open.**').encode())
+        self.refused('A02 dependency differs from the closure plan ledger')
+
+    def test_record_keeping_a02_open_while_the_ledger_lists_it_closed(self):
+        self.put(m.PLAN_PATH, ledger().encode())
+        self.refused('A02 dependency differs from the closure plan ledger')
+
+    def test_closed_a02_whose_record_lacks_this_producer_row(self):
+        self.close()
+        self.edit(m.A02_RECORD_PATH, b'| N8 | SDK', b'| N9 | SDK')
+        self.refused('no single N8 row for SDK 10.0.401 citing')
+
+    def test_ledger_listing_a05_closed_for_an_open_record(self):
+        self.put(m.PLAN_PATH, ledger(a05='**Closed** (2026-12-07).').encode())
+        close_a02(self.record)
+        self.assertFalse(self.record['a05Closed'])
+        self.refused('lists A05 as closed, but this record does not close it')
+
+    def test_ledger_listing_a05_closed_for_a_closed_record(self):
+        self.close(a05='**Closed** (2026-12-07).')
+        self.assertTrue(m.cross_check(self.record, self.root))
+
+    def test_assembled_record_takes_a02_from_the_repository_ledger(self):
+        parts = resolve(valid_record())
+        arguments = (parts['source'], parts['binary'], parts['components'], parts['notices'], parts['releaseKey']['keys'], 'gpgv (synthetic) 2.4.9',
+                     parts['observedAt'])
+        opened = m.assemble(*arguments, self.root, parts['sharedSource'])
+        self.assertEqual((opened['a05Closed'], [row['id'] for row in opened['unresolvedInputs']]), (False, ['a02']))
+        self.assertEqual(opened['requirements']['a02DependencyClosed'], m.A02_OPEN)
+        self.assertFalse(m.check_record(opened)['a05Closed'])
+        self.put(m.PLAN_PATH, ledger().encode())
+        closed = m.assemble(*arguments, self.root, parts['sharedSource'])
+        self.assertEqual((closed['a05Closed'], closed['classificationAttained'], closed['unresolvedInputs']), (True, True, []))
+        self.assertEqual(closed['requirements']['a02DependencyClosed'], {'state': 'verified', 'evidence': m.A02_CLOSED_EVIDENCE})
+        self.assertTrue(m.check_record(closed)['a05Closed'])
 
     def test_running_verifier_must_be_the_repository_copy(self):
         self.assertEqual(m.running_verifier(self.root), m.identity((DIRECTORY / 'dotnet-sdk10-attestation.py').read_bytes()))
