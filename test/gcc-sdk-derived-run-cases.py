@@ -350,12 +350,7 @@ class NativeBoundary(unittest.TestCase):
         script="import subprocess,sys;child=subprocess.Popen([sys.executable,'-c',"+repr(descendant)+",sys.argv[1]]);print(child.pid,flush=True)"
         root,_,row,raw=self.invoke(script,'timeout',seconds=0.1,prestarted=True,expire_after_poll=True)
         self.assertEqual(row['exitCode'],0);self.assertFalse(row['stdoutComplete']);pid=int(raw.strip())
-        deadline=time.monotonic()+2
-        while time.monotonic()<deadline:
-            result=subprocess.run(['ps','-o','stat=','-p',str(pid)],capture_output=True,text=True)
-            if not result.stdout.strip() or result.stdout.strip().startswith('Z'):break
-            time.sleep(0.02)
-        self.assertTrue(not result.stdout.strip() or result.stdout.strip().startswith('Z'),'Owned synthetic descendant remains running')
+        self.assert_gone(pid)
         self.assertFalse((root/'descendant-slept-through').exists(),'Owned synthetic descendant ended on its own')
 
     def test_expired_whole_operation_budget_refuses_before_process_or_receipt(self):
