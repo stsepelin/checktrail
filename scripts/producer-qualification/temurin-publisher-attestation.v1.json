@@ -362,9 +362,9 @@
   "consumedBinaryJoin": "publisher-signature",
   "gateAComplete": false,
   "helper": {
-    "bytes": 142291,
+    "bytes": 146670,
     "path": "scripts/producer-qualification/dotnet-sdk10-attestation.py",
-    "sha256": "18dc09e8da13e3eee4ce62d497752c98f577675b45ae0351bd79b92eb7ef18da"
+    "sha256": "b016eb690cb692bf89c012e8ea2a982095d9fcbdbd1d6114e1c3605cd4bdc9a0"
   },
   "historicalByteEqualityClaimed": false,
   "image": {
@@ -2846,7 +2846,7 @@
     }
   ],
   "unresolvedInputs": [],
-  "verifiedAt": "2026-12-04T19:07:20Z",
+  "verifiedAt": "2026-12-07T08:39:50Z",
   "verifier": {
     "bytes": 52909,
     "path": "scripts/producer-qualification/temurin-attestation.py",
