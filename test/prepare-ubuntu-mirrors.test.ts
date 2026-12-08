@@ -197,45 +197,48 @@ test("scoped mirror preparation retains every original byte and restores source,
   }
 });
 
-test("AWS mirror preparation retains original priorities and restores every original byte and mode", async () => {
-  const f = await fixture();
-  const awsOriginal = original.replace(
-    "http://azure.archive.ubuntu.com/ubuntu/",
-    "http://us-east-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1",
-  );
-  let session;
-  try {
-    await fs.writeFile(f.physical(main), awsOriginal);
-    const before = await fs.stat(f.physical(main));
-    session = await prepare(f.io, context);
-    assert.equal(session.metadata.state, "prepared");
-    assert.equal(session.metadata.changedCount, 1);
-    const prepared = mirrors.ubuntuMirrorCandidate + "\n" + awsOriginal;
-    assert.equal(await f.read(main), prepared);
-    assert.deepEqual(session.metadata.hashes, [
-      { original: digest(awsOriginal), prepared: digest(prepared) },
-    ]);
-    const restored = await session.restore();
-    assert.equal(restored.state, "restored");
-    assert.equal(restored.restoredCount, 1);
-    assert.equal(await f.read(main), awsOriginal);
-    const after = await fs.stat(f.physical(main));
-    assert.deepEqual(
-      [after.mode, after.uid, after.gid],
-      [before.mode, before.uid, before.gid],
+for (const region of ["us-east-1", "us-east-2", "us-west-2"]) {
+  test(`AWS mirror preparation retains priorities and restores bytes and mode for ${region}`, async () => {
+    const f = await fixture();
+    const awsOriginal = original.replace(
+      "http://azure.archive.ubuntu.com/ubuntu/",
+      `http://${region}.ec2.archive.ubuntu.com/ubuntu/\tpriority:1`,
     );
-    assert.equal(await f.read(mirrors.ubuntuMirrorSource), sourceFor());
-    assert.equal(f.handles, 0);
-  } finally {
-    await session?.restore();
-    await f.cleanup();
-  }
-});
+    let session;
+    try {
+      await fs.writeFile(f.physical(main), awsOriginal);
+      const before = await fs.stat(f.physical(main));
+      session = await prepare(f.io, context);
+      assert.equal(session.metadata.state, "prepared");
+      assert.equal(session.metadata.changedCount, 1);
+      const prepared = mirrors.ubuntuMirrorCandidate + "\n" + awsOriginal;
+      assert.equal(await f.read(main), prepared);
+      assert.deepEqual(session.metadata.hashes, [
+        { original: digest(awsOriginal), prepared: digest(prepared) },
+      ]);
+      const restored = await session.restore();
+      assert.equal(restored.state, "restored");
+      assert.equal(restored.restoredCount, 1);
+      assert.equal(await f.read(main), awsOriginal);
+      const after = await fs.stat(f.physical(main));
+      assert.deepEqual(
+        [after.mode, after.uid, after.gid],
+        [before.mode, before.uid, before.gid],
+      );
+      assert.equal(await f.read(mirrors.ubuntuMirrorSource), sourceFor());
+      assert.equal(f.handles, 0);
+    } finally {
+      await session?.restore();
+      await f.cleanup();
+    }
+  });
+}
 
 for (const address of [
   "http://prefix.us-east-2.ec2.archive.ubuntu.com/ubuntu/",
   "http://us-east-2.ec2.archive.ubuntu.com.invalid/ubuntu/",
-  "http://us-east-1.ec2.archive.ubuntu.com/ubuntu/",
+  "http://us-west-1.ec2.archive.ubuntu.com/ubuntu/",
+  "http://us-west-2.ec2.archive.ubuntu.com.invalid/ubuntu/",
   "http://operator@us-east-2.ec2.archive.ubuntu.com/ubuntu/",
   "http://us-east-2.ec2.archive.ubuntu.com:8080/ubuntu/",
   "http://us-east-2.ec2.archive.ubuntu.com/ubuntu.invalid/",
