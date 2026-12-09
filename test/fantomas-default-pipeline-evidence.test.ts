@@ -47,8 +47,8 @@ function unittestPassed(
   assert.equal(result.status, 0, tail);
   const ran = /\nRan ([0-9]+) tests? in /u.exec(result.stderr);
   assert.ok(ran && Number(ran[1]) >= minimum, tail);
+  // unittest appends counts to OK for skips and expected failures. Test names are free text.
   assert.match(result.stderr, /\nOK\n?$/u);
-  assert.doesNotMatch(result.stderr, /skipped|expected failures/u);
 }
 
 test(
