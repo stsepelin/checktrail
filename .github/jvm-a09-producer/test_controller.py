@@ -1,4 +1,5 @@
 """Synthetic controls for the A09 JVM producer controller; no upstream code runs."""
+from unittest.mock import patch
 import copy, importlib.util, io, json, os, pathlib, signal, subprocess, sys, tarfile, tempfile, time, unittest, uuid
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -512,7 +513,7 @@ class NativeTargets(unittest.TestCase):
         (self.work / 'bin').mkdir()
         for name in ('podman', 'docker'):
             tool = self.work / 'bin' / name; tool.write_text('#!/bin/sh\nexit 0\n'); tool.chmod(0o755)
-        self.invoked = []; self.quick_calls = []; self.generated = self.WRAPPER; self.stops = {}
+        self.invoked = []; self.quick_calls = []; self.generated = self.WRAPPER; self.stops = {}; self.incomplete = set()
         saved = {k: getattr(C, k) for k in ('run_stage', 'quick', 'image_names', 'record_image', 'build_environment')}
         self.addCleanup(lambda: [setattr(C, k, v) for k, v in saved.items()])
         reference = 'dockcross/linux-x86@sha256:' + 'f' * 64
@@ -527,9 +528,13 @@ class NativeTargets(unittest.TestCase):
         def run_stage(common, marker, name, argv, cwd, env, deadline, logs, budget, groups):
             self.invoked.append((name, env.get('OCI_EXE')))
             if name.startswith('wrapper-'):
-                target = self.copy / 'native' / self.profile['images'][0]['wrapper']
+                target = cwd / argv[1]
                 target.parent.mkdir(parents=True, exist_ok=True); target.write_text(self.generated)
-            return {'name': name, 'started': True, 'exitCode': 0, 'stopReason': self.stops.get(name)}
+            row = {'name': name, 'argv': argv, 'started': True, 'exitCode': 0, 'stopReason': self.stops.get(name)}
+            if name in self.incomplete:
+                row['teardownIncomplete'] = True
+                self.quick_count_at_stop = len(self.quick_calls)
+            return row
         C.run_stage = run_stage
 
         def quick(argv, **kw):
@@ -549,6 +554,88 @@ class NativeTargets(unittest.TestCase):
         stages = []; copies = {}
         C.native_targets(None, marker, self.profile, self.copy, time.monotonic() + 60, self.work, {}, [], self.work, copies, stages)
         return stages
+
+    def test_selected_make_recipe_uses_checked_wrapper_and_default_image(self):
+        image = self.profile['images'][0]
+        self.generated += ('config=${DOCKCROSS_CONFIG-"$HOME/.dockcross"}\n'
+                           'if [ -f "$config" ]; then . "$config"; fi\n'
+                           'printf "%s\\n" "${DOCKCROSS_IMAGE-$DEFAULT_DOCKCROSS_IMAGE}" "$@" > used\n')
+        image['wrapperSha256'] = C.sha256_bytes(self.generated.encode())
+        native = self.copy / 'native'
+        wrapper = image['wrapper']
+        # The real prerequisite also depends on a target ("dockcross") that creates no file of that name.
+        (native / 'Makefile').write_text(
+            'dockcross:\n\t@true\n' + wrapper + ': dockcross\n\t@echo replaced > $@\n'
+            'linux-x86: ' + wrapper + '\n\t' + wrapper + ' bash -c original-recipe\n')
+        (self.work / '.dockcross').write_text('DOCKCROSS_IMAGE=other/image\n')
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        command = next(row['argv'] for row in stages if row.get('target') == 'linux-x86')
+        self.assertEqual(command[:2], ['script', '-qefc'])
+        self.assertEqual(command[3:], ['/dev/null'])
+        (native / wrapper).chmod(0o755)
+        subprocess.run(['/bin/sh', '-c', command[2]], cwd=native, env={'HOME': str(self.work), 'PATH': os.defpath},
+                       check=True, capture_output=True)
+        self.assertEqual((native / wrapper).read_text(), self.generated)
+        self.assertEqual((native / 'used').read_text().splitlines(),
+                         ['dockcross/linux-x86:20240529-0dade71', 'bash', '-c', 'original-recipe'])
+        direct = next(row['argv'] for row in stages if row.get('target') == 'freebsd-x86')
+        self.assertEqual(direct, ['script', '-qefc', 'make freebsd-x86', '/dev/null'])
+
+    def test_incomplete_teardown_stops_at_pull_wrapper_or_target_with_all_fifteen_rows(self):
+        self.profile = copy.deepcopy(PROFILES['producers']['jline-native'])
+        images = self.profile['images']
+        targets = [target for image in images for target in image['targets']]
+        for image in images:
+            if image.get('wrapper'):
+                image['wrapperSha256'] = C.sha256_bytes(self.WRAPPER.encode())
+        sequence = []
+        for image in images:
+            sequence.append('pull-' + image['variable'])
+            if image.get('wrapper'):
+                sequence.append('wrapper-' + image['variable'])
+            sequence.extend('target-' + t for t in image['targets'])
+        for halted in ('pull-cross-build-digest', 'pull-linux-x86-digest', 'wrapper-linux-x86-digest',
+                       'target-linux-x86_64', 'target-linux-x86'):
+            for primary in ('teardown-incomplete', 'window-exhausted', 'log-bound', 'late-observation'):
+                with self.subTest(stage=halted, primary=primary):
+                    self.invoked.clear(); self.quick_calls.clear()
+                    self.stops = {halted: primary}; self.incomplete = {halted}
+                    stages = self.run_targets({'OCI_EXE': 'docker'})
+                    reached = sequence[:sequence.index(halted) + 1]
+                    self.assertEqual([name for name, _ in self.invoked], reached)
+                    self.assertEqual(len(self.quick_calls), self.quick_count_at_stop)
+                    rows = [s for s in stages if 'target' in s]
+                    self.assertEqual([r['target'] for r in rows], targets)
+                    for row in rows:
+                        self.assertTrue(row['required'])
+                        self.assertEqual(row['started'], row['name'] in reached)
+                        if not row['started']:
+                            self.assertIsNone(row['exitCode'])
+                            self.assertEqual(row['stopReason'], 'not-run')
+                            self.assertIn('teardown-incomplete', row['notRunReason'])
+                    f = C.facet_outcomes(stages, outputs(), WINDOW, [r['name'] for r in rows])
+                    self.assertEqual(f['teardownIncompleteStages'], [halted])
+                    self.assertFalse(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
+
+    def test_stopped_download_includes_keeps_every_native_target_unrun(self):
+        profile = PROFILES['producers']['jline-native']
+        expected = C.expected_required(profile)
+        with patch.object(C, 'make_copy', return_value=self.copy), patch.object(C, 'native_targets') as native:
+            for primary, incomplete, unrun in [('teardown-incomplete', True, 'not-run'), ('log-bound', True, 'not-run'),
+                                               ('window-exhausted', True, 'not-run'), ('late-observation', True, 'not-run'),
+                                               ('window-exhausted', False, 'window-exhausted'), ('late-observation', False, 'not-run')]:
+                with self.subTest(primary=primary, incomplete=incomplete):
+                    self.invoked.clear(); self.stops = {'download-includes': primary}
+                    self.incomplete = {'download-includes'} if incomplete else set()
+                    stages = []; headers = []
+                    C.run_profile(None, {'toolRoots': {}}, profile, 'jline-native', time.monotonic() + 60,
+                                  self.work, self.work, {}, stages, {}, headers)
+                    self.assertEqual([name for name, _ in self.invoked], ['download-includes'])
+                    self.assertEqual([r['name'] for r in stages], expected)
+                    self.assertEqual([(r['started'], r['exitCode'], r['stopReason'], r['required']) for r in stages[1:]],
+                                     [(False, None, unrun, True)] * 15)
+                    self.assertEqual(headers, [])
+                    native.assert_not_called()
 
     def test_wrapper_choosing_podman_never_runs_its_target(self):
         stages = self.run_targets({})

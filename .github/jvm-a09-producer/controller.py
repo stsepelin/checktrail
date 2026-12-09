@@ -10,7 +10,7 @@ The selected upstream build code runs with network access and, for the JLine
 native profile, with Docker group membership, which is root-equivalent on the
 runner. Nothing here is a sandbox. Importing this module runs no project code.
 """
-import argparse, fnmatch, hashlib, importlib.util, json, os, pathlib, pwd, grp, re, selectors, shutil, signal, stat, subprocess, sys, tarfile, time, urllib.request
+import argparse, fnmatch, hashlib, importlib.util, json, os, pathlib, pwd, grp, re, selectors, shlex, shutil, signal, stat, subprocess, sys, tarfile, time, urllib.request
 import xml.etree.ElementTree as ElementTree
 from base64 import b64decode
 
@@ -816,7 +816,11 @@ def run_profile(common, marker, profile, producer, deadline, logs, home, budget,
         env = build_environment(profile, stage, marker['toolRoots'], home)
         row = run_stage(common, marker, stage['name'], stage['argv'], copy / stage['cwd'], env, deadline, logs, budget, groups)
         row['required'] = stage['required']; row['copy'] = copy.name; stages.append(row)
-        if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
+        stop = stage_stop(row)
+        if stop:
+            if producer == 'jline-native':
+                targets = [t for image in profile['images'] for t in image['targets']]
+                stages += targets_after_stop(targets, row, stop)
             return
         if stage['required'] and row['exitCode'] != 0 and any(s['copy'] == 'same' for s in profile['stages'][len(stages):]):
             return
@@ -853,6 +857,20 @@ def not_run_targets(targets, reason, stop='not-run'):
             for t in targets]
 
 
+def stage_stop(row):
+    # A primary cutoff (including log-bound) can coexist with a surviving process.
+    if row.get('teardownIncomplete'):
+        return 'teardown-incomplete'
+    if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
+        return row['stopReason']
+    return None
+
+
+def targets_after_stop(targets, row, stop):
+    return not_run_targets(targets, row['name'] + ': ' + stop,
+                           'window-exhausted' if stop == 'window-exhausted' else 'not-run')
+
+
 def record_image(work, name):
     """Remember every image reference and tag this job created, for cleanup to prove absent."""
     path = pathlib.Path(work) / 'control' / 'IMAGES.json'
@@ -883,11 +901,9 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
             record_image(marker['work'], image['reference']); created.append(image['reference'])
         pull = run_stage(common, marker, 'pull-' + image['variable'], ['docker', 'pull', image['reference']], copy / 'native', env, deadline, logs, budget, groups)
         pull['required'] = False; pull['image'] = image['reference']; stages.append(pull)
-        if pull['stopReason'] == 'window-exhausted':
-            stages += not_run_targets(remaining_targets(profile, image), 'the window ended during the image pull', 'window-exhausted')
-            return
-        if pull['stopReason'] == 'teardown-incomplete':
-            stages += not_run_targets(image['targets'], 'teardown of the pull did not complete')
+        stop = stage_stop(pull)
+        if stop:
+            stages += targets_after_stop(remaining_targets(profile, image), pull, stop)
             return
         inspect = quick(['docker', 'image', 'inspect', '--format', '{{json .RepoDigests}} {{.Id}}', image['reference']], check=False)
         pull['imageId'] = inspect.stdout.decode().strip() if inspect.returncode == 0 else None
@@ -896,8 +912,9 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
         if blocked is None and image.get('wrapper'):
             gen = run_stage(common, marker, 'wrapper-' + image['variable'], ['make', image['wrapper']], copy / 'native', env, deadline, logs, budget, groups)
             gen['required'] = False; stages.append(gen)
-            if gen['stopReason'] == 'window-exhausted':
-                stages += not_run_targets(remaining_targets(profile, image), 'the window ended during wrapper generation', 'window-exhausted')
+            stop = stage_stop(gen)
+            if stop:
+                stages += targets_after_stop(remaining_targets(profile, image), gen, stop)
                 return
             blocked = 'wrapper image not bound to the declared digest'
             body = (copy / 'native' / image['wrapper']).read_bytes() if contained_regular(copy / 'native', image['wrapper']) else None
@@ -931,11 +948,15 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
                 stages += not_run_targets([target], blocked)
                 continue
             removed = remove_prebuilt(copy, profile, target)
-            row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', 'make ' + target, '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
+            make = ['make']
+            if image.get('wrapper'):
+                # Keep the checked prerequisite and bypass the wrapper's per-user image override.
+                make += ['-o', image['wrapper'], 'DOCKCROSS_CONFIG=/dev/null']
+            row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', shlex.join(make + [target]), '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
             row['required'] = True; row['target'] = target; row['prebuiltRemovedBeforeRun'] = removed; stages.append(row)
-            if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
-                rest = remaining_targets(profile, image, after=target)
-                stages += not_run_targets(rest, 'an earlier stage ' + row['stopReason'], 'window-exhausted' if row['stopReason'] == 'window-exhausted' else 'not-run')
+            stop = stage_stop(row)
+            if stop:
+                stages += targets_after_stop(remaining_targets(profile, image, after=target), row, stop)
                 return
         for name in created:
             quick(['docker', 'image', 'rm', '-f', name], timeout=300, check=False)
