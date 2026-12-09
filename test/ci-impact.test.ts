@@ -1807,7 +1807,7 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
     "test/context-runtime-proof-ci.test.ts": 3,
     "test/ci-impact.test.ts": 22,
     // Attributes for existing directories; a new record joins none of them.
-    ".gitattributes": 7,
+    ".gitattributes": 8,
     // Formatter exclusions, one a glob for future consumer-trace directories.
     // They skip formatting a matching record and read none.
     ".prettierignore": 2,
@@ -1827,6 +1827,8 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
     // Naming a new record there is a non-Markdown holder, so it is not admitted.
     ".github/binaryen-producer/notice_record.py": 1,
     "scripts/producer-qualification/gcc12-attestation.py": 2,
+    // The Fantomas replay names both records and inventories one existing notice directory.
+    "scripts/producer-qualification/fantomas-bundled-assembly-notices.py": 1,
   };
   // That reason holds for the reviewed bytes only: any edit to one of these
   // readers needs a fresh review of which names it can reach.
@@ -1841,6 +1843,8 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
       "1bdffe9c21fcad9434efa576341ca737d30f360e",
     "scripts/producer-qualification/gcc12-attestation.py":
       "91e76fb5534ff0c58dc3592b8b858443f03ebc68",
+    "scripts/producer-qualification/fantomas-bundled-assembly-notices.py":
+      "e6de35a33dc18e4a13c684959872cbecb3ceb8b2",
   };
   // Prose, retained data, locks and generated path inventories are not read
   // as code; every other tracked file is, including root configuration.
