@@ -145,19 +145,60 @@ class Record(unittest.TestCase):
         self.refuses(lambda r: self.phase(r, 'package-signatures').update(ran=False, reason='input-absent'),
                      'Skipped phase carries execution evidence')
 
-    def test_original_public_record_without_phase_and_step_timestamps_still_replays(self):
-        record = copy.deepcopy(BASE)
-        record['schemaVersion'] = 1
-        del record['derived']['capture']['phaseFiles']
-        for row in record['derived']['phases']:
-            row.pop('argv', None)
-            for key in evidence.PHASE_EVIDENCE:
-                row.pop(key, None)
-        for step in record['derived']['job']['steps']:
-            del step['startedAt']
-        summary = evidence.check_record(record)
-        self.assertEqual(summary['classification'], 'source-built')
-        self.assertFalse(summary['phaseCommandsVerified'])
+    def test_current_schema_requires_step_and_phase_clocks_and_snapshot_identities_together(self):
+        for remove_steps, remove_phase_details, remove_inventory_snapshots in (
+                (True, True, True), (True, False, False), (False, True, True), (False, False, True)):
+            with self.subTest(steps=remove_steps, details=remove_phase_details, inventory=remove_inventory_snapshots):
+                record = copy.deepcopy(BASE)
+                d = record['derived']
+                if remove_steps:
+                    for step in d['job']['steps']:
+                        del step['startedAt']
+                if remove_phase_details:
+                    for row in d['phases']:
+                        for key in evidence.PHASE_EVIDENCE:
+                            row.pop(key, None)
+                if remove_inventory_snapshots:
+                    d['capture']['phaseFiles'] = [path for path in d['capture']['phaseFiles'] if path.startswith('logs/')]
+                with self.assertRaisesRegex(evidence.Refusal, 'step timestamp|retained state or timing|phase file inventory'):
+                    evidence.check_record(record)
+
+    def test_schema_version_is_an_integer_declaration(self):
+        for version in (True, 1.0, 2.0, '2', 3, None):
+            with self.subTest(version=version):
+                self.refuses(lambda r: r.update(schemaVersion=version), 'Unexpected record')
+
+    def test_schema_two_requires_the_applicable_capture_and_snapshot_identities(self):
+        for key in ('manifestSha256', 'receiptSha256'):
+            self.refuses(lambda r: r['derived']['capture'].pop(key), 'manifest or receipt identity')
+        self.refuses(lambda r: r['derived']['capture'].update(members=1), 'member count')
+        for key in ('file', 'bytes', 'sha256'):
+            self.refuses(lambda r: self.phase(r, 'init')['outputsAfter'].pop(key), 'Invalid verified output snapshot')
+        def omit_both(record):
+            row = self.phase(record, 'default-pipeline')
+            snapshot = row.pop('outputsAfter')
+            record['derived']['capture']['phaseFiles'].remove(snapshot['file'])
+        self.refuses(omit_both, 'lacks its verified output snapshot')
+
+    def test_legacy_source_builds_with_and_without_clocks_retain_their_verification_scope(self):
+        for retain_clocks in (True, False):
+            with self.subTest(clocks=retain_clocks):
+                record = copy.deepcopy(BASE)
+                record['schemaVersion'] = 1
+                d = record['derived']
+                del d['capture']['phaseFiles']
+                for row in d['phases']:
+                    row.pop('argv', None)
+                    if not retain_clocks:
+                        for key in evidence.PHASE_EVIDENCE:
+                            row.pop(key, None)
+                if not retain_clocks:
+                    for step in d['job']['steps']:
+                        del step['startedAt']
+                summary = evidence.check_record(record)
+                self.assertEqual(summary['classification'], 'source-built')
+                self.assertFalse(summary['phaseCommandsVerified'])
+                self.assertEqual(summary['testsPassed'], 4198)
 
     def test_retained_evidence_attribution_and_identity_are_rechecked(self):
         self.refuses(lambda r: r['derived']['capture'].__setitem__('captureErrors', ['compileOutputs']), 'Retained-evidence claim')
@@ -243,7 +284,7 @@ class Readers(unittest.TestCase):
 
 class Classification(unittest.TestCase):
     def classify(self, derived):
-        return evidence.classify(derived, json.loads((ROOT / evidence.PROFILE_PATH).read_bytes()))
+        return evidence.classify(derived, json.loads((ROOT / evidence.PROFILE_PATH).read_bytes()), schema_version=2)
 
     def completed(self, step_seconds=314, job_seconds=None):
         d = copy.deepcopy(BASE['derived'])
@@ -263,6 +304,7 @@ class Classification(unittest.TestCase):
         window.update(originalCommandSeconds=command_seconds, originalCommandExhausted=True)
         pipeline['endedAt'] = stamp(evidence.phase_time(pipeline['startedAt']) + pipeline['elapsedSeconds'])
         d['buildEvidenceRetained'] = False
+        d['capture']['phaseFiles'].remove('logs/package-signatures.log')
         return d
 
     def test_source_build_with_teardown_at_the_step_and_job_limits(self):
@@ -312,7 +354,8 @@ class Classification(unittest.TestCase):
         pack = d['phases'][2]
         start = evidence.phase_time(d['phases'][1]['endedAt'])
         first = evidence.phase_time(d['phases'][0]['startedAt'])
-        pack.update(ran=True, reason=None, observed=True, ownedCleanupComplete=True, exitCode=0, timedOut=False, elapsedSeconds=0.1,
+        d['capture']['phaseFiles'] = sorted(d['capture']['phaseFiles'] + ['logs/separate-pack.log', 'snapshots/separate-pack.json'])
+        pack.update(argv=['dotnet.exe', 'pack', '-c', 'Release'], ran=True, reason=None, observed=True, ownedCleanupComplete=True, exitCode=0, timedOut=False, elapsedSeconds=0.1,
                     stoppedAtWindowEnd=False, windowEndStopUnconfirmed=False, errors=[], lingeringCount=0, lingeringAtExit=[],
                     startedAt=stamp(start), endedAt=stamp(start + 0.1), timeoutSeconds=round(13860 - (start - first), 3),
                     outputsAfter={'file': 'snapshots/separate-pack.json', 'bytes': 3, 'sha256': 'a' * 64})
@@ -324,6 +367,7 @@ class Classification(unittest.TestCase):
     def test_no_later_phase_can_run_after_a_confirmed_stop(self):
         d = self.stopped(13920)
         d['phases'][-1] = self.completed()['phases'][-1]
+        d['capture']['phaseFiles'] = self.completed()['capture']['phaseFiles']
         with self.assertRaisesRegex(evidence.Refusal, 'phase order'):
             self.classify(d)
 
@@ -532,6 +576,41 @@ class Derive(unittest.TestCase):
         self.assertIsNone(derived['tests']['format'])
         self.assertIsNone(derived['packages']['comparison'])
 
+    def test_legacy_projection_cannot_establish_which_command_reached_the_cutoff(self):
+        d = self.stopped_init(13860)
+        self.assertEqual(self.public(d), 'measured-exhaustion')
+        wrong = ['dotnet.exe', '--version']
+        self.changed_phase(d, 0, lambda phase: phase.update(argv=wrong), 'Command argv')
+        # A v1 projection of either receipt is identical once the argv and file inventory are lost.
+        d['phases'][0].pop('argv')
+        del d['capture']['phaseFiles']
+        with self.assertRaisesRegex(evidence.Refusal, 'raw capture'):
+            self.public(d, schema_version=1)
+        d['classification'] = 'defect'
+        self.assertEqual(self.public(d, schema_version=1), 'defect')
+
+    def test_raw_capture_cannot_drop_its_phase_details_snapshots_and_job_clocks(self):
+        self.stopped_init(13860)
+        capture = self.root / 'capture'
+        def strip(receipt):
+            for row in receipt['run']['phases']:
+                for key in evidence.PHASE_EVIDENCE:
+                    row.pop(key, None)
+            receipt['phaseSnapshots'] = []
+        self.retouch_receipt(strip)
+        (capture / 'snapshots' / 'init.json').unlink()
+        manifest = self.controller.catalog(capture, 1000)
+        (capture / 'manifest.json').write_text(json.dumps({'files': [row for row in manifest if row['path'] != 'manifest.json']}))
+        with self.assertRaisesRegex(evidence.Refusal, 'retained state or timing'):
+            self.derive()
+        path = self.root / 'jobs.json'
+        jobs = json.loads(path.read_bytes())
+        for step in jobs['jobs'][0]['steps']:
+            del step['started_at']
+        path.write_text(json.dumps(jobs))
+        with self.assertRaisesRegex(evidence.Refusal, 'step timestamp'):
+            self.derive()
+
     def test_an_early_stop_flag_without_the_window_on_the_job_clock_is_a_defect(self):
         with self.assertRaisesRegex(evidence.Refusal, 'remaining window'):
             self.stopped_init(59)
@@ -594,9 +673,9 @@ class Derive(unittest.TestCase):
         next(row for row in manifest['files'] if row['path'] == 'logs/' + path.name).update(identity)
         (capture / 'manifest.json').write_text(json.dumps(manifest))
 
-    def public(self, derived):
+    def public(self, derived, schema_version=2):
         job = derived['job']
-        record = {'schemaVersion': 2, 'workPackage': 'A10', 'claims': dict(evidence.CLAIMS), 'carrier': BASE['carrier'],
+        record = {'schemaVersion': schema_version, 'workPackage': 'A10', 'claims': dict(evidence.CLAIMS), 'carrier': BASE['carrier'],
                   'head': job['head'], 'run': job['run'], 'attempt': job['attempt'], 'job': job['id'],
                   'url': 'https://example.invalid/actions/runs/137', 'artifact': {'name': 'synthetic-137-1'},
                   'terminalState': 'completed', 'conclusion': job['conclusion'], 'derived': derived}
@@ -658,6 +737,7 @@ class Derive(unittest.TestCase):
                 (capture / 'manifest.json').write_text(json.dumps({'files': [row for row in self.controller.catalog(capture, 1000)
                                                                             if row['path'] != 'manifest.json']}))
                 public = copy.deepcopy(d)
+                public['capture']['members'] += 1
                 public['capture']['phaseFiles'] = sorted([*public['capture']['phaseFiles'], filename])
                 for read in (self.derive, lambda: self.public(public)):
                     with self.assertRaisesRegex(evidence.Refusal, 'phase file inventory'):
@@ -741,13 +821,13 @@ class Derive(unittest.TestCase):
                         with self.assertRaisesRegex(evidence.Refusal, 'remaining window|allotted timeout|window deadline'):
                             read()
 
-        # The older format records the enclosing step but cannot locate the stopped command.
+        # A current cutoff cannot fall back to a duration-only clock.
         for phase in derived['phases']:
             for key in evidence.PHASE_EVIDENCE:
                 phase.pop(key, None)
         for step in derived['job']['steps']:
             step.pop('startedAt')
-        with self.assertRaisesRegex(evidence.Refusal, 'Classification disagrees'):
+        with self.assertRaisesRegex(evidence.Refusal, 'step timestamp'):
             self.public(derived)
 
     def test_exit_may_take_the_bounded_termination_wait_after_the_deadline(self):
@@ -777,6 +857,8 @@ class Derive(unittest.TestCase):
                    exhausted=True, run_seconds=13920)
         d = self.derive()
         self.assertEqual(self.public(d), 'measured-exhaustion')
+        for index in (0, 1):
+            self.changed_phase(d, index, lambda phase: phase.update(argv=['dotnet.exe', '--version']), 'Command argv')
         self.changed_phase(d, 1, lambda row: row.update(timeoutSeconds=1), 'remaining window')
         self.changed_phase(d, 1, lambda row: row.update(startedAt=stamp(start + 10)), 'remaining window')
         self.changed_phase(d, 1, lambda row: row.update(endedAt=stamp(start + 31)), 'wall clock')

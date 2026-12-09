@@ -240,10 +240,13 @@ deadline from Init and includes time spent between phases. It checks each job
 step against its declared limit and the interval from the end of the run step
 through cleanup against the 30-minute finalization reserve.
 
-Earlier public records can still support a completed build using their retained
-step durations. When step timestamps are absent, the verifier charges any
-unattributed job time to finalization. Crediting a cutoff requires the retained
-phase clocks. The verifier checks completed stage and pipeline durations against the
+Schema 2 requires timestamps for every job step, command arguments and detailed
+phase clocks for each executed phase. Each observed build phase must retain
+its snapshot path, size and digest, with the path present in the capture inventory. Earlier schema 1 records can still
+support a completed build. When step timestamps are absent, the verifier charges
+any unattributed job time to finalization. To credit a cutoff from a legacy run,
+use `derive` on its retained raw capture and job metadata to verify which
+original command reached the deadline. The verifier checks completed stage and pipeline durations against the
 command with the same five-second tolerance. Older records without argument vectors
 report `phaseCommandsVerified: false`. With `--repository`, command and budget
 checks use the profile committed at the run head. Data-only replay requires a

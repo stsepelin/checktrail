@@ -282,6 +282,7 @@ def check_phase(row, detailed, raw=False):
         if row['kind'] != 'observation' and observed:
             need(row['timedOut'] == confirmed, 'Uncapped phase timeout lacks its window stop: ' + name)
         return
+    need(raw or all(k in row for k in OUTCOME_FIELDS), 'Executed phase lacks retained outcomes: ' + name)
     need(all(k in row for k in PHASE_EVIDENCE if k != 'outputsAfter'), 'Phase lacks retained state or timing: ' + name)
     errors = phase_errors(row, raw)
     need(observed == (exit_code is not None and not errors and row['ownedCleanupComplete']),
@@ -338,14 +339,14 @@ def check_phase_clocks(phases, run, window, profile):
             need(remaining >= cap - CLOCK_SLACK_SECONDS, 'Timed-out observation lacks its window stop')
 
 
-def check_job_budget(job, budget, named):
+def check_job_budget(job, budget, named, detailed):
     limits = {**budget['preparationStepMinutes'], 'run': budget['runStepMinutes'], **budget['finalizationStepMinutes']}
     for key, step in named.items():
         need(type(step['seconds']) is int and 0 <= step['seconds'] <= limits[key] * 60, 'Step exceeded its declared minutes: ' + key)
     indices = [job['steps'].index(step) for step in named.values()]
     need(indices == sorted(indices), 'Job steps are out of carrier order')
     start, end = epoch(job['startedAt']), epoch(job['completedAt'])
-    if any('startedAt' in step for step in job['steps']):
+    if detailed:
         previous = start
         for step in job['steps']:
             need('startedAt' in step, 'Job lacks a retained step timestamp')
@@ -363,7 +364,7 @@ def check_job_budget(job, budget, named):
 
 
 def original_seconds(phases):
-    return round(sum(row['elapsedSeconds'] or 0 for row in phases if row['kind'] == 'original'), 3)
+    return round(sum(row.get('elapsedSeconds') or 0 for row in phases if row['kind'] == 'original'), 3)
 
 
 def check_clocks(job, window, phases, steps):
@@ -372,31 +373,38 @@ def check_clocks(job, window, phases, steps):
     need(job['seconds'] == epoch(job['completedAt']) - epoch(job['startedAt'])
          and all(type(row['seconds']) is int and row['seconds'] >= 0 for row in job['steps'])
          and sum(row['seconds'] for row in job['steps']) <= job['seconds'], 'Step or job duration disagrees with the job clock')
-    durations = [row['elapsedSeconds'] for row in phases if row['elapsedSeconds'] is not None]
+    durations = [row['elapsedSeconds'] for row in phases if row.get('elapsedSeconds') is not None]
     need(all(type(value) in (int, float) and value >= 0 for value in durations)
          and sum(durations) <= run_seconds + CLOCK_SLACK_SECONDS, 'Phase durations exceed the retained run step')
     need(window['originalCommandSeconds'] == original_seconds(phases), 'Original command duration disagrees with the phases')
 
 
-def classify(derived, profile):
+def classify(derived, profile, *, schema_version):
     job, window, phases = derived['job'], derived['window'], derived['phases']
     steps = required_steps(job['steps'])
+    # Schema 1 was published both with and without clocks. Validate any detail it retained.
+    detailed = (schema_version == 2 or any('startedAt' in step for step in job['steps'])
+                or any(k in row for row in phases for k in PHASE_EVIDENCE))
     check_clocks(job, window, phases, steps)
     budget = profile['budget']
-    check_job_budget(job, budget, steps)
+    check_job_budget(job, budget, steps, detailed)
     run_step = steps['run']
     need((window['seconds'], window['runStepLimitSeconds'], window['jobBudgetMinutes']) ==
          (budget['runStepMinutes'] * 60 - budget['runStepTeardownSeconds'], budget['runStepMinutes'] * 60, budget['jobTimeoutMinutes']),
          'Record window differs from the carrier budget')
-    detailed = 'startedAt' in run_step or any(k in row for row in phases for k in PHASE_EVIDENCE)
+    ran = [row for row in phases if row['ran']]
+    require_commands = schema_version == 2 or 'phaseFiles' in derived['capture'] or any('argv' in row for row in ran)
     for row in phases:
         check_phase(row, detailed)
+        if row['ran'] and require_commands:
+            need('argv' in row, 'Executed phase lacks its command argv')
+            check_command(row, profile)
+    check_phase_files(derived, schema_version)
     if detailed:
-        need('startedAt' in run_step, 'Phase clocks lack a retained run step timestamp')
         check_phase_clocks(phases, run_step, window['seconds'], profile)
     run_seconds = steps['run']['seconds']
     originals = [row for row in phases if row['kind'] == 'original']
-    stops = [row for row in originals if row['stoppedAtWindowEnd'] is True]
+    stops = [row for row in originals if row.get('stoppedAtWindowEnd') is True]
     need(window['originalCommandExhausted'] is bool(stops), 'Exhaustion claim disagrees with the original phases')
     if (derived['runComplete'] is not True or [row['name'] for row in phases] != PHASES
             or [row['kind'] for row in phases] != PHASE_KINDS
@@ -414,7 +422,7 @@ def classify(derived, profile):
                 and all(row['ran'] is True and row['exitCode'] == 0 and row['timedOut'] is False for row in phases[:index])
                 and all(row['ran'] is False and row['reason'] == 'window-exhausted' for row in phases[index + 1:])
                 and 'phaseSnapshots' not in derived['capture']['captureErrors']
-                and detailed
+                and schema_version == 2
                 and run_seconds + CLOCK_SLACK_SECONDS >= window['seconds']):
             return 'measured-exhaustion'
         return 'defect'
@@ -438,6 +446,7 @@ def derive_job(jobs, run, attempt, head, profile):
     need(job['labels'] == [profile['runner']], 'Job ran on another runner label')
     steps = []
     for step in job['steps']:
+        need(isinstance(step.get('started_at'), str) and isinstance(step.get('completed_at'), str), 'Job lacks a retained step timestamp')
         steps.append({'step': step['name'], 'conclusion': step['conclusion'], 'startedAt': step['started_at'],
                       'seconds': epoch(step['completed_at']) - epoch(step['started_at'])})
     return {'id': job['id'], 'run': job['run_id'], 'attempt': job['run_attempt'], 'head': job['head_sha'], 'runner': job['runner_name'], 'label': job['labels'][0], 'conclusion': job['conclusion'],
@@ -621,7 +630,7 @@ def derive(arguments):
     }
     derived['buildEvidenceRetained'] = build_evidence_retained(derived)
     check_phase_observations(derived)
-    derived['classification'] = classify(derived, profile)
+    derived['classification'] = classify(derived, profile, schema_version=2)
     return derived
 
 
@@ -663,14 +672,18 @@ def check_pipeline_observations(name, row, pipeline, expected, completion):
              'Pipeline duration exceeds its command clock: ' + name)
 
 
-def check_phase_observations(derived):
-    phases = derived['phases']
-    by_name = {name: {'ran': False, 'exitCode': None} for name in PHASES}
-    by_name.update({row['name']: row for row in phases})
+def check_phase_files(derived, schema_version):
     files = derived['capture'].get('phaseFiles')
+    if schema_version == 2:
+        need(isinstance(files, list), 'Record lacks the capture phase file inventory')
+        capture = derived['capture']
+        need(all(isinstance(capture.get(key), str) and re.fullmatch(r'[0-9a-f]{64}', capture[key])
+                 for key in ('manifestSha256', 'receiptSha256')), 'Invalid capture manifest or receipt identity')
+        need(type(capture.get('members')) is int and capture['members'] >= len(files) + 1,
+             'Capture member count cannot contain its phase files and receipt')
     if files is not None:
         required, allowed = set(), set()
-        for row in phases:
+        for row in derived['phases']:
             if row['ran']:
                 required.add('logs/' + row['name'] + '.log')
                 if row.get('outputsAfter') is not None:
@@ -678,11 +691,16 @@ def check_phase_observations(derived):
                 elif row['kind'] != 'observation' and not row['observed']:
                     allowed.add('snapshots/' + row['name'] + '.json')
         # A command may have opened its log before the interrupted controller persisted its phase.
-        if not derived['runComplete'] and len(phases) < len(PHASES):
-            allowed.add('logs/' + PHASES[len(phases)] + '.log')
+        if not derived['runComplete'] and len(derived['phases']) < len(PHASES):
+            allowed.add('logs/' + PHASES[len(derived['phases'])] + '.log')
         need(isinstance(files, list) and all(isinstance(path, str) for path in files) and files == sorted(set(files)) and required <= set(files) <= required | allowed,
              'Capture phase file inventory disagrees with phase execution')
 
+
+def check_phase_observations(derived):
+    phases = derived['phases']
+    by_name = {name: {'ran': False, 'exitCode': None} for name in PHASES}
+    by_name.update({row['name']: row for row in phases})
     for name, field, expected, completion in (('init', 'initStages', INIT_STAGES, 'completed'),
                                               ('default-pipeline', 'defaultPipeline', DEFAULT_STAGES, 'allStagesCompleted')):
         row, pipeline = by_name[name], derived[field]
@@ -710,7 +728,8 @@ def check_phase_observations(derived):
 
 
 def check_record(record, repository=None):
-    need(record.get('schemaVersion') in (1, 2) and record.get('workPackage') == 'A10', 'Unexpected record')
+    schema_version = record.get('schemaVersion')
+    need(type(schema_version) is int and schema_version in (1, 2) and record.get('workPackage') == 'A10', 'Unexpected record')
     need(record.get('claims') == CLAIMS, 'Record claims differ from the fixed non-claims')
     derived = record['derived']
     need(derived['classification'] in CLASSIFICATIONS, 'Unknown classification')
@@ -731,16 +750,11 @@ def check_record(record, repository=None):
         need(record['carrier']['profile.json'] == {'bytes': len(raw), 'sha256': sha256(raw)},
              'Local profile differs from the recorded profile; the carrier revision is required')
         profile = json.loads(raw)
-    ran = [row for row in phases if row['ran']]
-    commands_retained = all('argv' in row for row in ran)
-    if record['schemaVersion'] == 2 or 'phaseFiles' in derived['capture'] or any('argv' in row for row in ran):
-        need(commands_retained, 'Executed phase lacks its command argv')
-        for row in ran:
-            check_command(row, profile)
-    if record['schemaVersion'] == 2:
-        need(isinstance(derived['capture'].get('phaseFiles'), list), 'Record lacks the capture phase file inventory')
-    expected = classify(derived, profile)
-    need(derived['classification'] == expected, 'Classification disagrees with the derived outcomes')
+    expected = classify(derived, profile, schema_version=schema_version)
+    if derived['classification'] != expected:
+        if schema_version == 1 and derived['classification'] == 'measured-exhaustion':
+            raise Refusal('A legacy cutoff requires re-derivation from the raw capture to verify the original command')
+        raise Refusal('Classification disagrees with the derived outcomes')
     check_phase_observations(derived)
     packages = derived['packages']
     created_files = [row['file'] for row in packages['created']]
@@ -769,8 +783,9 @@ def check_record(record, repository=None):
     notices = derived['notices']
     need(notices['checkoutLicense'] is not None or notices['checkoutLicenseIsRetainedWithCrlf'] is False,
          'Notice equality claim without a checkout license')
+    ran = [row for row in phases if row['ran']]
     return {**({'repositoryCrossCheck': binding} if binding is not None else {}),
-            'phaseCommandsVerified': bool(ran) and commands_retained,
+            'phaseCommandsVerified': bool(ran) and all('argv' in row for row in ran),
             'classification': derived['classification'], 'jobSeconds': job['seconds'], 'testsPassed': derived['tests']['passed'],
             'testsFailed': derived['tests']['failed'], 'allStagesCompleted': derived['defaultPipeline']['allStagesCompleted'],
             'generatedDocumentsMatched': documents['matchedProjects'],
