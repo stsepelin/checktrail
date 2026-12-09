@@ -2311,7 +2311,7 @@ def verify(arguments):
     shells = [{'package': name, 'installedInImage': name in image_gcc, 'memberFiles': value['memberFiles']}
               for name, value in sorted(authenticated.items())]
     traces = []
-    original_receipt = replay_u14_bundle(arguments.u14_intake, arguments.repository)
+    original_receipt = replay_u14_bundle(arguments.u14_intake, arguments.u14_source or arguments.repository)
     for spec in arguments.consumer_trace:
         consumer_id, _, relative = spec.partition('=')
         matches = [row for row in CONSUMERS if row['id'] == consumer_id]
@@ -2799,8 +2799,12 @@ def main(argv):
     for name in ('check-record', 'verify'):
         commands.choices[name].add_argument('--u14-intake',
                                             help='directory with both u14 archives and same-attempt GitHub metadata')
+        commands.choices[name].add_argument('--u14-source',
+                                            help='clean checkout at the original run head for private native replay')
     arguments = parser.parse_args(argv)
     try:
+        if arguments.command in ('verify', 'check-record'):
+            require(arguments.u14_source is None or arguments.u14_intake is not None, '--u14-source requires --u14-intake')
         if arguments.command == 'check-record':
             require(arguments.repository or arguments.u14_intake is None,
                     '--u14-intake requires --repository')
@@ -2810,7 +2814,7 @@ def main(argv):
                 has_u14 = any(trace['consumer'] == U14_CONSUMER for trace in record['consumerTraces'])
                 require(has_u14 or arguments.u14_intake is None,
                         '--u14-intake requires a u14 trace in the record')
-                receipt = replay_u14_bundle(arguments.u14_intake, arguments.repository)
+                receipt = replay_u14_bundle(arguments.u14_intake, arguments.u14_source or arguments.repository)
                 summary['repositoryCrossCheck'] = cross_check(record, arguments.repository, receipt, public_only=receipt is None)
                 summary['u14OriginalReceiptCheck'] = ('verified' if receipt is not None else 'unavailable') if has_u14 else 'not-applicable'
             if arguments.in_release:

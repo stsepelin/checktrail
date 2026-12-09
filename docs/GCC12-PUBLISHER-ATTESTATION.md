@@ -292,7 +292,9 @@ For private replay, retain
 `trace.zip`, `original.zip`, `run.json`, `run-api.json` and `artifacts.json`
 in the same directory. For a rerun, save the metadata for the exact attempt
 using `gh run view --attempt N` and the Actions `runs/RUN/attempts/N` endpoint.
-Pass that directory as `--u14-intake` to the GCC verifier. Private verification
+Pass that directory as `--u14-intake` to the GCC verifier. If the record lives
+at a later revision, pass the clean checkout of the run head as `--u14-source`.
+Private verification
 replays both ZIPs, requires successful calibration before the native step, and
 compares the rebuilt observation with the submitted one. Public
 `check-record --repository` reports the private check as unavailable until

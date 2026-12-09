@@ -1023,6 +1023,8 @@ class OriginalU14Intake(unittest.TestCase):
                 replayed['traceJoin']['head'] = head
                 bound = self.intake.bind(arguments)
                 self.assertEqual(self.intake.bind(arguments,private_receipt=True),(bound,receipt))
+                (folder / 'trace.zip').symlink_to(arguments.artifact_zip)
+                self.assertEqual(self.intake.replay_bundle(folder, repository), (bound,receipt))
             self.assertEqual(bound,json.loads(Path(arguments.output).read_text()))
             self.assertEqual(bound['originalBuild']['container'],{'id':self.build,'name':self.name})
             self.assertEqual(bound['originalBuild']['receipt'],replayed['traceJoin']['receipt'])

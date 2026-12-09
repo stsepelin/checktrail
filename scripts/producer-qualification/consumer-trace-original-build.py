@@ -146,7 +146,7 @@ def bind(arguments, *, private_receipt=False):
         trace_args.output = scratch / 'bound-trace.json'
         trace_args.consumer, trace_args.workflow_path, trace_args.job = CONSUMER, WORKFLOW, JOB
         # Refuse ambiguous or oversized measurement members before the generic reader opens them.
-        trace_args.artifact = scratch / 'measurements'
+        trace_args.artifact = scratch / 'trace-artifact'
         (trace_args.artifact / 'consumer-trace').mkdir(parents=True)
         trace_pin = file_identity(arguments.artifact_zip)
         with zipfile.ZipFile(arguments.artifact_zip) as zipped:
