@@ -1,0 +1,230 @@
+{
+  "source": {
+    "commit": "6070dbfefd326bd735e5683eb128cc1b57dad0c0",
+    "archiveSHA256": "ae938ad46922cecb97eb3f1ec315aa39d9f4443ed3af62a24bd244a93e9321c9"
+  },
+  "capture": {
+    "head": "7d8a15d286cd1a9095a2fdf319b0cf5f86653100",
+    "run": 48322679372,
+    "attempt": 1,
+    "indexSHA256": "fdba22ab81aaef1d2539caeb6f894d86bb563786a5b40ee240862dc58e609eb2",
+    "recoveryReceiptSHA256": "707263a834e0adcde3718d2b42f5b757c2e72242b8325e72e66c6f6043b3aae9"
+  },
+  "noticeBlobs": {
+    "LICENSE": {
+      "file": "tree-sitter-LICENSE.txt",
+      "bytes": 1080,
+      "sha256": "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78"
+    },
+    "lib/src/unicode/LICENSE": {
+      "file": "tree-sitter-Unicode-LICENSE.txt",
+      "bytes": 21001,
+      "sha256": "6a18c5fac70d7860b57f5b72b4e2c9a1ba6b3d2741eef7ff9767c5379364f10d"
+    },
+    "lib/src/wasm-stdlib/libc/LICENSE": {
+      "file": "tree-sitter-conditional-musl-LICENSE.txt",
+      "bytes": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    }
+  },
+  "byteWitnesses": {
+    "icuLead3": {
+      "bytes": 16,
+      "sha256": "19a864d14ad6f01d26cd9c3718742fa9d0cdb278867faf21c638c5d03b0aab67"
+    },
+    "icuLead4": {
+      "bytes": 16,
+      "sha256": "4e424595fdad20014e371aadca1188fe7b7cb46a21ac50b5bbc7de22ae8792c8"
+    },
+    "scannerModule": {
+      "bytes": 17357,
+      "sha256": "3517a537461f3c64570985d8109d21660b1ce442ff5987c1767b4005b0a3f635"
+    },
+    "muslAlphaTable": {
+      "bytes": 3904,
+      "sha256": "721c7caf8468dc5f89b65e7d4bc7b08694710c2d3f277a28d60d29ea9dc30212"
+    }
+  },
+  "outputs": [
+    {
+      "sourcePath": "target/aarch64-apple-darwin/release/tree-sitter",
+      "bytes": 22119888,
+      "sha256": "c69de5a5f433c5423bcf20a0b2793db3c44d48df6d58cf70d4876dad3e95583e",
+      "phase": "original-rust-cli",
+      "route": "rust-cli",
+      "directNoticeSources": [
+        "LICENSE",
+        "lib/src/unicode/LICENSE",
+        "lib/src/wasm-stdlib/libc/LICENSE"
+      ],
+      "firstByteOffsets": {
+        "icuLead3": 12163093,
+        "icuLead4": 12163303,
+        "scannerModule": 15943904,
+        "muslAlphaTable": 12163367
+      }
+    },
+    {
+      "sourcePath": "libtree-sitter.a",
+      "bytes": 710304,
+      "sha256": "03935d5de99c1af10dc74b5ef8dd6f5be219a9dd608746b0e47a49c888ce0d93",
+      "phase": "original-c-make",
+      "route": "make-library",
+      "directNoticeSources": ["LICENSE", "lib/src/unicode/LICENSE"],
+      "firstByteOffsets": {
+        "icuLead3": 87323,
+        "icuLead4": 87224,
+        "scannerModule": null,
+        "muslAlphaTable": null
+      }
+    },
+    {
+      "sourcePath": "libtree-sitter.dylib",
+      "bytes": 359432,
+      "sha256": "c18bf838d7a9050787840bb0010781c55fb72af8c8a25f0a66a250d3d1c210bd",
+      "phase": "original-c-make",
+      "route": "make-library",
+      "directNoticeSources": ["LICENSE", "lib/src/unicode/LICENSE"],
+      "firstByteOffsets": {
+        "icuLead3": 226023,
+        "icuLead4": 239920,
+        "scannerModule": null,
+        "muslAlphaTable": null
+      }
+    },
+    {
+      "sourcePath": "tree-sitter.pc",
+      "bytes": 272,
+      "sha256": "c58c65783fc7ec7a0db89c9e818f1ff3ce533be700dcb582d42c38051587fbb6",
+      "phase": "original-c-make",
+      "route": "pkg-config",
+      "directNoticeSources": ["LICENSE"],
+      "firstByteOffsets": {
+        "icuLead3": null,
+        "icuLead4": null,
+        "scannerModule": null,
+        "muslAlphaTable": null
+      }
+    },
+    {
+      "sourcePath": "build/static/libtree-sitter.a",
+      "bytes": 821304,
+      "sha256": "3828a46c5ce640b80d4aa33c682fe5a649913b519ed60d135f48f3ab6d6bbc62",
+      "phase": "original-cmake-static-build",
+      "route": "cmake-library",
+      "directNoticeSources": [
+        "LICENSE",
+        "lib/src/unicode/LICENSE",
+        "lib/src/wasm-stdlib/libc/LICENSE"
+      ],
+      "firstByteOffsets": {
+        "icuLead3": 88355,
+        "icuLead4": 88256,
+        "scannerModule": 733960,
+        "muslAlphaTable": 738573
+      }
+    },
+    {
+      "sourcePath": "build/shared/libtree-sitter.dylib",
+      "bytes": 419032,
+      "sha256": "79d7dc9f026b90693923d3b067ec4cab03f69d959efcbbaf354422c495f393e6",
+      "phase": "original-cmake-shared-build",
+      "route": "cmake-library",
+      "directNoticeSources": [
+        "LICENSE",
+        "lib/src/unicode/LICENSE",
+        "lib/src/wasm-stdlib/libc/LICENSE"
+      ],
+      "firstByteOffsets": {
+        "icuLead3": 257507,
+        "icuLead4": 273584,
+        "scannerModule": 294944,
+        "muslAlphaTable": 299557
+      }
+    },
+    {
+      "sourcePath": "lib/binding_web/web-tree-sitter.js",
+      "bytes": 156132,
+      "sha256": "7c49e3c1d87e24e0bb4c2def909d17154dfde281f5f8280225450090bb4b8110",
+      "phase": "original-esm-release",
+      "route": "js-wrapper",
+      "directNoticeSources": ["LICENSE"],
+      "firstByteOffsets": {
+        "icuLead3": null,
+        "icuLead4": null,
+        "scannerModule": null,
+        "muslAlphaTable": null
+      }
+    },
+    {
+      "sourcePath": "lib/binding_web/web-tree-sitter.cjs",
+      "bytes": 168237,
+      "sha256": "743de33347202f863b6714fc7218c455d93f751943d43500500f6c5c65654dce",
+      "phase": "original-cjs-release",
+      "route": "js-wrapper",
+      "directNoticeSources": ["LICENSE"],
+      "firstByteOffsets": {
+        "icuLead3": null,
+        "icuLead4": null,
+        "scannerModule": null,
+        "muslAlphaTable": null
+      }
+    },
+    {
+      "sourcePath": "lib/binding_web/web-tree-sitter.wasm",
+      "bytes": 209613,
+      "sha256": "c03bccdc3b448a32848f5ae327e209c982bbb0840d43eec8bc2d5759544a1ed3",
+      "phase": "original-esm-release",
+      "route": "browser-wasm",
+      "directNoticeSources": ["LICENSE", "lib/src/unicode/LICENSE"],
+      "firstByteOffsets": {
+        "icuLead3": 196063,
+        "icuLead4": 196273,
+        "scannerModule": null,
+        "muslAlphaTable": 196337
+      }
+    },
+    {
+      "sourcePath": "lib/binding_web/debug/web-tree-sitter.js",
+      "bytes": 203403,
+      "sha256": "4cd02f4b5510044807279f7064e6bcceab391af3c245fc9b6da2de7b1116ff84",
+      "phase": "original-esm-debug",
+      "route": "js-wrapper",
+      "directNoticeSources": ["LICENSE"],
+      "firstByteOffsets": {
+        "icuLead3": null,
+        "icuLead4": null,
+        "scannerModule": null,
+        "muslAlphaTable": null
+      }
+    },
+    {
+      "sourcePath": "lib/binding_web/debug/web-tree-sitter.cjs",
+      "bytes": 219108,
+      "sha256": "3faca4a6e5a006ec8e95a8e1918923ee9a385a02f64154fb2a893d5a27200f24",
+      "phase": "original-cjs-debug",
+      "route": "js-wrapper",
+      "directNoticeSources": ["LICENSE"],
+      "firstByteOffsets": {
+        "icuLead3": null,
+        "icuLead4": null,
+        "scannerModule": null,
+        "muslAlphaTable": null
+      }
+    },
+    {
+      "sourcePath": "lib/binding_web/debug/web-tree-sitter.wasm",
+      "bytes": 844827,
+      "sha256": "4addf98814d6b2da04ca59d5adfc097b7dde0dd6af85d92a38a58e2e486d80fc",
+      "phase": "original-esm-debug",
+      "route": "browser-wasm",
+      "directNoticeSources": ["LICENSE", "lib/src/unicode/LICENSE"],
+      "firstByteOffsets": {
+        "icuLead3": 325691,
+        "icuLead4": 325901,
+        "scannerModule": null,
+        "muslAlphaTable": 325921
+      }
+    }
+  ]
+}
