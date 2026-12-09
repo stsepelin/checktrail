@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -71,6 +72,80 @@ class Originals(unittest.TestCase):
             reader.check_originals(RECORD, RUN, repo)
 
 
+class CheckoutReplay(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        self.script = self.repo / 'scripts/producer-qualification/fantomas-bundled-assembly-notices.py'
+        self.script.parent.mkdir(parents=True)
+        for script in (self.script.name, 'fantomas-sdk11-selection.py', 'dotnet-sdk10-attestation.py'):
+            shutil.copyfile(reader.HERE / script, self.script.parent / script)
+        shutil.copytree(ROOT / reader.ORIGINALS, self.repo / reader.ORIGINALS)
+        (self.repo / reader.MSBUILD_LICENSE).parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / reader.MSBUILD_LICENSE, self.repo / reader.MSBUILD_LICENSE)
+        shutil.copyfile(ROOT / reader.RUN_RECORD, self.repo / reader.RUN_RECORD)
+
+    def check_cli(self, record, *, genuine=False):
+        (self.repo / reader.RECORD).write_text(json.dumps(record))
+        result = subprocess.run([sys.executable, '-I', '-S', '-B', self.script, 'check-originals'],
+                                capture_output=True, text=True, timeout=15)
+        if genuine:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout), {'check': 'check-originals', 'assemblies': 21, 'originals': 25,
+                                                        'completeNoticeClosureVerified': False})
+        else:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('differs from verified artifact replay', result.stderr)
+
+    def test_tag_and_commit_source_notice_paths_and_tree(self):
+        foreign = RECORD['sources']['dotnet/msbuild']['notices']['THIRDPARTYNOTICES.txt']
+        record = copy.deepcopy(RECORD)
+        record['sources']['adamreeve/semver.net']['notices']['THIRDPARTYNOTICES.txt'] = foreign
+        self.check_cli(record)
+        for slug in ('adamreeve/semver.net', 'dotnet/msbuild'):
+            with self.subTest(slug=slug):
+                record = copy.deepcopy(RECORD)
+                record['sources'][slug]['tree'] = RECORD['sources']['JamesNK/Newtonsoft.Json']['tree']
+                self.check_cli(record)
+        self.check_cli(RECORD, genuine=True)
+
+    def test_nuspec_license_declarations(self):
+        for name, declarations in (
+                ('Spectre.Console', [{'type': 'expression', 'value': 'Apache-2.0'}]),
+                ('Spectre.Console.Ansi', [{'type': 'url', 'value': 'MIT'}]),
+                ('Serilog', [{'type': 'expression', 'value': 'MIT'}]),
+                ('Ignore', [{'type': 'expression', 'value': 'MIT'}]),
+                ('SemanticVersioning', [])):
+            with self.subTest(name=name):
+                record = copy.deepcopy(RECORD)
+                record['assemblies'][name + '.dll']['licenseDeclarations'] = declarations
+                self.check_cli(record)
+        record = copy.deepcopy(RECORD)
+        record['assemblies']['Ignore.dll']['licenseUrl'] = 'https://licenses.nuget.org/MIT'
+        self.check_cli(record)
+        self.check_cli(RECORD, genuine=True)
+
+    def test_generated_notice_recipe_blobs(self):
+        for name in ('Microsoft.VisualStudio.Threading.dll', 'Microsoft.VisualStudio.Validation.dll', 'StreamJsonRpc.dll'):
+            for change in ('omit map', 'drop scan path', 'rename import', 'substitute blob'):
+                with self.subTest(name=name, change=change):
+                    record = copy.deepcopy(RECORD)
+                    generated = record['assemblies'][name]['generatedNotice']
+                    blobs = generated['recipeBlobs']
+                    if change == 'omit map':
+                        del generated['recipeBlobs']
+                    elif change == 'drop scan path':
+                        del blobs['azure-pipelines/microbuild.before.yml']
+                    elif change == 'rename import':
+                        path, = [p for p in blobs if 'NuGetSbom' in p]
+                        blobs[path.replace('NuGetSbom', 'Sbom')] = blobs.pop(path)
+                    else:
+                        blobs['Directory.Build.props'] = blobs['azure-pipelines/microbuild.before.yml']
+                    self.check_cli(record)
+        self.check_cli(RECORD, genuine=True)
+
+
 class RealInputs(unittest.TestCase):
     inputs: tuple[Path, ...]
 
@@ -133,6 +208,7 @@ class RealInputs(unittest.TestCase):
 if __name__ == '__main__':
     loader = unittest.defaultTestLoader
     suite = loader.loadTestsFromTestCase(Originals)
+    suite.addTests(loader.loadTestsFromTestCase(CheckoutReplay))
     if len(sys.argv) > 1:
         if len(sys.argv) != 5:
             sys.exit(__doc__)

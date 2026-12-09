@@ -1844,7 +1844,7 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
     "scripts/producer-qualification/gcc12-attestation.py":
       "91e76fb5534ff0c58dc3592b8b858443f03ebc68",
     "scripts/producer-qualification/fantomas-bundled-assembly-notices.py":
-      "e6de35a33dc18e4a13c684959872cbecb3ceb8b2",
+      "33c79e8b3fbbe5f209d0810b25f8e952b37d090d",
   };
   // Prose, retained data, locks and generated path inventories are not read
   // as code; every other tracked file is, including root configuration.

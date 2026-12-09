@@ -29,6 +29,8 @@ RECORD = MEASUREMENTS / 'fantomas-bundled-assembly-notices.json'
 ORIGINALS = MEASUREMENTS / 'fantomas-bundled-assembly-notices'
 MSBUILD_LICENSE = MEASUREMENTS / 'artifact-identities-2026-10-21/fantomas-generator-inputs/msbuild-LICENSE.txt'
 ARTIFACT_SHA256 = 'e6c2c1cacaee035fb6681cd2eb5e7d46bd83dd31475d09288857d4b31ca853ca'
+# canonical_digest of derive() on the authenticated ZIP, published tool, restored NuGets and pinned Git sources.
+REPLAY_SHA256 = 'd55b40672144ec1b94e510ef8b8c2575f204a49d377175249f5c787a4fc19c58'
 TOOL = 'fantomas.8.0.7.nupkg'
 PREFIX = 'tools/net10.0/any/'
 DEPS = PREFIX + 'fantomas.deps.json'
@@ -324,6 +326,9 @@ def check_originals(record, run, repository):
             body = contents[row['packagedNotices']['NOTICE']['original']]
             require(row['generatedNotice']['sections'] == section_count(body), 'Generated section count differs')
     check_previous_joins(rows, roots)
+    # The checkout lacks the nuspec XML and Git trees. Bind their entire projection, including the
+    # tag-only comparison and each recipe's paths and blob IDs, to the independently replayed inputs.
+    require(notices.canonical_digest(record) == REPLAY_SHA256, 'Notice record differs from verified artifact replay')
 
 
 

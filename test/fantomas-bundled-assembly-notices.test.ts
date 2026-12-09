@@ -19,6 +19,6 @@ test(
       },
     );
     assert.equal(cases.status, 0, cases.stderr);
-    assert.match(cases.stderr, /Ran 3 tests in [^\n]+\n\nOK\s*$/u);
+    assert.match(cases.stderr, /Ran 6 tests in [^\n]+\n\nOK\s*$/u);
   },
 );
