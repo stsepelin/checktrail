@@ -1,5 +1,6 @@
 """Single encrypted private Tree capture; no signing, ACK, feed or plaintext upload."""
-import argparse,gzip,hashlib,importlib.util,io,json,os,pwd,re,shutil,stat,sys,tarfile,time
+import argparse,errno,gzip,hashlib,importlib.util,io,json,os,pwd,re,shutil,stat,sys,tarfile,time
+from enum import IntEnum
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('tree_encrypted_controller',HERE/'native-controller.py');C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
@@ -68,8 +69,72 @@ def finalize_upload(upload,context,n,h,deadline,started):
   ready.update(encryptedCaptureReady=False,completionBudgetExhausted=True);replace_json(upload/'READY.json',ready);(upload/'READY.json').chmod(0o444)
  return ready
 
+def darwin_group_frame(pid,timeout=1):
+ """Read only the selected process group using Darwin's unprivileged libproc API."""
+ try:import ctypes as c
+ except ImportError:raise common.Refusal('Darwin group observer unavailable') from None
+ # Darwin sys/proc_info.h and sys/proc.h.
+ PROC_PGRP_ONLY=2
+ PROC_PIDT_SHORTBSDINFO=13
+ SZOMB=5
+ class ShortInfo(c.Structure):
+  _fields_=[(name,c.c_uint32) for name in ('pid','ppid','pgid','status')]+[('comm',c.c_char*16)]+[
+   (name,c.c_uint32) for name in ('flags','uid','gid','ruid','rgid','svuid','svgid','reserved')]
+ lib=c.CDLL('/usr/lib/libproc.dylib',use_errno=True)
+ try:
+  lib.proc_listpids.argtypes=[c.c_uint32,c.c_uint32,c.c_void_p,c.c_int]
+  lib.proc_pidinfo.argtypes=[c.c_int,c.c_int,c.c_uint64,c.c_void_p,c.c_int]
+ except AttributeError:raise common.Refusal('Darwin group observer unavailable') from None
+ deadline=time.monotonic()+timeout
+ def group_pids():
+  slots=(c.c_int*129)()
+  c.set_errno(0)
+  size=lib.proc_listpids(PROC_PGRP_ONLY,pid,slots,c.sizeof(slots))
+  # libproc returns zero for both an empty group and a failed syscall.
+  if size==0 and c.get_errno():raise OSError(c.get_errno(),'Process group listing failed')
+  common.need(0<=size<c.sizeof(slots) and size%c.sizeof(c.c_int)==0,'Owned process group metadata bound')
+  values=slots[:size//c.sizeof(c.c_int)]
+  common.need(all(value>0 for value in values) and len(values)==len(set(values)),'Invalid process group listing')
+  return set(values)
+ while time.monotonic()<deadline:
+  pids=group_pids();members=[]
+  for actual in sorted(pids):
+   info=ShortInfo()
+   c.set_errno(0)
+   # Include zombies until they have been reaped.
+   size=lib.proc_pidinfo(actual,PROC_PIDT_SHORTBSDINFO,1,c.byref(info),c.sizeof(info))
+   if size==0 and c.get_errno()==errno.ESRCH:break
+   common.need(size==c.sizeof(info) and info.pid==actual and info.pgid==pid,'Incomplete process group member identity')
+   try:sid=os.getsid(actual);sid_status='observed'
+   except ProcessLookupError:sid=None;sid_status='vanished-during-observation'
+   members.append({'pid':actual,'ppid':info.ppid,'pgid':info.pgid,'uid':info.uid,
+                   'state':'Z' if info.status==SZOMB else 'live','sid':sid,'sidStatus':sid_status})
+  else:
+   if group_pids()==pids and time.monotonic()<deadline:return {'pgid':pid,'members':members}
+ raise common.Refusal('Owned process group metadata did not settle')
+
 def inner(request):
  request=Path(request);need(request==request.resolve(strict=True) and request.stat().st_uid==0 and request.stat().st_size<=131072,'Root-bound crypto request required');value=json.loads(request.read_bytes());need(set(value)=={'folder','request'},'Exact crypto request fields');need(os.getuid()!=0,'Crypto utility executes under distinct nonroot UID');return operation(Path(value['folder']),'encrypt',value['request'],time.monotonic()+300)
+
+class EnvelopeExit(IntEnum):
+ """Only these child status codes cross into the public failure diagnostic."""
+ REQUEST_OR_RESPONSE=70
+ UTILITY=71
+ UTILITY_CLEANUP=72
+ SUPERVISION=73
+ FILE_IO=74
+
+def run_envelope(native,argv,clean,private):
+ phase='private-capture-envelope'
+ try:return native.run(phase,argv,clean,private,300,term_grace=INNER_TEARDOWN_GRACE)
+ except ValueError as error:
+  if str(error)!='Native phase failed: '+phase or not native.receipts:raise
+  receipt=native.receipts[-1]
+  if receipt.get('phase')!=phase or type(receipt.get('exitCode')) is not int:raise
+  code=receipt['exitCode']
+  try:label=EnvelopeExit(code).name.lower().replace('_','-')
+  except ValueError:label='unclassified'
+  raise ValueError(f'Native phase failed: {phase} ({label}, child exit {code})') from None
 
 def capture(work,env,nonce):
  started=time.monotonic();deadline=started+420;C.eligible(env,nonce)
@@ -80,7 +145,9 @@ def capture(work,env,nonce):
  writable=private/'operation';writable.mkdir();os.chown(writable,account.pw_uid,account.pw_gid);writable.chmod(0o700)
  identity={'uid':account.pw_uid,'gid':account.pw_gid,'groups':sorted(set(C.A.group_id(x) for x in C.N.quick(['/usr/bin/id','-G','nobody']).split()))};request=work/'control/crypto-permission.json';request.write_bytes(b'{}');request.chmod(0o444);bounds=C.A.Bounds(seconds=120,read_bytes=4*1024**3);frame=C.A.snapshot([Path(node_meta['path']),Path(python['path']),HERE,payload],bounds);value={'frame':frame,'controller':{'file':str(work/'control/admit.py'),'sha256':C.M.digest(work/'control/admit.py'),'uid':int(env['CHECKTRAIL_CONTROLLER_UID'])},'identity':identity};request.write_bytes(C.A.encoded(value));clean={'PATH':str(Path(node_meta['path']).parent)+':/usr/bin:/bin','HOME':str(writable),'TMPDIR':str(writable)}
  proof=native.run('crypto-physical-permissions',[python['path'],'-I','-S','-B',str(work/'control/admit.py'),'--inner',str(request)],clean,private,120);checked=json.loads(Path(proof['log']['path']).read_bytes());need(checked['allSelectedEntriesReadableExecutableAndProtected'] is True and checked['metadataEndpointSha256']==C.A.digest(C.A.encoded(C.A.current_endpoint(frame))),'Stock crypto utility/first-party/pack permissions refused')
- context={'run':int(env['GITHUB_RUN_ID']),'head':env['GITHUB_SHA'],'attempt':1,'nonce':nonce};recipient=json.loads((HERE/'recipient-public.json').read_bytes());target=writable/'capture.ctenc';op_request={'source':str(payload),'out':str(target),'seconds':min(300,deadline-time.monotonic()),'plaintext':plain,'context':context,'publicJWK':recipient};file=work/'control/crypto-operation.json';C.atomic(file,{'folder':str(writable/'evidence'),'request':op_request});record=native.run('private-capture-envelope',[python['path'],'-I','-S','-B',str(HERE/'encrypted-capture.py'),'--inner',str(file)],clean,private,300,term_grace=INNER_TEARDOWN_GRACE);body=Path(record['log']['path']).read_bytes();need(len(body)<=131072,'Bounded encrypted capture metadata');envelope=json.loads(body);n,h=hash_file(target,deadline=deadline);need(envelope['bytes']==n<=MAX_PACK+65536 and envelope['sha256']==h and envelope['context']==context and envelope['plaintext']==plain and envelope['publicRecipientJWK']==recipient and time.monotonic()<deadline,'Bound encrypted capture identity/deadline differs');need(not target.is_symlink() and target.stat().st_uid==account.pw_uid and target.stat().st_nlink==1,'Owned cipher result required');C.owned_marker(work,env)
+ context={'run':int(env['GITHUB_RUN_ID']),'head':env['GITHUB_SHA'],'attempt':1,'nonce':nonce};recipient=json.loads((HERE/'recipient-public.json').read_bytes());target=writable/'capture.ctenc';op_request={'source':str(payload),'out':str(target),'seconds':min(300,deadline-time.monotonic()),'plaintext':plain,'context':context,'publicJWK':recipient};file=work/'control/crypto-operation.json';C.atomic(file,{'folder':str(writable/'evidence'),'request':op_request})
+ record=run_envelope(native,[python['path'],'-I','-S','-B',str(HERE/'encrypted-capture.py'),'--inner',str(file)],clean,private)
+ body=Path(record['log']['path']).read_bytes();need(len(body)<=131072,'Bounded encrypted capture metadata');envelope=json.loads(body);n,h=hash_file(target,deadline=deadline);need(envelope['bytes']==n<=MAX_PACK+65536 and envelope['sha256']==h and envelope['context']==context and envelope['plaintext']==plain and envelope['publicRecipientJWK']==recipient and time.monotonic()<deadline,'Bound encrypted capture identity/deadline differs');need(not target.is_symlink() and target.stat().st_uid==account.pw_uid and target.stat().st_nlink==1,'Owned cipher result required');C.owned_marker(work,env)
  upload=work/'encrypted-upload';upload.mkdir();shutil.copyfile(target,upload/'capture.ctenc');(upload/'capture.ctenc').chmod(0o444);C.atomic(upload/'ENVELOPE.json',envelope);C.atomic(upload/'PUBLIC-HASHES.json',{'run':context['run'],'head':context['head'],'attempt':1,'nonce':nonce,'ciphertextBytes':n,'ciphertextSHA256':h,'plaintextArchiveSHA256':plain['sha256'],'internalMemberMapSHA256':plain['internalMemberMapSHA256'],'stockNodeUtilitySHA256':node_meta['sha256'],'publicRecipientSHA256':digest(encoded(recipient)),'privateOriginalOutputOrLogBodiesEmitted':False,'sourceBuildSDKLegalOrGateAClosureClaimed':False});upload.chmod(0o755);need(sum(p.stat().st_size for p in upload.iterdir())<=MAX_PACK+1024**2,'Encrypted upload total bound');return finalize_upload(upload,context,n,h,deadline,started)
 def main(argv=None):
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--inner');p.add_argument('--work');p.add_argument('--nonce');a=p.parse_args(argv)
@@ -88,7 +155,19 @@ def main(argv=None):
   need(not a.work and not a.nonce,'Inner crypto arguments')
   # The outer phase's cleanup reaches this process, not the Node utility that
   # common.process starts in its own session; this guard unwinds that cleanup.
-  with C.termination_unwinds(common.TEARDOWN):value=inner(a.inner)
+  # Only this dedicated child runs inside the network-denying Darwin profile,
+  # where the setuid ps cannot execute. Keep the shared teardown authority checks.
+  previous_observer=common.owned_group_frame
+  try:
+   if sys.platform=='darwin':common.owned_group_frame=darwin_group_frame
+   with C.termination_unwinds(common.TEARDOWN):value=inner(a.inner)
+  except common.Refusal as error:
+   if str(error)=='owned command cleanup incomplete; receipt retained':return EnvelopeExit.UTILITY_CLEANUP
+   if str(error)=='authenticated private crypto operation incomplete':return EnvelopeExit.UTILITY
+   return EnvelopeExit.SUPERVISION
+  except (ValueError,TypeError,KeyError):return EnvelopeExit.REQUEST_OR_RESPONSE
+  except OSError:return EnvelopeExit.FILE_IO
+  finally:common.owned_group_frame=previous_observer
   print(json.dumps(value));return 0
  need(a.work and a.nonce,'Reviewed private capture arguments required')
  with C.termination_unwinds():ready=capture(Path(a.work),dict(os.environ),a.nonce)

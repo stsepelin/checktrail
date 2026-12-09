@@ -85,14 +85,14 @@
     "sha256": "c05a9e90c27b58e48163d44b7a6a85ce0c635eea2e93ea6290b2661b22837fe9"
   },
   {
-    "bytes": 11858,
+    "bytes": 15760,
     "file": "encrypted-capture.py",
-    "sha256": "3b3ed70176207ad4cbd1f4af271a335de021de5166ab1982a841d90295d52947"
+    "sha256": "5548d3242e5067fd274ba60e73a12e52481c84169864692ebc13da39ed11b054"
   },
   {
-    "bytes": 26351,
+    "bytes": 32388,
     "file": "test-encrypted-capture.py",
-    "sha256": "f105b7ac37afe002249562d8b21f60b3f0f70e501b0def151c190a39aa71c2b8"
+    "sha256": "df716abd9cedd4bfc1fc8774649b9d68ced1fbb89ba3b0ac0dbccf5ff1d040bb"
   },
   {
     "bytes": 544,
