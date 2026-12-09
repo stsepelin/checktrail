@@ -43,7 +43,6 @@ FCS_TREE = 'bfbc86020ff2a277c0d5912d6c4c6db6d563a28b'
 INIT_STAGES = ['Download FCS files']
 PHASES = ['init', 'default-pipeline', 'separate-pack', 'package-signatures']
 PUBLISHED_FILE = 'fantomas.8.0.7.nupkg'
-ORIGINAL_PHASES = ['init', 'default-pipeline']
 # build.fsx pipeline "Build" at 13099e46, in order.
 DEFAULT_STAGES = ['RestoreTools', 'Clean', 'CheckFormat', 'BuildDebug', 'CheckScripts', 'Build', 'CheckDocScripts',
                   'UnitTests', 'Pack', 'Docs']
@@ -182,25 +181,73 @@ CLOCK_SLACK_SECONDS = 5
 def build_evidence_retained(derived_like):
     """What a source-build facet needs retained beyond exit codes: outputs, the package, tests and a clean capture."""
     packages = derived_like['packages']
-    return (not derived_like['capture']['captureErrors'] and derived_like['compileOutputs'] > 0
+    return (derived_like['capture']['captureErrors'] == [] and derived_like['capture'].get('requiredEvidenceMissing') == []
+            and derived_like['compileOutputs'] > 0
             and derived_like['tests']['format'] is not None and packages['comparison'] is not None
             and any(row['file'] == PUBLISHED_FILE for row in packages['created']))
 
 
-def classify(job, phases, window, run_complete, evidence_retained):
-    """Exhaustion needs an observed window stop the job clock confirms; a source build needs both originals and their evidence."""
+def required_steps(steps):
+    """The named run step supplies the clock. A duplicate leaves its identity ambiguous."""
+    result = {}
+    for key, name in STEPS.items():
+        matches = [row for row in steps if row['step'] == name]
+        need(len(matches) == 1, 'Job lacks a unique step: ' + name)
+        result[key] = matches[0]
+    return result
+
+
+def original_seconds(phases):
+    return round(sum(row['elapsedSeconds'] or 0 for row in phases if row['kind'] == 'original'), 3)
+
+
+def check_clocks(job, window, phases, steps):
+    run_seconds = steps['run']['seconds']
+    need(window['runStepSeconds'] == run_seconds, 'Window duration disagrees with the retained run step')
+    need(job['seconds'] == epoch(job['completedAt']) - epoch(job['startedAt'])
+         and all(type(row['seconds']) is int and row['seconds'] >= 0 for row in job['steps'])
+         and sum(row['seconds'] for row in job['steps']) <= job['seconds'], 'Step or job duration disagrees with the job clock')
+    durations = [row['elapsedSeconds'] for row in phases if row['elapsedSeconds'] is not None]
+    need(all(type(value) in (int, float) and value >= 0 for value in durations)
+         and sum(durations) <= run_seconds + CLOCK_SLACK_SECONDS, 'Phase durations exceed the retained run step')
+    need(window['originalCommandSeconds'] == original_seconds(phases), 'Original command duration disagrees with the phases')
+
+
+def classify(derived):
+    job, window, phases = derived['job'], derived['window'], derived['phases']
+    steps = required_steps(job['steps'])
+    check_clocks(job, window, phases, steps)
+    run_seconds = steps['run']['seconds']
     originals = [row for row in phases if row['kind'] == 'original']
-    stopped = [row for row in originals if row['ran'] and row['timedOut'] and row['stoppedAtWindowEnd'] and row['observed']
-               and row['exitCode'] is not None and row.get('ownedCleanupComplete') is True]
-    need(bool(stopped) == bool(window['originalCommandExhausted']), 'Exhaustion claim disagrees with the original phases')
-    if not run_complete or [row['name'] for row in originals] != ORIGINAL_PHASES:
+    stops = [row for row in originals if row['stoppedAtWindowEnd'] is True]
+    need(window['originalCommandExhausted'] is bool(stops), 'Exhaustion claim disagrees with the original phases')
+    if (derived['runComplete'] is not True or [row['name'] for row in phases] != PHASES
+            or [row['kind'] for row in phases] != ['original', 'original', 'separate-facet', 'observation']
+            or derived['capture'].get('requiredEvidenceMissing') != []
+            or job['conclusion'] != 'success' or any(row['conclusion'] != 'success' for row in steps.values())
+            or job['seconds'] > window['jobBudgetMinutes'] * 60 or run_seconds > window['runStepLimitSeconds']):
         return 'defect'
-    if stopped:
-        reached = window['runStepSeconds'] + CLOCK_SLACK_SECONDS >= window['seconds']
-        return 'measured-exhaustion' if reached else 'defect'
-    if (job['conclusion'] == 'success' and job['seconds'] <= window['jobBudgetMinutes'] * 60
-            and window['runStepSeconds'] <= window['runStepLimitSeconds'] and evidence_retained
-            and all(row['ran'] and row['observed'] and row['exitCode'] == 0 and not row['timedOut'] for row in originals)):
+
+    ran = [row for row in phases if row['ran'] is True]
+    if any(row['observed'] is not True or row['ownedCleanupComplete'] is not True or type(row['exitCode']) is not int
+           or row['elapsedSeconds'] is None for row in ran):
+        return 'defect'
+    if stops:
+        stop = stops[0]
+        index = phases.index(stop)
+        if (len(stops) == 1 and stop['ran'] is True and stop['timedOut'] is True
+                and all(row['ran'] is True and row['exitCode'] == 0 and row['timedOut'] is False for row in phases[:index])
+                and all(row['ran'] is False and row['reason'] == 'window-exhausted' for row in phases[index + 1:])
+                and 'phaseSnapshots' not in derived['capture']['captureErrors']
+                and run_seconds + CLOCK_SLACK_SECONDS >= window['seconds']):
+            return 'measured-exhaustion'
+        return 'defect'
+
+    pack, signatures = phases[2:]
+    if (derived['buildEvidenceRetained'] and window['originalCommandSeconds'] <= window['seconds'] + CLOCK_SLACK_SECONDS
+            and all(row['ran'] is True and row['exitCode'] == 0 and row['timedOut'] is False for row in originals)
+            and (pack['ran'] is True or (pack['ran'] is False and pack['reason'] == 'default-pipeline-produced-the-package'))
+            and signatures['ran'] is True):
         return 'source-built'
     return 'defect'
 
@@ -214,17 +261,21 @@ def derive_job(jobs, run, attempt, head, profile):
     need(job['head_sha'] == head and job['status'] == 'completed', 'Job is not the completed run at the head')
     need(job['labels'] == [profile['runner']], 'Job ran on another runner label')
     steps = []
+    previous_end = epoch(job['started_at'])
+    job_end = epoch(job['completed_at'])
     for step in job['steps']:
+        start, end = epoch(step['started_at']), epoch(step['completed_at'])
+        need(previous_end <= start <= end <= job_end, 'Step timestamps disagree with the job clock: ' + step['name'])
+        previous_end = end
         steps.append({'step': step['name'], 'conclusion': step['conclusion'],
-                      'seconds': epoch(step['completed_at']) - epoch(step['started_at'])})
-    by_name = {row['step']: row for row in steps}
+                      'seconds': end - start})
+    named = required_steps(steps)
     budget = profile['budget']
     limits = {'controls': budget['preparationStepMinutes']['controls'], 'prepare': budget['preparationStepMinutes']['prepare'],
               'run': budget['runStepMinutes'], 'capture': budget['finalizationStepMinutes']['capture'],
               'cleanup': budget['finalizationStepMinutes']['cleanup']}
     for key, name in STEPS.items():
-        need(name in by_name, 'Job lacks the step: ' + name)
-        need(by_name[name]['seconds'] <= limits[key] * 60, 'Step exceeded its declared minutes: ' + name)
+        need(named[key]['seconds'] <= limits[key] * 60, 'Step exceeded its declared minutes: ' + name)
     return {'id': job['id'], 'run': job['run_id'], 'attempt': job['run_attempt'], 'head': job['head_sha'], 'runner': job['runner_name'], 'label': job['labels'][0], 'conclusion': job['conclusion'],
             'startedAt': job['started_at'], 'completedAt': job['completed_at'],
             'seconds': epoch(job['completed_at']) - epoch(job['started_at']), 'steps': steps}
@@ -265,6 +316,15 @@ def derive(arguments):
         if row['ran']:
             # verify-capture checked logs/<phase>.log; read that file and no other.
             need(row['log']['file'] == row['name'] + '.log', 'Phase log is not at its verified path: ' + row['name'])
+            if row.get('stoppedAtWindowEnd') is True:
+                # The carrier gives each command the time left after earlier commands and their cleanup.
+                timeout = row.get('timeoutSeconds')
+                elapsed = row.get('elapsedSeconds')
+                need(type(timeout) in (int, float) and 0 <= timeout <= window and type(elapsed) in (int, float)
+                     and elapsed + CLOCK_SLACK_SECONDS >= timeout, 'Stopped phase did not reach its allotted timeout')
+            if row['kind'] != 'observation' and row.get('observed') is True:
+                need((row.get('outputsAfter') or {}).get('file') == 'snapshots/' + row['name'] + '.json',
+                     'Observed phase lacks its verified output snapshot: ' + row['name'])
             logs[row['name']] = (capture / 'logs' / (row['name'] + '.log')).read_text(encoding='utf-8', errors='replace')
         phases.append(phase)
     names = [row['name'] for row in phases]
@@ -349,11 +409,11 @@ def derive(arguments):
         'job': job,
         'window': {'seconds': window, 'runStepSeconds': run_step['seconds'], 'runStepLimitSeconds': run_step_limit,
                    'jobBudgetMinutes': budget_minutes,
-                   'originalCommandSeconds': round(sum(row['elapsedSeconds'] or 0 for row in phases if row['kind'] == 'original'), 3),
+                   'originalCommandSeconds': original_seconds(phases),
                    'originalCommandExhausted': run_record['originalCommandExhausted']},
         'capture': {'members': verified['members'], 'manifestSha256': sha256((capture / 'manifest.json').read_bytes()),
                     'receiptSha256': sha256((capture / 'receipt.json').read_bytes()), 'captureErrors': verified['captureErrors'],
-                    'requiredEvidenceMissing': run_record['requiredEvidenceMissing']},
+                    'requiredEvidenceMissing': run_record.get('requiredEvidenceMissing')},
         'host': {k: host[k] for k in ('ImageOS', 'ImageVersion', 'platform', 'python')},
         'sdk': {'version': sdk['version'], 'rid': sdk['rid'], 'sha256': sdk['sha256'], 'listedSdks': prepared['sdk']['listedSdks'],
                 'listedRuntimes': prepared['listedRuntimes'], 'admittedImageDirectories': len(prepared['imageRuntimes'])},
@@ -385,7 +445,7 @@ def derive(arguments):
         'compileOutputs': len(receipt.get('compileOutputs') or []),
     }
     derived['buildEvidenceRetained'] = build_evidence_retained(derived)
-    derived['classification'] = classify(job, phases, derived['window'], run_complete, derived['buildEvidenceRetained'])
+    derived['classification'] = classify(derived)
     return derived
 
 
@@ -405,7 +465,6 @@ def check_record(record):
     job = derived['job']
     need(job['id'] == record['job'] and record['terminalState'] == 'completed' and record['conclusion'] == job['conclusion'],
          'Record run fields disagree with the derived job')
-    need(job['seconds'] == epoch(job['completedAt']) - epoch(job['startedAt']), 'Job duration disagrees with its clock')
     need(re.fullmatch(r'[0-9a-f]{40}', record.get('head') or '') is not None, 'Recorded head is not a commit id')
     need((job['run'], job['attempt'], job['head']) == (record['run'], record['attempt'], record['head'])
          and record['url'].endswith('/actions/runs/%d' % record['run'])
@@ -414,7 +473,7 @@ def check_record(record):
     names = [row['name'] for row in phases]
     need(names == PHASES if derived['runComplete'] else names == PHASES[:len(names)], 'Record phases differ from the carrier phases')
     need(derived['buildEvidenceRetained'] == build_evidence_retained(derived), 'Retained-evidence claim differs from its fields')
-    expected = classify(job, phases, derived['window'], derived['runComplete'], derived['buildEvidenceRetained'])
+    expected = classify(derived)
     need(derived['classification'] == expected, 'Classification disagrees with the derived outcomes')
     by_name = {name: {'ran': False, 'exitCode': None} for name in PHASES}
     by_name.update({row['name']: row for row in phases})
@@ -468,7 +527,6 @@ def check_record(record):
     notices = derived['notices']
     need(notices['checkoutLicense'] is not None or notices['checkoutLicenseIsRetainedWithCrlf'] is False,
          'Notice equality claim without a checkout license')
-    need(sum(row['seconds'] for row in job['steps']) <= job['seconds'] + len(job['steps']), 'Steps take longer than the job')
     return {'classification': derived['classification'], 'jobSeconds': job['seconds'], 'testsPassed': tests['passed'],
             'testsFailed': tests['failed'], 'allStagesCompleted': pipeline['allStagesCompleted'],
             'generatedDocumentsMatched': documents['matchedProjects'],

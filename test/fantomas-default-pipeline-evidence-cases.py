@@ -24,6 +24,17 @@ _spec.loader.exec_module(evidence)
 BASE = json.loads(RECORD.read_text())
 
 
+def set_clocks(derived, step_seconds, job_seconds=None):
+    """Keep the other job steps and their overhead as observed."""
+    job = derived['job']
+    run_step = next(row for row in job['steps'] if row['step'] == evidence.STEPS['run'])
+    if job_seconds is None:
+        job_seconds = job['seconds'] - run_step['seconds'] + step_seconds
+    run_step['seconds'] = derived['window']['runStepSeconds'] = step_seconds
+    job['seconds'] = job_seconds
+    job['completedAt'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(evidence.epoch(job['startedAt']) + job_seconds))
+
+
 class Record(unittest.TestCase):
     def refuses(self, change, message):
         record = copy.deepcopy(BASE)
@@ -54,7 +65,7 @@ class Record(unittest.TestCase):
         self.refuses(lambda r: r['derived'].__setitem__('classification', 'measured-exhaustion'), 'Classification disagrees')
         self.refuses(lambda r: self.phase(r, 'default-pipeline').__setitem__('exitCode', 1), 'Classification disagrees')
         self.refuses(lambda r: self.phase(r, 'init').__setitem__('timedOut', True), 'Classification disagrees')
-        self.refuses(lambda r: r['derived']['window'].__setitem__('runStepSeconds', 235 * 60 + 1), 'Classification disagrees')
+        self.refuses(lambda r: r['derived']['window'].__setitem__('runStepSeconds', 13860), 'run step')
 
     def test_a_job_clock_or_identity_that_disagrees_is_refused(self):
         self.refuses(lambda r: r['derived']['job'].__setitem__('seconds', 5540), 'duration')
@@ -74,8 +85,36 @@ class Record(unittest.TestCase):
 
     def test_near_miss_a_run_step_past_the_command_window_but_inside_its_limit_holds(self):
         record = copy.deepcopy(BASE)
-        record['derived']['window']['runStepSeconds'] = 13920
+        set_clocks(record['derived'], 13920)
         self.assertEqual(evidence.check_record(record)['classification'], 'source-built')
+
+    def test_a_missing_or_ambiguous_run_step_cannot_supply_a_duration(self):
+        for how in ('missing', 'duplicate'):
+            def change(record):
+                steps = record['derived']['job']['steps']
+                run = next(row for row in steps if row['step'] == evidence.STEPS['run'])
+                if how == 'missing':
+                    steps.remove(run)
+                else:
+                    steps.append(run.copy())
+            with self.subTest(how):
+                self.refuses(change, 'unique step')
+
+    def test_phase_and_job_measurements_must_support_the_window(self):
+        self.refuses(lambda r: set_clocks(r['derived'], 13860, 554), 'job clock')
+        self.refuses(lambda r: set_clocks(r['derived'], 30), 'Phase durations')
+        self.refuses(lambda r: r['derived']['window'].__setitem__('originalCommandSeconds', 13860), 'Original command duration')
+
+    def test_completed_record_needs_required_evidence_and_owned_cleanup(self):
+        for missing in (['package-signatures'], None):
+            with self.subTest(missing=missing):
+                self.refuses(lambda r: r['derived']['capture'].update(requiredEvidenceMissing=missing), 'Retained-evidence claim')
+        for name in ('init', 'default-pipeline', 'package-signatures'):
+            for field in ('ownedCleanupComplete', 'observed'):
+                with self.subTest(name=name, field=field):
+                    self.refuses(lambda r: self.phase(r, name).update({field: False}), 'Classification disagrees')
+        self.refuses(lambda r: self.phase(r, 'package-signatures').update(ran=False, reason='input-absent'),
+                     'Classification disagrees')
 
     def test_retained_evidence_attribution_and_identity_are_rechecked(self):
         self.refuses(lambda r: r['derived']['capture'].__setitem__('captureErrors', ['compileOutputs']), 'Retained-evidence claim')
@@ -160,70 +199,80 @@ class Readers(unittest.TestCase):
 
 
 class Classification(unittest.TestCase):
-    JOB = {'conclusion': 'success', 'seconds': 554}
+    def completed(self, step_seconds=314, job_seconds=None):
+        d = copy.deepcopy(BASE['derived'])
+        set_clocks(d, step_seconds, job_seconds)
+        return d
 
-    def window(self, **change):
-        value = {'seconds': 13860, 'runStepSeconds': 314, 'runStepLimitSeconds': 235 * 60, 'jobBudgetMinutes': 300,
-                 'originalCommandExhausted': False}
-        value.update(change)
-        return value
+    def stopped(self, step_seconds, job_seconds=None):
+        d = self.completed(step_seconds, job_seconds)
+        window = d['window']
+        init, pipeline, *remaining = d['phases']
+        command_seconds = min(step_seconds, window['seconds'])
+        pipeline.update(timedOut=True, stoppedAtWindowEnd=True, exitCode=1, elapsedSeconds=command_seconds - init['elapsedSeconds'])
+        for row in remaining:
+            row.update(ran=False, reason='window-exhausted', observed=None, ownedCleanupComplete=None,
+                       exitCode=None, timedOut=None, stoppedAtWindowEnd=None, elapsedSeconds=None)
+        window.update(originalCommandSeconds=command_seconds, originalCommandExhausted=True)
+        d['buildEvidenceRetained'] = False
+        return d
 
-    def phases(self, **change):
-        rows = [{'name': 'init', 'kind': 'original', 'ran': True, 'observed': True, 'exitCode': 0, 'timedOut': False,
-                 'stoppedAtWindowEnd': False, 'ownedCleanupComplete': True},
-                {'name': 'default-pipeline', 'kind': 'original', 'ran': True, 'observed': True, 'exitCode': 0, 'timedOut': False,
-                 'stoppedAtWindowEnd': False, 'ownedCleanupComplete': True},
-                {'name': 'separate-pack', 'kind': 'separate-facet', 'ran': False},
-                {'name': 'package-signatures', 'kind': 'observation', 'ran': True, 'observed': True, 'exitCode': 0, 'timedOut': False,
-                 'stoppedAtWindowEnd': False}]
-        rows[1].update(change)
-        return rows
+    def test_source_build_with_teardown_at_the_step_and_job_limits(self):
+        for step, job, expected in ((13860, 15000, 'source-built'), (14100, 18000, 'source-built'),
+                                    (14101, 18000, 'defect'), (14100, 18001, 'defect')):
+            with self.subTest(step=step, job=job):
+                self.assertEqual(evidence.classify(self.completed(step, job)), expected)
 
-    def stopped(self):
-        return self.phases(timedOut=True, stoppedAtWindowEnd=True, exitCode=1)
+    def test_exhaustion_at_the_slack_step_and_job_limits(self):
+        for step, job, expected in ((13854, 15000, 'defect'), (13855, 15000, 'measured-exhaustion'),
+                                    (13860, 15000, 'measured-exhaustion'), (14100, 18000, 'measured-exhaustion'),
+                                    (14101, 18000, 'defect'), (14100, 18001, 'defect')):
+            with self.subTest(step=step, job=job):
+                self.assertEqual(evidence.classify(self.stopped(step, job)), expected)
 
-    def test_a_completed_original_with_its_evidence_is_a_source_build(self):
-        self.assertEqual(evidence.classify(self.JOB, self.phases(), self.window(), True, True), 'source-built')
+    def test_a_short_step_and_job_do_not_confirm_a_claimed_cutoff(self):
+        d = self.stopped(314, 554)
+        self.assertEqual(evidence.classify(d), 'defect')
+        d['window']['runStepSeconds'] = 13860
+        with self.assertRaisesRegex(evidence.Refusal, 'run step'):
+            evidence.classify(d)
 
-    def test_near_miss_a_run_step_past_the_command_window_but_inside_its_limit_is_a_source_build(self):
-        self.assertEqual(evidence.classify(self.JOB, self.phases(), self.window(runStepSeconds=13920), True, True), 'source-built')
+    def test_cutoff_needs_confirmed_cleanup_and_no_missing_required_evidence(self):
+        for name in ('init', 'default-pipeline'):
+            d = self.stopped(13860)
+            next(row for row in d['phases'] if row['name'] == name)['ownedCleanupComplete'] = False
+            self.assertEqual(evidence.classify(d), 'defect')
+        d = self.stopped(13860)
+        d['capture']['requiredEvidenceMissing'] = ['init']
+        self.assertEqual(evidence.classify(d), 'defect')
 
-    def test_completion_without_retained_evidence_or_a_whole_run_is_a_defect(self):
-        self.assertEqual(evidence.classify(self.JOB, self.phases(), self.window(), True, False), 'defect')
-        self.assertEqual(evidence.classify(self.JOB, self.phases(), self.window(), False, True), 'defect')
-
-    def test_an_observed_window_stop_the_clock_confirms_is_measured_exhaustion(self):
-        window = self.window(runStepSeconds=13860, originalCommandExhausted=True)
-        self.assertEqual(evidence.classify(self.JOB, self.stopped(), window, True, False), 'measured-exhaustion')
-        self.assertEqual(evidence.classify(self.JOB, self.stopped(), dict(window, runStepSeconds=13855), True, False),
-                         'measured-exhaustion')
-
-    def test_a_stop_flag_the_clock_contradicts_is_a_defect(self):
-        window = self.window(runStepSeconds=59, originalCommandExhausted=True)
-        self.assertEqual(evidence.classify(self.JOB, self.stopped(), window, True, False), 'defect')
-        self.assertEqual(evidence.classify(self.JOB, self.stopped(), dict(window, runStepSeconds=13854), True, False), 'defect')
-
-    def test_a_stop_without_completed_cleanup_is_not_a_stop(self):
-        phases = self.phases(timedOut=True, stoppedAtWindowEnd=True, exitCode=1, ownedCleanupComplete=False)
-        self.assertEqual(evidence.classify(self.JOB, phases, self.window(runStepSeconds=13860), True, False), 'defect')
-
-    def test_an_exhaustion_claim_needs_its_stop_and_a_stop_needs_its_claim(self):
+    def test_a_stop_requires_the_exhaustion_claim(self):
+        d = self.stopped(13860)
+        d['window']['originalCommandExhausted'] = False
         with self.assertRaisesRegex(evidence.Refusal, 'Exhaustion claim'):
-            evidence.classify(self.JOB, self.phases(), self.window(originalCommandExhausted=True), True, True)
-        with self.assertRaisesRegex(evidence.Refusal, 'Exhaustion claim'):
-            evidence.classify(self.JOB, self.stopped(), self.window(runStepSeconds=13860), True, False)
+            evidence.classify(d)
 
-    def test_a_missing_original_is_a_defect(self):
-        self.assertEqual(evidence.classify(self.JOB, self.phases()[1:], self.window(), True, True), 'defect')
+    def test_an_observed_fallback_still_needs_cleanup(self):
+        d = self.completed()
+        pack = d['phases'][2]
+        pack.update(ran=True, reason=None, observed=True, ownedCleanupComplete=True, exitCode=0, timedOut=False, elapsedSeconds=0.1)
+        self.assertEqual(evidence.classify(d), 'source-built')
+        pack['ownedCleanupComplete'] = False
+        self.assertEqual(evidence.classify(d), 'defect')
 
-    def test_everything_else_is_a_defect_never_a_build(self):
-        for job, phases, window in ((self.JOB, self.phases(exitCode=1), self.window()),
-                                    (self.JOB, self.phases(observed=False), self.window()),
-                                    (self.JOB, self.phases(ran=False), self.window()),
-                                    (dict(self.JOB, seconds=18001), self.phases(), self.window()),
-                                    (dict(self.JOB, conclusion='failure'), self.phases(), self.window()),
-                                    (self.JOB, self.phases(), self.window(runStepSeconds=235 * 60 + 1))):
-            self.assertEqual(evidence.classify(job, phases, window, True, True), 'defect')
+    def test_no_later_phase_can_run_after_a_confirmed_stop(self):
+        d = self.stopped(13860)
+        d['phases'][-1] = self.completed()['phases'][-1]
+        self.assertEqual(evidence.classify(d), 'defect')
+
+    def test_failed_or_unobserved_runs_and_unretained_builds_are_defects(self):
+        for edit in (lambda d: d.update(runComplete=False), lambda d: d.update(buildEvidenceRetained=False),
+                     lambda d: d['phases'][1].update(exitCode=1), lambda d: d['phases'][0].update(observed=False),
+                     lambda d: d['job'].update(conclusion='failure'),
+                     lambda d: next(s for s in d['job']['steps'] if s['step'] == evidence.STEPS['cleanup']).update(conclusion='failure')):
+            d = self.completed()
+            edit(d)
+            self.assertEqual(evidence.classify(d), 'defect')
 
 
 class RepositoryHead(unittest.TestCase):
@@ -288,6 +337,11 @@ class Derive(unittest.TestCase):
             row.update({'exitCode': 0, 'timedOut': False, 'stoppedAtWindowEnd': False, 'observed': True, 'ownedCleanupComplete': True,
                         'elapsedSeconds': 1.5, 'lingeringCount': 0, 'lingeringAtExit': [],
                         'log': {'file': path.name, **self.controller.file_identity(path)}})
+            if kind != 'observation':
+                snapshot = self.work / 'snapshots' / (name + '.json')
+                snapshot.parent.mkdir(exist_ok=True)
+                snapshot.write_text(json.dumps(self.controller.output_snapshot(self.source, self.profile['limits'])))
+                row['outputsAfter'] = {'file': 'snapshots/' + snapshot.name, **self.controller.file_identity(snapshot)}
         row.update(fields)
         return row
 
@@ -318,15 +372,18 @@ class Derive(unittest.TestCase):
                     os.environ.pop(key, None)
                 else:
                     os.environ[key] = value
-        steps = [{'name': 'Set up job', 'conclusion': 'success', 'started_at': '2026-12-07T08:00:00Z', 'completed_at': '2026-12-07T08:00:01Z'}]
-        for name in evidence.STEPS.values():
-            end = '2026-12-07T08:01:00Z'
-            if name == evidence.STEPS['run']:
-                end = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(evidence.epoch('2026-12-07T08:00:01Z') + run_seconds))
-            steps.append({'name': name, 'conclusion': 'success', 'started_at': '2026-12-07T08:00:01Z', 'completed_at': end})
+        started = evidence.epoch('2026-12-07T08:00:00Z')
+        def stamp(seconds):
+            return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(started + seconds))
+        elapsed = 0
+        steps = []
+        for name in ('Set up job', *evidence.STEPS.values()):
+            end = elapsed + (run_seconds if name == evidence.STEPS['run'] else 1)
+            steps.append({'name': name, 'conclusion': 'success', 'started_at': stamp(elapsed), 'completed_at': stamp(end)})
+            elapsed = end
         jobs = {'jobs': [{'id': 9, 'run_id': 137, 'run_attempt': 1, 'head_sha': 'a' * 40, 'status': 'completed', 'conclusion': 'success',
-                          'labels': [self.profile['runner']], 'runner_name': 'synthetic', 'started_at': '2026-12-07T08:00:00Z',
-                          'completed_at': '2026-12-07T12:10:00Z', 'steps': steps}]}
+                          'labels': [self.profile['runner']], 'runner_name': 'synthetic', 'started_at': stamp(0),
+                          'completed_at': stamp(elapsed), 'steps': steps}]}
         (self.root / 'jobs.json').write_text(json.dumps(jobs))
 
     def derive(self):
@@ -339,7 +396,8 @@ class Derive(unittest.TestCase):
     INIT_DONE = '── STAGE #0 Download FCS files finished. 440ms. ──\nPIPELINE Init is finished in 446 ms\n'
 
     def stopped_init(self, run_seconds):
-        self.build([self.phase('init', 'original', 'Run PIPELINE Init.\n', exitCode=1, timedOut=True, stoppedAtWindowEnd=True),
+        self.build([self.phase('init', 'original', 'Run PIPELINE Init.\n', exitCode=1, timedOut=True, stoppedAtWindowEnd=True,
+                               elapsedSeconds=run_seconds, timeoutSeconds=run_seconds),
                     self.phase('default-pipeline', 'original'), self.phase('separate-pack', 'separate-facet'),
                     self.phase('package-signatures', 'observation')], exhausted=True, run_seconds=run_seconds)
         return self.derive()
@@ -398,6 +456,28 @@ class Derive(unittest.TestCase):
             if row['path'] == 'receipt.json':
                 row.update(self.controller.file_identity(capture / 'receipt.json'))
         (capture / 'manifest.json').write_text(json.dumps(manifest))
+
+    def test_a_long_step_with_a_short_command_does_not_confirm_its_timeout(self):
+        self.stopped_init(13860)
+        self.retouch_receipt(lambda receipt: receipt['run']['phases'][0].update(elapsedSeconds=314))
+        with self.assertRaisesRegex(evidence.Refusal, 'allotted timeout'):
+            self.derive()
+
+    def test_an_observed_stop_needs_its_own_snapshot(self):
+        self.stopped_init(13860)
+        self.retouch_receipt(lambda receipt: receipt['run']['phases'][0].pop('outputsAfter'))
+        with self.assertRaisesRegex(evidence.Refusal, 'verified output snapshot'):
+            self.derive()
+
+    def test_an_exhausted_run_step_must_be_inside_the_job(self):
+        self.stopped_init(13860)
+        path = self.root / 'jobs.json'
+        jobs = json.loads(path.read_text())
+        job = jobs['jobs'][0]
+        job['completed_at'] = job['steps'][0]['completed_at']
+        path.write_text(json.dumps(jobs))
+        with self.assertRaisesRegex(evidence.Refusal, 'job clock'):
+            self.derive()
 
     def test_a_phase_log_selector_other_than_the_verified_file_is_refused(self):
         self.build([self.phase('init', 'original', self.INIT_DONE), self.phase('default-pipeline', 'original'),
