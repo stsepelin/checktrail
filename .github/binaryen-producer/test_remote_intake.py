@@ -1,5 +1,5 @@
 """Eight-root synthetic API/archive controls. No real network or upstream code."""
-import copy,datetime,gzip,hashlib,io,json,os,signal,subprocess,sys,tarfile,tempfile,unittest
+import copy,datetime,email.message,gzip,hashlib,io,json,os,signal,socket,subprocess,sys,tarfile,tempfile,unittest,urllib.request,urllib.response
 from pathlib import Path
 from unittest import mock
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -13,8 +13,8 @@ class Response:
  def __enter__(self):return self
  def __exit__(self,*args):self.stream.close()
 class Opener:
- def __init__(self,bodies):self.bodies=bodies;self.calls=[]
- def open(self,request,timeout):self.calls.append(request.full_url);return Response(request.full_url,self.bodies[request.full_url])
+ def __init__(self,bodies):self.bodies=bodies;self.calls=[];self.headers=[]
+ def open(self,request,timeout):self.calls.append(request.full_url);self.headers.append(dict(request.header_items()));return Response(request.full_url,self.bodies[request.full_url])
 
 def tree(leaves):
  structure={}
@@ -117,5 +117,79 @@ class Controls(unittest.TestCase):
   self.assertEqual(r.supervise('selection.json',out,runner=runner,clock=lambda:next(values)),0)
   path.write_text(json.dumps({**valid,'sources':7}));values=iter([0,1,2])
   with self.assertRaisesRegex(ValueError,'without complete selected custody'):r.supervise('selection.json',out,runner=runner,clock=lambda:next(values))
+
+TOKEN='ghs_Synthetic137ReadOnlyJobToken'
+
+class TokenScope(unittest.TestCase):
+ """The job token reaches api.github.com metadata requests and nothing else."""
+ def setUp(self):
+  self.temp=tempfile.TemporaryDirectory(prefix='synthetic-',dir=Path(__file__).parent);self.root=Path(self.temp.name)
+  for name in ['create_connection','socket']:
+   patch=mock.patch.object(socket,name,side_effect=AssertionError('Real network forbidden in synthetic controls'));patch.start();self.addCleanup(patch.stop)
+ def tearDown(self):self.temp.cleanup()
+ def test_token_is_sent_only_to_the_metadata_host_and_never_retained(self):
+  policy,body,bodies=fixture();opener=Opener(bodies);out=self.root/'out'
+  result=r.run(policy,body,out,opener,token=TOKEN)
+  self.assertEqual(result['state'],'eight-root-custody-verified-not-producer-complete')
+  for url,headers in zip(opener.calls,opener.headers):
+   host=m.urllib.parse.urlsplit(url).netloc
+   with self.subTest(url=url):
+    if host=='api.github.com':self.assertEqual(headers.get('Authorization'),'Bearer '+TOKEN)
+    else:self.assertEqual(host,'codeload.github.com');self.assertNotIn('Authorization',headers)
+  self.assertEqual(result['apiAuthentication'],{'scheme':'bearer-token','authenticatedRequests':16,'unauthenticatedRequests':8,'tokenRetained':False})
+  self.assertEqual(json.loads((out/'INTAKE.json').read_bytes())['apiAuthentication']['authenticatedRequests'],16)
+  for path in out.rglob('*'):
+   if path.is_file():self.assertNotIn(TOKEN.encode(),path.read_bytes(),str(path))
+ def test_without_a_token_no_request_carries_authorization(self):
+  policy,body,bodies=fixture();opener=Opener(bodies);result=r.run(policy,body,self.root/'out',opener)
+  self.assertTrue(all('Authorization' not in h for h in opener.headers))
+  self.assertEqual(result['apiAuthentication'],{'scheme':'none','authenticatedRequests':0,'unauthenticatedRequests':24,'tokenRetained':False})
+ def test_malformed_token_refuses_before_any_request_and_keeps_a_receipt(self):
+  policy,body,bodies=fixture()
+  for token in ['short','ghs_'+'a'*30+'\nX-Injected: 1','ghs_ '+'a'*30,'']:
+   opener=Opener(bodies);out=self.root/('out-'+str(len(token)))
+   with self.subTest(token=token):
+    with self.assertRaisesRegex(ValueError,'Malformed API token'):r.run(policy,body,out,opener,token=token)
+    self.assertEqual(opener.calls,[])
+    receipt=json.loads((out/'INTAKE.json').read_bytes())
+    self.assertEqual((receipt['state'],receipt['failure'],receipt['actualRequestsAndBytes']['requests']),('incomplete','ValueError: Malformed API token',0))
+    if token:self.assertNotIn(token.encode(),(out/'INTAKE.json').read_bytes())
+ def test_worker_hands_the_environment_token_to_the_first_metadata_request(self):
+  policy,body,bodies=fixture();opener=Opener(bodies)
+  with mock.patch.object(r,'load_selection',return_value=(policy,body)),mock.patch.object(m,'opener_chain',return_value=opener),mock.patch.dict(os.environ,{'CHECKTRAIL_GITHUB_API_TOKEN':TOKEN}):
+   result=r.worker('synthetic-selection.json',self.root/'out')
+  self.assertTrue(opener.calls[0].startswith('https://api.github.com/'));self.assertEqual(opener.headers[0].get('Authorization'),'Bearer '+TOKEN)
+  self.assertEqual(result['apiAuthentication']['authenticatedRequests'],16)
+ def test_worker_refuses_a_set_but_empty_token_and_stamps_its_run(self):
+  policy,body,bodies=fixture();opener=Opener(bodies);out=self.root/'out'
+  with mock.patch.object(r,'load_selection',return_value=(policy,body)),mock.patch.object(m,'opener_chain',return_value=opener),mock.patch.dict(os.environ,{'CHECKTRAIL_GITHUB_API_TOKEN':'','GITHUB_RUN_ID':'137','GITHUB_RUN_ATTEMPT':'2'}):
+   with self.assertRaisesRegex(ValueError,'Malformed API token'):r.worker('synthetic-selection.json',out)
+  self.assertEqual(opener.calls,[]);receipt=json.loads((out/'INTAKE.json').read_bytes())
+  self.assertEqual(receipt['githubRun'],{'runId':137,'runAttempt':2});self.assertEqual(receipt['state'],'incomplete')
+ def redirecting(self):
+  seen=[]
+  class Fake(urllib.request.HTTPSHandler):
+   def https_open(self,req):
+    seen.append((req.full_url,dict(req.header_items())));headers=email.message.Message()
+    if req.host=='api.github.com':
+     headers['Location']='https://collector.example/metadata';headers['Content-Length']='0';code,msg,body=302,'Found',b''
+    else:headers['Content-Length']='2';code,msg,body=200,'OK',b'{}'
+    response=urllib.response.addinfourl(io.BytesIO(body),headers,req.full_url,code);response.msg=msg;return response
+  url='https://api.github.com/repos/synthetic/source/git/commits/'+'1'*40
+  store=m.Store(self.root/('store-'+str(len(list(self.root.iterdir())))));budget=m.Budget(r.LIMITS);store.budget=budget
+  return Fake,seen,url,store,budget
+ def test_production_chain_refuses_a_redirect_so_no_other_host_is_contacted(self):
+  Fake,seen,url,store,budget=self.redirecting()
+  client=m.Client(store,budget,{url},m.opener_chain(Fake()),TOKEN)
+  with self.assertRaisesRegex(ValueError,'Redirect refused'):client.get(url,'commit')
+  self.assertEqual([u for u,_ in seen],[url]);self.assertEqual(seen[0][1].get('Authorization'),'Bearer '+TOKEN)
+ def test_a_redirect_following_chain_still_strips_the_token_from_another_host(self):
+  Fake,seen,url,store,budget=self.redirecting()
+  # Near miss: even an opener that follows redirects must not carry the token on.
+  following=urllib.request.build_opener(urllib.request.ProxyHandler({}),Fake(),urllib.request.HTTPRedirectHandler())
+  client=m.Client(store,budget,{url},following,TOKEN)
+  with self.assertRaisesRegex(ValueError,'Unexpected HTTP identity'):client.get(url,'commit')
+  self.assertEqual([u for u,_ in seen],[url,'https://collector.example/metadata'])
+  self.assertEqual(seen[0][1].get('Authorization'),'Bearer '+TOKEN);self.assertNotIn('Authorization',seen[1][1])
 
 if __name__=='__main__':unittest.main(verbosity=2)
