@@ -582,6 +582,39 @@ class NativeTargets(unittest.TestCase):
         direct = next(row['argv'] for row in stages if row.get('target') == 'freebsd-x86')
         self.assertEqual(direct, ['script', '-qefc', 'make freebsd-x86', '/dev/null'])
 
+    def test_windows_targets_build_private_ducible_objects_and_helper(self):
+        self.profile = copy.deepcopy(PROFILES['producers']['jline-native'])
+        for image in self.profile['images']:
+            if image.get('wrapper'):
+                image['wrapperSha256'] = C.sha256_bytes(self.WRAPPER.encode())
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        commands = {s['target']: s['argv'][2] for s in stages if s.get('target')}
+        windows = ['win-x86', 'win-x86_64', 'win-arm64']
+        native = self.copy / 'native'
+        helper = native / 'target/ducible'
+        obj = helper / 'src/part.o'
+        binary = helper / 'ducible'
+        obj.parent.mkdir(parents=True)
+        obj.write_text('earlier')
+        binary.write_text('earlier')
+        neighbor = native / 'target/ducible-unrelated'
+        neighbor.write_text('keep')
+        (native / 'Makefile').write_text(
+            'linux-x86:\n\t@true\n'
+            + ' '.join(windows) + ': target/ducible/ducible\n\tcp $< $@\n'
+            'target/ducible/ducible: target/ducible/src/part.o\n\tcp $< $@\n'
+            'target/ducible/src/part.o:\n\tmkdir -p $(@D)\n\tprintf %s "$$IMAGE" > $@\n')
+        for target in ['linux-x86', *windows]:
+            with self.subTest(target=target):
+                subprocess.run(['/bin/sh', '-c', commands[target]], cwd=native,
+                               env={'IMAGE': target, 'PATH': os.defpath}, check=True, capture_output=True)
+                owner = 'earlier' if target == 'linux-x86' else target
+                self.assertEqual(obj.read_text(), owner)
+                self.assertEqual(binary.read_text(), owner)
+                self.assertEqual(neighbor.read_text(), 'keep')
+        for target in windows:
+            self.assertEqual((native / target).read_text(), target)
+
     def test_incomplete_teardown_stops_at_pull_wrapper_or_target_with_all_fifteen_rows(self):
         self.profile = copy.deepcopy(PROFILES['producers']['jline-native'])
         images = self.profile['images']

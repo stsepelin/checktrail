@@ -1,15 +1,14 @@
 # Gate A A09: Scala, JDK, JLine, ASM and component producers
 
-Status: **open; all four profiles dispatched once, JLine native awaiting its
-bounded retry.** This is the A09 work package of the
+Status: **open. JLine native used its bounded retry.** This is the A09 work package of the
 [Gate A closure plan](GATE-A-CLOSURE-PLAN.md#3-ordered-work-ledger) for the JVM rows
 J1–J8 of the [A02 reconciliation](GATE-A-A02-RECONCILIATION.md#jvm). The
 `scala-asm`, `jline` and `scala` profiles ran once each on 2026-12-07; their run
 records are written separately, and no row closes in this document. The first
 `jline-native` dispatch (run 47779230870) hit the controller defect described
 under its profile: it is kept as evidence of that defect, not as a measurement,
-and the next `jline-native` dispatch is its single bounded retry under plan
-section 5.5.
+and the bounded retry (run 48379181622) reproduced 14 published libraries.
+Its Windows x64 recipe stopped before installation.
 
 ## Rows and their paths
 
@@ -19,7 +18,7 @@ section 5.5.
 | J2  | scala-asm 9.9.0-scala-1    | Original `sbt` packaging in the `scala-asm` profile                    | Ran once (run 47778052079); its run record is written separately. Do not dispatch again.                                                                |
 | J3  | java-diff-utils 4.16       | Unchanged: scoped Temurin 8 facet, Zulu matrix open (R-JV3)            | Not touched by A09.                                                                                                                                     |
 | J4  | JLine 3.29.0 `jdk8` bundle | Original release build plus upstream CI tests in the `jline` profile   | Ran once (run 47778499759); its run record is written separately. Do not dispatch again.                                                                |
-| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | First dispatch (run 47779230870) was a controller defect, not a measurement. One bounded retry remains under plan section 5.5.                          |
+| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | Run 47779230870 matched 11 members. Retry 48379181622 matched 14. Windows x64 failed on the retry.                                                      |
 | J6  | Scala bundled fonts        | Data-only binding and attribution                                      | All 27 members classified, none unbound ([record](measurements/scala-font-attribution-2026-12-03.json)). Source Code Pro's notice reference stays open. |
 | J7  | Temurin 8u504-b01          | Retained source build; consumed binary joined by publisher signature   | R-JV2 join verified ([record](TEMURIN-PUBLISHER-ATTESTATION.md)). Notice reconciliation and child edges stay open.                                      |
 | J8  | Temurin 25.0.4+7 Alpine    | Retained source build; consumed binaries joined by publisher signature | R-JV8 archive pinned, R-JV2 join verified, `legal/` inventoried, work volume disposed. Notice reconciliation and child edges stay open.                 |
@@ -155,7 +154,11 @@ resolves to Docker. The first dispatch (run 47779230870) ran without this
 setting: four wrappers chose podman, which could not see the bound images and
 stopped at its interactive image prompt. That attempt is kept as a controller
 defect under plan section 5.5, not as a measurement. Outputs are compared with the 15
-members of the published JAR.
+members of the published JAR. On the bounded retry, Windows x64 reused the
+ducible host executable built by Windows x86. Its loader failed before the
+DLL could be installed. The controller now moves the complete generated
+`target/ducible` directory aside before each Windows target. The original
+recipe clones v1.2.2 and compiles the helper and its objects in that target's image.
 
 **scala (J1).** Recipe: scala/scala `.travis.yml` at `98f40d00`, job
 `publish (bootstrapped) to scala-integration or sonatype`: Travis `noble`,

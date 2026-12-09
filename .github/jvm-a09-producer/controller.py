@@ -968,7 +968,13 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
             if image.get('wrapper'):
                 # Keep the checked prerequisite and bypass the wrapper's per-user image override.
                 make += ['-o', image['wrapper'], 'DOCKCROSS_CONFIG=/dev/null']
-            row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', shlex.join(make + [target]), '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
+            command = shlex.join(make + [target])
+            if target in ('win-x86', 'win-x86_64', 'win-arm64'):
+                # Upstream builds the host helper and its objects in this checkout, inside each image.
+                command = ('test ! -L target && if [ -d target/ducible ]; then '
+                           'previous=$(mktemp -d target/ducible.previous.XXXXXXXX) && '
+                           'mv target/ducible "$previous/"; fi && ' + command)
+            row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', command, '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
             row['required'] = True; row['target'] = target; row['prebuiltRemovedBeforeRun'] = removed; stages.append(row)
             stop = stage_stop(row)
             if stop:
