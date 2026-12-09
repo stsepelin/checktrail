@@ -144,7 +144,14 @@ before its targets and removed after them. A dockcross wrapper names its image b
 tag, so the controller tags the pinned digest with that name, which makes the
 wrapper run the declared image, and records the tag's current registry digest.
 Each of the 15 Make targets runs under `script` to supply a terminal for
-interactive Docker commands. For the five dockcross targets, Make takes
+interactive Docker commands. The PTY shell uses `exec make`. At cutoff the
+controller checks the same direct child of `script` on both sides of the
+deadline through a pinned Linux process directory. The receipt binds the
+build UID, executable, arguments and process identity. A lingering PTY or
+unconfirmed Make identity leaves exhaustion uncredited. At a cutoff, the stage
+exit code belongs to the PTY wrapper. The receipt also records Make’s own
+exit code when the controller observes its kernel exit status before teardown.
+For the five dockcross targets, Make takes
 `-o <wrapper>` to retain the verified prerequisite and passes
 `DOCKCROSS_CONFIG=/dev/null` to bypass the per-user image override. The
 build environment sets `OCI_EXE=docker` because the 2024 dockcross wrappers

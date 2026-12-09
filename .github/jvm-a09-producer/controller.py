@@ -403,12 +403,29 @@ def expected_required(profile):
     return names
 
 
+def confirmed_make_cutoff(row):
+    proof = row.get('makeCutoff', {})
+    if not isinstance(proof, dict):
+        return False
+    argv = proof.get('argv')
+    if not isinstance(argv, list) or not all(isinstance(arg, str) for arg in argv):
+        return False
+    times = [proof.get(k) for k in ('liveBeforeMonotonic', 'deadlineMonotonic', 'liveAfterMonotonic')]
+    return (proof.get('state') == 'active-at-deadline' and proof.get('executable') == '/usr/bin/make'
+            and all(type(proof.get(k)) == int and proof[k] > 0 for k in ('wrapperPid', 'makePid', 'startTicks'))
+            and proof['makePid'] != proof['wrapperPid'] and type(proof.get('buildUid')) == int and proof['buildUid'] >= 0
+            and argv[:1] == ['make'] and argv[-1] == row['name'][len('target-'):]
+            and row.get('argv') == ['script', '-qefc', shlex.join(['exec'] + argv), '/dev/null']
+            and all(type(t) in (float, int) for t in times) and times[0] < times[1] <= times[2])
+
+
 def facet_outcomes(stages, outputs, window, expected):
     """Completion needs a successful row for every expected required stage.
 
     Exhaustion is only a required original command that was running when the
     window ended; a stage the window prevented from starting is not one."""
-    stopped = [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and s['required'] and s['started']]
+    stopped = [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and s['required'] and s['started']
+               and (not s['name'].startswith('target-') or confirmed_make_cutoff(s))]
     # A late observation on an optional stage leaves only that stage's outcome
     # inconclusive; on a required stage it credits neither completion nor exhaustion.
     inconclusive = [s['name'] for s in stages if s['stopReason'] == 'late-observation' and not s['required']]
@@ -720,6 +737,62 @@ class StageOutput:
         self.rows = {name: {k: v for k, v in row.items() if k != 'log'} for name, row in self.rows.items()}
 
 
+class PtyMakeCutoff:
+    """Observe script's direct exec'd Make child. A pinned proc directory never follows PID reuse."""
+    def __init__(self, command, uid, deadline):
+        self.argv = shlex.split(command)[1:]  # The PTY shell runs "exec make ...".
+        self.uid = uid
+        self.fd = None
+        self.record = {'argv': self.argv, 'deadlineMonotonic': deadline, 'state': 'unconfirmed'}
+
+    def close(self):
+        if self.fd is not None:
+            os.close(self.fd)
+
+    def sample(self, wrapper, deadline, clock):
+        if self.record['state'] in ('active-at-deadline', 'exited-before-deadline'):
+            return
+        began = clock()
+        after = began >= deadline
+        try:
+            if self.fd is None:
+                if after or not os.path.samefile('/proc/%d/exe' % wrapper, '/usr/bin/script'):
+                    return
+                children = pathlib.Path('/proc/%d/task/%d/children' % (wrapper, wrapper)).read_text().split()
+                if len(children) != 1:
+                    return
+                self.pid = int(children[0])
+                self.fd = os.open('/proc/%d' % self.pid, os.O_RDONLY | os.O_DIRECTORY)
+            proc = pathlib.Path('/proc/self/fd') / str(self.fd)
+            try:
+                fields = (proc / 'stat').read_bytes().rsplit(b') ', 1)[1].split()
+            except (FileNotFoundError, ProcessLookupError):
+                fields = []
+            ended = clock()
+            if not fields or fields[0] in (b'Z', b'X'):
+                if 'liveBeforeMonotonic' in self.record:
+                    self.record['exitObservedMonotonic'] = ended
+                    self.record['state'] = 'exited-before-deadline' if ended < deadline else 'exit-time-unconfirmed'
+                    if fields and fields[0] == b'Z':
+                        self.record['makeExitCode'] = os.waitstatus_to_exitcode(int(fields[49]))
+                return
+            if (int(fields[1]) != wrapper or int(fields[3]) != self.pid or os.fstat(self.fd).st_uid != self.uid
+                    or fields[0] not in (b'R', b'S', b'D') or not os.path.samefile(proc / 'exe', '/usr/bin/make')):
+                return
+            expected = b'\0'.join(os.fsencode(arg) for arg in self.argv) + b'\0'
+            with (proc / 'cmdline').open('rb') as f:
+                if f.read(len(expected) + 1) != expected:
+                    return
+            ended = clock()
+            if ended < deadline:
+                self.record.update(wrapperPid=wrapper, makePid=self.pid, buildUid=self.uid, executable='/usr/bin/make',
+                                   startTicks=int(fields[19]), liveBeforeMonotonic=ended)
+            elif after and 'liveBeforeMonotonic' in self.record:
+                self.record.update(state='active-at-deadline', liveAfterMonotonic=began)
+        except (OSError, ValueError, IndexError) as error:
+            self.record['observationError'] = type(error).__name__
+
+
 def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, extra_groups=None, identity=None, reap=None, clock=time.monotonic):
     row = {'name': stage, 'argv': argv, 'cwd': str(pathlib.Path(cwd).relative_to(marker['work'])), 'started': False,
            'exitCode': None, 'stopReason': None}
@@ -729,6 +802,8 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
     controller_directory(logs)
     output = StageOutput(logs, stage, budget['logBytesPerStream'])
     start = time.time(); mono = time.monotonic()
+    make = (PtyMakeCutoff(argv[2], marker['buildUid'], deadline)
+            if stage.startswith('target-') and argv[:2] == ['script', '-qefc'] and argv[2].startswith('exec make ') else None)
     try:
         account = {'user': marker['buildUid'], 'group': marker['buildGid'], 'extra_groups': list(extra_groups or [])} if identity is None else identity
         try:
@@ -742,11 +817,19 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
             if remaining <= 0:
                 row['stopReason'] = deadline_outcome(p.poll() is None)
                 break
+            wait = min(1.0, remaining)
+            if make:
+                make.sample(p.pid, deadline, clock)
+                # Resolve startup and the cutoff closely; keep the usual cadence during a long build.
+                if time.monotonic() - mono < 0.25 or remaining <= 0.25:
+                    wait = min(wait, 0.01)
+                else:
+                    wait = min(wait, remaining - 0.25)
             if output.open_streams():
-                output.pump(min(1.0, remaining)); exited = p.poll() is not None
+                output.pump(wait); exited = p.poll() is not None
             else:
                 try:
-                    p.wait(timeout=min(1.0, remaining)); exited = True
+                    p.wait(timeout=wait); exited = True
                 except subprocess.TimeoutExpired:
                     exited = False
             if exited:
@@ -756,6 +839,11 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
                 break
             if output.over_bound():
                 row['stopReason'] = 'log-bound'; break
+        if make and row['stopReason'] in ('window-exhausted', 'late-observation'):
+            make.sample(p.pid, deadline, clock)
+            make.record['wrapperRunningAtObservation'] = row['stopReason'] == 'window-exhausted'
+            row['makeCutoff'] = make.record
+            row['stopReason'] = 'window-exhausted' if confirmed_make_cutoff(row) else 'make-cutoff-unproven'
         row['cutoffAt'] = utc(time.time()) if row['stopReason'] else None
 
         def observe_cleanup(field, query, *args, **kwargs):
@@ -781,6 +869,8 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
         # A stream still open after teardown has a writer that the teardown left running.
         row['outputStreamsOpen'] = observe_cleanup('outputStreamsOpen', output.drain, OUTPUT_DRAIN_SECONDS)
     finally:
+        if make:
+            make.close()
         output.close()
     if row['stopReason'] is None and output.over_bound():
         row['stopReason'] = 'log-bound'
@@ -877,14 +967,14 @@ def stage_stop(row):
     # A primary cutoff (including log-bound) can coexist with a surviving process.
     if row.get('teardownIncomplete'):
         return 'teardown-incomplete'
-    if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
+    if row['stopReason'] in ('window-exhausted', 'make-cutoff-unproven', 'late-observation', 'teardown-incomplete'):
         return row['stopReason']
     return None
 
 
 def targets_after_stop(targets, row, stop):
     return not_run_targets(targets, row['name'] + ': ' + stop,
-                           'window-exhausted' if stop == 'window-exhausted' else 'not-run')
+                           'window-exhausted' if stop in ('window-exhausted', 'make-cutoff-unproven') else 'not-run')
 
 
 def record_image(work, name):
@@ -983,7 +1073,7 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
             if image.get('wrapper'):
                 # Keep the checked prerequisite and bypass the wrapper's per-user image override.
                 make += ['-o', image['wrapper'], 'DOCKCROSS_CONFIG=/dev/null']
-            row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', shlex.join(make + [target]), '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
+            row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', shlex.join(['exec'] + make + [target]), '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
             row['required'] = True; row['target'] = target; row['prebuiltRemovedBeforeRun'] = removed; stages.append(row)
             stop = stage_stop(row)
             if stop:

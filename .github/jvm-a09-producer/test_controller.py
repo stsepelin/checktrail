@@ -155,6 +155,14 @@ def stage(name, exit_code=0, stop=None, required=True, started=True):
     return {'name': name, 'exitCode': exit_code, 'stopReason': stop, 'required': required, 'started': started}
 
 
+def native_cutoff(target):
+    row = dict(stage('target-' + target, exit_code=-15, stop='window-exhausted'),
+               argv=['script', '-qefc', 'exec make ' + target, '/dev/null'])
+    proof = dict(state='active-at-deadline', argv=['make', target], executable='/usr/bin/make', makePid=12,
+                 wrapperPid=11, buildUid=1000, startTicks=10, liveBeforeMonotonic=19.9, deadlineMonotonic=20, liveAfterMonotonic=20.1)
+    return dict(row, makeCutoff=proof)
+
+
 def outputs(present=True, equal=False, size=4127, retained=True):
     return C.classify_outputs([{'path': 'a.jar', 'required': True, 'present': present, 'publisherByteEqual': equal, 'bytes': size, 'retained': retained}])
 
@@ -178,6 +186,19 @@ class Facets(unittest.TestCase):
     def test_window_cutoff_is_measured_exhaustion(self):
         f = C.facet_outcomes([stage('build', exit_code=-15, stop='window-exhausted')], outputs(present=False), WINDOW, EXPECTED)
         self.assertTrue(f['measuredBudgetExhaustion']); self.assertFalse(f['sourceBuildFacet'])
+
+    def test_native_cutoff_needs_the_selected_make_identity_on_both_sides_of_the_deadline(self):
+        target = 'linux-arm'
+        row = native_cutoff(target)
+        proof = row['makeCutoff']
+        for record, credit in [(proof, True), ({}, False), (None, False), (dict(proof, argv=None), False),
+                               (dict(proof, liveBeforeMonotonic=20), False),
+                               (dict(proof, liveAfterMonotonic=19.99), False), (dict(proof, argv=['make', 'win-x86']), False),
+                               (dict(proof, executable='/usr/bin/script'), False), (dict(proof, state='exit-time-unconfirmed'), False)]:
+            with self.subTest(record=record):
+                f = C.facet_outcomes([dict(row, makeCutoff=record)], outputs(False), WINDOW, [row['name']])
+                self.assertEqual(f['measuredBudgetExhaustion'], credit)
+                self.assertFalse(f['sourceBuildFacet'])
 
     def test_optional_stage_cutoff_is_not_exhaustion(self):
         f = C.facet_outcomes([stage('build'), stage('tests', exit_code=-15, stop='window-exhausted', required=False)], outputs(), WINDOW, EXPECTED)
@@ -267,8 +288,9 @@ class Facets(unittest.TestCase):
 
     def test_controller_refused_target_blocks_a_later_cutoff_from_counting(self):
         rows = [stage('download-includes'), stage('target-linux-x86', exit_code=None, stop='not-run', started=False),
-                stage('target-freebsd-x86', exit_code=-15, stop='window-exhausted')]
+                native_cutoff('freebsd-x86')]
         f = C.facet_outcomes(rows, outputs(present=False), WINDOW, ['download-includes', 'target-linux-x86', 'target-freebsd-x86'])
+        self.assertEqual(f['exhaustedStages'], ['target-freebsd-x86'])
         self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['controllerStoppedStages'], ['target-linux-x86'])
 
     def test_unrun_target_rows_are_controller_stops(self):
@@ -580,7 +602,7 @@ class NativeTargets(unittest.TestCase):
         self.assertEqual((native / 'used').read_text().splitlines(),
                          ['dockcross/linux-x86:20240529-0dade71', 'bash', '-c', 'original-recipe'])
         direct = next(row['argv'] for row in stages if row.get('target') == 'freebsd-x86')
-        self.assertEqual(direct, ['script', '-qefc', 'make freebsd-x86', '/dev/null'])
+        self.assertEqual(direct, ['script', '-qefc', 'exec make freebsd-x86', '/dev/null'])
 
     def test_windows_targets_build_private_ducible_objects_and_helper(self):
         self.profile = copy.deepcopy(PROFILES['producers']['jline-native'])
@@ -618,7 +640,7 @@ class NativeTargets(unittest.TestCase):
         for target in windows:
             self.assertEqual((native / target).read_text(), target)
 
-    def test_only_a_cutoff_in_windows_make_counts_as_exhaustion(self):
+    def test_preparation_and_unverified_pty_cutoffs_are_not_measured_exhaustion(self):
         target = 'win-x86_64'
         self.profile['images'][0]['targets'] = [target]
         prepare = 'prepare-ducible-' + target
@@ -672,9 +694,11 @@ class NativeTargets(unittest.TestCase):
                     self.assertEqual(prep['stopReason'], 'window-exhausted')
                 self.assertEqual(rows['target-freebsd-x86']['started'], mode == 'preparation failure')
                 facets = C.facet_outcomes(stages, outputs(), WINDOW, [recipe, 'target-freebsd-x86'])
-                self.assertEqual(facets['exhaustedStages'], [recipe] if ran else [])
+                if ran:
+                    self.assertEqual(make['stopReason'], 'make-cutoff-unproven')
+                self.assertEqual(facets['exhaustedStages'], [])
                 self.assertEqual(facets['exhaustedOptionalStages'], [prepare] if mode == 'preparation cutoff' else [])
-                self.assertEqual(facets['measuredBudgetExhaustion'], ran)
+                self.assertFalse(facets['measuredBudgetExhaustion'])
                 self.assertFalse(facets['sourceBuildFacet'])
                 self.assertEqual(facets['missingExpectedStages'], [])
 
@@ -896,6 +920,27 @@ class Stages(unittest.TestCase):
         return C.run_stage(self.common, self.marker, name, argv, self.work, {'PATH': '/usr/bin:/bin'},
                            time.monotonic() + seconds, self.work / 'logs', self.budget, identity={},
                            reap=lambda uid: self.swept.append(uid) or {'killed': [], 'remaining': 0})
+
+    @unittest.skipUnless(sys.platform == 'linux', 'requires the Linux PTY and procfs')
+    def test_real_pty_distinguishes_live_make_from_a_lingering_script(self):
+        for mode, body, expected in [
+            ('active', 'sleep 2', 'active-at-deadline'),
+            ('exited', 'sleep .1; kill -STOP $$(ps -o ppid= -p $$PPID); exit 2', 'exited-before-deadline'),
+        ]:
+            with self.subTest(mode=mode):
+                target = self.token + '-' + mode
+                (self.work / 'Makefile').write_text(target + ':\n\t@' + body + '\n')
+                row = self.run_stage('target-' + target, ['script', '-qefc', 'exec make ' + target, '/dev/null'], .7)
+                evidence = row['makeCutoff']
+                self.assertEqual(evidence['state'], expected, row)
+                self.assertEqual(C.confirmed_make_cutoff(row), mode == 'active')
+                if mode == 'exited':
+                    self.assertTrue(evidence['wrapperRunningAtObservation'])
+                    self.assertEqual(evidence['makeExitCode'], 2)
+                    self.assertLess(evidence['exitObservedMonotonic'], evidence['deadlineMonotonic'])
+                    self.assertEqual(row['stopReason'], 'make-cutoff-unproven')
+                else:
+                    self.assertEqual(row['stopReason'], 'window-exhausted')
 
     def test_teardown_query_errors_keep_the_started_command_and_independent_observations(self):
         user_ps = ['/bin/ps', '-axo', 'pid=,uid=,pgid=,stat=']

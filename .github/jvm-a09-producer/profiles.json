@@ -223,7 +223,7 @@
         "The Makefile declares 8 container digests; 15 targets use them."
       ],
       "deviations": [
-        "Make runs under `script` so the recipe's `docker run -it` has a terminal on the hosted runner.",
+        "Make runs under `script` so the recipe's `docker run -it` has a terminal on the hosted runner. The PTY shell execs Make directly so its process identity can be checked at the cutoff.",
         "Make invokes each target separately so one target's failure is recorded without hiding the others. For dockcross targets, -o preserves the verified wrapper prerequisite and DOCKCROSS_CONFIG=/dev/null prevents a per-user configuration from changing its image.",
         "Images are pulled by their declared digest before their targets, and removed after them to bound disk use. The dockcross wrapper names its image by tag; the controller tags the pinned digest with that name so the wrapper runs the declared image and records the tag's current registry digest.",
         "Before each Windows recipe a separate timed preparation stage moves any previous target/ducible checkout aside. Make starts after preparation succeeds and uses the same deadline to build the host executable and objects in the consuming image.",
