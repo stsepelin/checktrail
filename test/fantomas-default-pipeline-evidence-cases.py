@@ -593,6 +593,8 @@ class Derive(unittest.TestCase):
         self.changed_phase(d, 0, lambda row: row.update(lingeringCount=2), 'lingering')
         self.changed_phase(d, 0, lambda row: row.update(errors=[{'type': 'OSError', 'message': 'snapshot: synthetic'}]),
                            'observation disagrees', lambda row: row.update(errors=['snapshot']))
+        self.changed_phase(d, 2, lambda row: row.update(inputs=['{publishedPackage}']), 'Skip reason disagrees')
+        self.changed_phase(d, 2, lambda row: row.update(reason='input-absent'), 'Skip reason does not apply')
         for key, value in {'exitCode': 0, 'timedOut': False, 'stoppedAtWindowEnd': True, 'windowEndStopUnconfirmed': False,
                            'observed': False, 'ownedCleanupComplete': False, 'elapsedSeconds': 0, 'timeoutSeconds': 1,
                            'lingeringCount': 0, 'lingeringAtExit': [], 'errors': [], 'startedAt': '2026-12-07T08:00:00Z',
@@ -608,6 +610,18 @@ class Derive(unittest.TestCase):
                 with self.assertRaisesRegex(evidence.Refusal, 'Run summary.*' + key):
                     self.derive()
                 self.retouch_receipt(lambda raw: raw['run'].update({key: True}))
+
+    def test_skipped_signature_observation_retains_the_missing_input(self):
+        phases = [self.phase('init', 'original', self.INIT_DONE),
+                  self.phase('default-pipeline', 'original', 'Run PIPELINE Build.', exitCode=1),
+                  self.phase('separate-pack', 'separate-facet', 'no packages'),
+                  self.phase('package-signatures', 'observation', reason='input-absent', inputs=['{publishedPackage}'])]
+        self.build(phases)
+        self.retouch_receipt(lambda raw: raw['run'].update(requiredEvidenceMissing=['package-signatures']))
+        d = self.derive()
+        self.assertEqual(self.public(d), 'defect')
+        self.assertEqual(d['phases'][-1]['inputs'], ['{publishedPackage}'])
+        self.changed_phase(d, 3, lambda row: row.update(inputs=[]), 'valid input evidence')
 
     def test_unconfirmed_timeout_with_a_snapshot_failure_is_a_retained_defect(self):
         init = self.phase('init', 'original', 'Run PIPELINE Init.', exitCode=1, timedOut=True, observed=False,

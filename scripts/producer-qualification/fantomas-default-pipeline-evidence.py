@@ -235,11 +235,28 @@ def phase_errors(row, raw):
 
 def check_phase(row, detailed, raw=False):
     name = row['name']
+    need(name in PHASES and row.get('kind') == PHASE_KINDS[PHASES.index(name)], 'Phase kind disagrees with its name')
     need(type(row.get('ran')) is bool, 'Invalid phase execution flag: ' + name)
     if not row['ran']:
         need(isinstance(row.get('reason'), str) and row['reason']
              and all(row.get(k) is None for k in (*OUTCOME_FIELDS, *PHASE_EVIDENCE, 'argv', 'log')),
              'Skipped phase carries execution evidence or lacks a reason: ' + name)
+        reason = row['reason']
+        allowed = {'window-used', 'window-exhausted', 'an-original-phase-was-not-observed'}
+        if name in ('default-pipeline', 'separate-pack'):
+            allowed.add('init-failed')
+        if name == 'separate-pack':
+            allowed.add('default-pipeline-produced-the-package')
+        input_reasons = ('input-absent', 'input-differs-from-selected')
+        if name == 'package-signatures':
+            allowed.update(input_reasons)
+        need(reason in allowed, 'Skip reason does not apply to this phase: ' + name)
+        inputs = row.get('inputs')
+        if reason in input_reasons and (detailed or inputs is not None):
+            need(isinstance(inputs, list) and inputs and all(key in ('{publishedPackage}', '{fsharpCorePackage}') for key in inputs)
+                 and len(set(inputs)) == len(inputs), 'Skipped observation lacks valid input evidence')
+        else:
+            need(inputs is None, 'Skip reason disagrees with input evidence: ' + name)
         return
     need(row.get('reason') is None and row.get('inputs') is None, 'Executed phase carries a skip reason or inputs: ' + name)
     need(all(type(row.get(k)) is bool for k in ('observed', 'timedOut', 'stoppedAtWindowEnd', 'ownedCleanupComplete')),
@@ -460,6 +477,8 @@ def derive(arguments):
     for row in run_record['phases']:
         check_phase(row, detailed=True, raw=True)
         phase = {k: row.get(k) for k in ('name', 'kind', 'ran', 'reason', *OUTCOME_FIELDS)}
+        if row.get('inputs') is not None:
+            phase['inputs'] = row['inputs']
         if row['ran']:
             phase.update({k: row[k] for k in ('startedAt', 'endedAt', 'timeoutSeconds', 'windowEndStopUnconfirmed')})
             phase['errors'] = phase_errors(row, raw=True)
@@ -470,8 +489,9 @@ def derive(arguments):
             logs[row['name']] = (capture / 'logs' / (row['name'] + '.log')).read_text(encoding='utf-8', errors='replace')
         phases.append(phase)
     for key, observed in controller.summarize_phases(profile, run_record['phases']).items():
-        if key in run_record and run_record[key] is not None:
-            need(run_record[key] == observed, 'Run summary disagrees with its phases: ' + key)
+        if receipt.get('run') and key in run_record:
+            need(type(run_record[key]) is type(observed) and run_record[key] == observed,
+                 'Run summary disagrees with its phases: ' + key)
     names = [row['name'] for row in phases]
     need(names == PHASES if run_complete else names == PHASES[:len(names)], 'Run phases differ from the carrier phases')
     absent = {'ran': False, 'exitCode': None}
