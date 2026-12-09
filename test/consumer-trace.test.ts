@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { execFile, spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { test } from "node:test";
@@ -209,6 +210,98 @@ for (const row of traced)
           "a carrier step mentions the observer",
         );
   });
+
+const u14Steps = async () =>
+  (await workflow("consumer-trace-glibc-u14.yml")).jobs[
+    "glibc-u14-consumer-trace"
+  ]!.steps;
+
+test("u14 retains the raw trace and summary under the run and attempt identity for seven days", async () => {
+  const upload = (await u14Steps()).find(
+    (step) => step.name === observerSteps.upload,
+  )!.with!;
+  assert.equal(
+    upload.name,
+    "consumer-trace-glibc-u14-${{ github.run_id }}-${{ github.run_attempt }}",
+  );
+  assert.equal(upload["retention-days"], 7);
+  assert.ok(typeof upload.path === "string");
+  assert.deepEqual(upload.path.trim().split("\n").sort(), [
+    "${{ runner.temp }}/consumer-trace-summary.json",
+    "${{ runner.temp }}/consumer-trace/",
+  ]);
+});
+
+test(
+  "u14 runs stop and summary in order and fails if either command fails",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const stop = (await u14Steps()).find(
+      (step) => step.name === observerSteps.stop,
+    )!;
+    assert.equal(stop.shell, "bash");
+    assert.ok(stop.run);
+    // Exercise the workflow's Bash options and redirection with synthetic commands.
+    const commands = `
+      sudo() { "$@"; }
+      python3() {
+        printf '%s\\n' "$5" >&2
+        case "$5" in
+          stop) return "$STOP_STATUS" ;;
+          summarize) echo "synthetic summary"; return "$SUMMARY_STATUS" ;;
+          *) return 127 ;;
+        esac
+      }
+    `;
+    for (const stopStatus of [0, 17]) {
+      for (const summaryStatus of [0, 23]) {
+        await t.test(
+          `stop=${stopStatus}, summary=${summaryStatus}`,
+          async (t) => {
+            const dir = await mkdtemp(path.join(tmpdir(), "u14-trace-"));
+            t.after(() => rm(dir, { recursive: true, force: true }));
+            const result = spawnSync(
+              "/bin/bash",
+              [
+                "--noprofile",
+                "--norc",
+                "-eo",
+                "pipefail",
+                "-c",
+                commands + stop.run,
+              ],
+              {
+                cwd: dir,
+                encoding: "utf8",
+                timeout: 5000,
+                env: {
+                  PATH: dir,
+                  RUNNER_TEMP: dir,
+                  STOP_STATUS: String(stopStatus),
+                  SUMMARY_STATUS: String(summaryStatus),
+                },
+              },
+            );
+            assert.ifError(result.error);
+            assert.equal(result.signal, null);
+            assert.equal(result.stderr, "stop\nsummarize\n");
+            assert.equal(
+              await readFile(
+                path.join(dir, "consumer-trace-summary.json"),
+                "utf8",
+              ),
+              "synthetic summary\n",
+            );
+            assert.equal(
+              result.status === 0,
+              stopStatus === 0 && summaryStatus === 0,
+            );
+          },
+        );
+      }
+    }
+  },
+);
 
 test("Consumer trace calibration runs the same observer steps around the control container only", async () => {
   const calibration = (await workflow("consumer-trace-calibration.yml")).jobs[
