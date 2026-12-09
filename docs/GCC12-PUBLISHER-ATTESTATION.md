@@ -284,6 +284,10 @@ producer archive. Qualifying that trace for the attestation requires binding
 the observer and recipe inputs to the retained run. Package selection also
 needs evidence for any relevant symlink hops beyond the traced regular files.
 
+The [u14 receipt and signed-package reconciliation](measurements/gcc12-glibc-u14-reconciliation-2026-12-10.md)
+records which native jobs and trace archives were available, which package
+members and original notices replayed, and what still requires a u14 observation.
+
 `summarize` reduces a finished trace to one set per container: the programs
 it executed, the `/usr` files it opened with read access or for execution,
 each with its inode, openers and hash, and the paths it opened only for
