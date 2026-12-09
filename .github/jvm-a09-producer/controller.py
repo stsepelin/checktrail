@@ -757,19 +757,35 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
             if output.over_bound():
                 row['stopReason'] = 'log-bound'; break
         row['cutoffAt'] = utc(time.time()) if row['stopReason'] else None
-        row['ownedProcessCleanup'] = common.cleanup_owned(p, {marker['buildUid']}, seconds=30)
+
+        def observe_cleanup(field, query, *args, **kwargs):
+            # One failed query leaves this observation unknown. Still attempt the other cleanup operations.
+            try:
+                return query(*args, **kwargs)
+            except (OSError, subprocess.SubprocessError, ValueError, Refusal, common.Refusal) as error:
+                failure = {'operation': field, 'type': type(error).__name__}
+                if isinstance(error, subprocess.TimeoutExpired):
+                    failure.update(argv=error.cmd, timeoutSeconds=error.timeout)
+                elif isinstance(error, OSError):
+                    failure['errno'] = error.errno
+                row.setdefault('teardownErrors', []).append(failure)
+                return None
+
+        row['ownedProcessCleanup'] = observe_cleanup('ownedProcessCleanup', common.cleanup_owned, p, {marker['buildUid']}, seconds=30)
         row['exitCode'] = p.returncode
-        row['reapedBuildUser'] = (reap or reap_build_user)(marker['buildUid'])
+        row['reapedBuildUser'] = observe_cleanup('reapedBuildUser', reap or reap_build_user, marker['buildUid'])
         if marker.get('dockerGid') is not None:
-            row['containers'] = remove_new_containers(marker['baselineContainers'])
-        row['groupAfterTeardown'] = common.owned_group_frame(p.pid)['members']
+            row['containers'] = observe_cleanup('containers', remove_new_containers, marker['baselineContainers'])
+        frame = observe_cleanup('groupAfterTeardown', common.owned_group_frame, p.pid)
+        row['groupAfterTeardown'] = frame['members'] if frame is not None else None
         # A stream still open after teardown has a writer that the teardown left running.
-        row['outputStreamsOpen'] = output.drain(OUTPUT_DRAIN_SECONDS)
+        row['outputStreamsOpen'] = observe_cleanup('outputStreamsOpen', output.drain, OUTPUT_DRAIN_SECONDS)
     finally:
         output.close()
     if row['stopReason'] is None and output.over_bound():
         row['stopReason'] = 'log-bound'
-    if row['reapedBuildUser']['remaining'] or row.get('containers', {}).get('remaining') or row['groupAfterTeardown'] or row['outputStreamsOpen']:
+    if (row.get('teardownErrors') or not row['ownedProcessCleanup']['complete'] or row['reapedBuildUser']['remaining']
+            or row.get('containers', {}).get('remaining') or row['groupAfterTeardown'] or row['outputStreamsOpen']):
         row['teardownIncomplete'] = True
         if row['stopReason'] is None:
             row['stopReason'] = 'teardown-incomplete'

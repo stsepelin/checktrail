@@ -40,7 +40,7 @@ jobs:
           set -euo pipefail
           sudo -n /usr/bin/env -i PATH=/usr/bin:/bin GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_SHA="$GITHUB_SHA" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" /usr/bin/python3 -I -S -B - <<'PY_INSTALL'
           import hashlib,json,os,pathlib,re,stat
-          EXPECTED_COHORT_SHA256 = 'f552d8e04159d6623ea0ca66680d60ee2401dc8c9cb7166788cc81e14c51e6cf'
+          EXPECTED_COHORT_SHA256 = 'b8d53de602c65f2f2ad99263e37255fb2122d0701fcbb899ed0654fba91173c0'
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[0-9a-f]{40}',os.environ['GITHUB_SHA'])
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/jvm-a09-producer'

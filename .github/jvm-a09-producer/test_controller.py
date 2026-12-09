@@ -514,6 +514,7 @@ class NativeTargets(unittest.TestCase):
         for name in ('podman', 'docker'):
             tool = self.work / 'bin' / name; tool.write_text('#!/bin/sh\nexit 0\n'); tool.chmod(0o755)
         self.invoked = []; self.quick_calls = []; self.generated = self.WRAPPER; self.stops = {}; self.incomplete = set()
+        self.real_stage = C.run_stage
         saved = {k: getattr(C, k) for k in ('run_stage', 'quick', 'image_names', 'record_image', 'build_environment')}
         self.addCleanup(lambda: [setattr(C, k, v) for k, v in saved.items()])
         reference = 'dockcross/linux-x86@sha256:' + 'f' * 64
@@ -637,6 +638,54 @@ class NativeTargets(unittest.TestCase):
                     self.assertEqual(headers, [])
                     native.assert_not_called()
 
+    def test_raised_teardown_query_keeps_earlier_stages_and_every_unstarted_native_target(self):
+        profile = copy.deepcopy(PROFILES['producers']['jline-native'])
+        targets = [t for image in profile['images'] for t in image['targets']]
+        for image in profile['images']:
+            if image.get('wrapper'):
+                image['wrapperSha256'] = C.sha256_bytes(self.WRAPPER.encode())
+        profile['headers'] = []  # This control isolates scheduling after the header command.
+        marker = {'work': str(self.work), 'toolRoots': {}, 'buildUid': os.getuid(), 'buildGid': os.getgid()}
+        synthetic_stage = C.run_stage
+        for name in ('download-includes', 'wrapper-linux-x86-digest', 'target-freebsd-x86'):
+            for fails in (True, False):
+                with self.subTest(name=name, fails=fails):
+                    self.invoked.clear()
+                    logs = self.work / (name + '-' + str(fails)); logs.mkdir()
+                    query = ['/bin/ps', '-axo', 'pid=,uid=,pgid=,stat=']
+                    def run(common, marker, stage, argv, cwd, env, deadline, logs, budget, groups):
+                        entry = synthetic_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, groups)
+                        if stage != name:
+                            return entry
+                        outcome = subprocess.TimeoutExpired(query, 10) if fails else None
+                        with patch.object(C, 'quick', side_effect=outcome, return_value=subprocess.CompletedProcess(query, 0, b'', b'')):
+                            return self.real_stage(common, marker, stage, ['/bin/sh', '-c', 'printf reached'],
+                                                   cwd, env, deadline, logs, budget, identity={})
+                    stages = []
+                    with patch.object(C, 'make_copy', return_value=self.copy), patch.object(C, 'run_stage', run):
+                        C.run_profile(C.load_common(), marker, profile, 'jline-native', time.monotonic() + 60,
+                                      logs, self.work, PROFILES['budget'], stages, {}, [])
+                    selected = next(i for i, row in enumerate(stages) if row['name'] == name)
+                    row = stages[selected]
+                    self.assertEqual((row['started'], row['exitCode'], row['receivedBytes']['stdout']), (True, 0, 7))
+                    self.assertEqual(row.get('teardownIncomplete', False), fails)
+                    started = [s['name'] for s in stages if s['started']]
+                    self.assertEqual([stage for stage, _ in self.invoked], started)
+                    self.assertEqual([s['target'] for s in stages if 'target' in s], targets)
+                    if fails:
+                        self.assertEqual(started, [s['name'] for s in stages[:selected + 1]])
+                        self.assertEqual(row['teardownErrors'][0]['argv'], query)
+                        self.assertTrue(all(s['required'] and s['exitCode'] is None and s['stopReason'] == 'not-run'
+                                            for s in stages[selected + 1:]))
+                    else:
+                        self.assertEqual(started[-1], 'target-' + targets[-1])
+                        self.assertTrue(all(s['started'] for s in stages))
+                    facets = C.facet_outcomes(stages, outputs(), WINDOW, C.expected_required(profile))
+                    self.assertEqual(facets['missingExpectedStages'], [])
+                    self.assertEqual(facets['originalCommandsCompleted'], not fails)
+                    self.assertEqual(facets['sourceBuildFacet'], not fails)
+                    self.assertFalse(facets['measuredBudgetExhaustion'])
+
     def test_wrapper_choosing_podman_never_runs_its_target(self):
         stages = self.run_targets({})
         self.assertNotIn('target-linux-x86', [name for name, _ in self.invoked])
@@ -747,6 +796,97 @@ class Stages(unittest.TestCase):
         return C.run_stage(self.common, self.marker, name, argv, self.work, {'PATH': '/usr/bin:/bin'},
                            time.monotonic() + seconds, self.work / 'logs', self.budget, identity={},
                            reap=lambda uid: self.swept.append(uid) or {'killed': [], 'remaining': 0})
+
+    def test_teardown_query_errors_keep_the_started_command_and_independent_observations(self):
+        user_ps = ['/bin/ps', '-axo', 'pid=,uid=,pgid=,stat=']
+        container_ps = ['docker', 'ps', '-aq', '--no-trunc']
+        remove = ['docker', 'rm', '-f', 'synthetic-id']
+        group_ps = ['/bin/ps', '-axo', 'pid=,ppid=,pgid=,uid=,stat=']
+        operations = [('user', 'reapedBuildUser', user_ps, 10), ('list', 'containers', container_ps, 60),
+                      ('remove', 'containers', remove, 120), ('relist', 'containers', container_ps, 60),
+                      ('group', 'groupAfterTeardown', group_ps, 1)]
+        group_frame = self.common.owned_group_frame
+        self.marker.update(dockerGid=os.getgid(), baselineContainers=['baseline-id'])
+        for failed in [set(), *({site} for site, _, _, _ in operations), {'user', 'relist', 'group'}]:
+            with self.subTest(failed=failed):
+                calls = []
+                def observe(site, argv, timeout):
+                    calls.append(site)
+                    if site in failed:
+                        raise subprocess.TimeoutExpired(argv, timeout)
+                def quick(argv, timeout, **kwargs):
+                    if argv == user_ps:
+                        site, body = 'user', b''  # Never sweep the real test user's processes.
+                    elif argv == container_ps:
+                        site = 'relist' if 'list' in calls else 'list'
+                        body = b'baseline-id\nsynthetic-id\n' if site == 'list' else b'baseline-id\n'
+                    else:
+                        self.assertEqual(argv, remove)
+                        site, body = 'remove', b''
+                    observe(site, argv, timeout)
+                    return subprocess.CompletedProcess(argv, 0, body, b'')
+                def group(pid, **kwargs):
+                    if not kwargs:  # The independent final query, after cleanup_owned's observations.
+                        observe('group', group_ps, 1)
+                    return group_frame(pid, **kwargs)
+                name = 'queries-' + '-'.join(sorted(failed))
+                with patch.object(C, 'quick', quick), patch.object(self.common, 'owned_group_frame', group):
+                    row = C.run_stage(self.common, self.marker, name, self.sh('printf seen; exit 7'),
+                                      self.work, {}, time.monotonic() + 30, self.work / 'logs', self.budget, identity={})
+                self.assertEqual((row['started'], row['exitCode'], row['exitObservedInWindow']), (True, 7, True))
+                self.assertEqual(row['stdout'], {'bytes': 4, 'sha256': C.sha256_bytes(b'seen')})
+                self.assertEqual((row['receivedBytes'], row['outputStreamsOpen']), ({'stdout': 4, 'stderr': 0}, 0))
+                self.assertEqual(row.get('teardownErrors', []), [
+                    {'operation': field, 'type': 'TimeoutExpired', 'argv': argv, 'timeoutSeconds': timeout}
+                    for site, field, argv, timeout in operations if site in failed])
+                expected_calls = ['user', 'list']
+                if 'list' not in failed:
+                    expected_calls.append('remove')
+                    if 'remove' not in failed:
+                        expected_calls.append('relist')
+                self.assertEqual(calls, expected_calls + ['group'])
+                self.assertEqual(row['reapedBuildUser'], None if 'user' in failed else {'killed': [], 'remaining': 0})
+                self.assertEqual(row['containers'], None if failed & {'list', 'remove', 'relist'} else
+                                 {'created': ['synthetic-id'], 'remaining': []})
+                self.assertEqual(row['groupAfterTeardown'], None if 'group' in failed else [])
+                self.assertEqual(row['stopReason'], 'teardown-incomplete' if failed else None)
+                self.assertEqual(row.get('teardownIncomplete', False), bool(failed))
+
+    def test_owned_group_query_failure_withholds_credit_even_when_final_query_succeeds(self):
+        group_frame = self.common.owned_group_frame
+        for index, phase in enumerate(('group-inspection-or-authority', 'post-wait-group-inspection'), start=1):
+            with self.subTest(phase=phase):
+                observed = []
+                def group(pid, **kwargs):
+                    if kwargs:
+                        observed.append(pid)
+                        if len(observed) == index:
+                            raise subprocess.TimeoutExpired(['/bin/ps'], kwargs['timeout'])
+                    return group_frame(pid, **kwargs)
+                with patch.object(self.common, 'owned_group_frame', group):
+                    row = self.run_stage('cleanup-query-' + str(index), self.sh('exit 0'), 30)
+                self.assertEqual((row['started'], row['exitCode'], row['groupAfterTeardown']), (True, 0, []))
+                self.assertEqual(row['ownedProcessCleanup']['errors'], [{'stage': phase, 'type': 'TimeoutExpired', 'errno': None}])
+                self.assertFalse(row['ownedProcessCleanup']['complete'])
+                self.assertTrue(row['teardownIncomplete'])
+                self.assertEqual(row['stopReason'], 'teardown-incomplete')
+
+    def test_cutoff_keeps_the_observed_exit_but_needs_confirmed_cleanup_for_budget_credit(self):
+        group_frame = self.common.owned_group_frame
+        for fails in (True, False):
+            with self.subTest(fails=fails):
+                def group(pid, **kwargs):
+                    if fails and not kwargs:
+                        raise subprocess.TimeoutExpired(['/bin/ps'], 1)
+                    return group_frame(pid, **kwargs)
+                with patch.object(self.common, 'owned_group_frame', group):
+                    row = self.clocked_stage('cut-query-' + str(fails), 'exec sleep 5')
+                self.assertTrue(row['started']); self.assertLess(row['exitCode'], 0)
+                self.assertEqual(row['stopReason'], 'window-exhausted')
+                self.assertEqual(row.get('teardownIncomplete', False), fails)
+                facets = C.facet_outcomes([dict(row, required=True)], outputs(), WINDOW, [row['name']])
+                self.assertEqual(facets['measuredBudgetExhaustion'], not fails)
+                self.assertFalse(facets['sourceBuildFacet'])
 
     def test_completed_command_keeps_its_exit_code(self):
         row = self.run_stage('exit', self.sh('echo synthetic; exit 7'), 30)
