@@ -23,10 +23,12 @@ Subcommands:
 import argparse
 import calendar
 import contextlib
+import datetime
 import hashlib
 import importlib.util
 import io
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -54,10 +56,13 @@ VERIFYING = re.compile(r'^Verifying (\S+)\s*$')
 SIGNATURE_TYPE = re.compile(r'^Signature type: (\w+)\s*$')
 VERIFIED = re.compile(r"^Successfully verified package '([^']+)'\.\s*$")
 STEPS = {
+    'checkout': 'Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
+    'sourceCheckout': 'Check out the exact Fantomas release commit the way its release workflow does',
     'controls': 'Run the first-party controls, including the Windows job ownership controls',
     'prepare': 'Verify the checkout and install the selected publisher SDK as the only resolvable SDK',
     'run': 'Run the original Init and default pipeline inside the declared window',
     'capture': 'Capture outcomes, generated documents, outputs and inputs',
+    'upload': 'Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',
     'cleanup': 'Remove the work directory and the Fantomas checkout',
 }
 CLASSIFICATIONS = ('source-built', 'measured-exhaustion', 'defect')
@@ -197,6 +202,146 @@ def required_steps(steps):
     return result
 
 
+PHASE_KINDS = ['original', 'original', 'separate-facet', 'observation']
+OUTCOME_FIELDS = ('exitCode', 'timedOut', 'stoppedAtWindowEnd', 'elapsedSeconds', 'lingeringCount',
+                  'lingeringAtExit', 'ownedCleanupComplete', 'observed')
+PHASE_EVIDENCE = ('startedAt', 'endedAt', 'timeoutSeconds', 'windowEndStopUnconfirmed', 'errors', 'outputsAfter')
+
+
+def duration(value):
+    return type(value) in (float, int) and math.isfinite(value) and value >= 0
+
+
+def phase_time(value):
+    need(isinstance(value, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z', value),
+         'Invalid phase timestamp')
+    try:
+        return datetime.datetime.fromisoformat(value[:-1] + '+00:00').timestamp()
+    except ValueError as error:
+        raise Refusal('Invalid phase timestamp') from error
+
+
+def phase_errors(row, raw):
+    errors = row['errors']
+    need(isinstance(errors, list), 'Phase errors must be a list')
+    if raw:
+        need(all(isinstance(e, dict) and isinstance(e.get('message'), str) and isinstance(e.get('type'), str) for e in errors),
+             'Invalid phase error')
+        # Retain which operation failed without publishing private runner messages or paths.
+        return ['snapshot' if e['message'].startswith('snapshot:') else 'command' for e in errors]
+    need(all(e in ('snapshot', 'command') for e in errors), 'Invalid public phase error')
+    return errors
+
+
+def check_phase(row, detailed, raw=False):
+    name = row['name']
+    need(type(row.get('ran')) is bool, 'Invalid phase execution flag: ' + name)
+    if not row['ran']:
+        need(isinstance(row.get('reason'), str) and row['reason']
+             and all(row.get(k) is None for k in (*OUTCOME_FIELDS, *PHASE_EVIDENCE, 'argv', 'log')),
+             'Skipped phase carries execution evidence or lacks a reason: ' + name)
+        return
+    need(row.get('reason') is None and row.get('inputs') is None, 'Executed phase carries a skip reason or inputs: ' + name)
+    need(all(type(row.get(k)) is bool for k in ('observed', 'timedOut', 'stoppedAtWindowEnd', 'ownedCleanupComplete')),
+         'Invalid phase state flags: ' + name)
+    observed = row['observed']
+    exit_code = row.get('exitCode')
+    need(exit_code is None or type(exit_code) is int, 'Invalid phase exit code: ' + name)
+    elapsed = row.get('elapsedSeconds')
+    need(elapsed is None or duration(elapsed), 'Invalid phase elapsed time: ' + name)
+    need(not observed or (exit_code is not None and row['ownedCleanupComplete'] and elapsed is not None),
+         'Observed phase lacks its exit, duration or cleanup: ' + name)
+    count, images = row.get('lingeringCount'), row.get('lingeringAtExit')
+    need(isinstance(images, list) and all(isinstance(image, str) and image for image in images)
+         and images == sorted(set(images))
+         and ((not observed and count is None and not images) or
+              (type(count) is int and count >= len(images) and bool(count) == bool(images))), 'Invalid lingering processes: ' + name)
+    confirmed = row['stoppedAtWindowEnd']
+    need(not confirmed or (observed and row['timedOut']), 'Invalid confirmed stop: ' + name)
+    if not detailed:
+        if row['kind'] != 'observation' and observed:
+            need(row['timedOut'] == confirmed, 'Uncapped phase timeout lacks its window stop: ' + name)
+        return
+    need(all(k in row for k in PHASE_EVIDENCE if k != 'outputsAfter'), 'Phase lacks retained state or timing: ' + name)
+    errors = phase_errors(row, raw)
+    need(observed == (exit_code is not None and not errors and row['ownedCleanupComplete']),
+         'Phase observation disagrees with errors, exit or cleanup: ' + name)
+    unconfirmed = row['windowEndStopUnconfirmed']
+    need(type(unconfirmed) is bool and (not unconfirmed or (not observed and row['timedOut'] and not confirmed)),
+         'Invalid unconfirmed stop: ' + name)
+    if row['kind'] != 'observation':
+        need(row['timedOut'] == (confirmed or unconfirmed), 'Uncapped phase timeout lacks its window stop: ' + name)
+    need(row['kind'] != 'observation' or 'snapshot' not in errors, 'Observation reports a snapshot error: ' + name)
+    snapshot = row.get('outputsAfter')
+    if snapshot is not None:
+        need(row['kind'] != 'observation' and 'snapshot' not in errors and isinstance(snapshot, dict)
+             and snapshot.get('file') == 'snapshots/' + name + '.json' and type(snapshot.get('bytes')) is int
+             and snapshot['bytes'] > 0 and isinstance(snapshot.get('sha256'), str) and re.fullmatch(r'[0-9a-f]{64}', snapshot['sha256']),
+             'Invalid verified output snapshot: ' + name)
+    need(not observed or row['kind'] == 'observation' or snapshot is not None, 'Observed phase lacks its verified output snapshot: ' + name)
+    need(duration(row['timeoutSeconds']), 'Invalid phase timeout: ' + name)
+
+
+def check_phase_clocks(phases, run, window, profile):
+    """Use the first original as the wall-clock anchor for the shared window armed just before Init."""
+    cap = next(phase['maxSeconds'] for phase in profile['phases'] if phase['name'] == 'package-signatures')
+    # After termination, run_phase waits this long for the process exit before recording elapsedSeconds.
+    exit_grace = profile['limits']['lingeringTerminationSeconds'] + CLOCK_SLACK_SECONDS
+    start = phase_time(run['startedAt'])
+    previous = None
+    first = None
+    for row in phases:
+        if not row['ran']:
+            continue
+        began, ended = phase_time(row['startedAt']), phase_time(row['endedAt'])
+        need(start - CLOCK_SLACK_SECONDS <= began and began <= ended <= start + run['seconds'] + CLOCK_SLACK_SECONDS
+             and (previous is None or began >= previous), 'Phase timestamps disagree with the run step or phase order')
+        previous = ended
+        if first is None:
+            first = began
+        elapsed, timeout = row['elapsedSeconds'], row['timeoutSeconds']
+        need(elapsed is None or elapsed <= ended - began + CLOCK_SLACK_SECONDS, 'Phase elapsed time exceeds its wall clock')
+        remaining = window - (began - first)
+        allotted = min(remaining, cap) if row['kind'] == 'observation' else remaining
+        need(abs(allotted - timeout) <= CLOCK_SLACK_SECONDS, 'Phase timeout disagrees with its remaining window')
+        if not row['timedOut'] and elapsed is not None:
+            need(elapsed <= timeout + CLOCK_SLACK_SECONDS, 'Command exceeded its timeout without a stop')
+        if row['timedOut'] and elapsed is not None:
+            need(elapsed + CLOCK_SLACK_SECONDS >= timeout, 'Stopped phase did not reach its allotted timeout')
+            need(elapsed <= timeout + exit_grace, 'Stopped phase exceeded its termination allowance')
+        if row['stoppedAtWindowEnd'] or row['windowEndStopUnconfirmed']:
+            need(abs(remaining - timeout) <= CLOCK_SLACK_SECONDS, 'Phase timeout was not the shared window deadline')
+            if row['stoppedAtWindowEnd']:
+                need(first + window - CLOCK_SLACK_SECONDS <= began + elapsed <= first + window + exit_grace,
+                     'Command stop is outside its window deadline tolerance')
+        elif row['kind'] == 'observation' and row['timedOut']:
+            need(remaining >= cap - CLOCK_SLACK_SECONDS, 'Timed-out observation lacks its window stop')
+
+
+def check_job_budget(job, budget, named):
+    limits = {**budget['preparationStepMinutes'], 'run': budget['runStepMinutes'], **budget['finalizationStepMinutes']}
+    for key, step in named.items():
+        need(type(step['seconds']) is int and 0 <= step['seconds'] <= limits[key] * 60, 'Step exceeded its declared minutes: ' + key)
+    indices = [job['steps'].index(step) for step in named.values()]
+    need(indices == sorted(indices), 'Job steps are out of carrier order')
+    start, end = epoch(job['startedAt']), epoch(job['completedAt'])
+    if any('startedAt' in step for step in job['steps']):
+        previous = start
+        for step in job['steps']:
+            need('startedAt' in step, 'Job lacks a retained step timestamp')
+            began = phase_time(step['startedAt'])
+            need(previous <= began and began + step['seconds'] <= end,
+                 'Step timestamps disagree with the job clock')
+            previous = began + step['seconds']
+        final_seconds = (phase_time(named['cleanup']['startedAt']) + named['cleanup']['seconds']
+                         - phase_time(named['run']['startedAt']) - named['run']['seconds'])
+    else:
+        # Legacy summaries retain durations only. Charge every unattributed second to the reserve.
+        first, last = job['steps'].index(named['run']) + 1, job['steps'].index(named['cleanup'])
+        final_seconds = end - start - sum(step['seconds'] for step in job['steps'][:first] + job['steps'][last + 1:])
+    need(final_seconds <= sum(budget['finalizationStepMinutes'].values()) * 60, 'Finalization exceeded its total reserve')
+
+
 def original_seconds(phases):
     return round(sum(row['elapsedSeconds'] or 0 for row in phases if row['kind'] == 'original'), 3)
 
@@ -213,24 +358,36 @@ def check_clocks(job, window, phases, steps):
     need(window['originalCommandSeconds'] == original_seconds(phases), 'Original command duration disagrees with the phases')
 
 
-def classify(derived):
+def classify(derived, profile=None):
     job, window, phases = derived['job'], derived['window'], derived['phases']
     steps = required_steps(job['steps'])
     check_clocks(job, window, phases, steps)
+    if profile is None:
+        profile = json.loads((TRUSTED_ROOT / PROFILE_PATH).read_bytes())
+    budget = profile['budget']
+    check_job_budget(job, budget, steps)
+    run_step = steps['run']
+    need((window['seconds'], window['runStepLimitSeconds'], window['jobBudgetMinutes']) ==
+         (budget['runStepMinutes'] * 60 - budget['runStepTeardownSeconds'], budget['runStepMinutes'] * 60, budget['jobTimeoutMinutes']),
+         'Record window differs from the carrier budget')
+    detailed = 'startedAt' in run_step or any(k in row for row in phases for k in PHASE_EVIDENCE)
+    for row in phases:
+        check_phase(row, detailed)
+    if detailed:
+        need('startedAt' in run_step, 'Phase clocks lack a retained run step timestamp')
+        check_phase_clocks(phases, run_step, window['seconds'], profile)
     run_seconds = steps['run']['seconds']
     originals = [row for row in phases if row['kind'] == 'original']
     stops = [row for row in originals if row['stoppedAtWindowEnd'] is True]
     need(window['originalCommandExhausted'] is bool(stops), 'Exhaustion claim disagrees with the original phases')
     if (derived['runComplete'] is not True or [row['name'] for row in phases] != PHASES
-            or [row['kind'] for row in phases] != ['original', 'original', 'separate-facet', 'observation']
+            or [row['kind'] for row in phases] != PHASE_KINDS
             or derived['capture'].get('requiredEvidenceMissing') != []
             or job['conclusion'] != 'success' or any(row['conclusion'] != 'success' for row in steps.values())
-            or job['seconds'] > window['jobBudgetMinutes'] * 60 or run_seconds > window['runStepLimitSeconds']):
+            or job['seconds'] > window['jobBudgetMinutes'] * 60):
         return 'defect'
 
-    ran = [row for row in phases if row['ran'] is True]
-    if any(row['observed'] is not True or row['ownedCleanupComplete'] is not True or type(row['exitCode']) is not int
-           or row['elapsedSeconds'] is None for row in ran):
+    if any(not row['observed'] for row in phases if row['ran']):
         return 'defect'
     if stops:
         stop = stops[0]
@@ -239,6 +396,7 @@ def classify(derived):
                 and all(row['ran'] is True and row['exitCode'] == 0 and row['timedOut'] is False for row in phases[:index])
                 and all(row['ran'] is False and row['reason'] == 'window-exhausted' for row in phases[index + 1:])
                 and 'phaseSnapshots' not in derived['capture']['captureErrors']
+                and detailed
                 and run_seconds + CLOCK_SLACK_SECONDS >= window['seconds']):
             return 'measured-exhaustion'
         return 'defect'
@@ -261,21 +419,9 @@ def derive_job(jobs, run, attempt, head, profile):
     need(job['head_sha'] == head and job['status'] == 'completed', 'Job is not the completed run at the head')
     need(job['labels'] == [profile['runner']], 'Job ran on another runner label')
     steps = []
-    previous_end = epoch(job['started_at'])
-    job_end = epoch(job['completed_at'])
     for step in job['steps']:
-        start, end = epoch(step['started_at']), epoch(step['completed_at'])
-        need(previous_end <= start <= end <= job_end, 'Step timestamps disagree with the job clock: ' + step['name'])
-        previous_end = end
-        steps.append({'step': step['name'], 'conclusion': step['conclusion'],
-                      'seconds': end - start})
-    named = required_steps(steps)
-    budget = profile['budget']
-    limits = {'controls': budget['preparationStepMinutes']['controls'], 'prepare': budget['preparationStepMinutes']['prepare'],
-              'run': budget['runStepMinutes'], 'capture': budget['finalizationStepMinutes']['capture'],
-              'cleanup': budget['finalizationStepMinutes']['cleanup']}
-    for key, name in STEPS.items():
-        need(named[key]['seconds'] <= limits[key] * 60, 'Step exceeded its declared minutes: ' + name)
+        steps.append({'step': step['name'], 'conclusion': step['conclusion'], 'startedAt': step['started_at'],
+                      'seconds': epoch(step['completed_at']) - epoch(step['started_at'])})
     return {'id': job['id'], 'run': job['run_id'], 'attempt': job['run_attempt'], 'head': job['head_sha'], 'runner': job['runner_name'], 'label': job['labels'][0], 'conclusion': job['conclusion'],
             'startedAt': job['started_at'], 'completedAt': job['completed_at'],
             'seconds': epoch(job['completed_at']) - epoch(job['started_at']), 'steps': steps}
@@ -300,33 +446,32 @@ def derive(arguments):
     need(str(host['GITHUB_RUN_ID']) == str(arguments.run) and str(host['GITHUB_RUN_ATTEMPT']) == str(arguments.attempt)
          and host['GITHUB_SHA'] == arguments.head, 'Capture belongs to another run')
     job = derive_job(json.loads(Path(arguments.jobs).read_text()), arguments.run, arguments.attempt, arguments.head, profile)
-    run_step = next(row for row in job['steps'] if row['step'] == STEPS['run'])
+    run_step = required_steps(job['steps'])['run']
     # An interrupted run step leaves an ordered prefix of phases, or no run record at all; both are recorded, as defects.
     run_record = receipt.get('run') or {'phases': [], 'complete': False, 'originalCommandExhausted': False,
                                          'requiredEvidenceMissing': None, 'windowSeconds': None}
     run_complete = run_record.get('complete') is True and run_record.get('phasesAccountedFor') is True
     window = controller.budget_plan(profile)['originalWindowSeconds']
-    need(run_record['windowSeconds'] in (window, None), 'Run used another window')
+    need(run_record['windowSeconds'] == window or (not receipt.get('run') and run_record['windowSeconds'] is None),
+         'Run used another window')
 
     phases = []
     logs = {}
     for row in run_record['phases']:
-        phase = {k: row.get(k) for k in ('name', 'kind', 'ran', 'reason', 'exitCode', 'timedOut', 'stoppedAtWindowEnd',
-                                         'elapsedSeconds', 'lingeringCount', 'lingeringAtExit', 'ownedCleanupComplete', 'observed')}
+        check_phase(row, detailed=True, raw=True)
+        phase = {k: row.get(k) for k in ('name', 'kind', 'ran', 'reason', *OUTCOME_FIELDS)}
         if row['ran']:
+            phase.update({k: row[k] for k in ('startedAt', 'endedAt', 'timeoutSeconds', 'windowEndStopUnconfirmed')})
+            phase['errors'] = phase_errors(row, raw=True)
+            if row.get('outputsAfter') is not None:
+                phase['outputsAfter'] = {k: row['outputsAfter'][k] for k in ('file', 'bytes', 'sha256')}
             # verify-capture checked logs/<phase>.log; read that file and no other.
             need(row['log']['file'] == row['name'] + '.log', 'Phase log is not at its verified path: ' + row['name'])
-            if row.get('stoppedAtWindowEnd') is True:
-                # The carrier gives each command the time left after earlier commands and their cleanup.
-                timeout = row.get('timeoutSeconds')
-                elapsed = row.get('elapsedSeconds')
-                need(type(timeout) in (int, float) and 0 <= timeout <= window and type(elapsed) in (int, float)
-                     and elapsed + CLOCK_SLACK_SECONDS >= timeout, 'Stopped phase did not reach its allotted timeout')
-            if row['kind'] != 'observation' and row.get('observed') is True:
-                need((row.get('outputsAfter') or {}).get('file') == 'snapshots/' + row['name'] + '.json',
-                     'Observed phase lacks its verified output snapshot: ' + row['name'])
             logs[row['name']] = (capture / 'logs' / (row['name'] + '.log')).read_text(encoding='utf-8', errors='replace')
         phases.append(phase)
+    for key, observed in controller.summarize_phases(profile, run_record['phases']).items():
+        if key in run_record and run_record[key] is not None:
+            need(run_record[key] == observed, 'Run summary disagrees with its phases: ' + key)
     names = [row['name'] for row in phases]
     need(names == PHASES if run_complete else names == PHASES[:len(names)], 'Run phases differ from the carrier phases')
     absent = {'ran': False, 'exitCode': None}
@@ -445,7 +590,7 @@ def derive(arguments):
         'compileOutputs': len(receipt.get('compileOutputs') or []),
     }
     derived['buildEvidenceRetained'] = build_evidence_retained(derived)
-    derived['classification'] = classify(derived)
+    derived['classification'] = classify(derived, profile)
     return derived
 
 

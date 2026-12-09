@@ -229,7 +229,20 @@ It re-hashes every member against the capture manifest and summarizes:
 - the generated-document match;
 - the package comparison.
 
-The public record then binds that capture by hash.
+The public record binds the capture by hash. Each executed phase retains its
+start and end, elapsed command time, allotted timeout, stop flags and error
+categories. Build phases also retain the identity of their verified output
+snapshot. To credit exhaustion, both the timeout and the observed command exit
+must reach the shared deadline with five seconds of clock tolerance. The
+carrier allows up to 60 more seconds for a terminated process to exit. The verifier measures that
+deadline from Init and includes time spent between phases. It checks each job
+step against its declared limit and the interval from the end of the run step
+through cleanup against the 30-minute finalization reserve.
+
+Earlier public records can still support a completed build using their retained
+step durations. When step timestamps are absent, the verifier charges any
+unattributed job time to finalization. Crediting a cutoff requires the retained
+phase clocks.
 
 ## What a run can close, and what it cannot
 

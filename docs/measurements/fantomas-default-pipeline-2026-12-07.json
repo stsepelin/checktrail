@@ -193,61 +193,73 @@
         {
           "conclusion": "success",
           "seconds": 1,
+          "startedAt": "2026-12-07T08:45:21Z",
           "step": "Set up job"
         },
         {
           "conclusion": "success",
           "seconds": 10,
+          "startedAt": "2026-12-07T08:45:22Z",
           "step": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
         },
         {
           "conclusion": "success",
           "seconds": 8,
+          "startedAt": "2026-12-07T08:45:32Z",
           "step": "Check out the exact Fantomas release commit the way its release workflow does"
         },
         {
           "conclusion": "success",
           "seconds": 28,
+          "startedAt": "2026-12-07T08:45:40Z",
           "step": "Run the first-party controls, including the Windows job ownership controls"
         },
         {
           "conclusion": "success",
           "seconds": 152,
+          "startedAt": "2026-12-07T08:46:08Z",
           "step": "Verify the checkout and install the selected publisher SDK as the only resolvable SDK"
         },
         {
           "conclusion": "success",
           "seconds": 314,
+          "startedAt": "2026-12-07T08:48:40Z",
           "step": "Run the original Init and default pipeline inside the declared window"
         },
         {
           "conclusion": "success",
           "seconds": 5,
+          "startedAt": "2026-12-07T08:53:54Z",
           "step": "Capture outcomes, generated documents, outputs and inputs"
         },
         {
           "conclusion": "success",
           "seconds": 17,
+          "startedAt": "2026-12-07T08:53:59Z",
           "step": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
         },
         {
           "conclusion": "success",
           "seconds": 7,
+          "startedAt": "2026-12-07T08:54:16Z",
           "step": "Remove the work directory and the Fantomas checkout"
         },
         {
           "conclusion": "success",
           "seconds": 0,
+          "startedAt": "2026-12-07T08:54:23Z",
           "step": "Post Check out the exact Fantomas release commit the way its release workflow does"
         },
         {
           "conclusion": "success",
           "seconds": 10,
+          "startedAt": "2026-12-07T08:54:23Z",
           "step": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
         },
         {
           "conclusion": "success",
           "seconds": 0,
+          "startedAt": "2026-12-07T08:54:33Z",
           "step": "Complete job"
         }
       ]
@@ -389,31 +401,51 @@
     "phases": [
       {
         "elapsedSeconds": 8.656,
+        "endedAt": "2026-12-07T08:48:49.585125Z",
+        "errors": [],
         "exitCode": 0,
         "kind": "original",
         "lingeringAtExit": ["MSBuild.exe", "conhost.exe"],
         "lingeringCount": 2,
         "name": "init",
         "observed": true,
+        "outputsAfter": {
+          "bytes": 67,
+          "file": "snapshots/init.json",
+          "sha256": "2a49edfdcafe469e96b025887dea74da673fc6a7c1de24a3f73508a1ad9fa4b9"
+        },
         "ownedCleanupComplete": true,
         "ran": true,
         "reason": null,
+        "startedAt": "2026-12-07T08:48:40.928528Z",
         "stoppedAtWindowEnd": false,
-        "timedOut": false
+        "timedOut": false,
+        "timeoutSeconds": 13860.0,
+        "windowEndStopUnconfirmed": false
       },
       {
         "elapsedSeconds": 302.797,
+        "endedAt": "2026-12-07T08:53:52.414160Z",
+        "errors": [],
         "exitCode": 0,
         "kind": "original",
         "lingeringAtExit": ["MSBuild.exe", "conhost.exe"],
         "lingeringCount": 8,
         "name": "default-pipeline",
         "observed": true,
+        "outputsAfter": {
+          "bytes": 238742,
+          "file": "snapshots/default-pipeline.json",
+          "sha256": "b47bd73487585973c1f21ca9f40c1fbc936247f68c4a68d09f033be4b1ab89b2"
+        },
         "ownedCleanupComplete": true,
         "ran": true,
         "reason": null,
+        "startedAt": "2026-12-07T08:48:49.588911Z",
         "stoppedAtWindowEnd": false,
-        "timedOut": false
+        "timedOut": false,
+        "timeoutSeconds": 13851.329,
+        "windowEndStopUnconfirmed": false
       },
       {
         "elapsedSeconds": null,
@@ -431,6 +463,8 @@
       },
       {
         "elapsedSeconds": 0.609,
+        "endedAt": "2026-12-07T08:53:54.201566Z",
+        "errors": [],
         "exitCode": 0,
         "kind": "observation",
         "lingeringAtExit": [],
@@ -440,8 +474,11 @@
         "ownedCleanupComplete": true,
         "ran": true,
         "reason": null,
+        "startedAt": "2026-12-07T08:53:53.596530Z",
         "stoppedAtWindowEnd": false,
-        "timedOut": false
+        "timedOut": false,
+        "timeoutSeconds": 600,
+        "windowEndStopUnconfirmed": false
       }
     ],
     "runComplete": true,
