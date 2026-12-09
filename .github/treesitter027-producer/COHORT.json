@@ -10,9 +10,9 @@
     "sha256": "029c83c2aa0ede180cf6caa3554874b9318eac611127f2e5f134ac5f5a3c6b5d"
   },
   {
-    "bytes": 9025,
+    "bytes": 9306,
     "file": "materialize-native-inputs.py",
-    "sha256": "b5a5dc9ec8e7efd80cd3ce01788e593add3634406f8a0f0efdfdc2517a42003d"
+    "sha256": "cd07b56d16c26bb84d62130db1c9cafc0a102bbe6adda6b748fc4e02886092d6"
   },
   {
     "bytes": 5310,
@@ -55,9 +55,9 @@
     "sha256": "5478b147aff83b1832cba9f8a00006084c653df2f451e9b974ce456279b34c50"
   },
   {
-    "bytes": 12546,
+    "bytes": 14676,
     "file": "test-materializer.py",
-    "sha256": "a8bf51d933c580fac09f8448deeeb5f86fef7940d6de246890cac93775588324"
+    "sha256": "d661f6ba3fdb6b514c53747515c415d0b2a2e7d86ec3c34b5105ea57800e8f69"
   },
   {
     "bytes": 51945,

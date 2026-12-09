@@ -36,7 +36,7 @@ jobs:
           run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT'];head=os.environ['GITHUB_SHA']
           assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9]+',attempt) and re.fullmatch('[a-f0-9]{40}',head)
           source=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()/'.github/treesitter027-producer'
-          raw=(source/'COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='672d4d0f9fab86baafb101d7816eb16007bf2276c1c6d23ff5bd31cec25a4447'
+          raw=(source/'COHORT.json').read_bytes();assert hashlib.sha256(raw).hexdigest()=='c88281262b7d5e6d7aa422e063f25b43ee57116803fbe280bdb61b722cfbdd0c'
           rows=json.loads(raw);assert len(rows)==25 and len({r['file'] for r in rows})==25
           expected={r['file'] for r in rows}|{'COHORT.json'}
           assert {p.relative_to(source).as_posix() for p in source.rglob('*') if not p.is_dir()}==expected
@@ -51,7 +51,7 @@ jobs:
               p=destination/name;p.parent.mkdir(mode=0o755,parents=True,exist_ok=True)
               with p.open('xb') as f:f.write(body)
               p.chmod(0o444)
-          (destination/'ROOT-RECEIPT.json').write_text(json.dumps({'run':run,'attempt':attempt,'head':head,'cohortSHA256':'672d4d0f9fab86baafb101d7816eb16007bf2276c1c6d23ff5bd31cec25a4447'})+'\n')
+          (destination/'ROOT-RECEIPT.json').write_text(json.dumps({'run':run,'attempt':attempt,'head':head,'cohortSHA256':'c88281262b7d5e6d7aa422e063f25b43ee57116803fbe280bdb61b722cfbdd0c'})+'\n')
           (destination/'ROOT-RECEIPT.json').chmod(0o444)
           for p in destination.rglob('*'):
               if p.is_dir():p.chmod(0o555)
@@ -118,6 +118,6 @@ jobs:
           if os.path.lexists(root):
               assert root==root.resolve() and root.stat().st_uid==0
               receipt=root/'ROOT-RECEIPT.json';assert not receipt.is_symlink() and receipt.stat().st_uid==0
-              value=json.loads(receipt.read_bytes());assert value=={'run':run,'attempt':attempt,'head':os.environ['GITHUB_SHA'],'cohortSHA256':'672d4d0f9fab86baafb101d7816eb16007bf2276c1c6d23ff5bd31cec25a4447'}
+              value=json.loads(receipt.read_bytes());assert value=={'run':run,'attempt':attempt,'head':os.environ['GITHUB_SHA'],'cohortSHA256':'c88281262b7d5e6d7aa422e063f25b43ee57116803fbe280bdb61b722cfbdd0c'}
               shutil.rmtree(root);assert not root.exists()
           PY_CLEAN

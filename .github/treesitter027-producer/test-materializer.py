@@ -1,4 +1,4 @@
-import errno,hashlib,importlib.util,io,json,os,shutil,stat,tarfile,tempfile,unittest,subprocess,sys
+import errno,hashlib,importlib.util,io,json,os,shutil,signal,stat,tarfile,tempfile,unittest,subprocess,sys
 from pathlib import Path
 from unittest import mock
 HERE=Path(__file__).parent
@@ -100,6 +100,46 @@ class Controls(unittest.TestCase):
    with self.assertRaises(OSError) as caught:m.prepare({'sdk':path},[row],self.root/'prepared')
   self.assertEqual(errno.EIO,caught.exception.errno);self.assertNotIsInstance(caught.exception,PermissionError)
   self.assertEqual([],list(self.root.glob('tree027-input-stage-*')));self.assertFalse(os.path.lexists(self.root/'prepared'))
+ def test_sigterm_immediately_after_rename_rolls_back_and_allows_same_path_retry(self):
+  path,row=self.archive()
+  destination=self.root/'prepared'
+  controller_spec=importlib.util.spec_from_file_location('controller',HERE/'native-controller.py')
+  controller=importlib.util.module_from_spec(controller_spec)
+  controller_spec.loader.exec_module(controller)
+  def interrupt_after_rename(source,target):
+   runner_rename(source,target)
+   self.assertEqual(target,destination)
+   self.assertEqual(stat.S_IMODE(destination.stat().st_mode),0o700)
+   os.kill(os.getpid(),signal.SIGTERM)
+  with self.assertRaises(controller.RunnerTermination),controller.termination_unwinds() as guard:
+   with mock.patch.object(m.os,'rename',interrupt_after_rename):
+    m.prepare({'sdk':path},[row],destination)
+  self.assertEqual(guard.received,[signal.SIGTERM])
+  self.assertEqual(list(self.root.glob('tree027-input-stage-*')),[])
+  with self.subTest(check='rollback'):
+   self.assertFalse(os.path.lexists(destination))
+  with self.subTest(check='retry'):
+   result=m.prepare({'sdk':path},[row],destination)
+   self.assertTrue(result['materialized'])
+   self.assertEqual(stat.S_IMODE(destination.stat().st_mode),0o555)
+   self.assertEqual((destination/'runtime/lib/original.txt').read_bytes(),b'original synthetic SDK bytes')
+ def test_rollback_preserves_a_replacement_at_the_published_path(self):
+  path,row=self.archive()
+  destination=self.root/'prepared'
+  original=self.root/'original'
+  original.mkdir(mode=0o700)
+  (original/'marker').write_bytes(b'preserve')
+  original.chmod(0o750)
+  def replace_after_publish(source,target):
+   runner_rename(source,target)
+   runner_rename(target,self.root/'displaced')
+   runner_rename(original,target)
+   raise OSError(errno.EIO,'interrupted after replacement')
+  with mock.patch.object(m.os,'rename',replace_after_publish),self.assertRaises(OSError) as caught:
+   m.prepare({'sdk':path},[row],destination)
+  self.assertEqual(caught.exception.errno,errno.EIO)
+  self.assertEqual((destination/'marker').read_bytes(),b'preserve')
+  self.assertEqual(stat.S_IMODE(destination.stat().st_mode),0o750)
  def test_failed_final_lock_removes_the_tree_this_call_published(self):
   path,row=self.archive();destination=self.root/'prepared';real=Path.chmod
   def chmod(target,mode,*args,**kwargs):
