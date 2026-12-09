@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
+  open,
+  type FileHandle,
   readFile,
   realpath,
   rm,
@@ -12,7 +14,7 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { performance } from "node:perf_hooks";
 import { test } from "node:test";
@@ -403,8 +405,9 @@ test("missing or contradictory downloader results cannot complete a batch", asyn
 // script of responses, one per request, and repeats the last one.
 type Reply =
   | { kind: "full"; body: Buffer }
-  | { kind: "cut"; body: Buffer; after: number }
-  | { kind: "slow"; body: Buffer; chunks: number; everyMs: number }
+  | { kind: "ranges"; body: Buffer; wrongOffset?: boolean; corrupt?: boolean }
+  | { kind: "cut"; body: Buffer; after: number; alongside?: string }
+  | { kind: "hold"; body: Buffer; until: { id: string; bytes: number } }
   | { kind: "short"; body: Buffer; send: number }
   | {
       kind: "status";
@@ -412,45 +415,106 @@ type Reply =
       headers?: Record<string, string>;
     }
   | { kind: "headers"; body: Buffer; headers: Record<string, string> };
+const waitForStoredPrefix = async (
+  file: string,
+  bytes: number,
+  signal: AbortSignal,
+) => {
+  while (!signal.aborted) {
+    try {
+      if ((await stat(file)).size >= bytes) return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    await setTimeout(5, undefined, { signal });
+  }
+  signal.throwIfAborted();
+};
 const loopback = async (
+  root: string,
   scripts: Record<string, Reply[]>,
   run: (
     address: (id: string) => string,
     requests: Record<string, number[]>,
+    ranges: Record<string, (string | undefined)[]>,
   ) => Promise<void>,
 ) => {
   const requests: Record<string, number[]> = {};
+  const ranges: Record<string, (string | undefined)[]> = {};
+  const transferErrors: unknown[] = [];
+  const afterStored = (
+    response: ServerResponse,
+    files: { name: string; bytes: number }[],
+    finish: () => void,
+  ) => {
+    const closed = new AbortController();
+    response.once("close", () => closed.abort());
+    void Promise.all(
+      files.map(({ name, bytes }) =>
+        waitForStoredPrefix(path.join(root, name), bytes, closed.signal),
+      ),
+    ).then(
+      () => {
+        if (!closed.signal.aborted) finish();
+      },
+      (error: unknown) => {
+        if (closed.signal.aborted) return;
+        transferErrors.push(error);
+        response.destroy();
+      },
+    );
+  };
   const server = createServer((request, response) => {
     const id = decodeURIComponent((request.url ?? "/").slice(1));
     const seen = (requests[id] ??= []);
     seen.push(performance.now());
+    (ranges[id] ??= []).push(request.headers.range);
     const script = scripts[id] ?? [];
     const reply = script[Math.min(seen.length, script.length) - 1];
     if (!reply) {
       response.writeHead(404).end();
       return;
     }
-    if (reply.kind === "full") {
+    if (reply.kind === "ranges") {
+      const match = /^bytes=(\d+)-(\d+)$/u.exec(request.headers.range ?? "");
+      if (!match) {
+        response.writeHead(400).end();
+        return;
+      }
+      const start = Number(match[1]),
+        end = Number(match[2]);
+      if (start > end || end >= reply.body.length) {
+        response.writeHead(416).end();
+        return;
+      }
+      const bytes = Buffer.from(reply.body.subarray(start, end + 1));
+      if (reply.corrupt && start > 0) bytes[0] = (bytes[0] ?? 0) ^ 1;
+      response.writeHead(206, {
+        "content-range": `bytes ${reply.wrongOffset ? start + 1 : start}-${end}/${reply.body.length}`,
+        "content-length": bytes.length,
+      });
+      response.end(bytes);
+    } else if (reply.kind === "full") {
       response.writeHead(200, { "content-length": reply.body.length });
       response.end(reply.body);
     } else if (reply.kind === "cut") {
       response.writeHead(200, { "content-length": reply.body.length });
       response.write(reply.body.subarray(0, reply.after));
-      // Let the prefix reach the client before the connection is cut.
-      globalThis.setTimeout(() => response.socket?.destroy(), 30);
-    } else if (reply.kind === "slow") {
+      // Close once the downloader has written the prefix into its partial file.
+      const files = [{ name: id + ".part", bytes: reply.after }];
+      if (reply.alongside)
+        files.push({ name: reply.alongside + ".part", bytes: 1 });
+      afterStored(response, files, () => response.destroy());
+    } else if (reply.kind === "hold") {
       response.writeHead(200, { "content-length": reply.body.length });
-      const size = Math.ceil(reply.body.length / reply.chunks);
-      let sent = 0;
-      const timer = globalThis.setInterval(() => {
-        response.write(reply.body.subarray(sent, sent + size));
-        sent += size;
-        if (sent >= reply.body.length) {
-          globalThis.clearInterval(timer);
-          response.end();
-        }
-      }, reply.everyMs);
-      response.on("close", () => globalThis.clearInterval(timer));
+      const midpoint = Math.ceil(reply.body.length / 2);
+      response.write(reply.body.subarray(0, midpoint));
+      // Leave this transfer in flight until the other download publishes.
+      afterStored(
+        response,
+        [{ name: reply.until.id, bytes: reply.until.bytes }],
+        () => response.end(reply.body.subarray(midpoint)),
+      );
     } else if (reply.kind === "short") {
       // No Content-Length: a clean end with fewer bytes is a size mismatch.
       response.writeHead(200);
@@ -471,7 +535,9 @@ const loopback = async (
     await run(
       (id) => `http://127.0.0.1:${port}/${encodeURIComponent(id)}`,
       requests,
+      ranges,
     );
+    assert.deepEqual(transferErrors, []);
   } finally {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
@@ -498,6 +564,7 @@ const testRetry = {
 };
 type Attempt = {
   attempt: number;
+  requestedByteRanges?: boolean;
   outcome: string;
   error?: string;
   retryDelayMs?: number;
@@ -515,17 +582,319 @@ type Result = {
 };
 const viaLoopback =
   (address: (id: string) => string) =>
-  (selected: { id: string }, target: string, signal: AbortSignal) =>
-    requestPinned(address(selected.id), selected, target, signal);
+  (
+    selected: { id: string },
+    target: string,
+    signal: AbortSignal,
+    ranges = false,
+  ) =>
+    requestPinned(address(selected.id), selected, target, signal, ranges);
+
+test("repeated interrupted whole transfers recover using exact same-address ranges and the original whole-file digest", async () =>
+  context(async (root) => {
+    const body = Buffer.alloc(699_137);
+    for (let i = 0; i < body.length; i++)
+      body[i] = (i * 197 + Math.floor(i / 257)) % 251;
+    const cases = [
+      { id: 61, reply: { kind: "ranges", body }, outcome: "matched" },
+      {
+        id: 62,
+        reply: { kind: "ranges", body, wrongOffset: true },
+        outcome: "range",
+      },
+      {
+        id: 63,
+        reply: { kind: "ranges", body, corrupt: true },
+        outcome: "SHA256",
+      },
+      { id: 64, reply: { kind: "full", body }, outcome: "matched" },
+      { id: 65, reply: { kind: "full", body }, outcome: "partial response" },
+    ] as const;
+    for (const { id, reply, outcome } of cases) {
+      const selected = bytesRow(id, body);
+      const cut: Reply = { kind: "cut", body, after: 67_137 };
+      await loopback(
+        root,
+        {
+          [selected.id]:
+            id === 65
+              ? [cut, cut, { kind: "ranges", body }, reply]
+              : [cut, cut, reply],
+        },
+        async (address, requests) => {
+          const batch = await parallelDownloads(
+            [selected],
+            root,
+            {
+              workers: 1,
+              perFileMs: 15000,
+              retry: { ...testRetry, attempts: 4 },
+            },
+            new AbortController().signal,
+            viaLoopback(address),
+          );
+          const [result] = batch.results as Result[];
+          assert.deepEqual(
+            result?.attempts.map((item) => item.outcome),
+            [
+              "retrying",
+              "retrying",
+              outcome === "matched" ? "matched" : "failed",
+            ],
+          );
+          assert.deepEqual(
+            result?.attempts.map((item) => item.requestedByteRanges),
+            [undefined, undefined, true],
+          );
+          assert.equal(batch.complete, outcome === "matched");
+          const destination = path.join(root, selected.id);
+          for (const n of [1, 2])
+            assert.deepEqual(
+              await readFile(destination + `.attempt-${n}.part`),
+              body.subarray(0, cut.after),
+            );
+          if (outcome === "matched") {
+            assert.deepEqual(await readFile(destination), body);
+            assert.equal(
+              requests[selected.id]?.length,
+              reply.kind === "full" ? 3 : 5,
+            );
+          } else {
+            assert.equal(
+              result?.attempts.at(-1)?.httpStatus,
+              id === 65 ? 200 : 206,
+            );
+            assert.match(result?.error ?? "", new RegExp(outcome, "iu"));
+            await assert.rejects(stat(destination), { code: "ENOENT" });
+          }
+        },
+      );
+    }
+  }));
+
+test("a later range 503 records the delay and the fourth attempt restarts at byte zero", async () =>
+  context(async (root) => {
+    const body = synthetic("fourth-attempt-with-pinned-bytes", 679_133);
+    const selected = bytesRow(66, body);
+    const cut: Reply = { kind: "cut", body, after: 67_137 };
+    const part: Reply = { kind: "ranges", body };
+    await loopback(
+      root,
+      {
+        [selected.id]: [cut, cut, part, { kind: "status", status: 503 }, part],
+      },
+      async (address, requests, ranges) => {
+        const batch = await parallelDownloads(
+          [selected],
+          root,
+          {
+            workers: 1,
+            perFileMs: 15000,
+            retry: { ...testRetry, attempts: 4 },
+          },
+          new AbortController().signal,
+          viaLoopback(address),
+        );
+        assert.equal(batch.complete, true);
+        const [result] = batch.results as Result[];
+        assert.deepEqual(
+          result?.attempts.map((a) => [
+            a.outcome,
+            a.httpStatus,
+            a.retryDelayMs,
+            a.requestedByteRanges,
+          ]),
+          [
+            ["retrying", 200, 25, undefined],
+            ["retrying", 200, 50, undefined],
+            ["retrying", 503, 100, true],
+            ["matched", undefined, undefined, true],
+          ],
+        );
+        assert.equal(requests[selected.id]?.length, 7);
+        assert.deepEqual(ranges[selected.id], [
+          undefined,
+          undefined,
+          "bytes=0-262143",
+          "bytes=262144-524287",
+          "bytes=0-262143",
+          "bytes=262144-524287",
+          "bytes=524288-679132",
+        ]);
+        const target = path.join(root, selected.id);
+        assert.deepEqual(
+          await readFile(target + ".attempt-3.part"),
+          body.subarray(0, 262144),
+        );
+        assert.deepEqual(await readFile(target), body);
+      },
+    );
+  }));
+
+test("cancellation and attempt expiry during file sync leave only the verified partial", async (t) =>
+  context(async (root) => {
+    const probe = await open(path.join(root, "probe"), "wx");
+    const proto: FileHandle = Object.getPrototypeOf(probe);
+    const sync = proto.sync;
+    await probe.close();
+    for (const kind of ["caller", "deadline"] as const) {
+      const caller = new AbortController();
+      const body = Buffer.from("unique verification boundary " + kind);
+      const selected = bytesRow(kind === "caller" ? 67 : 68, body);
+      let activeSignal: AbortSignal | undefined;
+      let syncReached = false;
+      const hook = t.mock.method(
+        proto,
+        "sync",
+        async function (this: FileHandle) {
+          await sync.call(this);
+          assert.ok(activeSignal);
+          assert.equal(activeSignal.aborted, false);
+          syncReached = true;
+          if (kind === "caller") caller.abort(new Error("cancel during sync"));
+          else
+            await assert.rejects(
+              setTimeout(30000, undefined, { signal: activeSignal }),
+              { name: "AbortError" },
+            );
+        },
+      );
+      try {
+        const batch = await parallelDownloads(
+          [selected],
+          root,
+          {
+            workers: 1,
+            perFileMs: kind === "deadline" ? 2500 : 15000,
+            retry: testRetry,
+          },
+          caller.signal,
+          (_: unknown, target: string, signal: AbortSignal) => {
+            activeSignal = signal;
+            return retainDownload(
+              new Response(new Uint8Array(body)),
+              target,
+              selected,
+              signal,
+            );
+          },
+        );
+        assert.equal(syncReached, true);
+        assert.equal(batch.complete, false);
+        const [result] = batch.results as Result[];
+        const outcome = kind === "caller" ? "cancelled" : "failed";
+        assert.equal(result?.state, outcome);
+        assert.deepEqual(
+          result?.attempts.map((a) => a.outcome),
+          [outcome],
+        );
+        const target = path.join(root, selected.id);
+        await assert.rejects(stat(target), { code: "ENOENT" });
+        assert.deepEqual(await readFile(target + ".part"), body);
+      } finally {
+        hook.mock.restore();
+      }
+    }
+  }));
+
+test("two cancelled downloads retain their own last response status when one is still awaiting headers", async (t) =>
+  context(async (root) => {
+    const caller = new AbortController();
+    const reason = new Error("shared cancellation");
+    const small = Buffer.from("one complete original");
+    const large = synthetic("two-part-pending-headers", 363_909);
+    const rows = [bytesRow(69, small), bytesRow(70, large)];
+    let notifyHeaders!: () => void;
+    let releaseHeaders!: () => void;
+    const pendingHeaders = new Promise<void>((resolve) => {
+      notifyHeaders = resolve;
+    });
+    const firstSettled = new Promise<void>((resolve) => {
+      releaseHeaders = resolve;
+    });
+    const watchdog = setTimeout(20000, undefined, { ref: false }).then(() => {
+      throw new Error("cancel race did not reach both request boundaries");
+    });
+    t.mock.method(
+      globalThis,
+      "fetch",
+      async (address: string, init: RequestInit) => {
+        const range = new Headers(init.headers).get("range");
+        if (range === "bytes=262144-363908") {
+          notifyHeaders();
+          await Promise.race([firstSettled, watchdog]);
+          init.signal?.throwIfAborted();
+          throw new Error("expected cancellation before second response");
+        }
+        const firstRange = range === "bytes=0-262143";
+        const r = new Response(
+          new Uint8Array(firstRange ? large.subarray(0, 262144) : small),
+          {
+            status: firstRange ? 206 : 200,
+            headers: firstRange
+              ? { "content-range": "bytes 0-262143/363909" }
+              : {},
+          },
+        );
+        Object.defineProperty(r, "url", { value: address });
+        return r;
+      },
+    );
+    const handle = await open(path.join(root, "probe"), "wx");
+    const proto: FileHandle = Object.getPrototypeOf(handle);
+    await handle.close();
+    const sync = proto.sync;
+    t.mock.method(proto, "sync", async function (this: FileHandle) {
+      await sync.call(this);
+      await Promise.race([pendingHeaders, watchdog]);
+      caller.abort(reason);
+    });
+    const result = await parallelDownloads(
+      rows,
+      root,
+      { workers: 2, perFileMs: 15000, retry: testRetry },
+      caller.signal,
+      async (
+        row: ReturnType<typeof bytesRow>,
+        target: string,
+        signal: AbortSignal,
+      ) => {
+        const ranges = row.bytes === large.length;
+        try {
+          return await requestPinned(row.url, row, target, signal, ranges);
+        } finally {
+          if (!ranges) releaseHeaders();
+        }
+      },
+    );
+    assert.equal(result.complete, false);
+    const captures = result.results as Result[];
+    assert.deepEqual(
+      captures.map((r) => [
+        r.state,
+        r.attempts.length,
+        r.attempts[0]?.httpStatus,
+      ]),
+      [
+        ["cancelled", 1, 200],
+        ["cancelled", 1, undefined],
+      ],
+    );
+    assert.equal(Object.hasOwn(reason, "httpStatus"), false);
+    for (const row of rows)
+      await assert.rejects(stat(path.join(root, row.id)), { code: "ENOENT" });
+  }));
 
 test("a body cut mid-transfer is retried and the retried bytes are verified and published", async () =>
   context(async (root) => {
     const body = synthetic("cut-then-whole", 96 * 1024);
     const selected = bytesRow(1, body);
+    const prefixBytes = 40000;
     await loopback(
+      root,
       {
         [selected.id]: [
-          { kind: "cut", body, after: 40000 },
+          { kind: "cut", body, after: prefixBytes },
           { kind: "full", body },
         ],
       },
@@ -562,8 +931,8 @@ test("a body cut mid-transfer is retried and the retried bytes are verified and 
         assert.ok((await readFile(target)).equals(body));
         // The cut attempt's bytes stay aside as a strict prefix of the pin.
         const partial = await readFile(target + ".attempt-1.part");
-        assert.ok(partial.length > 0 && partial.length < body.length);
-        assert.ok(partial.equals(body.subarray(0, partial.length)));
+        assert.equal(partial.length, prefixBytes);
+        assert.ok(partial.equals(body.subarray(0, prefixBytes)));
         await assert.rejects(stat(target + ".part"), { code: "ENOENT" });
       },
     );
@@ -574,6 +943,7 @@ test("a connection cut on every attempt fails after the bounded number of attemp
     const body = synthetic("always-cut", 64 * 1024);
     const selected = bytesRow(2, body);
     await loopback(
+      root,
       { [selected.id]: [{ kind: "cut", body, after: 1000 }] },
       async (address, requests) => {
         const batch = await parallelDownloads(
@@ -647,35 +1017,39 @@ test("refused bytes, sizes, encodings and statuses are never retried", async () 
   for (const [name, reply, message] of cases)
     await context(async (root) => {
       const selected = bytesRow(3, body);
-      await loopback({ [selected.id]: [reply] }, async (address, requests) => {
-        const batch = await parallelDownloads(
-          [selected],
-          root,
-          { workers: 1, perFileMs: 5000, retry: testRetry },
-          new AbortController().signal,
-          viaLoopback(address),
-        );
-        assert.equal(requests[selected.id]?.length, 1, name);
-        assert.equal(requests["elsewhere-137"], undefined, name);
-        assert.equal(batch.complete, false, name);
-        const [result] = batch.results as Result[];
-        assert.equal(result?.state, "failed", name);
-        assert.match(result?.error ?? "", message, name);
-        assert.doesNotMatch(result?.error ?? "", /persisted/, name);
-        assert.equal(
-          result?.attempts[0]?.httpStatus,
-          reply.kind === "status" ? reply.status : 200,
-          name,
-        );
-        assert.deepEqual(
-          result?.attempts.map((row) => row.outcome),
-          ["failed"],
-          name,
-        );
-        await assert.rejects(stat(path.join(root, selected.id)), {
-          code: "ENOENT",
-        });
-      });
+      await loopback(
+        root,
+        { [selected.id]: [reply] },
+        async (address, requests) => {
+          const batch = await parallelDownloads(
+            [selected],
+            root,
+            { workers: 1, perFileMs: 5000, retry: testRetry },
+            new AbortController().signal,
+            viaLoopback(address),
+          );
+          assert.equal(requests[selected.id]?.length, 1, name);
+          assert.equal(requests["elsewhere-137"], undefined, name);
+          assert.equal(batch.complete, false, name);
+          const [result] = batch.results as Result[];
+          assert.equal(result?.state, "failed", name);
+          assert.match(result?.error ?? "", message, name);
+          assert.doesNotMatch(result?.error ?? "", /persisted/, name);
+          assert.equal(
+            result?.attempts[0]?.httpStatus,
+            reply.kind === "status" ? reply.status : 200,
+            name,
+          );
+          assert.deepEqual(
+            result?.attempts.map((row) => row.outcome),
+            ["failed"],
+            name,
+          );
+          await assert.rejects(stat(path.join(root, selected.id)), {
+            code: "ENOENT",
+          });
+        },
+      );
     });
 });
 
@@ -686,10 +1060,17 @@ test("a sibling's cut connection and retry leave a healthy transfer running to c
     const steady = bytesRow(4, healthy),
       cut = bytesRow(5, flaky);
     await loopback(
+      root,
       {
-        [steady.id]: [{ kind: "slow", body: healthy, chunks: 12, everyMs: 30 }],
+        [steady.id]: [
+          {
+            kind: "hold",
+            body: healthy,
+            until: { id: cut.id, bytes: flaky.length },
+          },
+        ],
         [cut.id]: [
-          { kind: "cut", body: flaky, after: 2000 },
+          { kind: "cut", body: flaky, after: 2000, alongside: steady.id },
           { kind: "full", body: flaky },
         ],
       },
@@ -731,6 +1112,7 @@ test("HTTP 503 waits for Retry-After and HTTP 429 without one uses the backoff",
     const first = bytesRow(6, busy),
       second = bytesRow(7, limited);
     await loopback(
+      root,
       {
         [first.id]: [
           { kind: "status", status: 503, headers: { "retry-after": "1" } },
@@ -781,6 +1163,7 @@ test("a caller abort during the backoff starts no further attempt", async () =>
     const selected = bytesRow(8, body);
     const controller = new AbortController();
     await loopback(
+      root,
       { [selected.id]: [{ kind: "cut", body, after: 500 }] },
       async (address, requests) => {
         const pending = parallelDownloads(

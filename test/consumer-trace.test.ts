@@ -96,7 +96,7 @@ test(
       { cwd: root, timeout: 60000, maxBuffer: 65536 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 63 tests/u);
+    assert.match(result.stderr, /Ran 69 tests/u);
     assert.match(result.stderr, /\nOK\s*$/u);
   },
 );
@@ -176,12 +176,9 @@ for (const row of traced)
       step(observerSteps.start).run,
       `sudo python3 -I -S -B ${observer} start --operator-trust-execution --output "$RUNNER_TEMP/consumer-trace"`,
     );
-    const control = step(observerSteps.control).run!;
-    assert.ok(control.includes(`--image ${image}`));
-    assert.ok(
-      control.includes(
-        "--record scripts/producer-qualification/gcc12-publisher-attestation.v1.json",
-      ),
+    assert.equal(
+      step(observerSteps.control).run,
+      `sudo python3 -I -S -B ${observer} control --operator-trust-execution --output "$RUNNER_TEMP/consumer-trace" --image ${image} --record scripts/producer-qualification/gcc12-publisher-attestation.v1.json`,
     );
     assert.equal(step(observerSteps.control).if, undefined);
     const stop = step(observerSteps.stop);

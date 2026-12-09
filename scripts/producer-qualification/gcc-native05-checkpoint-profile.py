@@ -15,7 +15,7 @@ receipt=load('gcc-sdk-onhost-receipt.py')
 h=scope.h
 require=h.require
 PROFILE='gcc-native05-gcc-only-checkpoint-v4'
-SDK_POLICY_SHA256='dc0aee6b125f0c06434ae64cbeb6f33fe1db94f90a2276ce5c39e174198c298e'
+SDK_POLICY_SHA256='8de5e5843d1a248a117c8d6aed61fb726c4510843e379598c504fb53143ae30b'
 # Historical profiles never follow the current SDK policy: each decodes only a
 # receipt bound to the exact policy it was produced under.
 V3_PROFILE='gcc-native05-gcc-only-checkpoint-v3'

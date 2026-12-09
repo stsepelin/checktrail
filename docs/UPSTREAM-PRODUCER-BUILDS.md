@@ -97,7 +97,11 @@ a failed or interrupted download cannot publish its final file. A file whose
 connection is reset, cut mid-body or times out at the socket, or that receives
 HTTP 429 or 5xx, is requested again from the same pinned Snapshot URL: at most
 four attempts, waiting 2, 6 and 18 seconds, or longer when `Retry-After` asks
-for up to 60 seconds. Every attempt is verified against the same byte count and
+for up to 60 seconds. After two interrupted HTTP 200 transfers leave partial
+files, a remaining attempt can start again at byte zero in 256 KiB ranges.
+Each partial response must identify the exact interval and total size. A server
+that answers the first range with HTTP 200 can supply the complete object within
+the same attempt deadline. Every attempt is verified against the same byte count and
 SHA-256. A redirect is answered but not followed. A wrong hash, size, length
 header, encoding or other status is final and never retried, and so are a `Retry-After` beyond 60 seconds and a failure
 that arrives after its attempt's three-minute deadline. One file's

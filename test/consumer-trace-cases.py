@@ -5,6 +5,7 @@ output, cgroup trees and container roots are built in temporary directories.
 The first argument names the directory holding consumer-trace.py and
 consumer-trace.bt, so a changed copy can be tested.
 """
+import argparse
 import base64
 import copy
 import hashlib
@@ -885,6 +886,318 @@ class OperatorTrust(unittest.TestCase):
         with mock.patch('sys.stderr'):
             self.assertEqual(m.main(['control', '--output', '/x', '--image', 'i', '--record', 'r']), 2)
 
+
+
+class OriginalU14Intake(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('original_glibc_trace', DIRECTORY / 'consumer-trace-original-build.py')
+        self.intake = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.intake)
+        self.control = '09' * 32
+        self.build = '37' * 32
+        self.name = 'checktrail-producer-79d1173a-b788-45e8-a114-05deca47cfa4'
+
+    def test_bind_replays_only_same_repository_and_attempt_and_retains_native_owner(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            repository = folder / 'repo'
+            repository.mkdir()
+            fixture = Bind()
+            fixture.repository = repository
+            source = DIRECTORY.parent.parent
+            fixture.WORKFLOW = (source / self.intake.WORKFLOW).read_bytes()
+            tools = {path: (source / path).read_bytes() for path in self.intake.OBSERVER_FILES.values()}
+            signed = json.loads((source / self.intake.RECORD).read_text())
+            loader, library = m.control_pins(signed)
+            pins = mock.patch.multiple(sys.modules[__name__], LOADER_SHA=loader, LIBC_SHA=library)
+            pins.start()
+            self.addCleanup(pins.stop)
+            control_record = {'consumers':[{'executedEntryPoints':[{'loadedLibraries':[
+                {'path':m.CONTROL['interpreter'],'sha256':LOADER_SHA}, {'path':m.CONTROL['library'],'sha256':LIBC_SHA}]}]}]}
+            catalog_path = 'scripts/producer-qualification/c-producer-profiles.v1.json'
+            package = {'package':'lib32gcc-12-dev','version':'12.2.0-14+deb12u1','architecture':'amd64','sourceDeclaration':'gcc-12'}
+            catalog = {'profiles':{'glibc':{'files':[package]}}}
+            head = commit(repository, {self.intake.WORKFLOW: fixture.WORKFLOW,
+                self.intake.RECORD:json.dumps(control_record).encode(),catalog_path:json.dumps(catalog).encode(), **tools})
+            rows = fixture.rows()
+            rows[0]['host'] = {name: dict(self.intake.REPLAY['pin'](tools[path]), path=path)
+                               for name, path in self.intake.OBSERVER_FILES.items()}
+            rows[-1:-1] = [{'kind':'container','action':'start','containerId':self.build,'name':self.name},
+                           {'kind':'cgroup','cgroup':7142,'path':'/system.slice/docker-%s.scope' % self.build,
+                            'containerId':self.build}]
+            rows[-1]['counts']['dockerEvents'] += 1
+            rows[-1]['kernelCounts']['scopes'] += 1
+            original = fixture.write(folder, rows, attempt=4, head=head)
+            arguments = argparse.Namespace(**{key:getattr(original,key) for key in (
+                'artifact','artifact_zip','artifacts_json','run','record','workflow_at_head','repository','output')})
+            arguments.artifact_name = 'consumer-trace-glibc-u14-137-4'
+            arguments.original_artifact_zip = folder / 'original.zip'
+            arguments.run_api = folder / 'run-api.json'
+            run = json.loads(Path(arguments.run).read_text())
+            run.update(event='workflow_dispatch',headBranch='main',workflowName='u14 GLIBC consumer exec and open trace')
+            run['jobs'][0]['name'] = self.intake.JOB
+            steps = run['jobs'][0]['steps']
+            steps.extend([dict(steps[0],name=name) for name in (self.intake.CALIBRATION,self.intake.NATIVE)])
+            Path(arguments.run).write_text(json.dumps(run))
+            owner = {'id':1379231839,'full_name':'stsepelin/checktrail'}
+            raw_run = {'id':137,'run_attempt':4,'head_sha':head,'head_branch':'main','event':'workflow_dispatch',
+                       'path':self.intake.WORKFLOW,'repository':owner,'head_repository':owner,
+                       'status':'completed','conclusion':'success'}
+            receipt = b'synthetic receipt 137'
+            inventory = b'lib32gcc-12-dev\t12.2.0-14+deb12u1\tamd64\n'
+            inner_path = folder / 'inner.zip'
+            with zipfile.ZipFile(inner_path, 'w') as archive:
+                archive.writestr('result/receipt.json', receipt)
+                archive.writestr('result/work/installed-build-package-identities.txt', inventory)
+            inner = inner_path.read_bytes()
+            with zipfile.ZipFile(arguments.original_artifact_zip, 'w') as archive:
+                archive.writestr(self.intake.ORIGINAL_MEMBER, inner)
+            listing_path = Path(arguments.artifacts_json)
+            listing = json.loads(listing_path.read_text())
+            trace, build = listing['artifacts']
+            with zipfile.ZipFile(arguments.artifact_zip,'a') as archive:
+                archive.writestr('consumer-trace/control.cid', ID)
+            trace_pin = self.intake.file_identity(arguments.artifact_zip)
+            trace.update(name=arguments.artifact_name,digest='sha256:'+trace_pin['sha256'],size_in_bytes=trace_pin['bytes'])
+            build_pin = self.intake.file_identity(arguments.original_artifact_zip)
+            build.update(name='original-glibc-137-4',size_in_bytes=build_pin['bytes'],digest='sha256:' + build_pin['sha256'])
+            for item in (trace,build):
+                item['workflow_run'].update(head_branch='main',repository_id=1379231839,head_repository_id=1379231839)
+            listing_path.write_text(json.dumps(listing))
+            replayed = {'state':'retained-original-glibc-observation-replayed','originalCommandExitCode':0,
+                        'traceJoin':{'head':head,'samples':[{'id':self.build,'name':self.name,'nativeStarted':True}],
+                                     **{key:self.intake.REPLAY['pin'](key.encode())
+                                        for key in ('startup','receipt','installedPackageIdentities')}}}
+
+            replayed['traceJoin']['receipt'] = self.intake.REPLAY['pin'](receipt)
+            replayed['traceJoin']['installedPackageIdentities'] = self.intake.REPLAY['pin'](inventory)
+
+            def replay(path, repo, profile, *, trace_join):
+                self.assertEqual((path.read_bytes(),Path(repo),profile,trace_join),(inner,repository,'glibc',True))
+                return replayed
+
+            with mock.patch.dict(self.intake.REPLAY, replay=mock.Mock(side_effect=replay)):
+                for patch, reason in (({'head_repository':dict(owner,id=109)},'another repository'),
+                                      ({'run_attempt':3},'differs from the u14 trace attempt')):
+                    arguments.run_api.write_text(json.dumps(dict(raw_run,**patch)))
+                    with self.subTest(patch=patch), self.assertRaisesRegex(self.intake.TRACE['Refused'],reason):
+                        self.intake.bind(arguments)
+                    self.assertFalse(Path(arguments.output).exists())
+                self.intake.REPLAY['replay'].assert_not_called()
+                arguments.run_api.write_text(json.dumps(raw_run))
+                for altered in ([steps[0], steps[-1]], [steps[0], dict(steps[-2], conclusion='skipped'),steps[-1]],
+                                [steps[0],steps[-1],steps[-2]]):
+                    broken = dict(run,jobs=[dict(run['jobs'][0],steps=altered)])
+                    Path(arguments.run).write_text(json.dumps(broken))
+                    with self.assertRaisesRegex(self.intake.TRACE['Refused'],'successful calibration'):
+                        self.intake.bind(arguments)
+                Path(arguments.run).write_text(json.dumps(run))
+                self.intake.REPLAY['replay'].assert_not_called()
+                # Re-seal the modified ZIP so digest verification alone would accept it.
+                archive_path = Path(arguments.artifact_zip)
+                pristine = archive_path.read_bytes()
+                valid_listing = listing_path.read_bytes()
+                with zipfile.ZipFile(archive_path) as archive:
+                    contents = {name: archive.read(name) for name in archive.namelist()}
+                for member, replacement, reason in (
+                        ('consumer-trace/control.cid', self.build.encode(), 'control container ID'),
+                        ('consumer-trace/control.json', None, 'Missing, duplicate or oversized'),
+                        ('consumer-trace/control.json', json.dumps(dict(json.loads(contents['consumer-trace/control.json']),
+                                                                      executed='/bin/true')).encode(), 'control.json differs')):
+                    with zipfile.ZipFile(archive_path, 'w') as archive:
+                        for name, raw in contents.items():
+                            if name != member or replacement is not None:
+                                archive.writestr(name, replacement if name == member else raw)
+                    pin = self.intake.file_identity(archive_path)
+                    trace.update(digest='sha256:' + pin['sha256'], size_in_bytes=pin['bytes'])
+                    listing_path.write_text(json.dumps(listing))
+                    with self.subTest(member=member, reason=reason), self.assertRaisesRegex(self.intake.TRACE['Refused'], reason):
+                        self.intake.bind(arguments)
+                    self.intake.REPLAY['replay'].assert_not_called()
+                archive_path.write_bytes(pristine)
+                listing_path.write_bytes(valid_listing)
+                replayed['traceJoin']['head'] = '09' * 20
+                with self.assertRaisesRegex(self.intake.TRACE['Refused'],'belongs to another Git head'):
+                    self.intake.bind(arguments)
+                self.assertFalse(Path(arguments.output).exists())
+                replayed['traceJoin']['head'] = head
+                bound = self.intake.bind(arguments)
+                self.assertEqual(self.intake.bind(arguments,private_receipt=True),(bound,receipt))
+            self.assertEqual(bound,json.loads(Path(arguments.output).read_text()))
+            self.assertEqual(bound['originalBuild']['container'],{'id':self.build,'name':self.name})
+            self.assertEqual(bound['originalBuild']['receipt'],replayed['traceJoin']['receipt'])
+            self.assertEqual(bound['originalBuild']['artifact']['id'],2742)
+
+    def test_installed_transaction_checks_version_architecture_and_unique_identity(self):
+        row = {'package':'gcc-12','version':'12.2.0-14+deb12u1','architecture':'amd64','sourceDeclaration':'gcc-12'}
+        profile = {'files':[row]}
+        present = b'gcc-12\t12.2.0-14+deb12u1\tamd64\n'
+        self.assertEqual(self.intake.installed_transaction(present,profile), ['gcc-12'])
+        for raw, reason in ((present.replace(b'u1', b'u2'), 'differs'), (present.replace(b'amd64', b'i386'), 'differs'),
+                            (present.replace(b'gcc-12', b'cpp-12'), 'differs'), (present * 2, 'Repeated')):
+            with self.subTest(raw=raw), self.assertRaisesRegex(self.intake.TRACE['Refused'], reason):
+                self.intake.installed_transaction(raw,profile)
+
+    def test_artifact_attempt_head_digest_and_ownership_are_exact(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            archive = Path(temporary) / 'original.zip'
+            archive.write_bytes(b'synthetic archive 7134')
+            pin = self.intake.file_identity(archive)
+            run = {'runId': 7134, 'runAttempt': 4, 'headSha':'31' * 20, 'headBranch':'main',
+                   'jobStartedAt': '2026-12-07T11:01:00Z', 'jobCompletedAt': '2026-12-07T12:23:00Z'}
+            owner = {'id':7134,'head_sha':run['headSha'],'head_branch':'main',
+                     'repository_id':1379231839,'head_repository_id':1379231839}
+            item = {'name': 'original-glibc-7134-4', 'id': 9174, 'digest': 'sha256:' + pin['sha256'],
+                    'size_in_bytes': pin['bytes'], 'workflow_run': owner,
+                    'created_at':'2026-12-07T12:20:00Z'}
+            self.assertEqual(self.intake.original_artifact(archive,[item],run)['id'], 9174)
+            for change, reason in (({'name':'original-glibc-7134-1'}, 'one original build artifact'),
+                                   ({'size_in_bytes': pin['bytes'] + 1}, 'bytes differ'),
+                                   ({'digest':'sha256:' + '98' * 32}, 'bytes differ'),
+                                   ({'workflow_run':dict(owner, head_sha='79' * 20)}, 'another run or head'),
+                                   ({'workflow_run':dict(owner, head_repository_id=109)}, 'another repository or branch'),
+                                   ({'created_at':'2026-12-07T11:00:59Z'}, 'outside the trace job')):
+                with self.subTest(change=change), self.assertRaisesRegex(self.intake.TRACE['Refused'],reason):
+                    self.intake.original_artifact(archive,[dict(item,**change)],run)
+
+    def test_single_inner_archive_extraction_refuses_foreign_members(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            outer = Path(temporary) / 'original.zip'
+            inner = Path(temporary) / 'inner.zip'
+            contents = b'opaque native archive 7134'
+            with zipfile.ZipFile(outer, 'w') as archive:
+                archive.writestr('glibc-evidence.zip',contents)
+            self.intake.extract_original(outer,inner)
+            self.assertEqual(inner.read_bytes(),contents)
+            inner.unlink()
+            with zipfile.ZipFile(outer, 'w') as archive:
+                archive.writestr('glibc-evidence.zip',contents)
+                archive.writestr('another-glibc-evidence.zip',contents)
+            with self.assertRaisesRegex(self.intake.TRACE['Refused'], 'single inner original build archive'):
+                self.intake.extract_original(outer,inner)
+            self.assertFalse(inner.exists())
+
+    def test_build_container_binding_refuses_setup_and_calibration_owners(self):
+        samples = [{'id':None,'name':self.name,'nativeStarted':False},
+                   {'id':self.build,'name':self.name,'nativeStarted':True},
+                   {'id':None,'name':self.name,'nativeStarted':True}]
+        containers = [{'container': self.build, 'name':self.name, 'cgroups':[7142]},
+                      {'container':self.control, 'name':'synthetic-control', 'cgroups':[1831]}]
+        self.assertEqual(self.intake.build_container(samples,containers,self.control),{'id':self.build,'name':self.name})
+        for changed_samples, changed_containers, reason in (
+                (samples[:1],containers,'no unique native container'),
+                (samples+[{'id':self.control,'name':self.name,'nativeStarted':True}],containers,'no unique native container'),
+                ([{'id':self.control,'name':self.name,'nativeStarted':True}],containers,'calibration container'),
+                (samples,containers[1:],'no matching traced name and cgroup')):
+            with self.subTest(reason=reason), self.assertRaisesRegex(self.intake.TRACE['Refused'],reason):
+                self.intake.build_container(changed_samples,changed_containers,self.control)
+
+    def test_only_the_replayed_original_container_counts_as_u14_consumption(self):
+        spec = importlib.util.spec_from_file_location('gcc12_u14_trace', DIRECTORY / 'gcc12-attestation.py')
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        carrier = verifier.TRACE_CARRIERS[verifier.U14_CONSUMER]
+        consumer = next(row for row in verifier.CONSUMERS if row['id'] == verifier.U14_CONSUMER)
+        workflow = b'name: synthetic glibc carrier 7314\n'
+        tools = {key: (path, ('synthetic ' + key + ' 7314\n').encode())
+                 for key, (path, _) in verifier.U14_OBSERVER_FILES.items()}
+        with tempfile.TemporaryDirectory() as temporary:
+            repository = Path(temporary)
+            head = commit(repository, {carrier['workflowFile']:workflow, **{path:body for path,body in tools.values()}})
+            tool_pins = {key: dict(verifier.identity(body), path=path) for key,(path,body) in tools.items()}
+            identities = {key: dict(tool_pins[key],gitObjects=m.workflow_objects(repository,head,path))
+                          for key,(path,_) in tools.items()}
+            object_path = '/usr/lib/gcc/x86_64-linux-gnu/12/cc1'
+            checked = {'path':object_path,'file':{'dev':59,'ino':21793},'content':{'bytes':37,'sha256':'4f' * 32},
+                       'exec':True,'openers':[]}
+            packages = [{'package':'cpp-12','installedInImage':True,'memberFiles':[{'path':object_path,'bytes':37,'sha256':'4f' * 32}]}]
+            compiled = {'container':self.build,'name':self.name,'cgroups':[7142],
+                        'executed':[{'path':object_path,'invoked':[object_path],'nameTruncated':False}],'opened':[checked]}
+            setup = dict(compiled,container='41' * 32,name='setup',cgroups=[1807])
+            original = {'sourceHead':head,'replayState':'retained-original-glibc-observation-replayed', 'originalCommandExitCode':0,
+                        'artifact':{'id':9470,'name':'original-glibc-7134-1','recordedCreatedAt':'2026-12-07T12:20:00Z',
+                                    'githubDigest':'sha256:' + '4a' * 32,'sha256':'4a' * 32,'bytes':1793},
+                        'observerFiles':identities,'container':{'id':self.build,'name':self.name},
+                        'installedGccTransaction':sorted(verifier.GLIBC_TRANSACTION_GCC12)}
+            original.update({key:{'bytes':373,'sha256':'41' * 32} for key in ('innerArchive','startup','receipt','installedPackageIdentities')})
+            receipt = {'schemaVersion':3,'profile':'original-debian-glibc-2.36-9+deb12u14-build-v1',
+                       'sourceVersion':'2.36-9+deb12u14','state':'original-command-completed-qualification-incomplete',
+                       'buildExecuted':True,'originalExecutionInvoked':True,
+                       'originalBuild':{'schemaVersion':1,'command':['dpkg-buildpackage','-b','-us','-uc','--jobs=4'],
+                                        'invoked':True,'exitCode':0,'wrapperExitCode':0},
+                       'installedPackageIdentities':original['installedPackageIdentities'],
+                       'quiescentResourceSamples':[{'id':self.build,'name':self.name,'nativeStarted':True}]}
+            retained = json.dumps(receipt).encode()
+            original['receipt'] = verifier.identity(retained)
+            observation = {'repository':self.intake.CHECKTRAIL_REPOSITORY,'consumer':verifier.U14_CONSUMER,'profile':verifier.TRACE_OBSERVATION_PROFILE,'complete':True,
+                           'control':{'container':self.control,'executed':'/usr/bin/cat','data':{'path':'/usr/lib/os-release'},
+                                      'interpreterSha256':'593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4',
+                                      'librarySha256':'bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835'},'header':{'host':tool_pins},'originalBuild':original,
+                           'artifact':{'id':9740},'writes':[],'footer':{'complete':True,'incompleteReasons':[]},
+                           'summary':{'complete':True,'incompleteReasons':[],'containers':[setup,compiled]},
+                           'run':{'runId':7134,'runAttempt':1,'runUrl':'synthetic','headSha':head,'headBranch':'main',
+                                  'event':'workflow_dispatch','conclusion':'success','jobConclusion':'success','jobName':carrier['job'],
+                                  'jobStartedAt':'2026-12-07T11:01:00Z','jobCompletedAt':'2026-12-07T12:23:00Z',
+                                  'workflowFile':carrier['workflowFile'],'workflowName':carrier['workflowName'],
+                                  'workflowFileSha256AtRun':verifier.sha256(workflow),'workflowFileObjectsAtRun':m.workflow_objects(repository,head,carrier['workflowFile']),
+                                  'steps':[{'name':name,'conclusion':'success'} for name in (self.intake.CALIBRATION,carrier['nativeStep'])]}}
+            with mock.patch.object(verifier, 'U14_WORKFLOW_SHA256',verifier.sha256(workflow)), mock.patch.object(
+                    verifier,'U14_OBSERVER_FILES',{key:(path,verifier.sha256(body)) for key,(path,body) in tools.items()}):
+                def inspect(value, proof=retained, **options):
+                    checked_proof = (value, proof) if proof is not None else None
+                    return verifier.traced_consumer_row(consumer, 'synthetic.json', json.dumps(value).encode(), packages, checked_proof, **options)
+                self.assertIs(inspect(observation)['containerTraceComplete'],True)
+                self.assertFalse(inspect(observation, None, public_only=True)['complete'])
+                writer = {'container':self.build,'opener':verifier.DPKG,'file':{'dev':59,'ino':777},'access':'write',
+                          'path':'/usr/lib32/libgcc_s.so.1.dpkg-new'}
+                observation['writes'] = [writer, dict(writer,container=setup['container'])]
+                current = inspect(observation)
+                self.assertEqual(current['packageManagerWrites'], [writer])
+                self.assertFalse(current['commandPhaseAttributed'])
+                self.assertFalse(current['complete'])
+                self.assertEqual(current['resolves'], [])
+                self.assertEqual([x['physicalPath'] for x in current['tracedFiles']], [object_path])
+                self.assertEqual(verifier.traced_not_opened({'installedInImage': True,'package':'unused'}, [current], [consumer]), [])
+                different = copy.deepcopy(observation)
+                different['control']['container'] = '0f' * 32
+                with self.assertRaisesRegex(verifier.Refused, 'replay of the retained attempt'):
+                    verifier.traced_consumer_row(consumer,'synthetic.json',json.dumps(different).encode(),packages,(observation, retained))
+                overlap = copy.deepcopy(observation)
+                overlap['summary']['containers'][0]['cgroups'] = [7142]
+                with self.assertRaisesRegex(verifier.Refused,'cgroup identity is ambiguous'):
+                    inspect(overlap)
+                foreign_package_manifest = copy.deepcopy(observation)
+                foreign_package_manifest['originalBuild']['installedPackageIdentities']['sha256'] = '09' * 32
+                with self.assertRaisesRegex(verifier.Refused,'package manifest differs from the original build receipt'):
+                    inspect(foreign_package_manifest)
+                with self.assertRaisesRegex(verifier.Refused,'both original archives'):
+                    inspect(observation, None)
+                with self.assertRaisesRegex(verifier.Refused,'retained digest-checked original build receipt'):
+                    inspect(observation, retained + b' ')
+                different = copy.deepcopy(observation)
+                different['originalBuild']['container']['id'] = setup['container']
+                with self.assertRaisesRegex(verifier.Refused,'differs from the native receipt owner'):
+                    inspect(different)
+                invalid = copy.deepcopy(receipt)
+                invalid['originalBuild']['exitCode'] = False
+                invalid_proof = json.dumps(invalid).encode()
+                different['originalBuild']['receipt'] = verifier.identity(invalid_proof)
+                with self.assertRaisesRegex(verifier.Refused,'successful original build'):
+                    inspect(different, invalid_proof)
+                missing = copy.deepcopy(observation)
+                missing.pop('originalBuild')
+                with self.assertRaisesRegex(verifier.Refused,'no replayed original build'):
+                    inspect(missing)
+                replaced = copy.deepcopy(observation)
+                replaced['header']['host']['program']['sha256'] = '09' * 32
+                with self.assertRaisesRegex(verifier.Refused,'differs from the reviewed trace observer source'):
+                    inspect(replaced)
+                preflight_only = copy.deepcopy(observation)
+                preflight_only['summary']['containers'][-1].update(executed=[],opened=[])
+                row = inspect(preflight_only)
+                self.assertIs(row['complete'],False)
+                self.assertEqual(row['tracedFiles'],[])
+                self.assertIs(inspect(observation)['containerTraceComplete'],True)
 
 if __name__ == '__main__':
     unittest.main(argv=[sys.argv[0], '-v'] if os.environ.get('VERBOSE') else [sys.argv[0]])
