@@ -952,3 +952,53 @@ test("Pango alternative matching refuses a byte-consistent synthetic lookalike d
   assert.equal(result.code, 2);
   assert.match(result.stderr, /Pango alternative/);
 });
+
+test("browser libc binds both browser builds and the CLI copy to the authenticated SDK", async () => {
+  const result = await audit(repository);
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).browserLibc, {
+    run: 48322679372,
+    attempt: 1,
+    outputs: 3,
+    installedLibcFiles: 1667,
+    releaseMemberMapObserved: false,
+  });
+});
+
+test("browser libc rejects reindexed missing and substituted associations", async (t) => {
+  const root = await source(t);
+  const name = "wasm-toolchain.json";
+  const file = path.join(root, directory, name);
+  const baseline = await readFile(file, "utf8");
+  for (const [label, expected] of [
+    ["absent", /Missing browser libc association/u],
+    ["sdk", /Browser libc replay projection differs/u],
+    ["debug", /Browser libc replay projection differs/u],
+    ["cli", /CLI embedding identifies another Wasm/u],
+    ["notice", /Missing browser libc notice body/u],
+    ["cli-notices", /Browser libc replay projection differs/u],
+    ["release-map", /Browser libc replay projection differs/u],
+  ] as const) {
+    await t.test(label, async () => {
+      const record = JSON.parse(baseline);
+      const binding = record.browserLibc20261209;
+      if (label === "absent") delete record.browserLibc20261209;
+      if (label === "sdk") binding.acquiredInputs[0].sha256 = "0".repeat(64);
+      if (label === "debug")
+        binding.outputs[1].sha256 = binding.outputs[0].sha256;
+      if (label === "cli")
+        binding.outputs[2].embeddedReleaseSHA256 = binding.outputs[1].sha256;
+      if (label === "notice")
+        delete binding.originalNotices.LICENSE.originalBytesGzipBase64;
+      if (label === "cli-notices")
+        binding.outputs[2].noticeSourceMembers =
+          binding.outputs[1].noticeSourceMembers;
+      if (label === "release-map") binding.releaseMemberMapObserved = true;
+      await writeFile(file, JSON.stringify(record));
+      await reindex(root, name);
+      const refused = await audit(root);
+      assert.equal(refused.code, 2, refused.stdout);
+      assert.match(refused.stderr, expected);
+    });
+  }
+});

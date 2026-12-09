@@ -369,6 +369,67 @@ try {
     }
   }
   for (const [name, document] of documents) walk(document, name);
+  const wasm = documents.get("wasm-toolchain.json");
+  const browser = wasm.browserLibc20261209;
+  let browserLibc = null;
+  // Sparse synthetic inventories can omit this selection. The retained real
+  // musl notice or historical release members require the associated proof.
+  if (
+    browser ||
+    files.has("tree-sitter-conditional-musl-LICENSE.txt") ||
+    wasm.observations?.runtimeMembers
+  ) {
+    assert.ok(browser, "Missing browser libc association");
+    const release = wasm.observations.runtimeMembers.filter(
+      (row) => row.file === "web-tree-sitter.wasm",
+    );
+    assert.equal(release.length, 1, "Unknown selected release Wasm");
+    assert.equal(
+      release[0].sha256,
+      browser.outputs[0].sha256,
+      "Release Wasm digest differs",
+    );
+    assert.equal(
+      release[0].bytes,
+      browser.outputs[0].bytes,
+      "Release Wasm size differs",
+    );
+    assert.equal(
+      browser.outputs[2].embeddedReleaseSHA256,
+      release[0].sha256,
+      "CLI embedding identifies another Wasm",
+    );
+    // The local capture/source replay derives this fixed run's semantic
+    // projection. Reindexing a changed claim cannot give it that identity.
+    // The generic walker above independently authenticates notice encodings.
+    const noticeHashes = Object.fromEntries(
+      Object.entries(browser.originalNotices).map(([member, notice]) => {
+        assert.ok(
+          Object.hasOwn(notice, "originalBytesBase64") ||
+            Object.hasOwn(notice, "originalBytesGzipBase64"),
+          "Missing browser libc notice body",
+        );
+        assert.ok(
+          originalNotices.has(notice.sha256),
+          "Unverified browser libc notice",
+        );
+        return [member, notice.sha256];
+      }),
+    );
+    const projection = { ...browser, originalNotices: noticeHashes };
+    assert.equal(
+      digest(JSON.stringify(projection)),
+      "5b93b32cc17025a6ef1d88e4a578a0b75efec2281d2673653e8d15017c981f74",
+      "Browser libc replay projection differs",
+    );
+    browserLibc = {
+      run: browser.run,
+      attempt: browser.attempt,
+      outputs: browser.outputs.length,
+      installedLibcFiles: browser.installed.libcFiles,
+      releaseMemberMapObserved: false,
+    };
+  }
   const cRoot = documents.get("provider-c-root-sdk-and-generator-replays.json");
   let literalCommonLicenseReferences = null;
   let explicitAlternativeCompleteTextBindings = null;
@@ -487,6 +548,7 @@ try {
       originalNoticeBytes,
       literalCommonLicenseReferences,
       explicitAlternativeCompleteTextBindings,
+      browserLibc,
       cryptographicVerificationPerformedByAudit: false,
       nativeAcceptanceAssessed: false,
       gateAComplete: false,
