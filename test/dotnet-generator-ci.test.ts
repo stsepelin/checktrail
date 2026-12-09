@@ -372,8 +372,17 @@ test("generator workflow identity keeps candidate head distinct from its checkou
   assert.deepEqual(api.generatorCIObservation(environment), ci);
   assert.notEqual(ci.headSha, ci.checkoutSha);
   api.requireGeneratorRun(run(), ci);
+  const pending = { ...run(), status: "pending" };
   assert.throws(
-    () => api.requireGeneratorRun({ ...run(), head_sha: ci.checkoutSha }, ci),
+    () => api.requireGeneratorRun({ ...pending, run_attempt: 1 }, ci),
+    /Workflow attempt changed/,
+  );
+  assert.throws(
+    () => api.requireGeneratorRun({ ...run(), status: "success" }, ci),
+    /Unexpected GitHub workflow status success/,
+  );
+  assert.throws(
+    () => api.requireGeneratorRun({ ...pending, head_sha: ci.checkoutSha }, ci),
     /candidate head/,
   );
   const target = { ...job("0", 2), status: "in_progress", conclusion: null };
@@ -388,7 +397,7 @@ test("generator workflow identity keeps candidate head distinct from its checkou
   const seen: string[] = [];
   const request = async (endpoint: string) => {
     seen.push(endpoint);
-    if (endpoint === `runs/${ci.runId}`) return run();
+    if (endpoint === `runs/${ci.runId}`) return pending;
     const page = Number(
       new URL("https://example.invalid/" + endpoint).searchParams.get("page"),
     );
@@ -408,7 +417,7 @@ test("generator workflow identity keeps candidate head distinct from its checkou
   );
   const aliasRequest = async (endpoint: string) =>
     endpoint === `runs/${ci.runId}`
-      ? run()
+      ? pending
       : { total_count: 1, jobs: [job("0", 2)] };
   await assert.rejects(
     api.observeGeneratorProducer(aliasRequest, ci, "0", "5000"),

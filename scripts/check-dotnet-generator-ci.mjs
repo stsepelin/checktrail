@@ -123,10 +123,13 @@ export function requireGeneratorRun(run, ci) {
   assert.equal(run.run_attempt, ci.runAttempt, "Workflow attempt changed");
   assert.equal(run.event, ci.event);
   assert.equal(run.path, ".github/workflows/ci.yml");
-  // The aggregate can remain queued while this exact job is already running.
+  // GitHub can report a queued or pending workflow while this job is running.
   // This validates workflow identity, not execution success: START checks the
   // active check run; reconciliation requires each producer's terminal success.
-  assert.ok(["queued", "in_progress", "completed"].includes(run.status));
+  assert.ok(
+    ["queued", "pending", "in_progress", "completed"].includes(run.status),
+    `Unexpected GitHub workflow status ${run.status}`,
+  );
   return run;
 }
 export function createGeneratorMetadataRequest({
