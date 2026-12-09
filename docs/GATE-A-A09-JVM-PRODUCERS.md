@@ -157,8 +157,11 @@ defect under plan section 5.5, not as a measurement. Outputs are compared with t
 members of the published JAR. On the bounded retry, Windows x64 reused the
 ducible host executable built by Windows x86. Its loader failed before the
 DLL could be installed. The controller now moves the complete generated
-`target/ducible` directory aside before each Windows target. The original
-recipe clones v1.2.2 and compiles the helper and its objects in that target's image.
+`target/ducible` directory aside in a separate preparation stage. Its receipt
+records elapsed time against the same deadline as Make. After preparation
+succeeds, the original recipe clones v1.2.2 and compiles the helper and its
+objects in that target's image. If preparation consumes the window, the
+target remains unstarted.
 
 **scala (J1).** Recipe: scala/scala `.travis.yml` at `98f40d00`, job
 `publish (bootstrapped) to scala-integration or sonatype`: Travis `noble`,

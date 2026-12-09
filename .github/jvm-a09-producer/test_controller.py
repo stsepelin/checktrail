@@ -588,7 +588,7 @@ class NativeTargets(unittest.TestCase):
             if image.get('wrapper'):
                 image['wrapperSha256'] = C.sha256_bytes(self.WRAPPER.encode())
         stages = self.run_targets({'OCI_EXE': 'docker'})
-        commands = {s['target']: s['argv'][2] for s in stages if s.get('target')}
+        commands = {s['name']: s['argv'] for s in stages if s['started']}
         windows = ['win-x86', 'win-x86_64', 'win-arm64']
         native = self.copy / 'native'
         helper = native / 'target/ducible'
@@ -606,14 +606,77 @@ class NativeTargets(unittest.TestCase):
             'target/ducible/src/part.o:\n\tmkdir -p $(@D)\n\tprintf %s "$$IMAGE" > $@\n')
         for target in ['linux-x86', *windows]:
             with self.subTest(target=target):
-                subprocess.run(['/bin/sh', '-c', commands[target]], cwd=native,
-                               env={'IMAGE': target, 'PATH': os.defpath}, check=True, capture_output=True)
+                env = {'IMAGE': target, 'PATH': os.defpath}
+                if target in windows:
+                    subprocess.run(commands['prepare-ducible-' + target], cwd=native, env=env, check=True, capture_output=True)
+                command = commands['target-' + target]
+                subprocess.run(['/bin/sh', '-c', command[2]], cwd=native, env=env, check=True, capture_output=True)
                 owner = 'earlier' if target == 'linux-x86' else target
                 self.assertEqual(obj.read_text(), owner)
                 self.assertEqual(binary.read_text(), owner)
                 self.assertEqual(neighbor.read_text(), 'keep')
         for target in windows:
             self.assertEqual((native / target).read_text(), target)
+
+    def test_only_a_cutoff_in_windows_make_counts_as_exhaustion(self):
+        target = 'win-x86_64'
+        self.profile['images'][0]['targets'] = [target]
+        prepare = 'prepare-ducible-' + target
+        recipe = 'target-' + target
+        native = self.copy / 'native'
+        marker = {'work': str(self.work), 'toolRoots': {}, 'buildUid': os.getuid()}
+        fixtures = self.work / 'bin'
+
+        def tool(name, body):
+            path = fixtures / name
+            path.write_text('#!/bin/sh\n' + body + '\n'); path.chmod(0o755)
+
+        # Execute script's command body on platforms with different PTY utility flags.
+        tool('script', 'exec /bin/sh -c "$2"')
+        tool('make', 'echo started > make-started; exec /bin/sleep 15')
+        log_root = self.work / 'logs'
+        stand_in = C.run_stage
+        def dispatch(common, marker, name, argv, cwd, env, deadline, logs, budget, groups):
+            if name in (prepare, recipe):
+                return self.real_stage(common, marker, name, argv, cwd, dict(env, PATH=str(fixtures) + ':' + os.defpath),
+                                       deadline, logs, budget, identity={}, reap=lambda uid: {'remaining': 0})
+            return stand_in(common, marker, name, argv, cwd, env, deadline, logs, budget, groups)
+
+        self.profile['environment'] = {'OCI_EXE': 'docker'}
+        for mode, move in [('preparation cutoff', 'exec /bin/sleep 15'), ('recipe cutoff', 'exec /bin/mv "$@"'),
+                           ('preparation failure', 'exit 37')]:
+            with self.subTest(mode=mode), patch.object(C, 'run_stage', dispatch):
+                (native / 'target/ducible').mkdir(parents=True, exist_ok=True)
+                (native / 'make-started').unlink(missing_ok=True)
+                (log_root / mode).mkdir(parents=True)
+                tool('mv', 'echo moving; ' + move)
+                stages = []
+                C.native_targets(C.load_common(), marker, self.profile, self.copy, time.monotonic() + 1.2,
+                                 log_root / mode, PROFILES['budget'], [], self.work, {}, stages)
+                rows = {s['name']: s for s in stages}
+                self.assertEqual([s['target'] for s in stages if 'target' in s], [target, 'freebsd-x86'])
+                prep, make = rows[prepare], rows[recipe]
+                self.assertFalse(prep['required'])
+                self.assertTrue(prep['started'] and prep['ownedProcessCleanup']['complete'])
+                self.assertEqual((log_root / mode / (prepare + '.stdout')).read_text(), 'moving\n')
+                self.assertGreater(prep['elapsedSeconds'], 0)
+                ran = mode == 'recipe cutoff'
+                self.assertEqual(make['started'], ran)
+                self.assertEqual((native / 'make-started').exists(), ran)
+                if ran:
+                    self.assertEqual((prep['stopReason'], prep['exitCode']), (None, 0))
+                    self.assertTrue(make['ownedProcessCleanup']['complete'])
+                elif mode == 'preparation failure':
+                    self.assertEqual((prep['stopReason'], prep['exitCode'], make['stopReason']), (None, 37, 'not-run'))
+                else:
+                    self.assertEqual(prep['stopReason'], 'window-exhausted')
+                self.assertEqual(rows['target-freebsd-x86']['started'], mode == 'preparation failure')
+                facets = C.facet_outcomes(stages, outputs(), WINDOW, [recipe, 'target-freebsd-x86'])
+                self.assertEqual(facets['exhaustedStages'], [recipe] if ran else [])
+                self.assertEqual(facets['exhaustedOptionalStages'], [prepare] if mode == 'preparation cutoff' else [])
+                self.assertEqual(facets['measuredBudgetExhaustion'], ran)
+                self.assertFalse(facets['sourceBuildFacet'])
+                self.assertEqual(facets['missingExpectedStages'], [])
 
     def test_incomplete_teardown_stops_at_pull_wrapper_or_target_with_all_fifteen_rows(self):
         self.profile = copy.deepcopy(PROFILES['producers']['jline-native'])
@@ -627,9 +690,13 @@ class NativeTargets(unittest.TestCase):
             sequence.append('pull-' + image['variable'])
             if image.get('wrapper'):
                 sequence.append('wrapper-' + image['variable'])
-            sequence.extend('target-' + t for t in image['targets'])
+            for target in image['targets']:
+                if target in ('win-x86', 'win-x86_64', 'win-arm64'):
+                    sequence.append('prepare-ducible-' + target)
+                sequence.append('target-' + target)
         for halted in ('pull-cross-build-digest', 'pull-linux-x86-digest', 'wrapper-linux-x86-digest',
-                       'target-linux-x86_64', 'target-linux-x86'):
+                       'target-linux-x86_64', 'target-linux-x86', 'prepare-ducible-win-x86',
+                       'prepare-ducible-win-x86_64', 'target-win-x86_64', 'prepare-ducible-win-arm64'):
             for primary in ('teardown-incomplete', 'window-exhausted', 'log-bound', 'late-observation'):
                 with self.subTest(stage=halted, primary=primary):
                     self.invoked.clear(); self.quick_calls.clear()
