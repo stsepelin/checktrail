@@ -33,6 +33,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 PROFILE_PATH = '.github/fantomas-producer/profile.json'
@@ -99,6 +100,8 @@ TRUSTED_ROOT = Path(__file__).resolve().parents[2]
 def load_controller(repository=TRUSTED_ROOT):
     """The carrier's verifier, from the tree that holds this script; a checked repository is only ever read as data."""
     spec = importlib.util.spec_from_file_location('fantomas_carrier', Path(repository) / CONTROLLER_DIR / 'controller.py')
+    if spec is None or spec.loader is None:
+        raise Refusal('Carrier verifier cannot be loaded')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -329,7 +332,7 @@ def check_phase_clocks(phases, run, window, profile):
         if row['stoppedAtWindowEnd'] or row['windowEndStopUnconfirmed']:
             need(abs(remaining - timeout) <= CLOCK_SLACK_SECONDS, 'Phase timeout was not the shared window deadline')
             if row['stoppedAtWindowEnd']:
-                need(first + window - CLOCK_SLACK_SECONDS <= began + elapsed <= first + window + exit_grace,
+                need(elapsed is not None and first + window - CLOCK_SLACK_SECONDS <= began + elapsed <= first + window + exit_grace,
                      'Command stop is outside its window deadline tolerance')
         elif row['kind'] == 'observation' and row['timedOut']:
             need(remaining >= cap - CLOCK_SLACK_SECONDS, 'Timed-out observation lacks its window stop')
@@ -375,12 +378,10 @@ def check_clocks(job, window, phases, steps):
     need(window['originalCommandSeconds'] == original_seconds(phases), 'Original command duration disagrees with the phases')
 
 
-def classify(derived, profile=None):
+def classify(derived, profile):
     job, window, phases = derived['job'], derived['window'], derived['phases']
     steps = required_steps(job['steps'])
     check_clocks(job, window, phases, steps)
-    if profile is None:
-        profile = json.loads((TRUSTED_ROOT / PROFILE_PATH).read_bytes())
     budget = profile['budget']
     check_job_budget(job, budget, steps)
     run_step = steps['run']
@@ -447,17 +448,20 @@ def derive_job(jobs, run, attempt, head, profile):
 def derive(arguments):
     repository = Path(arguments.repository).resolve()
     controller = load_controller()
-    profile_raw = (repository / PROFILE_PATH).read_bytes()
+    need(re.fullmatch(r'[0-9a-f]{40}', arguments.head or '') is not None, 'Recorded head is not a commit id')
+    profile_raw = git_blob(repository, arguments.head, PROFILE_PATH)
     profile = json.loads(profile_raw)
     capture = Path(arguments.artifact).resolve(strict=True)
     summary_stream = io.StringIO()
-    with contextlib.redirect_stdout(summary_stream):
-        controller.verify_capture(type('A', (), {'profile': str(repository / PROFILE_PATH), 'capture': str(capture)}))
+    with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(summary_stream):
+        selected_profile = Path(directory) / 'profile.json'
+        selected_profile.write_bytes(profile_raw)
+        controller.verify_capture(type('A', (), {'profile': str(selected_profile), 'capture': str(capture)}))
     verified = json.loads(summary_stream.getvalue())
     receipt = json.loads((capture / 'receipt.json').read_text(encoding='utf-8'))
     need(receipt['profileSha256'] == sha256(profile_raw), 'Capture was made with another profile')
     for name in CONTROLLER_FILES:
-        body = (repository / CONTROLLER_DIR / name).read_bytes()
+        body = git_blob(repository, arguments.head, CONTROLLER_DIR + '/' + name)
         need(receipt['controller'][name] == {'bytes': len(body), 'sha256': sha256(body)}, 'Run used another controller file: ' + name)
     host = receipt['host']
     need(str(host['GITHUB_RUN_ID']) == str(arguments.run) and str(host['GITHUB_RUN_ATTEMPT']) == str(arguments.attempt)
@@ -480,7 +484,8 @@ def derive(arguments):
         if row.get('inputs') is not None:
             phase['inputs'] = row['inputs']
         if row['ran']:
-            phase.update({k: row[k] for k in ('startedAt', 'endedAt', 'timeoutSeconds', 'windowEndStopUnconfirmed')})
+            check_command(row, profile)
+            phase.update({k: row[k] for k in ('argv', 'startedAt', 'endedAt', 'timeoutSeconds', 'windowEndStopUnconfirmed')})
             phase['errors'] = phase_errors(row, raw=True)
             if row.get('outputsAfter') is not None:
                 phase['outputsAfter'] = {k: row['outputsAfter'][k] for k in ('file', 'bytes', 'sha256')}
@@ -494,21 +499,18 @@ def derive(arguments):
                  'Run summary disagrees with its phases: ' + key)
     names = [row['name'] for row in phases]
     need(names == PHASES if run_complete else names == PHASES[:len(names)], 'Run phases differ from the carrier phases')
-    absent = {'ran': False, 'exitCode': None}
-    by_name = {name: absent for name in PHASES}
-    by_name.update({row['name']: row for row in phases})
     init_stages = pipeline_stages(logs.get('init', ''), 'Init')
     init_completed = [row['name'] for row in init_stages['stages']] == INIT_STAGES and init_stages['pipelineFinishedMilliseconds'] is not None
-    if by_name['init']['ran']:
-        need(init_completed == (by_name['init']['exitCode'] == 0), 'Init exit code and stage log disagree')
     default_stages = pipeline_stages(logs.get('default-pipeline', ''), 'Build')
     completed_stages = [row['name'] for row in default_stages['stages']]
     pipeline_completed = completed_stages == DEFAULT_STAGES and default_stages['pipelineFinishedMilliseconds'] is not None
-    if by_name['default-pipeline']['ran']:
-        need(pipeline_completed == (by_name['default-pipeline']['exitCode'] == 0), 'Exit code and stage log disagree')
+    for name, log in logs.items():
+        try:
+            outcome = controller.test_outcomes(log)
+        except controller.Refused as error:
+            outcome = {'parsed': False, 'error': str(error)}
+        need((receipt['tests'] or {}).get(name) == outcome, 'Receipt test results differ from the phase log: ' + name)
     tests = controller.test_outcomes(logs.get('default-pipeline', ''))
-    if 'UnitTests' in completed_stages:
-        need(tests['parsed'], 'UnitTests finished but its test summaries were not found')
     totals = test_totals(tests)
     created = {name: created_packages(logs.get(name, '')) for name in ('default-pipeline', 'separate-pack')}
     built_rows = receipt.get('builtPackages') or []
@@ -532,6 +534,14 @@ def derive(arguments):
     signatures = signature_results(logs.get('package-signatures', ''))
 
     manifest = json.loads((capture / 'manifest.json').read_text())['files']
+    phase_files = [row['path'] for row in manifest if row['path'].startswith(('logs/', 'snapshots/'))]
+    need(sorted('logs/' + name + '.log' for name in receipt['tests']) ==
+         sorted(path for path in phase_files if path.startswith('logs/')), 'Receipt test inventory differs from the phase logs')
+    snapshots = [{'file': row['path'][len('snapshots/'):], 'bytes': row['bytes'], 'sha256': row['sha256']}
+                 for row in manifest if row['path'].startswith('snapshots/')]
+    need(receipt['phaseSnapshots'] == snapshots or
+         (receipt['phaseSnapshots'] is None and 'phaseSnapshots' in verified['captureErrors']),
+         'Receipt snapshot inventory differs from the captured snapshots')
     prefix = 'init-downloads/'
     members = sorted(row['path'][len(prefix):] for row in manifest if row['path'].startswith(prefix))
     rows = receipt.get('initDownloads') or []
@@ -576,7 +586,7 @@ def derive(arguments):
                    'jobBudgetMinutes': budget_minutes,
                    'originalCommandSeconds': original_seconds(phases),
                    'originalCommandExhausted': run_record['originalCommandExhausted']},
-        'capture': {'members': verified['members'], 'manifestSha256': sha256((capture / 'manifest.json').read_bytes()),
+        'capture': {'phaseFiles': phase_files, 'members': verified['members'], 'manifestSha256': sha256((capture / 'manifest.json').read_bytes()),
                     'receiptSha256': sha256((capture / 'receipt.json').read_bytes()), 'captureErrors': verified['captureErrors'],
                     'requiredEvidenceMissing': run_record.get('requiredEvidenceMissing')},
         'host': {k: host[k] for k in ('ImageOS', 'ImageVersion', 'platform', 'python')},
@@ -610,6 +620,7 @@ def derive(arguments):
         'compileOutputs': len(receipt.get('compileOutputs') or []),
     }
     derived['buildEvidenceRetained'] = build_evidence_retained(derived)
+    check_phase_observations(derived)
     derived['classification'] = classify(derived, profile)
     return derived
 
@@ -622,8 +633,84 @@ def fully_matched(rows):
     return [name for name in projects if all(row['matchesProjection'] is True for row in rows if row['project'] == name)]
 
 
-def check_record(record):
-    need(record.get('schemaVersion') == 1 and record.get('workPackage') == 'A10', 'Unexpected record')
+def check_command(row, profile):
+    selected = [phase for phase in profile['phases'] if phase['name'] == row['name']]
+    need(len(selected) == 1 and selected[0]['kind'] == row['kind'], 'Phase differs from the selected profile')
+    argv = selected[0]['argv']
+    # The Windows carrier records the SDK executable basename and the selected logical package arguments.
+    need(argv[:1] == ['{dotnet}'] and row.get('argv') == ['dotnet.exe', *argv[1:]], 'Command argv differs from profile: ' + row['name'])
+
+
+def check_pipeline_observations(name, row, pipeline, expected, completion):
+    stages, finished = pipeline['stages'], pipeline['pipelineFinishedMilliseconds']
+    need(isinstance(stages, list), 'Pipeline stage observations must be a list')
+    need(row['ran'] or (not stages and finished is None), 'Skipped phase carries pipeline observations: ' + name)
+    completed = [stage['name'] for stage in stages] == expected and finished is not None
+    need(pipeline[completion] is completed, ('Init' if name == 'init' else 'Stage') + ' completion claim differs from its stages')
+    if row['ran']:
+        need(completed == (row['exitCode'] == 0), 'Pipeline completion disagrees with its exit code: ' + name)
+    need(all(type(stage['milliseconds']) is int and stage['milliseconds'] >= 0 for stage in stages)
+         and (finished is None or (type(finished) is int and finished >= 0)), 'Invalid pipeline duration: ' + name)
+    indices = [stage['index'] for stage in stages]
+    need(all(type(i) is int and 0 <= i < len(expected) and stage['name'] == expected[i] for i, stage in zip(indices, stages))
+         and indices == sorted(set(indices)), 'Pipeline stages disagree with their selected order: ' + name)
+    total = sum(stage['milliseconds'] for stage in stages)
+    if finished is not None:
+        need(total <= finished + CLOCK_SLACK_SECONDS * 1000, 'Stage durations exceed the pipeline clock: ' + name)
+    elapsed = row.get('elapsedSeconds')
+    if elapsed is not None:
+        need(max(total, finished or 0) / 1000 <= elapsed + CLOCK_SLACK_SECONDS,
+             'Pipeline duration exceeds its command clock: ' + name)
+
+
+def check_phase_observations(derived):
+    phases = derived['phases']
+    by_name = {name: {'ran': False, 'exitCode': None} for name in PHASES}
+    by_name.update({row['name']: row for row in phases})
+    files = derived['capture'].get('phaseFiles')
+    if files is not None:
+        required, allowed = set(), set()
+        for row in phases:
+            if row['ran']:
+                required.add('logs/' + row['name'] + '.log')
+                if row.get('outputsAfter') is not None:
+                    required.add(row['outputsAfter']['file'])
+                elif row['kind'] != 'observation' and not row['observed']:
+                    allowed.add('snapshots/' + row['name'] + '.json')
+        # A command may have opened its log before the interrupted controller persisted its phase.
+        if not derived['runComplete'] and len(phases) < len(PHASES):
+            allowed.add('logs/' + PHASES[len(phases)] + '.log')
+        need(isinstance(files, list) and all(isinstance(path, str) for path in files) and files == sorted(set(files)) and required <= set(files) <= required | allowed,
+             'Capture phase file inventory disagrees with phase execution')
+
+    for name, field, expected, completion in (('init', 'initStages', INIT_STAGES, 'completed'),
+                                              ('default-pipeline', 'defaultPipeline', DEFAULT_STAGES, 'allStagesCompleted')):
+        row, pipeline = by_name[name], derived[field]
+        check_pipeline_observations(name, row, pipeline, expected, completion)
+
+    pipeline = derived['defaultPipeline']
+    tests = derived['tests']
+    need(by_name['default-pipeline']['ran'] or not (tests['assemblies'] or tests['summaries']),
+         'Skipped Build carries test results')
+    need(by_name['package-signatures']['ran'] or not derived['signatures'], 'Skipped observation carries signature results')
+    for row in tests['assemblies']:
+        need(row['passed'] + row['failed'] + row['skipped'] == row['total'], 'Test assembly does not add up')
+    recomputed = test_totals({'assemblies': tests['assemblies'], 'summaries': tests['summaries']})
+    need({k: tests[k] for k in recomputed} == recomputed, 'Test totals differ from their summaries')
+    if 'UnitTests' in [row['name'] for row in pipeline['stages']]:
+        need(recomputed['format'] is not None, 'UnitTests finished without test summaries')
+    packages = derived['packages']
+    created_files = sorted(row['file'] for row in packages['created'])
+    attributed = packages['createdBy']
+    need(set(attributed) == {'default-pipeline', 'separate-pack'}, 'Unknown package attribution')
+    need(sorted(set(attributed['default-pipeline']) | set(attributed['separate-pack'])) == created_files,
+         'Package attribution differs from the retained packages')
+    for name, files in attributed.items():
+        need(not files or by_name[name]['ran'], 'Packages attributed to a phase that did not run: ' + name)
+
+
+def check_record(record, repository=None):
+    need(record.get('schemaVersion') in (1, 2) and record.get('workPackage') == 'A10', 'Unexpected record')
     need(record.get('claims') == CLAIMS, 'Record claims differ from the fixed non-claims')
     derived = record['derived']
     need(derived['classification'] in CLASSIFICATIONS, 'Unknown classification')
@@ -638,35 +725,25 @@ def check_record(record):
     names = [row['name'] for row in phases]
     need(names == PHASES if derived['runComplete'] else names == PHASES[:len(names)], 'Record phases differ from the carrier phases')
     need(derived['buildEvidenceRetained'] == build_evidence_retained(derived), 'Retained-evidence claim differs from its fields')
-    expected = classify(derived)
+    binding, profile = bind_carrier(record, repository) if repository is not None else (None, None)
+    if profile is None:
+        raw = (TRUSTED_ROOT / PROFILE_PATH).read_bytes()
+        need(record['carrier']['profile.json'] == {'bytes': len(raw), 'sha256': sha256(raw)},
+             'Local profile differs from the recorded profile; the carrier revision is required')
+        profile = json.loads(raw)
+    ran = [row for row in phases if row['ran']]
+    commands_retained = all('argv' in row for row in ran)
+    if record['schemaVersion'] == 2 or 'phaseFiles' in derived['capture'] or any('argv' in row for row in ran):
+        need(commands_retained, 'Executed phase lacks its command argv')
+        for row in ran:
+            check_command(row, profile)
+    if record['schemaVersion'] == 2:
+        need(isinstance(derived['capture'].get('phaseFiles'), list), 'Record lacks the capture phase file inventory')
+    expected = classify(derived, profile)
     need(derived['classification'] == expected, 'Classification disagrees with the derived outcomes')
-    by_name = {name: {'ran': False, 'exitCode': None} for name in PHASES}
-    by_name.update({row['name']: row for row in phases})
-    init = derived['initStages']
-    need(init['completed'] == ([row['name'] for row in init['stages']] == INIT_STAGES and init['pipelineFinishedMilliseconds'] is not None),
-         'Init completion claim differs from its stages')
-    if by_name['init']['ran']:
-        need(init['completed'] == (by_name['init']['exitCode'] == 0), 'Init completion disagrees with its exit code')
-    pipeline = derived['defaultPipeline']
-    need(pipeline['allStagesCompleted'] == ([row['name'] for row in pipeline['stages']] == DEFAULT_STAGES
-                                            and pipeline['pipelineFinishedMilliseconds'] is not None),
-         'Stage completion claim differs from the stages')
-    if by_name['default-pipeline']['ran']:
-        need(pipeline['allStagesCompleted'] == (by_name['default-pipeline']['exitCode'] == 0), 'Stage completion disagrees with the exit code')
-    tests = derived['tests']
-    for row in tests['assemblies']:
-        need(row['passed'] + row['failed'] + row['skipped'] == row['total'], 'Test assembly does not add up')
-    recomputed = test_totals({'assemblies': tests['assemblies'], 'summaries': tests['summaries']})
-    need({k: tests[k] for k in recomputed} == recomputed, 'Test totals differ from their summaries')
-    if 'UnitTests' in [row['name'] for row in pipeline['stages']]:
-        need(recomputed['format'] is not None, 'UnitTests finished without test summaries')
+    check_phase_observations(derived)
     packages = derived['packages']
-    created_files = sorted(row['file'] for row in packages['created'])
-    attributed = packages['createdBy']
-    need(sorted(set(attributed['default-pipeline']) | set(attributed['separate-pack'])) == created_files,
-         'Package attribution differs from the retained packages')
-    for name, files in attributed.items():
-        need(not files or by_name[name]['ran'], 'Packages attributed to a phase that did not run: ' + name)
+    created_files = [row['file'] for row in packages['created']]
     comparison = packages['comparison']
     need((comparison is not None) == (PUBLISHED_FILE in created_files), 'Package comparison presence differs from the retained packages')
     if comparison is not None:
@@ -692,8 +769,10 @@ def check_record(record):
     notices = derived['notices']
     need(notices['checkoutLicense'] is not None or notices['checkoutLicenseIsRetainedWithCrlf'] is False,
          'Notice equality claim without a checkout license')
-    return {'classification': derived['classification'], 'jobSeconds': job['seconds'], 'testsPassed': tests['passed'],
-            'testsFailed': tests['failed'], 'allStagesCompleted': pipeline['allStagesCompleted'],
+    return {**({'repositoryCrossCheck': binding} if binding is not None else {}),
+            'phaseCommandsVerified': bool(ran) and commands_retained,
+            'classification': derived['classification'], 'jobSeconds': job['seconds'], 'testsPassed': derived['tests']['passed'],
+            'testsFailed': derived['tests']['failed'], 'allStagesCompleted': derived['defaultPipeline']['allStagesCompleted'],
             'generatedDocumentsMatched': documents['matchedProjects'],
             'initDownloadsReplayed': deps['replayedFromUpstream'], 'a10Closed': False}
 
@@ -705,7 +784,7 @@ def git_blob(repository, head, path):
     return result.stdout
 
 
-def cross_check(record, repository):
+def bind_carrier(record, repository):
     """Bind the record to the carrier as committed at the run's head, and to the retained license.
 
     A shallow clone without the head cannot bind the carrier; that is reported as not bound, never as bound.
@@ -723,7 +802,7 @@ def cross_check(record, repository):
                                                           and license_row['bytes'] == len(crlf)),
          'Checkout license claim differs from the retained license')
     if present.returncode != 0:
-        return {'carrierBound': False, 'reason': 'head-not-in-clone'}
+        return {'carrierBound': False, 'reason': 'head-not-in-clone'}, None
     for name in CONTROLLER_FILES:
         body = git_blob(repository, head, CONTROLLER_DIR + '/' + name)
         need(record['carrier'][name] == {'bytes': len(body), 'sha256': sha256(body)}, 'Carrier file differs from the recorded head: ' + name)
@@ -736,10 +815,6 @@ def cross_check(record, repository):
     comparison = derived['packages']['comparison']
     need(comparison is None or comparison['publishedFile'] == {k: profile['publishedPackage'][k] for k in ('bytes', 'sha256')},
          'Record compared another published package')
-    budget = profile['budget']
-    need(derived['window']['seconds'] == budget['runStepMinutes'] * 60 - budget['runStepTeardownSeconds']
-         and derived['window']['runStepLimitSeconds'] == budget['runStepMinutes'] * 60
-         and derived['window']['jobBudgetMinutes'] == budget['jobTimeoutMinutes'], 'Record window differs from the carrier budget')
     core = derived['fsharpCoreRestored']
     selected = {k: profile['fsharpCorePackage'][k] for k in ('bytes', 'sha256')}
     need(core is None or (core.get('matchesSelected') is True and {k: core[k] for k in ('bytes', 'sha256')} == selected),
@@ -747,11 +822,13 @@ def cross_check(record, repository):
     projection = derived['generatedDocuments']['projection']
     need(projection == {k: profile['generatedDocuments'][k] for k in ('fileName', 'projects', 'projectedBytes', 'projectedSha256')},
          'Record projection differs from the carrier profile')
-    return {'carrierBound': True}
+    need(derived['job']['label'] == profile['runner'] and derived['sdk']['rid'] == profile['sdk']['rid'],
+         'Recorded runner or SDK platform differs from the carrier profile')
+    return {'carrierBound': True}, profile
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or '').split('\n', 1)[0])
     commands = parser.add_subparsers(dest='command', required=True)
     derive_parser = commands.add_parser('derive')
     for name in ('artifact', 'jobs', 'published', 'fcs-source', 'repository', 'head'):
@@ -767,9 +844,7 @@ def main(argv):
             print(json.dumps(derive(arguments), indent=2, sort_keys=True))
             return 0
         record = json.loads(Path(arguments.record).read_text())
-        summary = check_record(record)
-        if arguments.repository:
-            summary['repositoryCrossCheck'] = cross_check(record, arguments.repository)
+        summary = check_record(record, arguments.repository)
         print(json.dumps(summary, sort_keys=True))
         return 0
     except Exception as error:

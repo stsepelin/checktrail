@@ -41,6 +41,13 @@
       "captureErrors": [],
       "manifestSha256": "44e70c1f27d29634534ac4b95e578993089d97ea6a7def88b2423c5169da23e9",
       "members": 122,
+      "phaseFiles": [
+        "logs/default-pipeline.log",
+        "logs/init.log",
+        "logs/package-signatures.log",
+        "snapshots/default-pipeline.json",
+        "snapshots/init.json"
+      ],
       "receiptSha256": "a98f2ed723d55006ced3781374e614fe1fffc70f064b5e73b6584a87bf635ea4",
       "requiredEvidenceMissing": []
     },
@@ -400,6 +407,7 @@
     },
     "phases": [
       {
+        "argv": ["dotnet.exe", "fsi", "build.fsx", "-p", "Init"],
         "elapsedSeconds": 8.656,
         "endedAt": "2026-12-07T08:48:49.585125Z",
         "errors": [],
@@ -424,6 +432,7 @@
         "windowEndStopUnconfirmed": false
       },
       {
+        "argv": ["dotnet.exe", "fsi", "build.fsx"],
         "elapsedSeconds": 302.797,
         "endedAt": "2026-12-07T08:53:52.414160Z",
         "errors": [],
@@ -462,6 +471,16 @@
         "timedOut": null
       },
       {
+        "argv": [
+          "dotnet.exe",
+          "nuget",
+          "verify",
+          "--all",
+          "--verbosity",
+          "detailed",
+          "{publishedPackage}",
+          "{fsharpCorePackage}"
+        ],
         "elapsedSeconds": 0.609,
         "endedAt": "2026-12-07T08:53:54.201566Z",
         "errors": [],
@@ -596,7 +615,7 @@
   "job": 146507234370,
   "queuedAt": "2026-12-07T08:45:18Z",
   "run": 47783297742,
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scope": "Fantomas 8.0.7 original Init and default pipeline at fsprojects/fantomas@13099e46 on the publisher SDK 11.0.100-rc.1.26425.128, attempt 1; aggregate public record derived from the retained capture",
   "terminalState": "completed",
   "url": "https://github.com/stsepelin/checktrail/actions/runs/47783297742",

@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -20,6 +21,8 @@ import zipfile
 DIRECTORY, RECORD, ROOT = (Path(value) for value in sys.argv[1:4])
 del sys.argv[1:4]
 _spec = importlib.util.spec_from_file_location('evidence', DIRECTORY / 'fantomas-default-pipeline-evidence.py')
+if _spec is None or _spec.loader is None:
+    raise ImportError('Cannot load the Fantomas evidence verifier')
 evidence = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(evidence)
 BASE = json.loads(RECORD.read_text())
@@ -113,6 +116,24 @@ class Record(unittest.TestCase):
         self.refuses(lambda r: set_clocks(r['derived'], 30), 'Phase durations')
         self.refuses(lambda r: r['derived']['window'].__setitem__('originalCommandSeconds', 13860), 'Original command duration')
 
+    def test_source_built_requires_the_command_clock_and_its_retained_arguments(self):
+        for elapsed, valid in ((1, False), (292.402, False), (292.403, True), (302.797, True)):
+            with self.subTest(elapsed=elapsed):
+                record = copy.deepcopy(BASE)
+                d = record['derived']
+                self.phase(record, 'default-pipeline')['elapsedSeconds'] = elapsed
+                d['window']['originalCommandSeconds'] = evidence.original_seconds(d['phases'])
+                if valid:
+                    summary = evidence.check_record(record)
+                    self.assertTrue(summary['phaseCommandsVerified'])
+                    self.assertEqual(summary['classification'], 'source-built')
+                else:
+                    with self.assertRaisesRegex(evidence.Refusal, 'exceeds its command clock'):
+                        evidence.check_record(record)
+        self.refuses(lambda r: self.phase(r, 'default-pipeline').update(argv=['dotnet.exe', '--version']), 'Command argv')
+        self.refuses(lambda r: self.phase(r, 'init').pop('argv'), 'lacks its command argv')
+        self.refuses(lambda r: r['derived']['capture'].pop('phaseFiles'), 'lacks the capture phase file inventory')
+
     def test_completed_record_needs_required_evidence_and_owned_cleanup(self):
         for missing in (['package-signatures'], None):
             with self.subTest(missing=missing):
@@ -126,12 +147,17 @@ class Record(unittest.TestCase):
 
     def test_original_public_record_without_phase_and_step_timestamps_still_replays(self):
         record = copy.deepcopy(BASE)
+        record['schemaVersion'] = 1
+        del record['derived']['capture']['phaseFiles']
         for row in record['derived']['phases']:
+            row.pop('argv', None)
             for key in evidence.PHASE_EVIDENCE:
                 row.pop(key, None)
         for step in record['derived']['job']['steps']:
             del step['startedAt']
-        self.assertEqual(evidence.check_record(record)['classification'], 'source-built')
+        summary = evidence.check_record(record)
+        self.assertEqual(summary['classification'], 'source-built')
+        self.assertFalse(summary['phaseCommandsVerified'])
 
     def test_retained_evidence_attribution_and_identity_are_rechecked(self):
         self.refuses(lambda r: r['derived']['capture'].__setitem__('captureErrors', ['compileOutputs']), 'Retained-evidence claim')
@@ -216,6 +242,9 @@ class Readers(unittest.TestCase):
 
 
 class Classification(unittest.TestCase):
+    def classify(self, derived):
+        return evidence.classify(derived, json.loads((ROOT / evidence.PROFILE_PATH).read_bytes()))
+
     def completed(self, step_seconds=314, job_seconds=None):
         d = copy.deepcopy(BASE['derived'])
         set_clocks(d, step_seconds, job_seconds)
@@ -229,6 +258,7 @@ class Classification(unittest.TestCase):
         pipeline.update(timedOut=True, stoppedAtWindowEnd=True, exitCode=1, elapsedSeconds=command_seconds - init['elapsedSeconds'])
         for row in remaining:
             row.update({field: None for field in (*evidence.OUTCOME_FIELDS, *evidence.PHASE_EVIDENCE)})
+            row.pop('argv', None)
             row.update(ran=False, reason='window-exhausted')
         window.update(originalCommandSeconds=command_seconds, originalCommandExhausted=True)
         pipeline['endedAt'] = stamp(evidence.phase_time(pipeline['startedAt']) + pipeline['elapsedSeconds'])
@@ -239,43 +269,43 @@ class Classification(unittest.TestCase):
         for step, job, expected in ((13860, 15000, 'source-built'), (14100, 18000, 'source-built'),
                                     (14100, 18001, 'defect')):
             with self.subTest(step=step, job=job):
-                self.assertEqual(evidence.classify(self.completed(step, job)), expected)
+                self.assertEqual(self.classify(self.completed(step, job)), expected)
 
     def test_run_step_beyond_its_own_limit_is_refused(self):
         for d in (self.completed(14101, 18000), self.stopped(14101, 18000)):
             with self.assertRaisesRegex(evidence.Refusal, 'declared minutes'):
-                evidence.classify(d)
+                self.classify(d)
 
     def test_exhaustion_at_the_slack_step_and_job_limits(self):
         for step, job, expected in ((13855, 15000, 'measured-exhaustion'),
                                     (13860, 15000, 'measured-exhaustion'), (14100, 18000, 'measured-exhaustion'),
                                     (14100, 18001, 'defect')):
             with self.subTest(step=step, job=job):
-                self.assertEqual(evidence.classify(self.stopped(step, job)), expected)
+                self.assertEqual(self.classify(self.stopped(step, job)), expected)
 
     def test_a_short_step_and_job_do_not_confirm_a_claimed_cutoff(self):
         for d in (self.stopped(13854, 15000), self.stopped(314, 554)):
             with self.assertRaisesRegex(evidence.Refusal, 'allotted timeout'):
-                evidence.classify(d)
+                self.classify(d)
         d['window']['runStepSeconds'] = 13860
         with self.assertRaisesRegex(evidence.Refusal, 'run step'):
-            evidence.classify(d)
+            self.classify(d)
 
     def test_cutoff_needs_confirmed_cleanup_and_no_missing_required_evidence(self):
         for name in ('init', 'default-pipeline'):
             d = self.stopped(13860)
             next(row for row in d['phases'] if row['name'] == name)['ownedCleanupComplete'] = False
             with self.assertRaisesRegex(evidence.Refusal, 'cleanup'):
-                evidence.classify(d)
+                self.classify(d)
         d = self.stopped(13860)
         d['capture']['requiredEvidenceMissing'] = ['init']
-        self.assertEqual(evidence.classify(d), 'defect')
+        self.assertEqual(self.classify(d), 'defect')
 
     def test_a_stop_requires_the_exhaustion_claim(self):
         d = self.stopped(13860)
         d['window']['originalCommandExhausted'] = False
         with self.assertRaisesRegex(evidence.Refusal, 'Exhaustion claim'):
-            evidence.classify(d)
+            self.classify(d)
 
     def test_an_observed_fallback_still_needs_cleanup(self):
         d = self.completed()
@@ -286,16 +316,16 @@ class Classification(unittest.TestCase):
                     stoppedAtWindowEnd=False, windowEndStopUnconfirmed=False, errors=[], lingeringCount=0, lingeringAtExit=[],
                     startedAt=stamp(start), endedAt=stamp(start + 0.1), timeoutSeconds=round(13860 - (start - first), 3),
                     outputsAfter={'file': 'snapshots/separate-pack.json', 'bytes': 3, 'sha256': 'a' * 64})
-        self.assertEqual(evidence.classify(d), 'source-built')
+        self.assertEqual(self.classify(d), 'source-built')
         pack['ownedCleanupComplete'] = False
         with self.assertRaisesRegex(evidence.Refusal, 'cleanup'):
-            evidence.classify(d)
+            self.classify(d)
 
     def test_no_later_phase_can_run_after_a_confirmed_stop(self):
         d = self.stopped(13920)
         d['phases'][-1] = self.completed()['phases'][-1]
         with self.assertRaisesRegex(evidence.Refusal, 'phase order'):
-            evidence.classify(d)
+            self.classify(d)
 
     def test_failed_or_unobserved_runs_and_unretained_builds_are_defects(self):
         for edit in (lambda d: d.update(runComplete=False), lambda d: d.update(buildEvidenceRetained=False),
@@ -304,45 +334,94 @@ class Classification(unittest.TestCase):
                      lambda d: next(s for s in d['job']['steps'] if s['step'] == evidence.STEPS['cleanup']).update(conclusion='failure')):
             d = self.completed()
             edit(d)
-            self.assertEqual(evidence.classify(d), 'defect')
+            self.assertEqual(self.classify(d), 'defect')
 
 
 class RepositoryHead(unittest.TestCase):
     """Needs the run's head commit in this clone; shallow clones run RepositoryLicense only."""
 
     def test_the_record_binds_to_the_carrier_at_its_head(self):
-        self.assertEqual(evidence.cross_check(BASE, ROOT), {'carrierBound': True})
+        self.assertEqual(evidence.check_record(BASE, ROOT)['repositoryCrossCheck'], {'carrierBound': True})
 
     def test_a_carrier_hash_other_than_the_heads_is_refused(self):
         record = copy.deepcopy(BASE)
         record['carrier']['controller.py']['sha256'] = '6' * 64
         with self.assertRaisesRegex(evidence.Refusal, 'differs from the recorded head'):
-            evidence.cross_check(record, ROOT)
+            evidence.check_record(record, ROOT)
 
 
     def test_a_restored_fsharp_core_other_than_the_selected_package_is_refused(self):
         record = copy.deepcopy(BASE)
         record['derived']['fsharpCoreRestored']['sha256'] = '5' * 64
         with self.assertRaisesRegex(evidence.Refusal, 'Restored FSharp.Core'):
-            evidence.cross_check(record, ROOT)
+            evidence.check_record(record, ROOT)
 
     def test_a_record_of_another_published_package_is_refused(self):
         record = copy.deepcopy(BASE)
         record['derived']['packages']['comparison']['publishedFile']['sha256'] = '7' * 64
         with self.assertRaisesRegex(evidence.Refusal, 'another published package'):
-            evidence.cross_check(record, ROOT)
+            evidence.check_record(record, ROOT)
 
 class RepositoryLicense(unittest.TestCase):
+    def test_cli_classifies_with_the_committed_profile_in_both_directions(self):
+        # Both selected budget variants move minutes between upload and capture, leaving the total fixed.
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            def git(*args):
+                return subprocess.check_output(['git', '-C', directory, *args], text=True).strip()
+            git('init', '-q')
+            for path in [evidence.RETAINED_LICENSE, *(evidence.CONTROLLER_DIR + '/' + n for n in evidence.CONTROLLER_FILES)]:
+                (repo / path).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / path, repo / path)
+            profile_path = repo / evidence.PROFILE_PATH
+            original = profile_path.read_bytes()
+            for limit, seconds, valid in ((1, 60, True), (1, 61, False), (11, 660, True), (11, 661, False)):
+                with self.subTest(limit=limit, seconds=seconds):
+                    record = copy.deepcopy(BASE)
+                    profile = json.loads(original)
+                    profile['budget']['finalizationStepMinutes'].update(upload=limit, capture=25 - limit)
+                    profile['phases'][-1]['argv'].append('--synthetic-profile')
+                    record['derived']['phases'][-1]['argv'].append('--synthetic-profile')
+                    profile_path.write_text(json.dumps(profile))
+                    raw = profile_path.read_bytes()
+                    record['carrier']['profile.json'] = {'sha256': evidence.sha256(raw), 'bytes': len(raw)}
+                    git('add', '.github', 'docs')
+                    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                        '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Selected profile', '--allow-empty')
+                    profile_path.write_bytes(original)
+                    job = record['derived']['job']
+                    job['head'] = record['head'] = git('rev-parse', 'HEAD')
+                    upload = next(row for row in job['steps'] if row['step'] == evidence.STEPS['upload'])
+                    delta = seconds - upload['seconds']
+                    upload['seconds'] = seconds
+                    for row in job['steps'][job['steps'].index(upload) + 1:]:
+                        row['startedAt'] = stamp(evidence.phase_time(row['startedAt']) + delta)
+                    job['seconds'] += delta
+                    job['completedAt'] = stamp(evidence.phase_time(job['completedAt']) + delta)
+                    path = repo / 'record.json'
+                    path.write_text(json.dumps(record))
+                    result = subprocess.run([sys.executable, '-I', '-S', '-B', str(DIRECTORY / 'fantomas-default-pipeline-evidence.py'),
+                                             'check-record', str(path), '--repository', directory], text=True, capture_output=True)
+                    if valid:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        summary = json.loads(result.stdout)
+                        self.assertTrue(summary['repositoryCrossCheck']['carrierBound'])
+                        self.assertTrue(summary['phaseCommandsVerified'])
+                        self.assertEqual(summary['classification'], 'source-built')
+                    else:
+                        self.assertEqual(result.returncode, 2)
+                        self.assertIn('declared minutes: upload', result.stderr)
+
     def test_a_head_missing_from_the_clone_is_not_bound(self):
         record = copy.deepcopy(BASE)
-        record['head'] = '0' * 40
-        self.assertEqual(evidence.cross_check(record, ROOT), {'carrierBound': False, 'reason': 'head-not-in-clone'})
+        record['derived']['job']['head'] = record['head'] = '0' * 40
+        self.assertEqual(evidence.check_record(record, ROOT)['repositoryCrossCheck'], {'carrierBound': False, 'reason': 'head-not-in-clone'})
 
     def test_a_license_claim_the_retained_license_does_not_support_is_refused(self):
         record = copy.deepcopy(BASE)
         record['derived']['notices']['checkoutLicense']['sha256'] = '9' * 64
         with self.assertRaisesRegex(evidence.Refusal, 'retained license'):
-            evidence.cross_check(record, ROOT)
+            evidence.check_record(record, ROOT)
 
 
 class Derive(unittest.TestCase):
@@ -351,6 +430,7 @@ class Derive(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary.name)
+        self.head = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
         self.source, self.work = self.root / 'source', self.root / 'work'
         (self.work / 'logs').mkdir(parents=True)
         self.source.mkdir()
@@ -366,6 +446,8 @@ class Derive(unittest.TestCase):
         if log is not None:
             path = self.work / 'logs' / (name + '.log')
             path.write_text(log)
+            selected = next(phase for phase in self.profile['phases'] if phase['name'] == name)
+            row['argv'] = ['dotnet.exe', *selected['argv'][1:]]
             row.update({'exitCode': 0, 'timedOut': False, 'stoppedAtWindowEnd': False, 'observed': True, 'ownedCleanupComplete': True,
                         'elapsedSeconds': 1.5, 'lingeringCount': 0, 'lingeringAtExit': [],
                         'log': {'file': path.name, **self.controller.file_identity(path)}})
@@ -402,7 +484,7 @@ class Derive(unittest.TestCase):
                 offset += row['elapsedSeconds']
         if write_run:
             (self.work / 'run.json').write_text(json.dumps(run))
-        environment = {'GITHUB_RUN_ID': '137', 'GITHUB_RUN_ATTEMPT': '1', 'GITHUB_SHA': 'a' * 40, 'ImageOS': 'win25',
+        environment = {'GITHUB_RUN_ID': '137', 'GITHUB_RUN_ATTEMPT': '1', 'GITHUB_SHA': self.head, 'ImageOS': 'win25',
                        'ImageVersion': '1', 'GITHUB_REPOSITORY': 'synthetic/synthetic', 'GITHUB_WORKFLOW_REF': 'w'}
         saved = {key: os.environ.get(key) for key in environment}
         os.environ.update(environment)
@@ -422,7 +504,7 @@ class Derive(unittest.TestCase):
             end = elapsed + (run_seconds if name == evidence.STEPS['run'] else 1)
             steps.append({'name': name, 'conclusion': 'success', 'started_at': stamp(started + elapsed), 'completed_at': stamp(started + end)})
             elapsed = end
-        jobs = {'jobs': [{'id': 9, 'run_id': 137, 'run_attempt': 1, 'head_sha': 'a' * 40, 'status': 'completed', 'conclusion': 'success',
+        jobs = {'jobs': [{'id': 9, 'run_id': 137, 'run_attempt': 1, 'head_sha': self.head, 'status': 'completed', 'conclusion': 'success',
                           'labels': [self.profile['runner']], 'runner_name': 'synthetic', 'started_at': stamp(started),
                           'completed_at': stamp(started + elapsed), 'steps': steps}]}
         (self.root / 'jobs.json').write_text(json.dumps(jobs))
@@ -430,7 +512,7 @@ class Derive(unittest.TestCase):
     def derive(self):
         arguments = type('A', (), {'artifact': str(self.root / 'capture'), 'jobs': str(self.root / 'jobs.json'),
                                    'published': str(self.root / 'absent.nupkg'), 'fcs_source': str(self.root / 'absent'),
-                                   'repository': str(ROOT), 'head': 'a' * 40, 'run': 137, 'attempt': 1})
+                                   'repository': str(ROOT), 'head': self.head, 'run': 137, 'attempt': 1})
         with contextlib.redirect_stdout(io.StringIO()):
             return evidence.derive(arguments)
 
@@ -468,7 +550,7 @@ class Derive(unittest.TestCase):
             archive.writestr('lib/Fantomas.Client.dll', b'client-137')
         made = "  Successfully created package 'D:\\a\\Fantomas.Client.0.12.0-beta-003.nupkg'.\n"
         self.build([self.phase('init', 'original', self.INIT_DONE),
-                    self.phase('default-pipeline', 'original', '── STAGE #0 RestoreTools finished. 6607ms. ──\n' + made, exitCode=1),
+                    self.phase('default-pipeline', 'original', '── STAGE #0 RestoreTools finished. 6607ms. ──\n' + made, exitCode=1, elapsedSeconds=7),
                     self.phase('separate-pack', 'separate-facet', made), self.phase('package-signatures', 'observation')])
         derived = self.derive()
         self.assertEqual(derived['packages']['createdBy']['default-pipeline'], derived['packages']['createdBy']['separate-pack'])
@@ -481,7 +563,7 @@ class Derive(unittest.TestCase):
             archive.writestr('lib/Fantomas.Client.dll', b'client-137')
         made = "  Successfully created package 'D:\\a\\artifacts\\package\\release\\Fantomas.Client.0.12.0-beta-003.nupkg'.\n"
         self.build([self.phase('init', 'original', self.INIT_DONE),
-                    self.phase('default-pipeline', 'original', '── STAGE #0 RestoreTools finished. 6607ms. ──\n', exitCode=1),
+                    self.phase('default-pipeline', 'original', '── STAGE #0 RestoreTools finished. 6607ms. ──\n', exitCode=1, elapsedSeconds=7),
                     self.phase('separate-pack', 'separate-facet', made), self.phase('package-signatures', 'observation')])
         derived = self.derive()
         self.assertEqual(derived['classification'], 'defect')
@@ -499,9 +581,22 @@ class Derive(unittest.TestCase):
                 row.update(self.controller.file_identity(capture / 'receipt.json'))
         (capture / 'manifest.json').write_text(json.dumps(manifest))
 
+    def replace_phase_log(self, name, log):
+        capture = self.root / 'capture'
+        path = capture / 'logs' / (name + '.log')
+        path.write_text(log)
+        identity = self.controller.file_identity(path)
+        def change(raw):
+            next(row for row in raw['run']['phases'] if row['name'] == name)['log'].update(identity)
+            raw['tests'][name] = self.controller.test_outcomes(log)
+        self.retouch_receipt(change)
+        manifest = json.loads((capture / 'manifest.json').read_bytes())
+        next(row for row in manifest['files'] if row['path'] == 'logs/' + path.name).update(identity)
+        (capture / 'manifest.json').write_text(json.dumps(manifest))
+
     def public(self, derived):
         job = derived['job']
-        record = {'schemaVersion': 1, 'workPackage': 'A10', 'claims': dict(evidence.CLAIMS),
+        record = {'schemaVersion': 2, 'workPackage': 'A10', 'claims': dict(evidence.CLAIMS), 'carrier': BASE['carrier'],
                   'head': job['head'], 'run': job['run'], 'attempt': job['attempt'], 'job': job['id'],
                   'url': 'https://example.invalid/actions/runs/137', 'artifact': {'name': 'synthetic-137-1'},
                   'terminalState': 'completed', 'conclusion': job['conclusion'], 'derived': derived}
@@ -522,6 +617,106 @@ class Derive(unittest.TestCase):
         finally:
             (capture / 'receipt.json').write_bytes(receipt)
             (capture / 'manifest.json').write_bytes(manifest)
+
+    def test_command_identity_includes_executable_and_all_profile_arguments_for_every_phase(self):
+        phases = [self.phase('init', 'original', self.INIT_DONE),
+                  self.phase('default-pipeline', 'original', 'Build failed', exitCode=1),
+                  self.phase('separate-pack', 'separate-facet', 'no packages'),
+                  self.phase('package-signatures', 'observation', 'verifying')]
+        self.build(phases)
+        d = self.derive()
+        self.assertEqual(self.public(d), 'defect')
+        for index, row in enumerate(phases):
+            argv = row['argv']
+            self.assertEqual(d['phases'][index]['argv'], argv)
+            for changed in (['dotnet', *argv[1:]], ['D:/other/dotnet.exe', *argv[1:]], argv[:-1], argv + ['extra'],
+                            [argv[0], *reversed(argv[1:])]):
+                with self.subTest(name=row['name'], changed=changed):
+                    self.changed_phase(d, index, lambda phase: phase.update(argv=changed), 'Command argv')
+            self.changed_phase(d, index, lambda phase: phase.pop('argv'), 'command argv|Command argv')
+
+    def test_skipped_phase_cannot_own_logs_snapshots_or_public_observations(self):
+        d = self.stopped_init(13860)
+        self.assertEqual(self.public(d), 'measured-exhaustion')
+        self.changed_phase(d, 0, lambda phase: phase.update(argv=['dotnet.exe', '--info']), 'Command argv')
+        capture = self.root / 'capture'
+        receipt = (capture / 'receipt.json').read_bytes()
+        manifest = (capture / 'manifest.json').read_bytes()
+        for filename in ('logs/default-pipeline.log', 'logs/separate-pack.log', 'logs/package-signatures.log',
+                         'snapshots/default-pipeline.json', 'snapshots/separate-pack.json', 'snapshots/package-signatures.json',
+                         'logs/unknown.log'):
+            with self.subTest(file=filename):
+                path = capture / filename
+                path.write_text('── STAGE #0 RestoreTools finished. 1ms. ──' if filename.startswith('logs/') else '{}')
+                r = json.loads(receipt)
+                if filename.startswith('logs/'):
+                    r['tests'][path.stem] = self.controller.test_outcomes(path.read_text())
+                else:
+                    r['phaseSnapshots'].append({'file': path.name, **self.controller.file_identity(path)})
+                    r['phaseSnapshots'].sort(key=lambda row: row['file'])
+                (capture / 'receipt.json').write_text(json.dumps(r))
+                (capture / 'manifest.json').write_text(json.dumps({'files': [row for row in self.controller.catalog(capture, 1000)
+                                                                            if row['path'] != 'manifest.json']}))
+                public = copy.deepcopy(d)
+                public['capture']['phaseFiles'] = sorted([*public['capture']['phaseFiles'], filename])
+                for read in (self.derive, lambda: self.public(public)):
+                    with self.assertRaisesRegex(evidence.Refusal, 'phase file inventory'):
+                        read()
+                path.unlink()
+                (capture / 'receipt.json').write_bytes(receipt)
+                (capture / 'manifest.json').write_bytes(manifest)
+        for field, change, error in (
+                ('defaultPipeline', {'stages': [{'index': 0, 'name': 'RestoreTools', 'milliseconds': 1}]}, 'Skipped phase'),
+                ('defaultPipeline', {'pipelineFinishedMilliseconds': 0}, 'Skipped phase'),
+                ('tests', {'summaries': [{'succeeded': 1, 'failed': 0, 'skipped': 0}]}, 'Skipped Build'),
+                ('signatures', {'fantomas': {'verified': True, 'signatureTypes': []}}, 'Skipped observation')):
+            with self.subTest(field=field):
+                public = copy.deepcopy(d)
+                public[field].update(change)
+                with self.assertRaisesRegex(evidence.Refusal, error):
+                    self.public(public)
+
+    def test_interrupted_before_init_cannot_report_its_pipeline(self):
+        self.build([], write_run=False)
+        d = self.derive()
+        self.assertEqual(self.public(d), 'defect')
+        d['initStages'] = copy.deepcopy(BASE['derived']['initStages'])
+        with self.assertRaisesRegex(evidence.Refusal, 'Skipped phase'):
+            self.public(d)
+
+    def test_command_clock_bounds_finished_and_partial_pipelines_in_both_readers(self):
+        phases = [self.phase('init', 'original', self.INIT_DONE),
+                  self.phase('default-pipeline', 'original', '── STAGE #0 RestoreTools finished. 3000ms. ──\n', exitCode=1),
+                  self.phase('separate-pack', 'separate-facet', 'no packages'),
+                  self.phase('package-signatures', 'observation', 'verifying')]
+        self.build(phases)
+        d = self.derive()
+        for name, field, pipeline in (('init', 'initStages', 'Init'), ('default-pipeline', 'defaultPipeline', 'Build')):
+            for first, second, finish, valid in ((3000, 0, 6500, True), (3000, 0, 6501, False), (3000, 0, 297403, False),
+                                                  (6501, 0, None, False), (3300, 3200, None, True), (3300, 3201, None, False)):
+                if name == 'init' and (second or finish is None):
+                    continue
+                with self.subTest(name=name, first=first, second=second, finish=finish):
+                    public = copy.deepcopy(d)
+                    stages = public[field]['stages']
+                    stages[0]['milliseconds'] = first
+                    if second:
+                        stages.append({'index': 1, 'name': 'Clean', 'milliseconds': second})
+                    public[field]['pipelineFinishedMilliseconds'] = finish
+                    log = ''.join('── STAGE #{index} {name} finished. {milliseconds}ms. ──\n'.format(**row) for row in stages)
+                    if finish is not None:
+                        log += f'PIPELINE {pipeline} is finished in {finish} ms\n'
+                    self.replace_phase_log(name, log)
+                    if valid:
+                        self.assertEqual(self.derive()[field], public[field])
+                        self.assertEqual(self.public(public), 'defect')
+                    else:
+                        for read in (self.derive, lambda: self.public(public)):
+                            with self.assertRaisesRegex(evidence.Refusal, 'exceeds its command clock'):
+                                read()
+            # Restore the first phase before independently exercising the second.
+            if name == 'init':
+                self.replace_phase_log(name, self.INIT_DONE)
 
     def test_init_timeout_and_actual_exit_must_reach_the_window_on_both_readers(self):
         derived = self.stopped_init(13860)
@@ -740,7 +935,7 @@ class Derive(unittest.TestCase):
         with zipfile.ZipFile(package, 'w') as archive:
             archive.writestr('lib/Fantomas.Client.dll', b'client-137')
         self.build([self.phase('init', 'original', self.INIT_DONE),
-                    self.phase('default-pipeline', 'original', '── STAGE #0 RestoreTools finished. 6607ms. ──\n', exitCode=1),
+                    self.phase('default-pipeline', 'original', '── STAGE #0 RestoreTools finished. 6607ms. ──\n', exitCode=1, elapsedSeconds=7),
                     self.phase('separate-pack', 'separate-facet', 'nothing packed\n'), self.phase('package-signatures', 'observation')])
         with self.assertRaisesRegex(evidence.Refusal, 'Packaged files differ'):
             self.derive()

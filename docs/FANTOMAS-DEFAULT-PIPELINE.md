@@ -229,7 +229,8 @@ It re-hashes every member against the capture manifest and summarizes:
 - the generated-document match;
 - the package comparison.
 
-The public record binds the capture by hash. Each executed phase retains its
+The public record binds the capture by hash and lists its phase logs and snapshots. Each executed phase retains its
+SDK executable basename, argument vector (including logical package placeholders),
 start and end, elapsed command time, allotted timeout, stop flags and error
 categories. Build phases also retain the identity of their verified output
 snapshot. To credit exhaustion, both the timeout and the observed command exit
@@ -242,7 +243,11 @@ through cleanup against the 30-minute finalization reserve.
 Earlier public records can still support a completed build using their retained
 step durations. When step timestamps are absent, the verifier charges any
 unattributed job time to finalization. Crediting a cutoff requires the retained
-phase clocks.
+phase clocks. The verifier checks completed stage and pipeline durations against the
+command with the same five-second tolerance. Older records without argument vectors
+report `phaseCommandsVerified: false`. With `--repository`, command and budget
+checks use the profile committed at the run head. Data-only replay requires a
+local profile matching the recorded digest.
 
 ## What a run can close, and what it cannot
 
