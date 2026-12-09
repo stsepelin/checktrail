@@ -343,7 +343,38 @@ itself is retained privately and bound by its manifest and receipt hashes.
 
 A10 stays open for:
 
-- the notices of the 21 third-party assemblies the tool package bundles;
+- the SemanticVersioning producer revision and the historical scan inputs for three generated notices (see below);
 - the FsLexYacc 13.0.0 edge;
 - the producer of FSharp.Core (N4);
 - the SDK 11 seed edge (N7).
+
+## Direct notices in the retained tool package
+
+The [assembly record](measurements/fantomas-bundled-assembly-notices.json) accounts for all 27 DLLs in both tool archives. Five are Fantomas project outputs. FSharp.Core 10.1.203 has its own N4 record. Each of the remaining 21 DLLs matches the exact runtime member of a distinct upstream NuGet, byte for byte in both archives. The run receipt supplies the restored archive SHA-512. The common `fantomas.deps.json` selects the member and corroborates the separate NuGet content hash. The default pipeline's output snapshot identifies the built tool nupkg.
+
+Each assembly row gives the tool path, package coordinate, archive and DLL hashes, nuspec identity, source and packaged notices. Follow its `repository` into `sources` for the license paths and Git blob IDs. Each `original` digest resolves to a byte-preserved file in the record's `originals` table. The 25 distinct bodies include nine packaged notice members and the applicable source-root texts. The MSBuild license reuses the existing retained original. [Original notices](measurements/fantomas-bundled-assembly-notices/)
+
+MessagePack and MessagePack.Annotations share the same source license, including its lz4net notice. Both Spectre.Console assemblies share a license. System.IO.Abstractions and the two TestableIO assemblies share another. The replay keeps both byte forms where line endings differ between source and package.
+
+| Dependency                                     | Verified notice evidence                                                                                           | Open producer evidence                                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SemanticVersioning 3.0.0                       | The packaged 1,049-byte LICENSE equals the blob at tag `3.0.0`, commit `cbd74616bb01348f596715d6d22479106d04dda7`. | Its nuspec names the repository and omits the commit. The tag comparison establishes license identity. The revision and execution that produced the DLL remain unverified. |
+| Microsoft.VisualStudio.Threading.Only 17.14.15 | Source LICENSE, full packaged NOTICE with 109 sections, and generation and packing recipe at `a6094b6f`.           | The original Component Governance scan graph and inputs to `notice@0` that emitted `obj/NOTICE`.                                                                           |
+| Microsoft.VisualStudio.Validation 17.13.22     | Source LICENSE, full packaged NOTICE with 26 sections, and recipe at `fd7027e2`.                                   | The same scan and generation inputs for this package revision.                                                                                                             |
+| StreamJsonRpc 2.25.29                          | Source LICENSE, full packaged NOTICE with 157 sections, and recipe at `332cc170`.                                  | The same scan and generation inputs for this package revision.                                                                                                             |
+
+A separate replay of the retained section index (`section-reconciled-joins.json`, SHA-256 `662de5268ceea9b31e0615dff079ecfa0161e7eed25951049a303b656a88684a`) matched complete package or source notice text in 34 Threading, five Validation and 79 StreamJsonRpc sections. The direct record preserves the full three NOTICE files, including sections still lacking that match.
+
+Twenty NuGets name commits across 16 repositories. Those pins bind source notice bytes. The captured restore and Pack establish delivery of the selected binaries. Historical builds of those dependencies and complete attribution of the generated notices remain open.
+
+### Offline replay
+
+Set `ARTIFACT` to the original ZIP for artifact `16044720475`, `PUBLISHED` to the pinned published Fantomas nupkg, and `PACKAGES` to the directory of restored nupkgs named by `packageFile` in the record. Each row includes the public package URL. Under `SOURCES`, provide Git repositories at `OWNER/REPOSITORY` with the recorded commits and blobs locally available. For `adamreeve/semver.net`, retain the `3.0.0` tag ref as well. Bare clones work.
+
+```sh
+python3 -I -S -B scripts/producer-qualification/fantomas-bundled-assembly-notices.py replay \
+  --artifact "$ARTIFACT" --published "$PUBLISHED" --packages "$PACKAGES" --sources "$SOURCES"
+python3 -I -S -B test/fantomas-bundled-assembly-notices-cases.py "$ARTIFACT" "$PUBLISHED" "$PACKAGES" "$SOURCES"
+```
+
+The first command recomputes the record and checks the committed original bodies. The second runs missing, changed and restored input controls on private copies. With only this checkout, `check-originals` checks the direct joins against the earlier retained package measurement, then validates the public references, Git blob IDs, source comparisons and original notice bytes.

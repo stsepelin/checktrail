@@ -579,7 +579,7 @@ These resolve R-WA5 and R-WA6 and correct W5. The carrier is
   `derived` field from the retained capture, the job metadata, the pinned
   published package and the FCS source. Run on the retained artifact, it
   reproduces that field. A10 stays open for:
-  - the notices of the 21 third-party assemblies in the tool package;
+  - the SemanticVersioning producer revision and three historical notice scan graphs. The [direct assembly record](measurements/fantomas-bundled-assembly-notices.json) binds all 21 DLLs and their original notice bodies;
   - the FsLexYacc 13.0.0 edge;
   - the producer of FSharp.Core (N4);
   - the SDK 11 seed edge (N7).
