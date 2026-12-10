@@ -1,0 +1,500 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "scope": "Data-only association of the shipped Rust copyright reports with the original Rust source releases and the source Gitlinks they identify. Complete notice attribution remains open for the selected producer graphs.",
+  "releases": [
+    {
+      "version": "1.98.0",
+      "row": "R1",
+      "signedSource": {
+        "archive": "rustc-1.98.0-src.tar.xz",
+        "url": "https://static.rust-lang.org/dist/2026-08-20/rustc-1.98.0-src.tar.xz",
+        "commit": "88d9e12ae178fab0fb5cc050a94da85685d449ea",
+        "bytes": 244440040,
+        "sha256": "271fa73d8174f53d713c46a8310da7bf7cfdcfb8b7cfd1c2b74b84a83ae9fb1e",
+        "signatureSha256": "a4ea6d17162574c5147570fdac04325f4451543c439a344403659fc70cf14fa1",
+        "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+      },
+      "sourceMetadata": {
+        "generator": "src/tools/generate-copyright/src/main.rs",
+        "generatorSha256": "d148f2659bd408752145a67cb8f49c0c17922819c2e6115a7b66a348fe3b14b6",
+        "reuseTomlSha256": "6d9f80349a29388841413ecb3d20473b6440768c2fdfa06d0456eb56d516daf3",
+        "gccRepository": "https://github.com/rust-lang/gcc.git",
+        "gccGitlink": "6f155cc3f5a2dff33afe6cc3ed6c2e0e605ae6a3",
+        "licenseMetadataMember": {
+          "path": "license-metadata.json",
+          "bytes": 9198,
+          "sha256": "7bed295fb8d5ddc54ef9e7c795b18207d8da747513ae83fce9748e840200b40c"
+        }
+      },
+      "reports": [
+        {
+          "archiveBodySHA256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e",
+          "listedCrateCount": 1570,
+          "vendorNoticeOccurrences": 2683,
+          "vendorNoticeExactBodyMatches": 2631,
+          "vendorNoticeMatchesAfterGeneratorCRLFNormalization": 52,
+          "inTreePathOccurrences": 32,
+          "pathsPresentInSignedSourceArchive": 26,
+          "pathsBoundThroughGccGitlink": [
+            "src/gcc/gcc/testsuite",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer/analyzer-decls.h",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer/malloc-macro.h",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer/sarif-path-role.h",
+            "src/gcc/libstdc++-v3/config/os/aix/os_defines.h"
+          ],
+          "inTreeSpdxLicenseTexts": [
+            {
+              "member": "LICENSES/Apache-2.0.txt",
+              "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+            },
+            {
+              "member": "LICENSES/BSD-2-Clause.txt",
+              "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+            },
+            {
+              "member": "LICENSES/CC-BY-SA-4.0.txt",
+              "sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2"
+            },
+            {
+              "member": "LICENSES/GCC-exception-3.1.txt",
+              "sha256": "a3966c9410ef94a1efbfa9ec04e9c1994026a70623fbf0885ce36737bfba3b54"
+            },
+            {
+              "member": "LICENSES/GPL-2.0-only.txt",
+              "sha256": "54b212ba1f97f6948fa5486239ab505dd820b02e50cbfd296b4062c8609a70af"
+            },
+            {
+              "member": "LICENSES/GPL-3.0-or-later.txt",
+              "sha256": "05315fce6c35f79b8a35454828995fa26336f235895ac64557abc028f4ffcea2"
+            },
+            {
+              "member": "LICENSES/ISC.txt",
+              "sha256": "0ff61769b238634e042ab759dddfd104a8e69d091e3600ae3410e401a6164381"
+            },
+            {
+              "member": "LICENSES/LLVM-exception.txt",
+              "sha256": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e"
+            },
+            {
+              "member": "LICENSES/MIT.txt",
+              "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+            },
+            {
+              "member": "LICENSES/NCSA.txt",
+              "sha256": "39cb0234065c92b9e6cee3830cbb52b1aa289aa8fe9ba2e66730fec5cf05c630"
+            },
+            {
+              "member": "LICENSES/OFL-1.1.txt",
+              "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd"
+            },
+            {
+              "member": "LICENSES/Unicode-3.0.txt",
+              "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+            }
+          ],
+          "archiveMember": "rustc-1.98.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
+          "archiveBodyBytes": 15380909,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT.html",
+            "reportSha256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e",
+            "pairedNodes": 23,
+            "pairedPaths": 32,
+            "pairedCopyrightOccurrences": 35,
+            "pairedLicenseNodes": 23,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
+        },
+        {
+          "archiveBodySHA256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6",
+          "listedCrateCount": 142,
+          "vendorNoticeOccurrences": 267,
+          "vendorNoticeExactBodyMatches": 265,
+          "vendorNoticeMatchesAfterGeneratorCRLFNormalization": 2,
+          "inTreePathOccurrences": 6,
+          "pathsPresentInSignedSourceArchive": 6,
+          "pathsBoundThroughGccGitlink": [],
+          "inTreeSpdxLicenseTexts": [
+            {
+              "member": "LICENSES/Apache-2.0.txt",
+              "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+            },
+            {
+              "member": "LICENSES/BSD-2-Clause.txt",
+              "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+            },
+            {
+              "member": "LICENSES/MIT.txt",
+              "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+            },
+            {
+              "member": "LICENSES/Unicode-3.0.txt",
+              "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+            }
+          ],
+          "archiveMember": "rustc-1.98.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "archiveBodyBytes": 1512520,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT-library.html",
+            "reportSha256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6",
+            "pairedNodes": 6,
+            "pairedPaths": 6,
+            "pairedCopyrightOccurrences": 9,
+            "pairedLicenseNodes": 6,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
+        }
+      ],
+      "detailedEvidenceRetainedPrivately": {
+        "vendorNoticeComparisonsSHA256": "dcaa598257390cd1d73376eb441edd0153f89356ca1bffef1e05200ca85def71",
+        "inTreePathIdentitiesSHA256": "53847a55a460a6bca0f512ad3721113354a3a34d81250dacd565e9d53384d60e",
+        "gccPathIdentitiesSHA256": "fc202f2a39be81999c55a93949599e8b82001352d075c609f6b33c6b51966012"
+      },
+      "reportArchive": {
+        "bytes": 49401680,
+        "sha256": "287edbc2e285b9c23ef7b085413b90cb8539909eda9c4b49f2a55ec0b52819d4",
+        "url": "https://static.rust-lang.org/dist/2026-08-20/rustc-1.98.0-aarch64-apple-darwin.tar.xz"
+      }
+    },
+    {
+      "version": "1.97.1",
+      "row": "R2",
+      "signedSource": {
+        "archive": "rustc-1.97.1-src.tar.xz",
+        "url": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-src.tar.xz",
+        "commit": "8bab26f4f68e0e26f0bb7960be334d5b520ea452",
+        "bytes": 242787896,
+        "sha256": "0ed06fdaffd4722a7702e0b4eebfafc897ab8f513e8e1b247cdd7e5c6df6ded2",
+        "signatureSha256": "02c7a0828edd42757bc50d66a2cbd3dc638e6d5547bca1a2a5e68318a2eae5e2",
+        "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+      },
+      "sourceMetadata": {
+        "generator": "src/tools/generate-copyright/src/main.rs",
+        "generatorSha256": "d148f2659bd408752145a67cb8f49c0c17922819c2e6115a7b66a348fe3b14b6",
+        "reuseTomlSha256": "6d9f80349a29388841413ecb3d20473b6440768c2fdfa06d0456eb56d516daf3",
+        "gccRepository": "https://github.com/rust-lang/gcc.git",
+        "gccGitlink": "6f155cc3f5a2dff33afe6cc3ed6c2e0e605ae6a3",
+        "licenseMetadataMember": {
+          "path": "license-metadata.json",
+          "bytes": 8838,
+          "sha256": "03018f1893ab6446dfb220b9b953de78929ad63e9a4606591b05af142ce91cdd"
+        }
+      },
+      "reports": [
+        {
+          "archiveBodySHA256": "0f5145af4007e81334d8d9777460e7a0c56f6e6bf33fe85159ccf6053ba098c6",
+          "listedCrateCount": 1557,
+          "vendorNoticeOccurrences": 2659,
+          "vendorNoticeExactBodyMatches": 2608,
+          "vendorNoticeMatchesAfterGeneratorCRLFNormalization": 51,
+          "inTreePathOccurrences": 31,
+          "pathsPresentInSignedSourceArchive": 25,
+          "pathsBoundThroughGccGitlink": [
+            "src/gcc/gcc/testsuite",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer/analyzer-decls.h",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer/malloc-macro.h",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer/sarif-path-role.h",
+            "src/gcc/libstdc++-v3/config/os/aix/os_defines.h"
+          ],
+          "inTreeSpdxLicenseTexts": [
+            {
+              "member": "LICENSES/Apache-2.0.txt",
+              "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+            },
+            {
+              "member": "LICENSES/BSD-2-Clause.txt",
+              "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+            },
+            {
+              "member": "LICENSES/CC-BY-SA-4.0.txt",
+              "sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2"
+            },
+            {
+              "member": "LICENSES/GCC-exception-3.1.txt",
+              "sha256": "a3966c9410ef94a1efbfa9ec04e9c1994026a70623fbf0885ce36737bfba3b54"
+            },
+            {
+              "member": "LICENSES/GPL-2.0-only.txt",
+              "sha256": "54b212ba1f97f6948fa5486239ab505dd820b02e50cbfd296b4062c8609a70af"
+            },
+            {
+              "member": "LICENSES/GPL-3.0-or-later.txt",
+              "sha256": "05315fce6c35f79b8a35454828995fa26336f235895ac64557abc028f4ffcea2"
+            },
+            {
+              "member": "LICENSES/ISC.txt",
+              "sha256": "0ff61769b238634e042ab759dddfd104a8e69d091e3600ae3410e401a6164381"
+            },
+            {
+              "member": "LICENSES/LLVM-exception.txt",
+              "sha256": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e"
+            },
+            {
+              "member": "LICENSES/MIT.txt",
+              "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+            },
+            {
+              "member": "LICENSES/NCSA.txt",
+              "sha256": "39cb0234065c92b9e6cee3830cbb52b1aa289aa8fe9ba2e66730fec5cf05c630"
+            },
+            {
+              "member": "LICENSES/OFL-1.1.txt",
+              "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd"
+            },
+            {
+              "member": "LICENSES/Unicode-3.0.txt",
+              "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+            }
+          ],
+          "archiveMember": "rustc-1.97.1-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
+          "archiveBodyBytes": 15287199,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT.html",
+            "reportSha256": "0f5145af4007e81334d8d9777460e7a0c56f6e6bf33fe85159ccf6053ba098c6",
+            "pairedNodes": 22,
+            "pairedPaths": 31,
+            "pairedCopyrightOccurrences": 34,
+            "pairedLicenseNodes": 22,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
+        },
+        {
+          "archiveBodySHA256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed",
+          "listedCrateCount": 25,
+          "vendorNoticeOccurrences": 47,
+          "vendorNoticeExactBodyMatches": 47,
+          "vendorNoticeMatchesAfterGeneratorCRLFNormalization": 0,
+          "inTreePathOccurrences": 5,
+          "pathsPresentInSignedSourceArchive": 5,
+          "pathsBoundThroughGccGitlink": [],
+          "inTreeSpdxLicenseTexts": [
+            {
+              "member": "LICENSES/Apache-2.0.txt",
+              "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+            },
+            {
+              "member": "LICENSES/BSD-2-Clause.txt",
+              "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+            },
+            {
+              "member": "LICENSES/MIT.txt",
+              "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+            },
+            {
+              "member": "LICENSES/Unicode-3.0.txt",
+              "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+            }
+          ],
+          "archiveMember": "rustc-1.97.1-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "archiveBodyBytes": 279302,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT-library.html",
+            "reportSha256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed",
+            "pairedNodes": 5,
+            "pairedPaths": 5,
+            "pairedCopyrightOccurrences": 8,
+            "pairedLicenseNodes": 5,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
+        }
+      ],
+      "detailedEvidenceRetainedPrivately": {
+        "vendorNoticeComparisonsSHA256": "2d58bdbf5e33105b451518c1aa2531312db7b33fbdf31fc1a37efaba0dbfe0ea",
+        "inTreePathIdentitiesSHA256": "1e0d66108605fff22aee25c1d251d0b21bb3ded73f534bc10f9270947c89f397",
+        "gccPathIdentitiesSHA256": "fc202f2a39be81999c55a93949599e8b82001352d075c609f6b33c6b51966012"
+      },
+      "reportArchive": {
+        "bytes": 68127952,
+        "sha256": "6076cad38ccabaa24325f26a74080a363a2633a9cd34c473a8977255d8a593cb",
+        "url": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-aarch64-apple-darwin.tar.xz"
+      }
+    },
+    {
+      "version": "1.96.0",
+      "row": "W12",
+      "signedSource": {
+        "archive": "rustc-1.96.0-src.tar.xz",
+        "url": "https://static.rust-lang.org/dist/2026-05-28/rustc-1.96.0-src.tar.xz",
+        "commit": "ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96",
+        "bytes": 241429160,
+        "sha256": "b99ce16cdf0ecfc761b585ac84d131b46733465a02f8ecd0ff2de9713c62ee09",
+        "signatureSha256": "e5e87862304767e049d04785b3fdcf6879e06a60f2b61e8c80135350d29f9b9e",
+        "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+      },
+      "sourceMetadata": {
+        "generator": "src/tools/generate-copyright/src/main.rs",
+        "generatorSha256": "d148f2659bd408752145a67cb8f49c0c17922819c2e6115a7b66a348fe3b14b6",
+        "reuseTomlSha256": "6d9f80349a29388841413ecb3d20473b6440768c2fdfa06d0456eb56d516daf3",
+        "gccRepository": "https://github.com/rust-lang/gcc.git",
+        "gccGitlink": "efdd0a7290c22f5438d7c5380105d353ee3e8518",
+        "licenseMetadataMember": {
+          "path": "license-metadata.json",
+          "bytes": 8838,
+          "sha256": "03018f1893ab6446dfb220b9b953de78929ad63e9a4606591b05af142ce91cdd"
+        }
+      },
+      "reports": [
+        {
+          "archiveBodySHA256": "139ebc62da648fa8dfea9d11ca6919ac417e8bfaffa08795341a414097a1fe24",
+          "listedCrateCount": 1578,
+          "vendorNoticeOccurrences": 2686,
+          "vendorNoticeExactBodyMatches": 2635,
+          "vendorNoticeMatchesAfterGeneratorCRLFNormalization": 51,
+          "inTreePathOccurrences": 31,
+          "pathsPresentInSignedSourceArchive": 25,
+          "pathsBoundThroughGccGitlink": [
+            "src/gcc/gcc/testsuite",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer/analyzer-decls.h",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer/malloc-macro.h",
+            "src/gcc/gcc/testsuite/c-c++-common/analyzer/sarif-path-role.h",
+            "src/gcc/libstdc++-v3/config/os/aix/os_defines.h"
+          ],
+          "inTreeSpdxLicenseTexts": [
+            {
+              "member": "LICENSES/Apache-2.0.txt",
+              "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+            },
+            {
+              "member": "LICENSES/BSD-2-Clause.txt",
+              "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+            },
+            {
+              "member": "LICENSES/CC-BY-SA-4.0.txt",
+              "sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2"
+            },
+            {
+              "member": "LICENSES/GCC-exception-3.1.txt",
+              "sha256": "a3966c9410ef94a1efbfa9ec04e9c1994026a70623fbf0885ce36737bfba3b54"
+            },
+            {
+              "member": "LICENSES/GPL-2.0-only.txt",
+              "sha256": "54b212ba1f97f6948fa5486239ab505dd820b02e50cbfd296b4062c8609a70af"
+            },
+            {
+              "member": "LICENSES/GPL-3.0-or-later.txt",
+              "sha256": "05315fce6c35f79b8a35454828995fa26336f235895ac64557abc028f4ffcea2"
+            },
+            {
+              "member": "LICENSES/ISC.txt",
+              "sha256": "0ff61769b238634e042ab759dddfd104a8e69d091e3600ae3410e401a6164381"
+            },
+            {
+              "member": "LICENSES/LLVM-exception.txt",
+              "sha256": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e"
+            },
+            {
+              "member": "LICENSES/MIT.txt",
+              "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+            },
+            {
+              "member": "LICENSES/NCSA.txt",
+              "sha256": "39cb0234065c92b9e6cee3830cbb52b1aa289aa8fe9ba2e66730fec5cf05c630"
+            },
+            {
+              "member": "LICENSES/OFL-1.1.txt",
+              "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd"
+            },
+            {
+              "member": "LICENSES/Unicode-3.0.txt",
+              "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+            }
+          ],
+          "archiveMember": "rustc-1.96.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
+          "archiveBodyBytes": 15404403,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT.html",
+            "reportSha256": "139ebc62da648fa8dfea9d11ca6919ac417e8bfaffa08795341a414097a1fe24",
+            "pairedNodes": 22,
+            "pairedPaths": 31,
+            "pairedCopyrightOccurrences": 34,
+            "pairedLicenseNodes": 22,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
+        },
+        {
+          "archiveBodySHA256": "78c163fcec50e64bfd85fedb850c273595602fafa2b41f30f75d4e410b80ee83",
+          "listedCrateCount": 35,
+          "vendorNoticeOccurrences": 69,
+          "vendorNoticeExactBodyMatches": 69,
+          "vendorNoticeMatchesAfterGeneratorCRLFNormalization": 0,
+          "inTreePathOccurrences": 5,
+          "pathsPresentInSignedSourceArchive": 5,
+          "pathsBoundThroughGccGitlink": [],
+          "inTreeSpdxLicenseTexts": [
+            {
+              "member": "LICENSES/Apache-2.0.txt",
+              "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+            },
+            {
+              "member": "LICENSES/BSD-2-Clause.txt",
+              "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+            },
+            {
+              "member": "LICENSES/MIT.txt",
+              "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+            },
+            {
+              "member": "LICENSES/Unicode-3.0.txt",
+              "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+            }
+          ],
+          "archiveMember": "rustc-1.96.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "archiveBodyBytes": 425651,
+          "signedSourceLicenseAssignmentProjection": {
+            "report": "COPYRIGHT-library.html",
+            "reportSha256": "78c163fcec50e64bfd85fedb850c273595602fafa2b41f30f75d4e410b80ee83",
+            "pairedNodes": 5,
+            "pairedPaths": 5,
+            "pairedCopyrightOccurrences": 8,
+            "pairedLicenseNodes": 5,
+            "changedCopyrightRejected": true,
+            "changedPathRejected": true,
+            "originalProjectionVerified": true
+          }
+        }
+      ],
+      "detailedEvidenceRetainedPrivately": {
+        "vendorNoticeComparisonsSHA256": "a11cd0c296444761e2aa164527bc0cfd343ecdf826e768d742a33d95f69e4e7e",
+        "inTreePathIdentitiesSHA256": "2aa4b8d17cef732be87b7876eaaf3d5cbe3cebd0f612bd03f0fdb22b6a4f066d",
+        "gccPathIdentitiesSHA256": "82da4f924145808a2905457cd9893e841859ba0905df1058e7f033699bb57001"
+      },
+      "reportArchive": {
+        "bytes": 67773712,
+        "sha256": "1bb7b0bad1d2a42fc4173ede6dd460de2774fc1858a8369329d3e081e4e3426c",
+        "url": "https://static.rust-lang.org/dist/2026-05-28/rustc-1.96.0-aarch64-apple-darwin.tar.xz"
+      }
+    }
+  ],
+  "remaining": "The publisher generator and REUSE collection were not rerun. Raw in-tree REUSE inputs, inline, copied, SDK, and producer notice scope beyond the verified published report assignments remain open.",
+  "gateAComplete": false,
+  "inTreeProjection": {
+    "scope": "All decoded in-tree HTML nodes, including paths, SPDX expressions and copyright lines, match the tree from license-metadata.json inside each signed source archive. The library projection follows the signed generator’s library-prefix selection.",
+    "matchedProjections": 6,
+    "dataOnly": true,
+    "publisherGeneratorExecuted": false,
+    "reuseRegenerationExecuted": false,
+    "comparisonReceipt": {
+      "name": "copyright-projection-joins.json",
+      "bytes": 3306,
+      "sha256": "6583869213f56d06c7113f3e80d1cedcffa8bd34d508cb8ac09cb96b036de5a3"
+    },
+    "comparisonScript": {
+      "name": "compare-signed-license-metadata.py",
+      "bytes": 3753,
+      "sha256": "a3626b136cfa611372035210ef44be8fb484bc92a85fff72ceb03a528562d050"
+    }
+  }
+}

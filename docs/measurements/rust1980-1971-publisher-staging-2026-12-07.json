@@ -1,0 +1,424 @@
+{
+  "schemaVersion": 1,
+  "profile": "rust1980-and-1971-publisher-staging",
+  "sourceBuildQualification": "open",
+  "gateAComplete": false,
+  "checktrailCarrierProfile": {
+    "bytes": 5731,
+    "sha256": "a7aae6e10f55c31bcdb6e620f4d693236c6b82152beeca9ff5f245b7d35038e3"
+  },
+  "checktrailTreeSitterSelection": {
+    "bytes": 284765,
+    "sha256": "13e5c329bcf4d31c226e9ce606c369d0fcb015302fef729d195ccace8d013231"
+  },
+  "validOneByteTarMutationRefused": true,
+  "releaseRecords": {
+    "1.98.0": {
+      "run": {
+        "conclusion": "success",
+        "created_at": "2026-08-18T19:59:01Z",
+        "event": "push",
+        "head_branch": "automation/bors/auto",
+        "head_sha": "88d9e12ae178fab0fb5cc050a94da85685d449ea",
+        "html_url": "https://github.com/rust-lang/rust/actions/runs/32179683844",
+        "id": 32179683844,
+        "name": "CI",
+        "path": ".github/workflows/ci.yml",
+        "run_attempt": 1,
+        "status": "completed"
+      },
+      "signedSourceArchive": {
+        "bytes": 244440040,
+        "sha256": "271fa73d8174f53d713c46a8310da7bf7cfdcfb8b7cfd1c2b74b84a83ae9fb1e"
+      },
+      "signedManifest": {
+        "bytes": 898637,
+        "sha256": "3f7d139b73bbbd0004ef6e58b430831c68cdad2b1f64ee2eb35d54c09199489a"
+      },
+      "sourceRecipeFiles": {
+        "src/stage0": {
+          "bytes": 54643,
+          "sha256": "ced7cab1a4af486522bb512be92a126d2d0efe2470f0101a45816093800f67ee"
+        },
+        "src/ci/github-actions/jobs.yml": {
+          "bytes": 24946,
+          "sha256": "ea1842b795ed8cfc793282f570a8af9327d145d6d8f7dcd2610aedbfd5f5602c"
+        }
+      },
+      "jobs": {
+        "aarch64-apple-darwin": {
+          "jobId": 95850139717,
+          "name": "auto - dist-aarch64-apple",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-08-18T20:01:07Z",
+          "completedAt": "2026-08-18T22:22:30Z",
+          "recordedSteps": {
+            "run the build": {
+              "start": "2026-08-18T20:04:25Z",
+              "end": "2026-08-18T22:22:00Z",
+              "conclusion": "success"
+            },
+            "upload artifacts to S3": {
+              "start": "2026-08-18T22:22:02Z",
+              "end": "2026-08-18T22:22:21Z",
+              "conclusion": "success"
+            }
+          },
+          "logsHttpStatus": 410,
+          "declaredRunner": "macos-15"
+        }
+      }
+    },
+    "1.97.1": {
+      "run": {
+        "conclusion": "success",
+        "created_at": "2026-07-14T15:13:12Z",
+        "event": "push",
+        "head_branch": "automation/bors/auto",
+        "head_sha": "8bab26f4f68e0e26f0bb7960be334d5b520ea452",
+        "html_url": "https://github.com/rust-lang/rust/actions/runs/29344366245",
+        "id": 29344366245,
+        "name": "CI",
+        "path": ".github/workflows/ci.yml",
+        "run_attempt": 1,
+        "status": "completed"
+      },
+      "signedSourceArchive": {
+        "bytes": 242787896,
+        "sha256": "0ed06fdaffd4722a7702e0b4eebfafc897ab8f513e8e1b247cdd7e5c6df6ded2"
+      },
+      "signedManifest": {
+        "bytes": 845916,
+        "sha256": "03569b1886ceb5c05276b50c8431ab111de944cd6140fe1fa7d821dd8e0f29cf"
+      },
+      "sourceRecipeFiles": {
+        "src/stage0": {
+          "bytes": 54643,
+          "sha256": "be7f5a93b78128cb5d81e258261c3103eac251b912c1d59e77425045074d2a49"
+        },
+        "src/ci/github-actions/jobs.yml": {
+          "bytes": 22913,
+          "sha256": "76063da2a508cb06218edd69d858985ff6d0a6c106b094b3d13a82c3163ae371"
+        }
+      },
+      "jobs": {
+        "aarch64-apple-darwin": {
+          "jobId": 87124376151,
+          "name": "auto - dist-aarch64-apple",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-07-14T15:14:33Z",
+          "completedAt": "2026-07-14T17:56:37Z",
+          "recordedSteps": {},
+          "logsHttpStatus": 410,
+          "declaredRunner": "macos-15"
+        },
+        "aarch64-unknown-linux-gnu": {
+          "jobId": 87124375811,
+          "name": "auto - dist-aarch64-linux",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-07-14T15:14:31Z",
+          "completedAt": "2026-07-14T17:39:39Z",
+          "recordedSteps": {},
+          "logsHttpStatus": 410,
+          "declaredRunner": "ubuntu-24.04-arm64-8core-32gb"
+        },
+        "x86_64-unknown-linux-gnu": {
+          "jobId": 87124375926,
+          "name": "auto - dist-x86_64-linux",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-07-14T15:16:59Z",
+          "completedAt": "2026-07-14T18:23:18Z",
+          "recordedSteps": {},
+          "logsHttpStatus": 410,
+          "declaredRunner": "codebuild-ubuntu-22-36c-$github.run_id-$github.run_attempt"
+        }
+      }
+    }
+  },
+  "archives": [
+    {
+      "name": "rustc-1.98.0-aarch64-apple-darwin.tar.xz",
+      "version": "1.98.0",
+      "target": "aarch64-apple-darwin",
+      "component": "rustc",
+      "selection": "R1 publisher delivery",
+      "expectedBuilderJobFromRecipe": 95850139717,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-08-20/rustc-1.98.0-aarch64-apple-darwin.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/88d9e12ae178fab0fb5cc050a94da85685d449ea/rustc-1.98.0-aarch64-apple-darwin.tar.xz",
+      "staging": {
+        "bytes": 52090208,
+        "sha256": "9d603a7f63d39019273d0552443ec3cf75240f01000597d3c43db45ccad9cf63"
+      },
+      "releaseArchive": {
+        "bytes": 49401680,
+        "sha256": "287edbc2e285b9c23ef7b085413b90cb8539909eda9c4b49f2a55ec0b52819d4"
+      },
+      "identicalTarStream": {
+        "bytes": 276749824,
+        "sha256": "9ab40e8cfbf1cf89e325de19a2aab87f3636ad5b2335081cd910febfcc69c816"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "cargo-1.98.0-aarch64-apple-darwin.tar.xz",
+      "version": "1.98.0",
+      "target": "aarch64-apple-darwin",
+      "component": "cargo",
+      "selection": "R1 publisher delivery",
+      "expectedBuilderJobFromRecipe": 95850139717,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-08-20/cargo-1.98.0-aarch64-apple-darwin.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/88d9e12ae178fab0fb5cc050a94da85685d449ea/cargo-1.98.0-aarch64-apple-darwin.tar.xz",
+      "staging": {
+        "bytes": 8983656,
+        "sha256": "232db407e2f02d0fb461af5e13944083fffbbf2370f4096b4d103f04c75dc0b5"
+      },
+      "releaseArchive": {
+        "bytes": 8894708,
+        "sha256": "2c2a8bbf3cba4353c0ca2cf1ba8280603f3ca82ceebb538fee4a1a987147f743"
+      },
+      "identicalTarStream": {
+        "bytes": 32637952,
+        "sha256": "a7f65252325ebec7b0649411aa199e539a4ab30e023b8e49f16eb6a6e017be33"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "rust-std-1.98.0-aarch64-apple-darwin.tar.xz",
+      "version": "1.98.0",
+      "target": "aarch64-apple-darwin",
+      "component": "rust-std",
+      "selection": "R1 publisher delivery",
+      "expectedBuilderJobFromRecipe": 95850139717,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-08-20/rust-std-1.98.0-aarch64-apple-darwin.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/88d9e12ae178fab0fb5cc050a94da85685d449ea/rust-std-1.98.0-aarch64-apple-darwin.tar.xz",
+      "staging": {
+        "bytes": 30780072,
+        "sha256": "591f6a23ac7d3a0c0c08396f6bdbb934a35a135273044fd641674b9d945f999d"
+      },
+      "releaseArchive": {
+        "bytes": 29740736,
+        "sha256": "48c05269ed36fb5f0a8438065156891fe59fcb868d90cfed9b7209540d54b2ce"
+      },
+      "identicalTarStream": {
+        "bytes": 146929664,
+        "sha256": "e5eddbb6a48df9e187c234bfb8ee09f30868cc764413edf45b4f79a4e6d7832c"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "rustc-1.97.1-aarch64-apple-darwin.tar.xz",
+      "version": "1.97.1",
+      "target": "aarch64-apple-darwin",
+      "component": "rustc",
+      "selection": "R2 carrier input",
+      "expectedBuilderJobFromRecipe": 87124376151,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-aarch64-apple-darwin.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/8bab26f4f68e0e26f0bb7960be334d5b520ea452/rustc-1.97.1-aarch64-apple-darwin.tar.xz",
+      "staging": {
+        "bytes": 72538112,
+        "sha256": "edbf88de360c1f2adee290d6998920f5bbb527273571b95a5bcccde37d7b9443"
+      },
+      "releaseArchive": {
+        "bytes": 68127952,
+        "sha256": "6076cad38ccabaa24325f26a74080a363a2633a9cd34c473a8977255d8a593cb"
+      },
+      "identicalTarStream": {
+        "bytes": 391198208,
+        "sha256": "c86d1d6e897d344b5e4c697f1cdad1961e1964578a9b7b449e4b3790794f20ff"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "cargo-1.97.1-aarch64-apple-darwin.tar.xz",
+      "version": "1.97.1",
+      "target": "aarch64-apple-darwin",
+      "component": "cargo",
+      "selection": "R2 carrier input",
+      "expectedBuilderJobFromRecipe": 87124376151,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-07-16/cargo-1.97.1-aarch64-apple-darwin.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/8bab26f4f68e0e26f0bb7960be334d5b520ea452/cargo-1.97.1-aarch64-apple-darwin.tar.xz",
+      "staging": {
+        "bytes": 8961628,
+        "sha256": "11d03d4d6d1b36854aa0e2e960984e93f5b16d91e9d0f13e1065f1989d87dc78"
+      },
+      "releaseArchive": {
+        "bytes": 8876992,
+        "sha256": "2d84a74e9558192a7de674aca6aa3ab7464bed2df97e0377156ddb7e09a0fd7a"
+      },
+      "identicalTarStream": {
+        "bytes": 32546816,
+        "sha256": "b474d12a8b5eee98ad1d47e0517afd46ea1e84b6c31e046ab1948abb714dade0"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "rust-std-1.97.1-aarch64-apple-darwin.tar.xz",
+      "version": "1.97.1",
+      "target": "aarch64-apple-darwin",
+      "component": "rust-std",
+      "selection": "R2 carrier input",
+      "expectedBuilderJobFromRecipe": 87124376151,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-07-16/rust-std-1.97.1-aarch64-apple-darwin.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/8bab26f4f68e0e26f0bb7960be334d5b520ea452/rust-std-1.97.1-aarch64-apple-darwin.tar.xz",
+      "staging": {
+        "bytes": 30319340,
+        "sha256": "6e709fd1f6f8036d375e5ee64aa24e5730b7d877751b36fe1f14013d7722e25f"
+      },
+      "releaseArchive": {
+        "bytes": 29286636,
+        "sha256": "a4895f5c6995e83cab8687e46b14324592398049def71ce75ca308c981cf200d"
+      },
+      "identicalTarStream": {
+        "bytes": 143557120,
+        "sha256": "6f48e4951616a7b07e9d6f41ef06d83bd1bf31eb5cf5f81d8a6cde546ad4b44c"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "rustc-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "version": "1.97.1",
+      "target": "aarch64-unknown-linux-gnu",
+      "component": "rustc",
+      "selection": "R7 Linux candidate",
+      "expectedBuilderJobFromRecipe": 87124375811,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/8bab26f4f68e0e26f0bb7960be334d5b520ea452/rustc-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "staging": {
+        "bytes": 66335744,
+        "sha256": "3862be5ebd3786556f638dbda2e7adb681237b22ea2ada9988020ea8820d92ad"
+      },
+      "releaseArchive": {
+        "bytes": 62733360,
+        "sha256": "b344b81f0cd4c2246c7da8b197fe7a339d7dd02bb15cb69b2524115d9c75224c"
+      },
+      "identicalTarStream": {
+        "bytes": 331189248,
+        "sha256": "58fc686300bccb2f3a364cb4770815e832d2588525bcd077fbcc63cfe2762170"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "cargo-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "version": "1.97.1",
+      "target": "aarch64-unknown-linux-gnu",
+      "component": "cargo",
+      "selection": "R7 Linux candidate",
+      "expectedBuilderJobFromRecipe": 87124375811,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-07-16/cargo-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/8bab26f4f68e0e26f0bb7960be334d5b520ea452/cargo-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "staging": {
+        "bytes": 10713840,
+        "sha256": "e4334b774a9e636f27162355622e27b0d3b4ced32cb858a21678fe28390fb753"
+      },
+      "releaseArchive": {
+        "bytes": 10578280,
+        "sha256": "8f70bcaccea5ba4db187c3fd4d64e24592b4e16af513497201f5909d61691dbe"
+      },
+      "identicalTarStream": {
+        "bytes": 42130432,
+        "sha256": "2d082fc1577f3468018aa176dd26d30febf98f42947b63cba04d595814d97ac1"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "rust-std-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "version": "1.97.1",
+      "target": "aarch64-unknown-linux-gnu",
+      "component": "rust-std",
+      "selection": "R7 Linux candidate",
+      "expectedBuilderJobFromRecipe": 87124375811,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-07-16/rust-std-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/8bab26f4f68e0e26f0bb7960be334d5b520ea452/rust-std-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "staging": {
+        "bytes": 31657960,
+        "sha256": "f799e97e00224ba3c79fefe874d0b60df94f89e9b5c1198d4891bf129fdd4a27"
+      },
+      "releaseArchive": {
+        "bytes": 30254096,
+        "sha256": "46aed8e63186350004d8ec6afca798811e6530b514352e5a8a26f3dc4939b3be"
+      },
+      "identicalTarStream": {
+        "bytes": 170711552,
+        "sha256": "06f953991aa5badb3b5532b643a859aaf8758b339a5de41b08a1479073466a87"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "rustc-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "version": "1.97.1",
+      "target": "x86_64-unknown-linux-gnu",
+      "component": "rustc",
+      "selection": "R7 Linux candidate",
+      "expectedBuilderJobFromRecipe": 87124375926,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/8bab26f4f68e0e26f0bb7960be334d5b520ea452/rustc-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "staging": {
+        "bytes": 95987560,
+        "sha256": "b2f3bd06539e9c310474f667b5d4b784bc5dbe9c550f64ac64c2fbe51593b3fd"
+      },
+      "releaseArchive": {
+        "bytes": 81050916,
+        "sha256": "9819d0a32d56bd339585319c80260e332779f5541fd66838ab7e016d6c814819"
+      },
+      "identicalTarStream": {
+        "bytes": 407661056,
+        "sha256": "686f67929b0a74b96fcb6d23d4d805a81425e75f0e309022a7d2c94c8b253525"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "cargo-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "version": "1.97.1",
+      "target": "x86_64-unknown-linux-gnu",
+      "component": "cargo",
+      "selection": "R7 Linux candidate",
+      "expectedBuilderJobFromRecipe": 87124375926,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-07-16/cargo-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/8bab26f4f68e0e26f0bb7960be334d5b520ea452/cargo-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "staging": {
+        "bytes": 11352900,
+        "sha256": "168cba3534956c541cf3fb99d3dfa19b61301b02d38d7c507aade50444a5b886"
+      },
+      "releaseArchive": {
+        "bytes": 11150208,
+        "sha256": "e1be5f5ff7f7f80ca506fb65770b759edbdc6d303781ed71c5de8ec8a8394779"
+      },
+      "identicalTarStream": {
+        "bytes": 43520512,
+        "sha256": "5fa2105fb9e4b58c893dfee39d3248da3202b1857138f5aa15a993a16f39ff79"
+      },
+      "compressedBytesEqual": false
+    },
+    {
+      "name": "rust-std-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "version": "1.97.1",
+      "target": "x86_64-unknown-linux-gnu",
+      "component": "rust-std",
+      "selection": "R7 Linux candidate",
+      "expectedBuilderJobFromRecipe": 87124375926,
+      "releaseUrl": "https://static.rust-lang.org/dist/2026-07-16/rust-std-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "stagingUrl": "https://ci-artifacts.rust-lang.org/rustc-builds/8bab26f4f68e0e26f0bb7960be334d5b520ea452/rust-std-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "staging": {
+        "bytes": 31482800,
+        "sha256": "ae01a9a1ed5addfcb519da6330ef94c4d9285d1e330e490301a6c8d87fe672eb"
+      },
+      "releaseArchive": {
+        "bytes": 30108400,
+        "sha256": "1c1e704ae80126b7de34f72ea2825f7fd01736dec20732faed47374b95282fba"
+      },
+      "identicalTarStream": {
+        "bytes": 169150976,
+        "sha256": "778ef14e96d6e05f0dfd36da9c7a3820204196a30075c0d37e18a9c011336693"
+      },
+      "compressedBytesEqual": false
+    }
+  ],
+  "matchedDecompressedArchiveCount": 12,
+  "replayProgramSha256": "41ca5944bec0159b773d0b80b26cf32b46a48de7d0074127398f2ca4b931c101",
+  "custodyManifestSha256": "a875917b75ba3510eb313b2932501824325fb001e987bb44156115fb9bd57aab",
+  "replaySha256": "7769fd3b84bf7829d02efe56176b284489957ca45d0a1a42ed72e9078d85bf81"
+}

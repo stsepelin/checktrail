@@ -1,0 +1,365 @@
+{
+  "target": "aarch64-apple-darwin",
+  "releases": {
+    "1.98.0": {
+      "builderConfig": {
+        "bytes": 7511,
+        "sha256": "623c5a3cd758050033937e606fea007cadfaaedcc42e73641dcffa0105f63f2a"
+      },
+      "matchedHostedConfiguration": true,
+      "packagingRecipe": {
+        "src/bootstrap/src/core/build_steps/dist.rs": {
+          "bytes": 115381,
+          "sha256": "d58d6605be879b47cf4db75963b10c666867b9697d42e84e6e786ae8e0edcdad"
+        },
+        "src/bootstrap/src/utils/tarball.rs": {
+          "bytes": 16923,
+          "sha256": "97cca0a1d57e8e770bef661f7aa7f3270fa65161a68cc38f27d3032fae2a87c3"
+        }
+      },
+      "sourceMemberJoins": {
+        "cargo": {
+          "LICENSE-APACHE": {
+            "sourceMember": "src/tools/cargo/LICENSE-APACHE",
+            "bytes": 10860,
+            "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
+          },
+          "LICENSE-MIT": {
+            "sourceMember": "src/tools/cargo/LICENSE-MIT",
+            "bytes": 1023,
+            "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+          },
+          "LICENSE-THIRD-PARTY": {
+            "sourceMember": "src/tools/cargo/LICENSE-THIRD-PARTY",
+            "bytes": 68430,
+            "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898"
+          },
+          "README.md": {
+            "sourceMember": "src/tools/cargo/README.md",
+            "bytes": 4855,
+            "sha256": "d9b7b448fdd1bcdff86dc4034733602b8bcb60bdc1a14c37148525b67a157054"
+          },
+          "cargo/share/doc/cargo/LICENSE-APACHE": {
+            "sourceMember": "src/tools/cargo/LICENSE-APACHE",
+            "bytes": 10860,
+            "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
+          },
+          "cargo/share/doc/cargo/LICENSE-MIT": {
+            "sourceMember": "src/tools/cargo/LICENSE-MIT",
+            "bytes": 1023,
+            "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+          },
+          "cargo/share/doc/cargo/LICENSE-THIRD-PARTY": {
+            "sourceMember": "src/tools/cargo/LICENSE-THIRD-PARTY",
+            "bytes": 68430,
+            "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898"
+          },
+          "cargo/share/doc/cargo/README.md": {
+            "sourceMember": "src/tools/cargo/README.md",
+            "bytes": 4855,
+            "sha256": "d9b7b448fdd1bcdff86dc4034733602b8bcb60bdc1a14c37148525b67a157054"
+          }
+        },
+        "rust-std": {
+          "COPYRIGHT": {
+            "sourceMember": "COPYRIGHT",
+            "bytes": 1571,
+            "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af"
+          },
+          "LICENSE-APACHE": {
+            "sourceMember": "LICENSE-APACHE",
+            "bytes": 9723,
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+          },
+          "LICENSE-MIT": {
+            "sourceMember": "LICENSE-MIT",
+            "bytes": 1068,
+            "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1"
+          },
+          "README.md": {
+            "sourceMember": "README.md",
+            "bytes": 3304,
+            "sha256": "b3f6ef2fef88b98cb9ec013a5c86213095e53e40eb228679574e4d06517f33c8"
+          }
+        },
+        "rustc": {
+          "COPYRIGHT": {
+            "sourceMember": "COPYRIGHT",
+            "bytes": 1571,
+            "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af"
+          },
+          "LICENSE-APACHE": {
+            "sourceMember": "LICENSE-APACHE",
+            "bytes": 9723,
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+          },
+          "LICENSE-MIT": {
+            "sourceMember": "LICENSE-MIT",
+            "bytes": 1068,
+            "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1"
+          },
+          "README.md": {
+            "sourceMember": "README.md",
+            "bytes": 3304,
+            "sha256": "b3f6ef2fef88b98cb9ec013a5c86213095e53e40eb228679574e4d06517f33c8"
+          },
+          "rustc/share/doc/rust/README.md": {
+            "sourceMember": "README.md",
+            "bytes": 3304,
+            "sha256": "b3f6ef2fef88b98cb9ec013a5c86213095e53e40eb228679574e4d06517f33c8"
+          },
+          "rustc/share/doc/rust/licenses/Apache-2.0.txt": {
+            "sourceMember": "LICENSES/Apache-2.0.txt",
+            "bytes": 10280,
+            "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+          },
+          "rustc/share/doc/rust/licenses/BSD-2-Clause.txt": {
+            "sourceMember": "LICENSES/BSD-2-Clause.txt",
+            "bytes": 1267,
+            "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+          },
+          "rustc/share/doc/rust/licenses/CC-BY-SA-4.0.txt": {
+            "sourceMember": "LICENSES/CC-BY-SA-4.0.txt",
+            "bytes": 20137,
+            "sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2"
+          },
+          "rustc/share/doc/rust/licenses/GCC-exception-3.1.txt": {
+            "sourceMember": "LICENSES/GCC-exception-3.1.txt",
+            "bytes": 3320,
+            "sha256": "a3966c9410ef94a1efbfa9ec04e9c1994026a70623fbf0885ce36737bfba3b54"
+          },
+          "rustc/share/doc/rust/licenses/GPL-2.0-only.txt": {
+            "sourceMember": "LICENSES/GPL-2.0-only.txt",
+            "bytes": 17642,
+            "sha256": "54b212ba1f97f6948fa5486239ab505dd820b02e50cbfd296b4062c8609a70af"
+          },
+          "rustc/share/doc/rust/licenses/GPL-3.0-or-later.txt": {
+            "sourceMember": "LICENSES/GPL-3.0-or-later.txt",
+            "bytes": 34795,
+            "sha256": "05315fce6c35f79b8a35454828995fa26336f235895ac64557abc028f4ffcea2"
+          },
+          "rustc/share/doc/rust/licenses/ISC.txt": {
+            "sourceMember": "LICENSES/ISC.txt",
+            "bytes": 730,
+            "sha256": "0ff61769b238634e042ab759dddfd104a8e69d091e3600ae3410e401a6164381"
+          },
+          "rustc/share/doc/rust/licenses/LLVM-exception.txt": {
+            "sourceMember": "LICENSES/LLVM-exception.txt",
+            "bytes": 919,
+            "sha256": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e"
+          },
+          "rustc/share/doc/rust/licenses/MIT.txt": {
+            "sourceMember": "LICENSES/MIT.txt",
+            "bytes": 1078,
+            "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+          },
+          "rustc/share/doc/rust/licenses/NCSA.txt": {
+            "sourceMember": "LICENSES/NCSA.txt",
+            "bytes": 1676,
+            "sha256": "39cb0234065c92b9e6cee3830cbb52b1aa289aa8fe9ba2e66730fec5cf05c630"
+          },
+          "rustc/share/doc/rust/licenses/OFL-1.1.txt": {
+            "sourceMember": "LICENSES/OFL-1.1.txt",
+            "bytes": 4016,
+            "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd"
+          },
+          "rustc/share/doc/rust/licenses/Unicode-3.0.txt": {
+            "sourceMember": "LICENSES/Unicode-3.0.txt",
+            "bytes": 1995,
+            "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+          }
+        }
+      },
+      "retainedGeneratorOutputs": {
+        "COPYRIGHT-library.html": {
+          "bytes": 1512520,
+          "sha256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6"
+        },
+        "COPYRIGHT.html": {
+          "bytes": 15380909,
+          "sha256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e"
+        }
+      }
+    },
+    "1.97.1": {
+      "builderConfig": {
+        "bytes": 7199,
+        "sha256": "f2dc675780ead4a1b1467965325325417174364b24c092aa895f20992fd85beb"
+      },
+      "matchedHostedConfiguration": false,
+      "packagingRecipe": {
+        "src/bootstrap/src/core/build_steps/dist.rs": {
+          "bytes": 114225,
+          "sha256": "5730523ac8584f32f03e23c2f610be6165e64cdb1ff686e8946a9fda18441735"
+        },
+        "src/bootstrap/src/utils/tarball.rs": {
+          "bytes": 16923,
+          "sha256": "97cca0a1d57e8e770bef661f7aa7f3270fa65161a68cc38f27d3032fae2a87c3"
+        }
+      },
+      "sourceMemberJoins": {
+        "cargo": {
+          "LICENSE-APACHE": {
+            "sourceMember": "src/tools/cargo/LICENSE-APACHE",
+            "bytes": 10860,
+            "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
+          },
+          "LICENSE-MIT": {
+            "sourceMember": "src/tools/cargo/LICENSE-MIT",
+            "bytes": 1023,
+            "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+          },
+          "LICENSE-THIRD-PARTY": {
+            "sourceMember": "src/tools/cargo/LICENSE-THIRD-PARTY",
+            "bytes": 68430,
+            "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898"
+          },
+          "README.md": {
+            "sourceMember": "src/tools/cargo/README.md",
+            "bytes": 4855,
+            "sha256": "d9b7b448fdd1bcdff86dc4034733602b8bcb60bdc1a14c37148525b67a157054"
+          },
+          "cargo/share/doc/cargo/LICENSE-APACHE": {
+            "sourceMember": "src/tools/cargo/LICENSE-APACHE",
+            "bytes": 10860,
+            "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
+          },
+          "cargo/share/doc/cargo/LICENSE-MIT": {
+            "sourceMember": "src/tools/cargo/LICENSE-MIT",
+            "bytes": 1023,
+            "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+          },
+          "cargo/share/doc/cargo/LICENSE-THIRD-PARTY": {
+            "sourceMember": "src/tools/cargo/LICENSE-THIRD-PARTY",
+            "bytes": 68430,
+            "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898"
+          },
+          "cargo/share/doc/cargo/README.md": {
+            "sourceMember": "src/tools/cargo/README.md",
+            "bytes": 4855,
+            "sha256": "d9b7b448fdd1bcdff86dc4034733602b8bcb60bdc1a14c37148525b67a157054"
+          }
+        },
+        "rust-std": {
+          "COPYRIGHT": {
+            "sourceMember": "COPYRIGHT",
+            "bytes": 1571,
+            "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af"
+          },
+          "LICENSE-APACHE": {
+            "sourceMember": "LICENSE-APACHE",
+            "bytes": 9723,
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+          },
+          "LICENSE-MIT": {
+            "sourceMember": "LICENSE-MIT",
+            "bytes": 1068,
+            "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1"
+          },
+          "README.md": {
+            "sourceMember": "README.md",
+            "bytes": 3304,
+            "sha256": "b3f6ef2fef88b98cb9ec013a5c86213095e53e40eb228679574e4d06517f33c8"
+          }
+        },
+        "rustc": {
+          "COPYRIGHT": {
+            "sourceMember": "COPYRIGHT",
+            "bytes": 1571,
+            "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af"
+          },
+          "LICENSE-APACHE": {
+            "sourceMember": "LICENSE-APACHE",
+            "bytes": 9723,
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+          },
+          "LICENSE-MIT": {
+            "sourceMember": "LICENSE-MIT",
+            "bytes": 1068,
+            "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1"
+          },
+          "README.md": {
+            "sourceMember": "README.md",
+            "bytes": 3304,
+            "sha256": "b3f6ef2fef88b98cb9ec013a5c86213095e53e40eb228679574e4d06517f33c8"
+          },
+          "rustc/share/doc/rust/README.md": {
+            "sourceMember": "README.md",
+            "bytes": 3304,
+            "sha256": "b3f6ef2fef88b98cb9ec013a5c86213095e53e40eb228679574e4d06517f33c8"
+          },
+          "rustc/share/doc/rust/licenses/Apache-2.0.txt": {
+            "sourceMember": "LICENSES/Apache-2.0.txt",
+            "bytes": 10280,
+            "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+          },
+          "rustc/share/doc/rust/licenses/BSD-2-Clause.txt": {
+            "sourceMember": "LICENSES/BSD-2-Clause.txt",
+            "bytes": 1267,
+            "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+          },
+          "rustc/share/doc/rust/licenses/CC-BY-SA-4.0.txt": {
+            "sourceMember": "LICENSES/CC-BY-SA-4.0.txt",
+            "bytes": 20137,
+            "sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2"
+          },
+          "rustc/share/doc/rust/licenses/GCC-exception-3.1.txt": {
+            "sourceMember": "LICENSES/GCC-exception-3.1.txt",
+            "bytes": 3320,
+            "sha256": "a3966c9410ef94a1efbfa9ec04e9c1994026a70623fbf0885ce36737bfba3b54"
+          },
+          "rustc/share/doc/rust/licenses/GPL-2.0-only.txt": {
+            "sourceMember": "LICENSES/GPL-2.0-only.txt",
+            "bytes": 17642,
+            "sha256": "54b212ba1f97f6948fa5486239ab505dd820b02e50cbfd296b4062c8609a70af"
+          },
+          "rustc/share/doc/rust/licenses/GPL-3.0-or-later.txt": {
+            "sourceMember": "LICENSES/GPL-3.0-or-later.txt",
+            "bytes": 34795,
+            "sha256": "05315fce6c35f79b8a35454828995fa26336f235895ac64557abc028f4ffcea2"
+          },
+          "rustc/share/doc/rust/licenses/ISC.txt": {
+            "sourceMember": "LICENSES/ISC.txt",
+            "bytes": 730,
+            "sha256": "0ff61769b238634e042ab759dddfd104a8e69d091e3600ae3410e401a6164381"
+          },
+          "rustc/share/doc/rust/licenses/LLVM-exception.txt": {
+            "sourceMember": "LICENSES/LLVM-exception.txt",
+            "bytes": 919,
+            "sha256": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e"
+          },
+          "rustc/share/doc/rust/licenses/MIT.txt": {
+            "sourceMember": "LICENSES/MIT.txt",
+            "bytes": 1078,
+            "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0"
+          },
+          "rustc/share/doc/rust/licenses/NCSA.txt": {
+            "sourceMember": "LICENSES/NCSA.txt",
+            "bytes": 1676,
+            "sha256": "39cb0234065c92b9e6cee3830cbb52b1aa289aa8fe9ba2e66730fec5cf05c630"
+          },
+          "rustc/share/doc/rust/licenses/OFL-1.1.txt": {
+            "sourceMember": "LICENSES/OFL-1.1.txt",
+            "bytes": 4016,
+            "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd"
+          },
+          "rustc/share/doc/rust/licenses/Unicode-3.0.txt": {
+            "sourceMember": "LICENSES/Unicode-3.0.txt",
+            "bytes": 1995,
+            "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+          }
+        }
+      },
+      "retainedGeneratorOutputs": {
+        "COPYRIGHT-library.html": {
+          "bytes": 279302,
+          "sha256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed"
+        },
+        "COPYRIGHT.html": {
+          "bytes": 15287199,
+          "sha256": "0f5145af4007e81334d8d9777460e7a0c56f6e6bf33fe85159ccf6053ba098c6"
+        }
+      }
+    }
+  }
+}
