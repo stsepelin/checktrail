@@ -17,10 +17,12 @@ CARRIER = ROOT / ".github/native-rust198"
 sys.path.insert(0, str(CARRIER))
 import carrier
 
-RECORDS = ROOT / "docs/measurements"
+TERMINAL_RECORD = ROOT / "docs/measurements/rust198-original-producer-2026-12-07.json"
+STAGING_RECORD = ROOT / "docs/measurements/rust1980-1971-publisher-staging-2026-12-07.json"
+GENERATED_RECORD = ROOT / "docs/measurements/rust-generated-copyright-replay-2026-12-09.json"
 TARGET = "aarch64-apple-darwin"
-STAGING = "rust1980-1971-publisher-staging-2026-12-07"
-GENERATED = "rust-generated-copyright-replay-2026-12-09"
+STAGING = STAGING_RECORD.stem
+GENERATED = GENERATED_RECORD.stem
 DIST_CONFIG = "src/bootstrap/src/core/build_steps/dist.rs"
 TARBALL = "src/bootstrap/src/utils/tarball.rs"
 RUST_FILES = ("COPYRIGHT", "LICENSE-APACHE", "LICENSE-MIT", "README.md")
@@ -38,8 +40,8 @@ def identity(body):
     return {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}
 
 
-def load_record(name):
-    return json.loads((RECORDS / (name + ".json")).read_bytes())
+def load_record(path):
+    return json.loads(path.read_bytes())
 
 
 def package_members(path, pin, names, directory=None):
@@ -68,7 +70,7 @@ def package_members(path, pin, names, directory=None):
 
 
 def cutoff_configuration(custody):
-    record = load_record("rust198-original-producer-2026-12-07")
+    record = load_record(TERMINAL_RECORD)
     receipts = record["receipts"]
     pin = receipts["artifact"]
     directory = custody / "run-47777785353/terminal"
@@ -192,9 +194,9 @@ def release_joins(custody, staging, version, rendered, hosted_config):
 
 
 def measure(custody):
-    staging = load_record(STAGING)
+    staging = load_record(STAGING_RECORD)
     verify_signatures(custody, staging)
-    generated = load_record(GENERATED)
+    generated = load_record(GENERATED_RECORD)
     hosted = cutoff_configuration(custody)
     result = {}
     for version, key in (("1.98.0", "rust198"), ("1.97.1", "rust1971")):

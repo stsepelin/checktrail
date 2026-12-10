@@ -39,7 +39,7 @@ test(
     );
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stderr, /Ran 7 tests in [^\n]+\n\nOK\s*$/u);
+    assert.match(result.stderr, /Ran 9 tests in [^\n]+\n\nOK\s*$/u);
   },
 );
 const text = await readFile(

@@ -1,10 +1,13 @@
 """Small synthetic archives exercise semantic checks after the compressed hash matches."""
 import io
+import json
 import runpy
+import subprocess
 import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 MODULE = Path(__file__).resolve().parents[1] / "scripts/producer-qualification/rust-macos-release-joins.py"
@@ -27,8 +30,11 @@ class OriginalInputs(unittest.TestCase):
         self.root = Path(temporary.name)
         self.directory = self.root / replay["STAGING"]
         (self.directory / "published").mkdir(parents=True)
-        self.version = "1.98.0"
         self.hosted = b"actual hosted configuration"
+        self.prepare_release("1.98.0", self.hosted)
+
+    def prepare_release(self, version, config):
+        self.version = version
         self.rendered = {"COPYRIGHT.html": b"compiler", "COPYRIGHT-library.html": b"library"}
         source = {
             "LICENSES/MIT.txt": b"original license",
@@ -39,7 +45,7 @@ class OriginalInputs(unittest.TestCase):
         rust = {key: ("rust " + key).encode() for key in replay["RUST_FILES"]}
         source.update(rust)
         source.update({"src/tools/cargo/" + key: body for key, body in cargo.items()})
-        pin = pack(self.directory / "rustc-1.98.0-src.tar.xz", source)
+        pin = pack(self.directory / f"rustc-{version}-src.tar.xz", source)
         self.staging = {"releaseRecords": {self.version: {"signedSourceArchive": pin}}, "archives": []}
         self.members = {
             "cargo": {**cargo, **{"cargo/share/doc/cargo/" + k: v for k, v in cargo.items()}},
@@ -49,7 +55,7 @@ class OriginalInputs(unittest.TestCase):
                       **{"rustc/share/doc/rust/" + k: v for k, v in self.rendered.items()}},
         }
         for component, members in self.members.items():
-            members["builder-config"] = self.hosted
+            members["builder-config"] = config
             self.staging["archives"].append(self.write_package(component))
 
     def write_package(self, component):
@@ -59,6 +65,61 @@ class OriginalInputs(unittest.TestCase):
 
     def run_joins(self):
         return replay["release_joins"](self.root, self.staging, self.version, self.rendered, self.hosted)
+
+    def test_stage0_accepts_its_own_configuration(self):
+        stage0 = b"earlier bootstrap configuration"
+        self.prepare_release("1.97.1", stage0)
+        result = self.run_joins()
+        self.assertFalse(result["matchedHostedConfiguration"])
+        self.assertEqual(result["builderConfig"], replay["identity"](stage0))
+
+    def test_measure_refuses_a_foreign_signer_for_each_detached_signature(self):
+        # Supply GnuPG status at the process boundary. The manifest parser,
+        # archive/signature pairing, signer check and measure entry point are real.
+        staging = {"releaseRecords": {}, "archives": []}
+        signatures = {}
+        for version in ("1.98.0", "1.97.1"):
+            manifest = self.directory / f"channel-rust-{version}.toml"
+            source = self.directory / f"rustc-{version}-src.tar.xz"
+            for path in (manifest, source):
+                signatures[path] = path.with_name(path.name + ".asc")
+            tables = []
+            for component in ("cargo", "rust-std", "rustc"):
+                target = "aarch64-apple-darwin"
+                name = f"{component}-{version}-{target}.tar.xz"
+                url = "https://example.invalid/dist/" + name
+                pin = replay["identity"](name.encode())
+                staging["archives"].append({"name": name, "releaseUrl": url, "releaseArchive": pin})
+                tables.append(f'[pkg.{component}.target.{target}]\navailable = true\n'
+                              f'xz_url = "{url}"\nxz_hash = "{pin["sha256"]}"\n')
+                if version == "1.97.1":
+                    signatures[self.directory / "published" / name] = self.root / "downloads/stage0" / (name + ".asc")
+            manifest.write_text("\n".join(tables))
+            staging["releaseRecords"][version] = {"signedManifest": replay["identity"](manifest.read_bytes())}
+
+        record = self.root / "staging.json"
+        record.write_text(json.dumps(staging))
+        measure = replay["measure"]
+        trusted = replay["carrier"].RUST_KEY_FINGERPRINT
+        for altered in signatures:
+            with self.subTest(archive=altered.name):
+                def verify(command, **options):
+                    self.assertTrue(options["check"])
+                    if command[0] == "gpg":
+                        return subprocess.CompletedProcess(command, 0)
+                    self.assertEqual(command[0], "gpgv")
+                    signature, archive = map(Path, command[-2:])
+                    self.assertEqual(signature, signatures[archive])
+                    signer = "A" * 40 if archive == altered else trusted
+                    status = (f"[GNUPG:] GOODSIG {signer[-16:]} Fixture\n"
+                              f"[GNUPG:] VALIDSIG {signer} 2026-01-01 1 0 4 0 1 10 00 {signer}\n")
+                    return subprocess.CompletedProcess(command, 0, stdout=status)
+
+                with patch.dict(measure.__globals__, STAGING_RECORD=record,
+                                cutoff_configuration=lambda _: self.fail("Unauthenticated input reached the receipt")), \
+                     patch.object(subprocess, "run", side_effect=verify), \
+                     self.assertRaisesRegex(ValueError, "Signature primary key is the pinned Rust release key"):
+                    measure(self.root)
 
     def test_selected_originals(self):
         result = self.run_joins()
