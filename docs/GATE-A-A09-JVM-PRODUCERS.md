@@ -1,14 +1,16 @@
 # Gate A A09: Scala, JDK, JLine, ASM and component producers
 
-Status: **open. JLine native used its bounded retry.** This is the A09 work package of the
+Status: **A09 open. J5 source build accepted.** This is the A09 work package of the
 [Gate A closure plan](GATE-A-CLOSURE-PLAN.md#3-ordered-work-ledger) for the JVM rows
 J1–J8 of the [A02 reconciliation](GATE-A-A02-RECONCILIATION.md#jvm). The
 `scala-asm`, `jline` and `scala` profiles ran once each on 2026-12-07; their run
-records are written separately, and no row closes in this document. The first
+records are written separately. The first
 `jline-native` dispatch (run 47779230870) hit the controller defect described
 under its profile: it is kept as evidence of that defect, not as a measurement,
 and the bounded retry (run 48379181622) reproduced 14 published libraries.
-Its Windows x64 recipe stopped before installation.
+Its Windows x64 recipe stopped before installation. The subsequent authorized
+run 48503940407/1 built all 15 libraries at `a8cf29a3`. See the
+[J5 build and notice record](#j5-build-and-notice-record).
 
 ## Rows and their paths
 
@@ -18,7 +20,7 @@ Its Windows x64 recipe stopped before installation.
 | J2  | scala-asm 9.9.0-scala-1    | Original `sbt` packaging in the `scala-asm` profile                    | Ran once (run 47778052079); its run record is written separately. Do not dispatch again.                                                                |
 | J3  | java-diff-utils 4.16       | Unchanged: scoped Temurin 8 facet, Zulu matrix open (R-JV3)            | Not touched by A09.                                                                                                                                     |
 | J4  | JLine 3.29.0 `jdk8` bundle | Original release build plus upstream CI tests in the `jline` profile   | Ran once (run 47778499759); its run record is written separately. Do not dispatch again.                                                                |
-| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | Run 47779230870 matched 11 members. Retry 48379181622 matched 14. Windows x64 failed on the retry.                                                      |
+| J5  | JLine native, 15 libraries | Original `native/Makefile` targets in the `jline-native` profile       | Source-built at `a8cf29a3`, run 48503940407/1. All 15 libraries match. Toolchain and notice edges remain open.                                                      |
 | J6  | Scala bundled fonts        | Data-only binding and attribution                                      | All 27 members classified, none unbound ([record](measurements/scala-font-attribution-2026-12-03.json)). Source Code Pro's notice reference stays open. |
 | J7  | Temurin 8u504-b01          | Retained source build; consumed binary joined by publisher signature   | R-JV2 join verified ([record](TEMURIN-PUBLISHER-ATTESTATION.md)). Notice reconciliation and child edges stay open.                                      |
 | J8  | Temurin 25.0.4+7 Alpine    | Retained source build; consumed binaries joined by publisher signature | R-JV8 archive pinned, R-JV2 join verified, `legal/` inventoried, work volume disposed. Notice reconciliation and child edges stay open.                 |
@@ -252,13 +254,91 @@ hash. Still open: the Source Code Pro members embed
 `http://www.adobe.com/type/legal.html`, not the OFL that google/fonts publishes
 for the family. Font conversion and subsetting are not reproduced.
 
+## J5 build and notice record
+
+[Run 48503940407, attempt 1](https://github.com/stsepelin/checktrail/actions/runs/48503940407/attempts/1)
+used carrier `a8cf29a3fbf08931a4d433b920c6501187f77781` and JLine
+`c095db83dd4948a670a14294f042e105f59a2465`. All 15 original Make targets
+completed after removal of their prebuilt library. Each output matches its
+member in the J4 native child JAR, the J4 release-build JAR, the published
+Scala 2.13.18 ZIP’s JLine JAR and the resource in the original JLine tag. The job queued for 4 seconds and ran for 290 seconds through upload
+and cleanup. The earlier attempts used 303 and 325 seconds respectively.
+
+| Run / attempt | Publisher matches | Targets with exit 2 and no installed output |
+| --- | ---: | --- |
+| 47779230870/1 | 11/15 | linux-x86, linux-armv6, win-x86, win-arm64 |
+| 48379181622/1 | 14/15 | win-x86_64 |
+| 48503940407/1 | 15/15 | None |
+
+The [per-target record](measurements/jline-native-48503940407.json) binds the
+JAR member, output digest, image digest, compiler, include order and original
+notices. The compiler and link commands name all three JLine objects. The
+original BSD declaration covers `jlinenative.c` and `jlinenative.h`; the
+Apache declarations cover both platform sources and the Makefiles. The
+source guards and names in the retained objects place the CLibrary JNI
+implementation on Unix and Kernel32 on Windows. The separate host tool
+ducible patched each Windows DLL after linking. Its original MIT text is
+bound to the retained v1.2.2 source. The hosted logs identify the clone tag
+but omit its resolved commit. The DLL link lines contain only JLine objects.
+The [original notice inventory](measurements/artifact-identities-2026-10-21/jline-native-source-bindings.json)
+gives the source locations and verbatim text ranges.
+
+The hosted receipt records three verified OpenJDK downloads at `jdk-11+28`.
+Local preprocessing of `jlinenative.c` in each pinned Linux/amd64 image, using
+the hosted compiler and include flags, selected the shared `jni.h` on all 15
+targets, Unix `jni_md.h` on 12 and Windows `jni_md.h` on three. Each original
+header carries the GPLv2 declaration with the Classpath exception. The original
+LICENSE, ADDITIONAL_LICENSE_INFO and ASSEMBLY_EXCEPTION are retained. The other
+two translation units include the same JLine header with the same include order.
+The include traces are local replay evidence. On Linux x86 the emulator required
+calling the dockcross entrypoint beneath its `linux32` personality wrapper;
+the replay retained the hosted GCC and `-m32`.
+
+| macOS target | Hosted compiler evidence | Local include trace in the pinned image |
+| --- | --- | --- |
+| x86 | `/include` precedes the staged JNI paths | Both JNI headers resolve under `target/inc`. System headers come from MacOSX10.10.sdk. |
+| x86_64 | MacOSX10.12.sdk JavaVM framework path precedes the staged paths | Both JNI headers resolve under `target/inc`. System headers come from MacOSX10.10.sdk. |
+| arm64 | Clang explicitly ignores the nonexistent MacOSX11.3.sdk JavaVM headers directory and prints the effective search order | Both JNI headers resolve under `target/inc`. System headers come from MacOSX11.3.sdk. |
+
+The private capture preserves each SDK header opened by these three local
+preprocessor probes, including the original notice bodies. For example,
+`term.h` carries a Free Software Foundation permission notice and `util.h`
+carries Apple's Public Source License declaration. The public record gives
+the direct SDK header digests and binds each full path/digest set. An SDK name
+in a command alone provides no header-selection credit.
+
+**Replay.** From the PR checkout, run
+`python3 scripts/producer-qualification/jline-native-notices.py A09_EVIDENCE MATERIALS`.
+The first directory contains the original three service archives, the J4 archive,
+Scala distribution and JLine source capture under their retained names. The
+second holds the three original headers, ducible commit/tree/LICENSE, compiler
+include traces and SDK bytes. The verifier reads the producer profile from the
+actual build commit. Add `--controls` to exercise altered headers, notices,
+traces, attempt identity and output digests in temporary copies. To regenerate
+local traces, use `--probe` with a working
+copy of the private materials and the eight pinned images already available to
+Docker. This runs only the local preprocessors and reads SDK files.
+
+**Remaining obligations.** J5 has its accepted source-build facet and the
+direct source/JNI notice associations above. The eight images still need
+component-level provenance and notice reconciliation for the supplying SDKs,
+compilers, linkers and sysroots, including startup objects and runtime library
+contributions to the delivered binaries. The SDK file sets cover the probed
+translation unit. J4 separately owns the shaded Java modules and dependencies,
+including the Jansi, FFM, JNA and JNI edges, the producing JDK and Maven,
+and their component notices. The Scala ZIP ships `doc/licenses/bsd_jline.txt`
+with a copyright range ending in 2018. The tagged root BSD text ends in 2023. Its release build
+and upstream CI ran under 47778499759/1. A12 owns the cross-artifact notice
+and delivery reconciliation, including which toolchain material reaches each
+distributed file and which notices accompany it. Those decisions remain open.
+
 ## What closes each row
 
-- **J1, J2, J4, J5:** the dispatched run's record shows the original commands
+- **J1, J2, J4:** the dispatched run's record shows the original commands
   completed inside the window with the required outputs, or a measured
   exhaustion makes the producer eligible for section 2a attestation. Notices of
-  each output still need reconciling. J1 also needs the scala-dist ZIP edge, and
-  J5 the macOS SDK and toolchain edges inside the containers.
+  each output still need reconciling. J1 also needs the scala-dist ZIP edge.
+- **J5:** reconcile the remaining toolchain and distribution edges identified above.
 - **J6:** reconcile the Source Code Pro license reference.
 - **J7, J8:** reconcile each archive's notice inventory with the notices of its
   source release, and record the build child edges.
