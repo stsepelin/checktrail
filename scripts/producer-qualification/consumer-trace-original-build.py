@@ -167,7 +167,7 @@ def bind(arguments, *, private_receipt=False):
         require(observation['complete'] is True and approved_trigger(run) and run['jobConclusion'] == 'success',
                 'Original u14 intake needs a successful u14 carrier run')
         require(run['workflowName'] == POLICY['TRACE_CARRIERS'][CONSUMER]['workflowName'] and
-                run['workflowFileSha256AtRun'] == POLICY['U14_WORKFLOW_SHA256'], 'Unreviewed u14 carrier workflow')
+                run['workflowFileSha256AtRun'] in (POLICY['U14_WORKFLOW_SHA256'], POLICY['U14_PROVISIONED_WORKFLOW_SHA256']), 'Unreviewed u14 carrier workflow')
         require(trace_pin == {key: observation['artifact'][key] for key in ('sha256', 'bytes')},
                 'Trace artifact changed during intake')
         check_run_steps(run)

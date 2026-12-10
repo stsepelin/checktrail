@@ -2,7 +2,7 @@ name: u14 GLIBC consumer exec and open trace
 
 # The original u14 GLIBC carrier (upstream-glibc.yml) with a host-side
 # exec/open observer around it. The carrier steps, timeouts included, are
-# copied unchanged; the observer steps add 13 declared minutes, so a carrier
+# copied unchanged; observer and Engine setup/cleanup add 21 declared minutes. A carrier
 # that used every declared minute would meet the 360-minute job limit first.
 # This is a trace run, not a budget measurement. The observer runs on the
 # runner host and adds nothing to any build container.
@@ -35,6 +35,13 @@ jobs:
         timeout-minutes: 5
         with:
           node-version: "24"
+      - name: Provision the qualified GLIBC Docker Engine
+        id: u14_engine
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          echo 'b0e01418e69ccd0d9599293edbb2f83a0219f680ff589acf9f2990ceb730ca8a  scripts/producer-qualification/u14-docker-engine.sh' | sha256sum --check
+          bash scripts/producer-qualification/u14-docker-engine.sh prepare
       - name: Attach the host exec and open observer before any consumer container
         timeout-minutes: 2
         run: sudo python3 -I -S -B scripts/producer-qualification/consumer-trace.py start --operator-trust-execution --output "$RUNNER_TEMP/consumer-trace"
@@ -157,3 +164,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 6
+
+      - name: Restore the stock Docker Engine
+        if: always() && steps.u14_engine.outputs.owned == 'true'
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          echo 'b0e01418e69ccd0d9599293edbb2f83a0219f680ff589acf9f2990ceb730ca8a  scripts/producer-qualification/u14-docker-engine.sh' | sha256sum --check
+          bash scripts/producer-qualification/u14-docker-engine.sh restore

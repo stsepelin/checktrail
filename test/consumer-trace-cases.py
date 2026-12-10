@@ -977,7 +977,8 @@ class OriginalU14Intake(unittest.TestCase):
             run.update(event='workflow_dispatch',headBranch='main',workflowName='u14 GLIBC consumer exec and open trace')
             run['jobs'][0]['name'] = self.intake.JOB
             steps = run['jobs'][0]['steps']
-            steps.extend([dict(steps[0],name=name) for name in (self.intake.CALIBRATION,self.intake.NATIVE)])
+            phases = ['Provision the qualified GLIBC Docker Engine', self.intake.CALIBRATION, self.intake.NATIVE, 'Restore the stock Docker Engine']
+            steps.extend(dict(steps[0], name=name) for name in phases)
             Path(arguments.run).write_text(json.dumps(run))
             owner = {'id':1379231839,'full_name':'stsepelin/checktrail'}
             raw_run = {'id':137,'run_attempt':4,'head_sha':head,'head_branch':'main','event':'workflow_dispatch',
@@ -1025,8 +1026,13 @@ class OriginalU14Intake(unittest.TestCase):
                     self.assertFalse(Path(arguments.output).exists())
                 self.intake.REPLAY['replay'].assert_not_called()
                 arguments.run_api.write_text(json.dumps(raw_run))
-                for altered in ([steps[0], steps[-1]], [steps[0], dict(steps[-2], conclusion='skipped'),steps[-1]],
-                                [steps[0],steps[-1],steps[-2]]):
+                # Drop, skip or transpose each required phase while preserving all the others.
+                prefix, required = steps[:-4], steps[-4:]
+                changes = [required[:i] + required[i + 1:] for i in range(4)]
+                changes += [required[:i] + [dict(required[i], conclusion='skipped')] + required[i + 1:] for i in range(4)]
+                changes += [[required[0], required[2], required[1], required[3]]]
+                for changed in changes:
+                    altered = prefix + changed
                     broken = dict(run,jobs=[dict(run['jobs'][0],steps=altered)])
                     Path(arguments.run).write_text(json.dumps(broken))
                     with self.assertRaisesRegex(self.intake.TRACE['Refused'],'successful calibration'):

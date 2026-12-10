@@ -1221,7 +1221,8 @@ def workflow_at_head(head, path, objects):
 
 HISTORICAL_ATTESTATION_SHA256 = 'cc78ec81834f96aafdf5e314a637b671429a3f564a85aab82ad2223146250b78'
 U14_CONSUMER = 'glibc-2.36-9+deb12u14-debian-build'
-U14_WORKFLOW_SHA256 = '3dd6d9b74370fada8b791ab6085645ec8355ef67a5c32e01bbcb47b8c82b744d'
+U14_WORKFLOW_SHA256 = '3dd6d9b74370fada8b791ab6085645ec8355ef67a5c32e01bbcb47b8c82b744d'  # original ea901cb1 capture
+U14_PROVISIONED_WORKFLOW_SHA256 = '0fbb7efe7ad1f907fff518f095ed075101172c1a4b796c09b9077c0214b8c48c'
 U14_OBSERVER_FILES = {
     'observer': ('scripts/producer-qualification/consumer-trace.py', (
         '228e80a3aa149ab475402246d4a36517c0670bcc02a2f75f08a5cf0f790897ba',  # ea901cb1 capture
@@ -1234,6 +1235,8 @@ U14_OBSERVER_FILES = {
 def successful_u14_steps(run):
     phases = ('Calibrate the observer with a control container from the pinned image',
               TRACE_CARRIERS[U14_CONSUMER]['nativeStep'])
+    if run['workflowFileSha256AtRun'] == U14_PROVISIONED_WORKFLOW_SHA256:
+        phases = ('Provision the qualified GLIBC Docker Engine', *phases, 'Restore the stock Docker Engine')
     return [(step['name'], step['conclusion']) for step in run['steps'] if step['name'] in phases] == [
         (phase, 'success') for phase in phases]
 
@@ -1264,7 +1267,7 @@ def replay_u14_bundle(directory, repository):
 
 def u14_build_container(observation, original_receipt, *, public_only=False):
     run = observation['run']
-    require(run['workflowFileSha256AtRun'] == U14_WORKFLOW_SHA256 and
+    require(run['workflowFileSha256AtRun'] in (U14_WORKFLOW_SHA256, U14_PROVISIONED_WORKFLOW_SHA256) and
             (run.get('event') == 'workflow_dispatch' or
              (run.get('event') == 'push' and re.fullmatch(r'pr/consumer-trace/glibc-u14-[^/]*', run['headBranch']))) and
             run.get('jobConclusion') == 'success' and

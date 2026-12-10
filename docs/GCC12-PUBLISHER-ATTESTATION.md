@@ -300,6 +300,17 @@ at a later revision, pass the clean checkout of the run head as `--u14-source`.
 Run the verifier from its own revision. The capture workflow, observer and BPF
 program are checked against the Git objects from the capture head. This
 includes the observer shipped at `ea901cb1`.
+The u14 carrier provisions the Linux/amd64 Engine from the SHA-256-pinned
+Docker CE 28.0.4 Noble package before attaching the observer on Ubuntu 26.04.
+Docker's signed Noble index supplies that exact package. The stock CLI and
+containerd stay installed. The temporary daemon uses the system socket, a fresh
+overlay2 data root and separate containerd namespaces. Setup checks the live
+server build, Engine component and builtin seccomp metadata. The native
+controller repeats its original runtime checks and syscall probes. After the
+uploads, cleanup checks the restored stock daemon identity and version.
+The older workflow at `ea901cb1` remains eligible for offline replay under
+its original step contract.
+
 Private verification
 replays both ZIPs, requires successful calibration before the native step, and
 compares the rebuilt observation with the submitted one. Public

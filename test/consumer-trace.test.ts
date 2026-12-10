@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { execFile, spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -16,6 +17,7 @@ const observer = "scripts/producer-qualification/consumer-trace.py";
 
 type Step = {
   name?: string;
+  id?: string;
   uses?: string;
   run?: string;
   if?: string;
@@ -145,7 +147,47 @@ for (const row of traced)
     assert.deepEqual(job.env, original.env);
 
     const names = Object.values(observerSteps);
-    const carrier = job.steps.filter((step) => !names.includes(step.name!));
+    const u14 = row.traceJob === "glibc-u14-consumer-trace";
+    const engineSteps = [
+      "Provision the qualified GLIBC Docker Engine",
+      "Restore the stock Docker Engine",
+    ];
+    const carrierSteps = u14
+      ? job.steps.filter((s) => !engineSteps.includes(s.name!))
+      : job.steps;
+    if (u14) {
+      const script = "scripts/producer-qualification/u14-docker-engine.sh";
+      const digest = createHash("sha256")
+        .update(await readFile(path.join(root, script)))
+        .digest("hex");
+      const setup = job.steps.filter((s) => engineSteps.includes(s.name!));
+      assert.deepEqual(
+        setup.map((s) => s.name),
+        engineSteps,
+      );
+      assert.equal(setup[0]!.id, "u14_engine");
+      assert.equal(setup[0]!.if, undefined);
+      assert.equal(
+        setup[1]!.if,
+        "always() && steps.u14_engine.outputs.owned == 'true'",
+      );
+      assert.deepEqual(
+        setup.map((s) => s["timeout-minutes"]),
+        [5, 3],
+      );
+      for (const [i, verb] of ["prepare", "restore"].entries())
+        assert.equal(
+          setup[i]!.run!.trim(),
+          `echo '${digest}  ${script}' | sha256sum --check\nbash ${script} ${verb}`,
+        );
+      assert.equal(
+        job.steps[job.steps.indexOf(setup[0]!) + 1]!.name,
+        observerSteps.start,
+      );
+      assert.equal(job.steps.at(-2)!.name, observerSteps.upload);
+      assert.equal(job.steps.at(-1), setup[1]);
+    }
+    const carrier = carrierSteps.filter((step) => !names.includes(step.name!));
     const inserted = job.steps.filter((step) => names.includes(step.name!));
     assert.deepEqual(
       inserted.map((step) => step.name),
@@ -161,17 +203,17 @@ for (const row of traced)
     );
     assert.equal(insertedMinutes, 13);
     const at = (name: string) =>
-      job.steps.findIndex((step) => step.name === name);
-    const firstCarrierRun = job.steps.findIndex(
+      carrierSteps.findIndex((step) => step.name === name);
+    const firstCarrierRun = carrierSteps.findIndex(
       (step) => step.run && !names.includes(step.name!),
     );
     assert.equal(at(observerSteps.start), firstCarrierRun - 1);
     assert.ok(at(observerSteps.control) > at(row.delivered));
     assert.equal(at(observerSteps.control), at(row.native) - 1);
     assert.equal(at(observerSteps.stop), at(row.native) + 1);
-    assert.equal(at(observerSteps.upload), job.steps.length - 1);
+    assert.equal(at(observerSteps.upload), carrierSteps.length - 1);
 
-    const step = (name: string) => job.steps[at(name)]!;
+    const step = (name: string) => carrierSteps[at(name)]!;
     assert.equal(
       step(observerSteps.start).run,
       `sudo python3 -I -S -B ${observer} start --operator-trust-execution --output "$RUNNER_TEMP/consumer-trace"`,
