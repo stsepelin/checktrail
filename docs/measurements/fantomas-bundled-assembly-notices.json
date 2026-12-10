@@ -1,0 +1,1115 @@
+{
+  "artifactDigest": "sha256:e6c2c1cacaee035fb6681cd2eb5e7d46bd83dd31475d09288857d4b31ca853ca",
+  "artifactId": 16044720475,
+  "assemblies": {
+    "EditorConfig.Core.dll": {
+      "archive": {
+        "bytes": 227897,
+        "sha256": "8dc69fec3cbf98d6735c93b1f6f9fe9309cadaf4dcbb828f9419f7fbc01c272d"
+      },
+      "depsContentHash": "sha512-VgT9Q0CT0KlgCkYitPRIgtmzaHZ9G8CqjEdY8KeweihFdLdhVgQWJy15BwBjoW2PGRl/uqgnAqhG9bBE9lfU9A==",
+      "dll": {
+        "bytes": 53760,
+        "sha256": "e506617ef39831f89b58a8679716f1d52344124e5180aa5c81c0e4aefc0d28ff"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 2011,
+        "path": "editorconfig.nuspec",
+        "sha256": "6de34292d4c767df4d16f0090e2ec8ca18106f7f20c1a510a1d1933e88c93b4e"
+      },
+      "nuspecCommit": "b793e9b5aa015eabf821f46ee302205fb92ebbe6",
+      "package": "editorconfig/0.18.0",
+      "packageFile": "editorconfig.0.18.0.nupkg",
+      "packageMember": "lib/net10.0/EditorConfig.Core.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/editorconfig/0.18.0/editorconfig.0.18.0.nupkg",
+      "packagedNotices": {
+        "LICENSE/LICENSE": {
+          "original": "08823f2bcc7995f80671cdb509c165ccc45d60ebdd7770f82ec8a192902b4c08",
+          "sourceComparisons": {
+            "LICENSE": "byte-identical"
+          }
+        }
+      },
+      "repository": "editorconfig/editorconfig-core-net",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "FdLcchHf58ET4k4vtXksQQUc7Fpeh7sIWKvgorEgJxj17LVU8445wJWjTeLz6ijrsJ2oAeU+UInuIOSjo6RHAw==",
+      "toolMember": "tools/net10.0/any/EditorConfig.Core.dll"
+    },
+    "Ignore.dll": {
+      "archive": {
+        "bytes": 31406,
+        "sha256": "54796c77755af4837911b0071621070ef2575a16f2517c599c6acc9a1ff590f5"
+      },
+      "depsContentHash": "sha512-Qw3s0pTwK3o6Iv6kTMjmxzOt91pczU533OmtAvFRsJ7PdCVMhGCRyUkMsCOI7ejxOtHJdRsj141HeZWeedlqkQ==",
+      "dll": {
+        "bytes": 27136,
+        "sha256": "e362b92af4a52f6bfd5b94f2692acdf3a1f3491477a12ce2ea5394cde369de2e"
+      },
+      "licenseDeclarations": [],
+      "licenseUrl": null,
+      "nuspec": {
+        "bytes": 716,
+        "path": "Ignore.nuspec",
+        "sha256": "e46dede515e1e6f8693bba232dd734457d1fab3eaf2ec2e95dd28e936fb6636a"
+      },
+      "nuspecCommit": "f7c6f07d66d0e1043d901a2ab2f58daca1862066",
+      "package": "Ignore/0.2.1",
+      "packageFile": "ignore.0.2.1.nupkg",
+      "packageMember": "lib/net8.0/Ignore.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/ignore/0.2.1/ignore.0.2.1.nupkg",
+      "packagedNotices": {},
+      "repository": "goelhardik/ignore",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "jMeD2JlkCzPRFeTG+XJ5LAvVShqyE9IGX+8pBxj2de8xVOrBeDEcdZc9DwufdhmYRowBcWf7Yt/ZoOexdON7Sg==",
+      "toolMember": "tools/net10.0/any/Ignore.dll"
+    },
+    "MessagePack.Annotations.dll": {
+      "archive": {
+        "bytes": 44346,
+        "sha256": "e11220451d4d72da1c60702acd5aa3106fd7c3fa8d7affdde1eae450d40755b2"
+      },
+      "depsContentHash": "sha512-PTHQHbMJzx1VtUUCpnvPavD7o5X9s2dAJ4uQHAP2kBCwJKICpPTZq0qxzbB4/6iJJiIxem8zlxyfldGAx1SjSQ==",
+      "dll": {
+        "bytes": 34304,
+        "sha256": "54075b44e94ae4d0966585d03d769c9820f0a95afb09513384599804eafdf1ce"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 1143,
+        "path": "MessagePack.Annotations.nuspec",
+        "sha256": "e11ac040641a4d9d989719f5a1f709a78395594fb4080436857acf9ad6c14531"
+      },
+      "nuspecCommit": "b611da84ea0dc80dc516ac443bd540cd7f1f9d83",
+      "package": "MessagePack.Annotations/2.5.302",
+      "packageFile": "messagepack.annotations.2.5.302.nupkg",
+      "packageMember": "lib/netstandard2.0/MessagePack.Annotations.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/messagepack.annotations/2.5.302/messagepack.annotations.2.5.302.nupkg",
+      "packagedNotices": {},
+      "repository": "MessagePack-CSharp/MessagePack-CSharp",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "nhd0m3QrAT98MfddfTmAueBBnlhZg8jHD9px+lnAkKUVMH4yXDY287Z22L5i3m9plnpadpa0kY0VlyYyj35qRg==",
+      "toolMember": "tools/net10.0/any/MessagePack.Annotations.dll"
+    },
+    "MessagePack.dll": {
+      "archive": {
+        "bytes": 718400,
+        "sha256": "0f1fe87c50a502f9beecd848e24d4e8cd30860092c44972716d98fd303eb819d"
+      },
+      "depsContentHash": "sha512-5DZsKli4dMEpm/glcMAheuO8/IesfaTskbfsuvgnQwWFKS5FN7Z6yNx+5F+UW94E+9N2qt8Zs63/XVzpLsElgA==",
+      "dll": {
+        "bytes": 397312,
+        "sha256": "31b252ac35fddf90ba0c161a516c2b0492b915609a40e09fbfed51a9a9b94086"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 3156,
+        "path": "MessagePack.nuspec",
+        "sha256": "0a042c0563d47231ab7d4f4b371ee220548813f2dfb23f3e6277f80df2b32e71"
+      },
+      "nuspecCommit": "b611da84ea0dc80dc516ac443bd540cd7f1f9d83",
+      "package": "MessagePack/2.5.302",
+      "packageFile": "messagepack.2.5.302.nupkg",
+      "packageMember": "lib/net6.0/MessagePack.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/messagepack/2.5.302/messagepack.2.5.302.nupkg",
+      "packagedNotices": {},
+      "repository": "MessagePack-CSharp/MessagePack-CSharp",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "7gzXRnPiXfceCgkM5gWL0kthNaEpbmHvnZRrPPWEEX0mYL8FZr0jWgnlT6YyZQzeRodKDrXag23DHCyEbpw9jA==",
+      "toolMember": "tools/net10.0/any/MessagePack.dll"
+    },
+    "Microsoft.NET.StringTools.dll": {
+      "archive": {
+        "bytes": 181212,
+        "sha256": "bb21f353196a74b7b54270e9e0b35e00d25cad29bff73bb143255c8d464dc803"
+      },
+      "depsContentHash": "sha512-iQWOKi3L5QStmWqDjDubcr1KlTDy88qBTe88I0etlUUo1l0zSNebGJXl1Xetyl+ACA+ujP3YUtxo3Nz54JPriw==",
+      "dll": {
+        "bytes": 33552,
+        "sha256": "887dec541cd0a719b7111458eb90a83b4491d6dd24eff2b16cf03d2782fd26a0"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 1722,
+        "path": "Microsoft.NET.StringTools.nuspec",
+        "sha256": "203f072a20d6d567343eec09154b746037ae5f6c107e6d3db8c548f864e7de7a"
+      },
+      "nuspecCommit": "6e61e96acff3f3bd97740401540053cc2d49b189",
+      "package": "Microsoft.NET.StringTools/18.4.0",
+      "packageFile": "microsoft.net.stringtools.18.4.0.nupkg",
+      "packageMember": "lib/net10.0/Microsoft.NET.StringTools.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/microsoft.net.stringtools/18.4.0/microsoft.net.stringtools.18.4.0.nupkg",
+      "packagedNotices": {
+        "notices/THIRDPARTYNOTICES.txt": {
+          "original": "99eaeac937f29d42307e11376f9a3d2a1713ccf7df1b9003d7b225484b58a474",
+          "sourceComparisons": {
+            "THIRDPARTYNOTICES.txt": "identical-after-line-ending-conversion"
+          }
+        }
+      },
+      "repository": "dotnet/msbuild",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "1II5n0nHfqVnFteNZsg1YLpbNM96P8VcX6UwCtYy4lXFrGNIvPnmfvz1y4ekxGQjHnxDvyphXkqIci9WhKcmBg==",
+      "toolMember": "tools/net10.0/any/Microsoft.NET.StringTools.dll"
+    },
+    "Microsoft.VisualStudio.Threading.dll": {
+      "archive": {
+        "bytes": 1701151,
+        "sha256": "a35e4f24aa08ab27e03f68eac9b824c9d73c6ca55952908272b3d1d39aceee4e"
+      },
+      "depsContentHash": "sha512-NqONyw1RXyj9P3k5e1uU2k9kc1ptwuU5NJQzG+MPq7vQVHUzBY8HLuJf/N2Rw5H/myD96CVxziDxmjawPuzntw==",
+      "dll": {
+        "bytes": 441888,
+        "sha256": "138e3548e487152de355b81303ae98e1bb52a31fe5c9107fa81a15f66404f426"
+      },
+      "generatedNotice": {
+        "historicalScanInputGraphVerified": false,
+        "recipeBlobs": {
+          "Directory.Build.props": "dad792fbad47dd327cf405a0ed5e6b784a44319d",
+          "azure-pipelines/NuGetSbom.targets": "a2599e8826a116880abe02f49067652f357da73d",
+          "azure-pipelines/microbuild.before.yml": "05acd319476bc9cf76ab525ff396d854a8651b54"
+        },
+        "sections": 109
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 3576,
+        "path": "Microsoft.VisualStudio.Threading.Only.nuspec",
+        "sha256": "fda437806d9cc6608df5d5f2f49627d7bb00761684e124eb23ba582c32176484"
+      },
+      "nuspecCommit": "a6094b6fea9846b21867b5c18f1c2c798caa0e24",
+      "package": "Microsoft.VisualStudio.Threading.Only/17.14.15",
+      "packageFile": "microsoft.visualstudio.threading.only.17.14.15.nupkg",
+      "packageMember": "lib/net8.0/Microsoft.VisualStudio.Threading.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/microsoft.visualstudio.threading.only/17.14.15/microsoft.visualstudio.threading.only.17.14.15.nupkg",
+      "packagedNotices": {
+        "NOTICE": {
+          "original": "d352d9d955a210ea1644f0222a37c9ebd405364d53d31b4dd6d096335c8d6b28",
+          "sourceComparisons": {}
+        }
+      },
+      "repository": "microsoft/vs-threading",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "U0kS3iA4jjCNfcMEBlAC62hoGYKhztTPwtfnsSho4P+G2ahkg7DeJCv22hDb9iDxYGDEG/Hgib2MlTgrXKwysQ==",
+      "toolMember": "tools/net10.0/any/Microsoft.VisualStudio.Threading.dll"
+    },
+    "Microsoft.VisualStudio.Validation.dll": {
+      "archive": {
+        "bytes": 352573,
+        "sha256": "02b20da01cbb43c6d30953ccf7fcbc307d297bc4e485a62b1fd3e3ad98a39d8d"
+      },
+      "depsContentHash": "sha512-fC20ITOxlUpGQ0ltAxITQbeFxwuB6OjLT3lByC4+/Gm46o/Mwv9hlIVrBhiUhnqdQzUUvr4EHkdiYe7WOSMLmw==",
+      "dll": {
+        "bytes": 37392,
+        "sha256": "59cd5e953cce597847e515a73a1c0975cd5a6b94921a7b91e81045fa9922f57c"
+      },
+      "generatedNotice": {
+        "historicalScanInputGraphVerified": false,
+        "recipeBlobs": {
+          "Directory.Build.props": "8d649c7ea33d0d92d853dc866060ed405abea7a4",
+          "azure-pipelines/NuGetSbom.targets": "a2599e8826a116880abe02f49067652f357da73d",
+          "azure-pipelines/microbuild.before.yml": "05acd319476bc9cf76ab525ff396d854a8651b54"
+        },
+        "sections": 26
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 1072,
+        "path": "Microsoft.VisualStudio.Validation.nuspec",
+        "sha256": "2a12cac882b1bc2013d61009ba8247094d36ab9815260a6ae425706d08b0ab48"
+      },
+      "nuspecCommit": "fd7027e236db97b472614237b1453022e24ef146",
+      "package": "Microsoft.VisualStudio.Validation/17.13.22",
+      "packageFile": "microsoft.visualstudio.validation.17.13.22.nupkg",
+      "packageMember": "lib/net8.0/Microsoft.VisualStudio.Validation.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/microsoft.visualstudio.validation/17.13.22/microsoft.visualstudio.validation.17.13.22.nupkg",
+      "packagedNotices": {
+        "NOTICE": {
+          "original": "b41966cd7e2f0de93e95e85905bbedea928acbcc03655bac565b67db41613fe0",
+          "sourceComparisons": {}
+        }
+      },
+      "repository": "microsoft/vs-validation",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "3Rq+r8sk9nUv5zWGSJGyp07arZw4pvbyIyQJzvW3vS7RLc9pE/ICPFdhQIDnK3lY3B7e9RQZLrIkQcKCDvgL0g==",
+      "toolMember": "tools/net10.0/any/Microsoft.VisualStudio.Validation.dll"
+    },
+    "Nerdbank.MessagePack.dll": {
+      "archive": {
+        "bytes": 1435137,
+        "sha256": "e826f4d50007b924d5b2da5cc7a695569709127e642146b73a0519980221ef44"
+      },
+      "depsContentHash": "sha512-9NKlDsKkOV5zQFkZZnQmssdV6npFNs0Of1Nz5mvAJA4uANxCge2TfXQ9nCYUet58bEWQ00a/aNHdjmcXEI7iuQ==",
+      "dll": {
+        "bytes": 641024,
+        "sha256": "fc086ce3623a9a3f9213159d438c642d225046e371489e8e7f126d4c62f188fa"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 3949,
+        "path": "Nerdbank.MessagePack.nuspec",
+        "sha256": "08ab7ab052f35b2a23c03723c3a2f93121829e9b9f3bc48c45543a9e2cde2eef"
+      },
+      "nuspecCommit": "5a6876da3e77b84a15e3a46d632abdce3c2b0529",
+      "package": "Nerdbank.MessagePack/1.2.4",
+      "packageFile": "nerdbank.messagepack.1.2.4.nupkg",
+      "packageMember": "lib/net9.0/Nerdbank.MessagePack.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/nerdbank.messagepack/1.2.4/nerdbank.messagepack.1.2.4.nupkg",
+      "packagedNotices": {
+        "THIRD-PARTY-NOTICES.TXT": {
+          "original": "517372b1c275e975d5945188ee78578955e38c3616927cd90d7c1884028f613d",
+          "sourceComparisons": {
+            "THIRD-PARTY-NOTICES.TXT": "byte-identical"
+          }
+        }
+      },
+      "repository": "AArnott/Nerdbank.MessagePack",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "5N60D89hSERxhMxdmFDQMhwFelW6Os2jQf6j9SKxQl+r4aMdEEAv6lu+46o4sT7iQcTjJpZSnKyp5uGhF1vqng==",
+      "toolMember": "tools/net10.0/any/Nerdbank.MessagePack.dll"
+    },
+    "Nerdbank.Streams.dll": {
+      "archive": {
+        "bytes": 443611,
+        "sha256": "55d881df520395e87f84316dc40b4bd8dd16007a3c3e0cb2c97dd0ebfba7f770"
+      },
+      "depsContentHash": "sha512-GjifQ5M4IpQWjGNNbIrsj8M/M7ESb2328OeoGeqxk5rOJiuaAJ5zFc6CyqB+5UWKr1KEGK23hKoxA+z1gooAKA==",
+      "dll": {
+        "bytes": 222048,
+        "sha256": "e5c90ffcb7a0bd0cedf51ac33e818b9f64045e9839b19701eb73460356631872"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 2629,
+        "path": "Nerdbank.Streams.nuspec",
+        "sha256": "01c06cb63fee9480428e0ffe255c4cfd863d3bad74312da0c41d89378d79abdf"
+      },
+      "nuspecCommit": "c51a94a1ef129c965728b76be202edafe3f3893f",
+      "package": "Nerdbank.Streams/2.13.16",
+      "packageFile": "nerdbank.streams.2.13.16.nupkg",
+      "packageMember": "lib/net8.0/Nerdbank.Streams.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/nerdbank.streams/2.13.16/nerdbank.streams.2.13.16.nupkg",
+      "packagedNotices": {
+        "NOTICE": {
+          "original": "99d79d9f324ea697877b58315e78d8b3cecd043bcc9e74adc74dce1851c9e9f0",
+          "sourceComparisons": {
+            "NOTICE": "byte-identical"
+          }
+        }
+      },
+      "repository": "AArnott/Nerdbank.Streams",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "r/yNdKk2XXaxyu8/kr6CupAVeKg7NwazAlAi0S5oLdoolFB/GqzqsEgY7aL4sczqjEr7xWtzjJoEOvi1uXDBdQ==",
+      "toolMember": "tools/net10.0/any/Nerdbank.Streams.dll"
+    },
+    "Newtonsoft.Json.dll": {
+      "archive": {
+        "bytes": 2484726,
+        "sha256": "f09081d457405baf35a973fa0c50d6bf272ed683f2568c5a620a49da952f6529"
+      },
+      "depsContentHash": "sha512-pdgNNMai3zv51W5aq268sujXUyx7SNdE2bj1wZcWjAQrKMFZV260lbqYop1d2GM67JI1huLRwxo9ZqnfF/lC6A==",
+      "dll": {
+        "bytes": 723368,
+        "sha256": "a28c251dfe36d881e9e2462e171441b8b0ec156fe3f452602c9149b1b9efe05b"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 2413,
+        "path": "Newtonsoft.Json.nuspec",
+        "sha256": "f4bc224d57a21fb481f1dc655c3fde6f2e5b8ce80a9448e74a5721a51932adf3"
+      },
+      "nuspecCommit": "4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a",
+      "package": "Newtonsoft.Json/13.0.4",
+      "packageFile": "newtonsoft.json.13.0.4.nupkg",
+      "packageMember": "lib/net6.0/Newtonsoft.Json.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/newtonsoft.json/13.0.4/newtonsoft.json.13.0.4.nupkg",
+      "packagedNotices": {
+        "LICENSE.md": {
+          "original": "b98a397897ff55f76cddc380041507a95a896b2946e0188703bf0496793d6516",
+          "sourceComparisons": {
+            "LICENSE.md": "identical-after-line-ending-conversion"
+          }
+        }
+      },
+      "repository": "JamesNK/Newtonsoft.Json",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "bR+v+E/yJ6g7GV2uXw2OrUSjYYfjLkOLC8JD4kCS23msLapnKtdJPBJA75fwHH++ErIffeIqzYITLxAur4KAXA==",
+      "toolMember": "tools/net10.0/any/Newtonsoft.Json.dll"
+    },
+    "PolyType.dll": {
+      "archive": {
+        "bytes": 1001256,
+        "sha256": "27fecc1ab63f3b4316e36f47b511473db383db55cb6b47355d283ec09164cb8c"
+      },
+      "depsContentHash": "sha512-GFdJvsN/VczpP0GfdPIi0jDudGH2Emk3rcIJHdqwU2SL2zQm1xSl6OTYvQSUxvzHu3ClWo096ICdWXVkpifQUA==",
+      "dll": {
+        "bytes": 323072,
+        "sha256": "33d30bc1baf80b85ad9b428a388d9999eaf20999d555a6e684aa758f4f679968"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 1969,
+        "path": "PolyType.nuspec",
+        "sha256": "64409c027964de2c1139ceeffdf783493d0adcb99714d962d735c7d8fa940125"
+      },
+      "nuspecCommit": "a887f0b4e39438bbde1713ca18acb11d81b03512",
+      "package": "PolyType/1.3.1",
+      "packageFile": "polytype.1.3.1.nupkg",
+      "packageMember": "lib/net10.0/PolyType.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/polytype/1.3.1/polytype.1.3.1.nupkg",
+      "packagedNotices": {},
+      "repository": "eiriktsarpalis/PolyType",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "CKp1wD22FWfIPT5f41jIZxUctpmLCDgsXnNG9wgGzP1FNrmi2gQISIiZ4Ijv7Vt5ChI4xXA5AED5jU7m/TxfKg==",
+      "toolMember": "tools/net10.0/any/PolyType.dll"
+    },
+    "SemanticVersioning.dll": {
+      "archive": {
+        "bytes": 32447,
+        "sha256": "40152a64c5cd8adb21741a154286b7691b4cb18bcf08bea718b2b47d2889e5b6"
+      },
+      "depsContentHash": "sha512-RR+8GbPQ/gjDqov/1QN1OPoUlbUruNwcL3WjWCeLw+MY7+od/ENhnkYxCfAC6rQLIu3QifaJt3kPYyP3RumqMQ==",
+      "dll": {
+        "bytes": 34816,
+        "sha256": "1ec4e9d7312678e23e40724207d871d0dd68a9518e39fe8165beb6e5f98b0961"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "file",
+          "value": "LICENSE"
+        }
+      ],
+      "licenseUrl": "https://aka.ms/deprecateLicenseUrl",
+      "nuspec": {
+        "bytes": 818,
+        "path": "SemanticVersioning.nuspec",
+        "sha256": "005adebcc5fc24cc225feaff4042e32886dbf4f3cbc5481c9c80569993ff1bed"
+      },
+      "nuspecCommit": null,
+      "package": "SemanticVersioning/3.0.0",
+      "packageFile": "semanticversioning.3.0.0.nupkg",
+      "packageMember": "lib/netstandard2.0/SemanticVersioning.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/semanticversioning/3.0.0/semanticversioning.3.0.0.nupkg",
+      "packagedNotices": {
+        "LICENSE": {
+          "original": "536a6bd5a788737753071389b6da75e79dc9f10f5dadff134d92400b0c50764d",
+          "sourceComparisons": {
+            "LICENSE": "byte-identical"
+          }
+        }
+      },
+      "repository": "adamreeve/semver.net",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "8gB/4dhNkyexVTefHoSW4qgP74U6iTd/uANtSf5cZEYlN8gFCzNxsWLv3I210iOOKKTaETJZ//X/NqLYWCgRKA==",
+      "toolMember": "tools/net10.0/any/SemanticVersioning.dll"
+    },
+    "Serilog.Sinks.Console.dll": {
+      "archive": {
+        "bytes": 139415,
+        "sha256": "09f220e14b38912310027eab536aec01e136da0e8ca45899761a195b24a965e6"
+      },
+      "depsContentHash": "sha512-8jbqgjUyZlfCuSTaJk6lOca465OndqOz3KZP6Cryt/IqZYybyBu7GP0fE/AXBzrrQB3EBmQntBFAvMVz1COvAA==",
+      "dll": {
+        "bytes": 38400,
+        "sha256": "dc88002ddd9f5fd0ffec9a6568ef89954671f60f2c9161593ee78932538c1e3e"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "Apache-2.0"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/Apache-2.0",
+      "nuspec": {
+        "bytes": 1971,
+        "path": "Serilog.Sinks.Console.nuspec",
+        "sha256": "b3f5b2596a6e183b0a653cec1d53273d32fb341f5dab38554976922fea4dcaf7"
+      },
+      "nuspecCommit": "b3cb1f042f5636161b831fa8816d70d865a5eec4",
+      "package": "Serilog.Sinks.Console/6.1.1",
+      "packageFile": "serilog.sinks.console.6.1.1.nupkg",
+      "packageMember": "lib/net8.0/Serilog.Sinks.Console.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/serilog.sinks.console/6.1.1/serilog.sinks.console.6.1.1.nupkg",
+      "packagedNotices": {},
+      "repository": "serilog/serilog-sinks-console",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "9EdHB6m82W1uj68/60naxxzhwTSeOxaB38xbIalYXwN3JhpCGzcbDV4Oc0FJxQShj+DvuODqQtx5jwOUUUYfCA==",
+      "toolMember": "tools/net10.0/any/Serilog.Sinks.Console.dll"
+    },
+    "Serilog.dll": {
+      "archive": {
+        "bytes": 769695,
+        "sha256": "b4fe17d3a4e170354be975ed60885d272c67e2e2fd8cb2f4b370d13ba1cd424f"
+      },
+      "depsContentHash": "sha512-ZC6Le3rr4TVJJjS4KsQAesxeF1EhW9qcZmmG7eP5Y2G3+gTGkJEUXkq4+tZNPtyp05I0wWOxnIjwtxFweJsObw==",
+      "dll": {
+        "bytes": 163840,
+        "sha256": "3ee17790b1bf00eabca2176288de6c058977bc5b07e6d9839cf6a88433d72311"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "Apache-2.0"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/Apache-2.0",
+      "nuspec": {
+        "bytes": 2337,
+        "path": "Serilog.nuspec",
+        "sha256": "a250302757f846344142d31bfde0174e4c4617581a54b338701de155220ffb4d"
+      },
+      "nuspecCommit": "497f80fda4f9e8f98b9c13ba34b1f0530f8c4449",
+      "package": "Serilog/4.4.0",
+      "packageFile": "serilog.4.4.0.nupkg",
+      "packageMember": "lib/net10.0/Serilog.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/serilog/4.4.0/serilog.4.4.0.nupkg",
+      "packagedNotices": {},
+      "repository": "serilog/serilog",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "Qxqp17cZ+tKggoQ1KnmMZytbWKHKazhpVy54lXy8tirgPhBwsWG8PYdVohQ7M3ifAGxF9Nzq6F3by6tRG2xtZA==",
+      "toolMember": "tools/net10.0/any/Serilog.dll"
+    },
+    "Spectre.Console.Ansi.dll": {
+      "archive": {
+        "bytes": 804328,
+        "sha256": "a4bf214836d6d02cbd8e9afd1cab1f50fcd8d56bd63fb974567770a711d68c2c"
+      },
+      "depsContentHash": "sha512-Y1+u73shwP+JYHmrkdN6bSt2kaGBEAafhi2nrecczbXdFRey+k7J/WF9YPfcB0rqivv2S8fmif6FSBq9m/AFvw==",
+      "dll": {
+        "bytes": 242176,
+        "sha256": "a4c1d0c06b8304a41c6658e1566b717b1b53bda32781afecc87cfb4709af5acc"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 1233,
+        "path": "Spectre.Console.Ansi.nuspec",
+        "sha256": "92af89486fda9ed660592a2c18786375b7d2e68ad3e5425122ee95343945b487"
+      },
+      "nuspecCommit": "bbbb5729dde27b58deee44f447a788eea46ee451",
+      "package": "Spectre.Console.Ansi/0.57.2",
+      "packageFile": "spectre.console.ansi.0.57.2.nupkg",
+      "packageMember": "lib/net10.0/Spectre.Console.Ansi.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/spectre.console.ansi/0.57.2/spectre.console.ansi.0.57.2.nupkg",
+      "packagedNotices": {},
+      "repository": "spectreconsole/spectre.console",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "pnSNAJ/G4M95ktegypSMnjRU7K6M9gJ/hgfY+N9IWgoJ0RrEGR8H6xDJ7QKAcPVToEUxwXnYfb8qaJBsEDBjRg==",
+      "toolMember": "tools/net10.0/any/Spectre.Console.Ansi.dll"
+    },
+    "Spectre.Console.dll": {
+      "archive": {
+        "bytes": 2238697,
+        "sha256": "3912dae8d5646ac922d1760fe0c83e06dc4eee4b8864d38e1851b5b891ebc30c"
+      },
+      "depsContentHash": "sha512-wzsB+P9i6F9G+cFOJxRotCiQWNSzZVAMxi8YMiHlGXXU1JLMXGp7zSSqBMmROZS2bzpK5jk+Saa7Evp8HwqhKg==",
+      "dll": {
+        "bytes": 847872,
+        "sha256": "4f116678c1a711850fc20778098e19bdc2c1f7e6b27b21b82e1ce0443194157c"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 1830,
+        "path": "Spectre.Console.nuspec",
+        "sha256": "c92359895b558c0c36bd135e44cb1f73ef38947cea92a95d646f2ed25fd102a1"
+      },
+      "nuspecCommit": "bbbb5729dde27b58deee44f447a788eea46ee451",
+      "package": "Spectre.Console/0.57.2",
+      "packageFile": "spectre.console.0.57.2.nupkg",
+      "packageMember": "lib/net10.0/Spectre.Console.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/spectre.console/0.57.2/spectre.console.0.57.2.nupkg",
+      "packagedNotices": {},
+      "repository": "spectreconsole/spectre.console",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "kMSmL1BZn5ikX74rSvNDA4zP2YV6GJFAU8dhAzCOTkvl2tosq4D3YX+HygbQGzNR0cG5NW1B+SdqUUAIPvde0g==",
+      "toolMember": "tools/net10.0/any/Spectre.Console.dll"
+    },
+    "StreamJsonRpc.dll": {
+      "archive": {
+        "bytes": 2229588,
+        "sha256": "d0f7be6b1b623df638a35371eb297aa0f7df18ff50555fc9448573e7a5c1111b"
+      },
+      "depsContentHash": "sha512-ebP0ScWRtbd1EWayLRJ6bjM7aPwYZoJIIU1DApmn/cYl2dydR9f4p6Mj3eY77qzAywy6IbZWB9sJPSWeO5hmrg==",
+      "dll": {
+        "bytes": 647048,
+        "sha256": "ddc6a4d60e6cc940aae31faafc1fdcdbe520dfa51bec8dfc7f505449291536d5"
+      },
+      "generatedNotice": {
+        "historicalScanInputGraphVerified": false,
+        "recipeBlobs": {
+          "Directory.Build.props": "a7be406756b533b38379ac78b84c6227b1f3ae73",
+          "azure-pipelines/NuGetSbom.props": "dbfee864b62b0196909538fc0c603fd392d5f5a5",
+          "azure-pipelines/microbuild.before.yml": "298235321be589fa3a9263a79061183270d6eaa8"
+        },
+        "sections": 157
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 5075,
+        "path": "StreamJsonRpc.nuspec",
+        "sha256": "ded76e786e0f2f58f33c9a56e06cf1d0f564a674f01947714fffaed23b0098f7"
+      },
+      "nuspecCommit": "332cc170a82fa424e0b4f902ab9f9a876e827f38",
+      "package": "StreamJsonRpc/2.25.29",
+      "packageFile": "streamjsonrpc.2.25.29.nupkg",
+      "packageMember": "lib/net9.0/StreamJsonRpc.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/streamjsonrpc/2.25.29/streamjsonrpc.2.25.29.nupkg",
+      "packagedNotices": {
+        "NOTICE": {
+          "original": "398758d9e312d3070dcb15d19fdfdc9c699635dceeedf8037c1c703405bbe19e",
+          "sourceComparisons": {}
+        }
+      },
+      "repository": "microsoft/vs-streamjsonrpc",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "yEBbnj0OiSNFtq/S9B/u8i8E3Q42S471wLEKVX92BSETmPVYDNUUojVTZW+7klMhyqFWIDFcMm3GLS2/5oUqjQ==",
+      "toolMember": "tools/net10.0/any/StreamJsonRpc.dll"
+    },
+    "System.IO.Abstractions.dll": {
+      "archive": {
+        "bytes": 47644,
+        "sha256": "be61fae63d1e070b468d3549d9fa9f83dbe1d712ed4747aa225bf517f24639e9"
+      },
+      "depsContentHash": "sha512-fwnNXyIPb7ABPLae6K9YZz0FAkRjb2s/nElRWrg73usMveY/qdOHjKaNvAF7iAfmzTl1W4wa7S/SnmIc4LDvTg==",
+      "dll": {
+        "bytes": 5120,
+        "sha256": "181b9fa8f6a6766635d98d62ae3d91148cb7d68d1de8ca6bd536080c0f14a195"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 2850,
+        "path": "System.IO.Abstractions.nuspec",
+        "sha256": "4478ce4c68ed7b3dc57ae3decf50eaac4adb9d2b142b9e28e7d37fe418886de9"
+      },
+      "nuspecCommit": "ec68061d1cf181d50f089f979301f874885bf0be",
+      "package": "System.IO.Abstractions/22.2.0",
+      "packageFile": "system.io.abstractions.22.2.0.nupkg",
+      "packageMember": "lib/net10.0/System.IO.Abstractions.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/system.io.abstractions/22.2.0/system.io.abstractions.22.2.0.nupkg",
+      "packagedNotices": {},
+      "repository": "TestableIO/System.IO.Abstractions",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "/NZcu8eSH5csYZR00hAvohB8pW6txJLledfYzYmnCFYqmlV9RsT3okiSehrjW82yDEGoQ0zSwhF9hGFnux8ReA==",
+      "toolMember": "tools/net10.0/any/System.IO.Abstractions.dll"
+    },
+    "TestableIO.System.IO.Abstractions.Wrappers.dll": {
+      "archive": {
+        "bytes": 238948,
+        "sha256": "614cc00864cb0d9f11e52f09a171585d1b66cad1715c4da316e0c7270e5f797c"
+      },
+      "depsContentHash": "sha512-0GW9i46ozm687WGAWsBHWMhLR7l1HmKwhiSU2hQrbFnI5m2YRfqXwqTQNjnOwT8BdbvcGqwMr97/zlnPWa1u1Q==",
+      "dll": {
+        "bytes": 54784,
+        "sha256": "105981013ea30cad518ceba023d0bde217aa6225bd49007b57424574edbf2a2f"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 2345,
+        "path": "TestableIO.System.IO.Abstractions.Wrappers.nuspec",
+        "sha256": "918e45f7621aae9efdc3d1a7065aab2b1513e3d1f5be2198d16f7e2e406020b0"
+      },
+      "nuspecCommit": "ec68061d1cf181d50f089f979301f874885bf0be",
+      "package": "TestableIO.System.IO.Abstractions.Wrappers/22.2.0",
+      "packageFile": "testableio.system.io.abstractions.wrappers.22.2.0.nupkg",
+      "packageMember": "lib/net10.0/TestableIO.System.IO.Abstractions.Wrappers.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/testableio.system.io.abstractions.wrappers/22.2.0/testableio.system.io.abstractions.wrappers.22.2.0.nupkg",
+      "packagedNotices": {},
+      "repository": "TestableIO/System.IO.Abstractions",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "O1zZpNv2rrKPt2uqrvyGPmVCiogKIXZFNdswuEP+JxxUttPeYsTkx2eqewr0ELtyNnUSR/KCG70Mf9FnE+9lCw==",
+      "toolMember": "tools/net10.0/any/TestableIO.System.IO.Abstractions.Wrappers.dll"
+    },
+    "TestableIO.System.IO.Abstractions.dll": {
+      "archive": {
+        "bytes": 52316,
+        "sha256": "932a04c85fa3fefc2cd924df48ccc72abab3649bb6f3896ccf2d0fb9f39d1416"
+      },
+      "depsContentHash": "sha512-BQPyr0A1s2HvpVTZIyolrZ3ZdPn8DU2tqciaK1oco3pjm76fiKIk75eup4R9reZjNS75M+WJIICOlNX5OFt50g==",
+      "dll": {
+        "bytes": 6144,
+        "sha256": "ba7774dbb25962063b443eaf5072a615b5f6b5712aa9b2200e17c6bb839ffb15"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 2126,
+        "path": "TestableIO.System.IO.Abstractions.nuspec",
+        "sha256": "60d362fa9399db01a53b3bae44c77bbce6e64a8ac9982f50a65d424c950ea98b"
+      },
+      "nuspecCommit": "ec68061d1cf181d50f089f979301f874885bf0be",
+      "package": "TestableIO.System.IO.Abstractions/22.2.0",
+      "packageFile": "testableio.system.io.abstractions.22.2.0.nupkg",
+      "packageMember": "lib/net10.0/TestableIO.System.IO.Abstractions.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/testableio.system.io.abstractions/22.2.0/testableio.system.io.abstractions.22.2.0.nupkg",
+      "packagedNotices": {},
+      "repository": "TestableIO/System.IO.Abstractions",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "FMWXchzODB6v4jtNiEKcWudl7A6aJVVWhr3BIxGDbmeQj+bc+X0S+2dkpqdNz57KyoWzyvaMTxtRRxNXNfnnzw==",
+      "toolMember": "tools/net10.0/any/TestableIO.System.IO.Abstractions.dll"
+    },
+    "Testably.Abstractions.FileSystem.Interface.dll": {
+      "archive": {
+        "bytes": 127017,
+        "sha256": "b92cccb225c02992ba35bc176b9f7321b0a47c8f6ac2e5acae6e72a0bae178a5"
+      },
+      "depsContentHash": "sha512-5ebMaoADkzjfW7GnZYKaUebV8XmUn++C/4sKk1PTzCiddEgbSKBq3pW4EWEi70rYJAK0gA1yDWrYFeHq18FvHQ==",
+      "dll": {
+        "bytes": 28160,
+        "sha256": "29c9ce9ee28db07fd527c5662e047172771cd872d54e430997040626e03e293d"
+      },
+      "licenseDeclarations": [
+        {
+          "type": "expression",
+          "value": "MIT"
+        }
+      ],
+      "licenseUrl": "https://licenses.nuget.org/MIT",
+      "nuspec": {
+        "bytes": 1189,
+        "path": "Testably.Abstractions.FileSystem.Interface.nuspec",
+        "sha256": "38e7efb8b9d052365629058740885edeeea9ecc1aae82202fb3499029053e04e"
+      },
+      "nuspecCommit": "9b967ee024caa2d47e3ac27a23d26ea55cd20ded",
+      "package": "Testably.Abstractions.FileSystem.Interface/10.3.0",
+      "packageFile": "testably.abstractions.filesystem.interface.10.3.0.nupkg",
+      "packageMember": "lib/net10.0/Testably.Abstractions.FileSystem.Interface.dll",
+      "packageUrl": "https://api.nuget.org/v3-flatcontainer/testably.abstractions.filesystem.interface/10.3.0/testably.abstractions.filesystem.interface.10.3.0.nupkg",
+      "packagedNotices": {},
+      "repository": "Testably/Testably.Abstractions",
+      "restoreFeed": "https://api.nuget.org/v3/index.json",
+      "restoreSha512": "pDy8kyPKO0Ul8xPgriwDeTpgT06IajoLrUBs98NWttPOP3ZvAKfoaWBMQHIooRn/ZYLOvBI4yxgEpNMmngcxCg==",
+      "toolMember": "tools/net10.0/any/Testably.Abstractions.FileSystem.Interface.dll"
+    }
+  },
+  "attempt": 1,
+  "builtTool": {
+    "bytes": 7081533,
+    "sha256": "f0b9e071f381aa549a820d32b39268dd8b848fe2c4e21d1ce702d00555f56203"
+  },
+  "carrierHead": "5fd7610fa2d80d5df444c6267c5e61cdeccef05e",
+  "completeNoticeClosureVerified": false,
+  "deps": {
+    "bytes": 17698,
+    "sha256": "d2fa03b7172b3c717cabc892ac627411037f2c2f24868745988c6d0dc3f9921f"
+  },
+  "historicalDependencyBuildsVerified": false,
+  "originals": {
+    "024f2e034ea52d1b47be884bda1bd9b776ceddbfb2a7cc4d49f79255c8ed483c": {
+      "bytes": 1072,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/Testably--Testably.Abstractions--LICENSE.txt"
+    },
+    "08823f2bcc7995f80671cdb509c165ccc45d60ebdd7770f82ec8a192902b4c08": {
+      "bytes": 1078,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/editorconfig--editorconfig-core-net--LICENSE.txt"
+    },
+    "119c6789d801c4745fa85fa3ffcc1028574bc49a73d5ca04e2be4da21805977d": {
+      "bytes": 1109,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/microsoft--vs-streamjsonrpc--LICENSE.txt"
+    },
+    "141df76637e66c7778cbeba736fa0d05baba044431e26bc46764ff2e5caea193": {
+      "bytes": 1129,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/microsoft--vs-validation--LICENSE.txt"
+    },
+    "398758d9e312d3070dcb15d19fdfdc9c699635dceeedf8037c1c703405bbe19e": {
+      "bytes": 481172,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/streamjsonrpc.2.25.29--NOTICE.txt"
+    },
+    "3b7331fb6deae7edd8e09f16173b9c61de0358c86cccd69de894ed3643d0ca91": {
+      "bytes": 1099,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/spectreconsole--spectre.console--LICENSE.txt"
+    },
+    "3c267c978e61b4abdf822dcdb7b70a0d34404f602a56d7cfc619acbb72da1dbc": {
+      "bytes": 2453,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/MessagePack-CSharp--MessagePack-CSharp--LICENSE.txt"
+    },
+    "492ad816c18066132e6153dbecb698d97ee54f916b24908f3346b6118bd8c4eb": {
+      "bytes": 1128,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/microsoft--vs-threading--LICENSE.txt"
+    },
+    "517372b1c275e975d5945188ee78578955e38c3616927cd90d7c1884028f613d": {
+      "bytes": 571,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/AArnott--Nerdbank.MessagePack--THIRD-PARTY-NOTICES.txt"
+    },
+    "536a6bd5a788737753071389b6da75e79dc9f10f5dadff134d92400b0c50764d": {
+      "bytes": 1049,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/adamreeve--semver.net--LICENSE.txt"
+    },
+    "54262c4217c49229662acb1d1b33839739a3c7a845ff7a2a2b2d7501e4eac1eb": {
+      "bytes": 1105,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/AArnott--Nerdbank.MessagePack--LICENSE.txt"
+    },
+    "73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68": {
+      "bytes": 10273,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/serilog--serilog--LICENSE.txt"
+    },
+    "98f5182f6132dad17842ffc04991d43255af4befa1eb0aea291518cab36c0e70": {
+      "bytes": 1072,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/eiriktsarpalis--PolyType--LICENSE.txt"
+    },
+    "99d79d9f324ea697877b58315e78d8b3cecd043bcc9e74adc74dce1851c9e9f0": {
+      "bytes": 1236,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/AArnott--Nerdbank.Streams--NOTICE.txt"
+    },
+    "99eaeac937f29d42307e11376f9a3d2a1713ccf7df1b9003d7b225484b58a474": {
+      "bytes": 1988,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/microsoft.net.stringtools.18.4.0--notices--THIRDPARTYNOTICES.txt"
+    },
+    "99f8056e31a2b2f39706be53611bd486b9de3f962c8f73847482a72887403cdd": {
+      "bytes": 1075,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/AArnott--Nerdbank.Streams--LICENSE.txt"
+    },
+    "9aebac42398b50e652a84a7b92d70e85cd1a9c8746558a743dc6cec11b8d7d3e": {
+      "bytes": 1117,
+      "retained": "docs/measurements/artifact-identities-2026-10-21/fantomas-generator-inputs/msbuild-LICENSE.txt"
+    },
+    "9b4f46dc8e65bb14714479eb4de76b7a1e2e7f9eff7ab1eb0e9dea712f19b1ed": {
+      "bytes": 1113,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/TestableIO--System.IO.Abstractions--LICENSE.txt"
+    },
+    "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1": {
+      "bytes": 11357,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/serilog--serilog-sinks-console--LICENSE.txt"
+    },
+    "b41966cd7e2f0de93e95e85905bbedea928acbcc03655bac565b67db41613fe0": {
+      "bytes": 124382,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/microsoft.visualstudio.validation.17.13.22--NOTICE.txt"
+    },
+    "b98a397897ff55f76cddc380041507a95a896b2946e0188703bf0496793d6516": {
+      "bytes": 1104,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/newtonsoft.json.13.0.4--LICENSE.txt"
+    },
+    "cdfa38a69939d6cd5f6fd0e71fad9b051906f5aa3104f267be3054221ccfda34": {
+      "bytes": 1068,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/goelhardik--ignore--LICENSE.txt"
+    },
+    "cf828c217178e21c3da418193a49f4f2aaabf038524f53cabb14e8f45c400b3b": {
+      "bytes": 1943,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/dotnet--msbuild--THIRDPARTYNOTICES.txt"
+    },
+    "d352d9d955a210ea1644f0222a37c9ebd405364d53d31b4dd6d096335c8d6b28": {
+      "bytes": 466200,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/microsoft.visualstudio.threading.only.17.14.15--NOTICE.txt"
+    },
+    "d7f83bbea3264a8e23d7739e44d9db1a4994b357274df6f00876eb2e623827ad": {
+      "bytes": 1084,
+      "retained": "docs/measurements/fantomas-bundled-assembly-notices/JamesNK--Newtonsoft.Json--LICENSE.txt"
+    }
+  },
+  "publishedTool": {
+    "bytes": 7093840,
+    "sha256": "cbf317a4583d7547666195fcada160fff695a1a6f4a7062701b01ee75d5d8971"
+  },
+  "run": 47783297742,
+  "schemaVersion": 1,
+  "separateFacets": {
+    "fsharpCore": {
+      "dll": {
+        "bytes": 2396976,
+        "sha256": "4a626d62bb15815b6404567aa1bd37d9f2208e8e3c99c3c346d0efcfca72af6c"
+      },
+      "package": "FSharp.Core/10.1.203"
+    },
+    "projectDlls": {
+      "Fantomas.Client.dll": "Fantomas.Client/1.0.0",
+      "Fantomas.Core.dll": "Fantomas.Core/1.0.0",
+      "Fantomas.EditorConfig.dll": "Fantomas.EditorConfig/1.0.0",
+      "Fantomas.FCS.dll": "Fantomas.FCS/1.0.0",
+      "fantomas.dll": "fantomas/8.0.7"
+    }
+  },
+  "sources": {
+    "AArnott/Nerdbank.MessagePack": {
+      "commit": "5a6876da3e77b84a15e3a46d632abdce3c2b0529",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "91acf02275ba59ecba29e1ab9be2180f0c1b0c77",
+          "original": "54262c4217c49229662acb1d1b33839739a3c7a845ff7a2a2b2d7501e4eac1eb"
+        },
+        "THIRD-PARTY-NOTICES.TXT": {
+          "gitBlob": "0637f33f29982f5fd8fb221057ddcb5e8b3c8a83",
+          "original": "517372b1c275e975d5945188ee78578955e38c3616927cd90d7c1884028f613d"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "ade72c3537dd2cc96a1538aa659b76efe953b1c7"
+    },
+    "AArnott/Nerdbank.Streams": {
+      "commit": "c51a94a1ef129c965728b76be202edafe3f3893f",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "074d876c8b8c15dd7590c0a0130b8f917809fee4",
+          "original": "99f8056e31a2b2f39706be53611bd486b9de3f962c8f73847482a72887403cdd"
+        },
+        "NOTICE": {
+          "gitBlob": "6a4fe767c3b0874d5b442057a841e78c772e37f3",
+          "original": "99d79d9f324ea697877b58315e78d8b3cecd043bcc9e74adc74dce1851c9e9f0"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "54c9fa72456ba9ec53e282c359fe8f8bd181f722"
+    },
+    "JamesNK/Newtonsoft.Json": {
+      "commit": "4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a",
+      "notices": {
+        "LICENSE.md": {
+          "gitBlob": "dfaadbe4938e4994f3975c73701c9f9c7735a60b",
+          "original": "d7f83bbea3264a8e23d7739e44d9db1a4994b357274df6f00876eb2e623827ad"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "6f82df66b3cdf8b33cb6cb8719f0b22861f9dd0a"
+    },
+    "MessagePack-CSharp/MessagePack-CSharp": {
+      "commit": "b611da84ea0dc80dc516ac443bd540cd7f1f9d83",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "eebeb87e08d429aa4926bf7105f8a20073b7e7dd",
+          "original": "3c267c978e61b4abdf822dcdb7b70a0d34404f602a56d7cfc619acbb72da1dbc"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "a34bb4a01c68039b6d8e0d5ff19b7636d4aa68ef"
+    },
+    "TestableIO/System.IO.Abstractions": {
+      "commit": "ec68061d1cf181d50f089f979301f874885bf0be",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "64c7af08be001f0e338dcea519613da3ce6c370b",
+          "original": "9b4f46dc8e65bb14714479eb4de76b7a1e2e7f9eff7ab1eb0e9dea712f19b1ed"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "00d793b9bc3fea0ec0f398095d35269dd907fe66"
+    },
+    "Testably/Testably.Abstractions": {
+      "commit": "9b967ee024caa2d47e3ac27a23d26ea55cd20ded",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "ed9abe46d76ffab09aa9f29656bacdcc4a9eb7a1",
+          "original": "024f2e034ea52d1b47be884bda1bd9b776ceddbfb2a7cc4d49f79255c8ed483c"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "3d5616e896b7c02b42f0a214155cb3ce81714471"
+    },
+    "adamreeve/semver.net": {
+      "commit": "cbd74616bb01348f596715d6d22479106d04dda7",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "fedb8452cc63029089794c75786a1b46a4fed6cc",
+          "original": "536a6bd5a788737753071389b6da75e79dc9f10f5dadff134d92400b0c50764d"
+        }
+      },
+      "selectedBy": "license comparison at refs/tags/3.0.0",
+      "tree": "a3c38777816c6398aae84f668326e1498c27627f"
+    },
+    "dotnet/msbuild": {
+      "commit": "6e61e96acff3f3bd97740401540053cc2d49b189",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "55e3030dcb40eb191f0297f9e63714d81f7c8a9e",
+          "original": "9aebac42398b50e652a84a7b92d70e85cd1a9c8746558a743dc6cec11b8d7d3e"
+        },
+        "THIRDPARTYNOTICES.txt": {
+          "gitBlob": "982c50663a3249f5b87658c84618c9d7b5dbdcd5",
+          "original": "cf828c217178e21c3da418193a49f4f2aaabf038524f53cabb14e8f45c400b3b"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "8fe3e6780b111381bb94a974910afb54fe938a87"
+    },
+    "editorconfig/editorconfig-core-net": {
+      "commit": "b793e9b5aa015eabf821f46ee302205fb92ebbe6",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "511f321e629f0912efcca4db521b48ec28669d50",
+          "original": "08823f2bcc7995f80671cdb509c165ccc45d60ebdd7770f82ec8a192902b4c08"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "949d8c5c382149101802eba7a075cbfbefa33ce4"
+    },
+    "eiriktsarpalis/PolyType": {
+      "commit": "a887f0b4e39438bbde1713ca18acb11d81b03512",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "295eaaeab27c302a6d8e7610c770e1b3699e5e6d",
+          "original": "98f5182f6132dad17842ffc04991d43255af4befa1eb0aea291518cab36c0e70"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "2e6dc4c11934a61a7f4ba39a0eca5cc490093389"
+    },
+    "goelhardik/ignore": {
+      "commit": "f7c6f07d66d0e1043d901a2ab2f58daca1862066",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "e9f9589fbd6c25f05300bbb62ed93a1df1e3bb85",
+          "original": "cdfa38a69939d6cd5f6fd0e71fad9b051906f5aa3104f267be3054221ccfda34"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "d4a1ee7d4bc0ef6581c2ca233a334a1f4ddb649d"
+    },
+    "microsoft/vs-streamjsonrpc": {
+      "commit": "332cc170a82fa424e0b4f902ab9f9a876e827f38",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "a85aaa52a4c7b59f298c3df79e09a79177356e79",
+          "original": "119c6789d801c4745fa85fa3ffcc1028574bc49a73d5ca04e2be4da21805977d"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "02d883b472f1882952ef0be9291168727465116e"
+    },
+    "microsoft/vs-threading": {
+      "commit": "a6094b6fea9846b21867b5c18f1c2c798caa0e24",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "03c6ccf139cfacf8170595f4b557a122a72d4097",
+          "original": "492ad816c18066132e6153dbecb698d97ee54f916b24908f3346b6118bd8c4eb"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "5e604eeaa30f90b4c578be2daf84029ed0f01665"
+    },
+    "microsoft/vs-validation": {
+      "commit": "fd7027e236db97b472614237b1453022e24ef146",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "f45dcbc3aa26363c94799f13c6b399ca4863e6a2",
+          "original": "141df76637e66c7778cbeba736fa0d05baba044431e26bc46764ff2e5caea193"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "1a77924aa1eb76489daff171fd7adbe91818e095"
+    },
+    "serilog/serilog": {
+      "commit": "497f80fda4f9e8f98b9c13ba34b1f0530f8c4449",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "37ec93a14fdcd0d6e525d97c0cfa6b314eaa98d8",
+          "original": "73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "43c2e0e8dec12cb41ccea5d375df9a1f65ea6680"
+    },
+    "serilog/serilog-sinks-console": {
+      "commit": "b3cb1f042f5636161b831fa8816d70d865a5eec4",
+      "notices": {
+        "LICENSE": {
+          "gitBlob": "8dada3edaf50dbc082c9a125058f25def75e625a",
+          "original": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "bd6f5c531fca48d259959dce423aeaf5b125b020"
+    },
+    "spectreconsole/spectre.console": {
+      "commit": "bbbb5729dde27b58deee44f447a788eea46ee451",
+      "notices": {
+        "LICENSE.md": {
+          "gitBlob": "a8373c40dfe39d28621ea162b52280bf0592bbfd",
+          "original": "3b7331fb6deae7edd8e09f16173b9c61de0358c86cccd69de894ed3643d0ca91"
+        }
+      },
+      "selectedBy": "NuGet repository commit",
+      "tree": "eadd249f822099b8a78819ea603e38f2f7259385"
+    }
+  }
+}

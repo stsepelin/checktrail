@@ -6,3 +6,10 @@ self-hosted-runner:
   labels:
     - ubuntu-26.04
     - ubuntu-26.04-arm
+
+# The pinned parser predates GitHub concurrency.queue. CI preflight verifies
+# the queue value, permitted keys and physical runner groups for every Verify job.
+paths:
+  ".github/workflows/ci.yml":
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section\. expected one of "cancel-in-progress", "group"$'

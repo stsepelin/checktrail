@@ -61,6 +61,17 @@ within an individual job remain ordered. The host-validation and additional
 full-suite matrices each admit at most eight jobs; they share the account's
 twenty-runner capacity with every other job and workflow.
 
+The Gate A branch prefix `agent/ct-gate-a-*` and the post-merge branch `main`
+use GitHub Actions’ case-insensitive comparisons. A same-repository PR using
+that prefix, or a push to that branch, enters one shared workflow queue. One
+run at a time can allocate verification jobs. Its jobs share twelve slots,
+with macOS restricted to slots 10 through 12. The verifier checks that a
+complete matrix fits GitHub’s 100-pending-job limit for each slot.
+Other PR jobs use groups unique to their run, attempt and matrix row. The original matrix,
+job dependencies and required outcomes apply to both. The assignments use the
+job times from [the full main run](https://github.com/stsepelin/checktrail/actions/runs/48065192084).
+The Gate A two-producer allowance is managed separately.
+
 Full verification partitions the complete physical test-file inventory into three
 closed shards for each original OS/Node variant. `checks` owns shard zero and
 `full-suite-shards` owns shards one and two. The source and compiled test inventories
