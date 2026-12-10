@@ -152,8 +152,10 @@ With `--repository`, it also binds the record to the pins it reuses:
   its profile, image, source package and version. A child producer record must
   name the source and version of the package that owns the edge.
 
-It refuses a record produced by a different verifier revision, and `verify`
-runs the same repository check before it writes.
+The repository verifier must match the running verifier. Newly generated
+records use that verifier's identity, and `verify` runs the same repository
+check before it writes. The exact historical snapshot retains its original
+verifier identity.
 
 No independent copy of the Sources binding exists in the repository. Without
 the InRelease, ordinary validation can check that binding only for internal
@@ -256,9 +258,12 @@ variable or file, and no process in it is ptraced.
   reports these as `d_path` helper errors), names that
   may have been cut at 511 bytes, or exceeded limits. A key printed twice by
   two CPUs at once is kept once. Docker rows already written when the
-  observer is stopped are drained before the footer. `summarize` repeats the
-  count, Docker-row and container checks on the rows it actually reads, and
-  exits nonzero when they fail.
+  observer is stopped are drained before the footer. `summarize` reconciles the
+  observer and kernel counts with the retained events. It checks the exit
+  code, kernel end marker, unresolved paths, error counters, truncation,
+  hash results and Docker starts even when the footer declares success.
+  An unavailable hash leaves that inode's content unverified. A discarded
+  duplicate notification can occur in a complete capture.
 - **Control.** Before the consumer's native step, a control container from
   the pinned image runs `/usr/bin/cat /usr/lib/os-release /etc/debian_version`.
   The image must be this record's pinned image. The trace must show `cat`
@@ -267,9 +272,64 @@ variable or file, and no process in it is ptraced.
   show `/etc/debian_version`.
 
 The traced carriers are
-[consumer-trace-go-bootstrap.yml](../.github/workflows/consumer-trace-go-bootstrap.yml)
+[consumer-trace-go-bootstrap.yml](../.github/workflows/consumer-trace-go-bootstrap.yml),
+[consumer-trace-glibc-u13.yml](../.github/workflows/consumer-trace-glibc-u13.yml)
 and
-[consumer-trace-glibc-u13.yml](../.github/workflows/consumer-trace-glibc-u13.yml).
+[consumer-trace-glibc-u14.yml](../.github/workflows/consumer-trace-glibc-u14.yml).
+
+Retain both the u14 trace ZIP and the original build ZIP from the same GitHub
+run and attempt. The original build export expires after one day. Run the
+[data-only u14 intake](../scripts/producer-qualification/consumer-trace-original-build.py)
+with the untouched trace ZIP, the artifact listing and the
+original build ZIP. Use `gh run view RUN --repo stsepelin/checktrail --json
+databaseId,url,attempt,event,headSha,headBranch,workflowName,status,conclusion,jobs`
+for `--run` and `gh api repos/stsepelin/checktrail/actions/runs/RUN` for
+`--run-api`. For `--repository` use a clean worktree checked out at the run's
+exact SHA, and provide the workflow file at that head. `--help` lists the required paths. The intake
+checks both transport identities and original repository ownership before
+replaying the inner C build export. It joins the native build container from
+the C receipt to the trace's container name and cgroups, and checks both
+observer source blobs against the Git objects at the run head.
+
+For private replay, retain
+`trace.zip`, `original.zip`, `run.json`, `run-api.json` and `artifacts.json`
+in the same directory. For a rerun, save the metadata for the exact attempt
+using `gh run view --attempt N` and the Actions `runs/RUN/attempts/N` endpoint.
+Pass that directory as `--u14-intake` to the GCC verifier. If the record lives
+at a later revision, pass the clean checkout of the run head as `--u14-source`.
+Run the verifier from its own revision. The capture workflow, observer and BPF
+program are checked against the Git objects from the capture head. This
+includes the observer shipped at `ea901cb1`.
+The u14 carrier provisions the Linux/amd64 Engine from the SHA-256-pinned
+Docker CE 28.0.4 Noble package before attaching the observer on Ubuntu 26.04.
+Docker's signed Noble index supplies that exact package. The stock CLI and
+containerd stay installed. The temporary daemon uses the system socket, a fresh
+overlay2 data root and separate containerd namespaces. Setup checks the live
+server build, Engine component and builtin seccomp metadata. The native
+controller repeats its original runtime checks and syscall probes. After the
+uploads, cleanup checks the restored stock daemon identity and version.
+The older workflow at `ea901cb1` remains eligible for offline replay under
+its original step contract.
+
+Private verification
+replays both ZIPs, requires successful calibration before the native step, and
+compares the rebuilt observation with the submitted one. Public
+`check-record --repository` reports the private check as unavailable until
+the corresponding bundle is supplied.
+
+The original command receipt proves that `dpkg-buildpackage -b -us -uc --jobs=4`
+succeeded. The installed manifest is checked against the GCC transaction pins.
+The trace identifies permitted opens, executions and package-manager writes
+in that container. A u14 row sets `containerTraceComplete` only when the
+bound container opened an authenticated GCC member and its member
+observations passed the size, digest and write checks. An empty cgroup,
+an unrelated process or a package-manager write alone supplies no member-use
+evidence. Dependency setup runs there before the original command.
+The observer deduplicates events across both phases and records no command
+ancestry, read completion, linker selection or symlink traversal. The record
+retains these container observations and leaves command-specific consumption
+and package exclusions open.
+
 Each runs its original carrier's steps unchanged, timeouts included, and a
 test compares the two step lists. The observer steps add 13 declared
 minutes, so a carrier that used every declared minute would reach the
@@ -277,6 +337,15 @@ minutes, so a carrier that used every declared minute would reach the
 the original runs took 23 minutes (Go C-root) and 59 minutes (u13 GLIBC).
 [consumer-trace-calibration.yml](../.github/workflows/consumer-trace-calibration.yml)
 runs only the observer and the control container, with no compiler.
+
+The u14 carrier prepares the original glibc build and retains its trace and
+producer archive. Qualifying that trace for the attestation requires binding
+the observer and recipe inputs to the retained run. Package selection also
+needs evidence for any relevant symlink hops beyond the traced regular files.
+
+The [u14 receipt and signed-package reconciliation](measurements/gcc12-glibc-u14-reconciliation-2026-12-10.md)
+records which native jobs and trace archives were available, which package
+members and original notices replayed, and what still requires a u14 observation.
 
 `summarize` reduces a finished trace to one set per container: the programs
 it executed, the `/usr` files it opened with read access or for execution,
@@ -328,7 +397,7 @@ record:
   (`MEMBER_LISTING_SHA256`, generated by `verify --print-member-listings`),
   so a record cannot drop a member to hide an open.
 - A consumer's filesystem is the image's gcc-12 packages plus that
-  consumer's transaction packages. Every opened or executed file of the
+  consumer's transaction packages. In the legacy carriers, every opened or executed file of the
   traced run, in every container except the observer's control container,
   that is a member file of a package in that filesystem becomes a consumed
   file of that consumer (`traced-opened` or `traced-executed`). Directory

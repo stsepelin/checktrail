@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { execFile, spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { test } from "node:test";
@@ -15,6 +17,7 @@ const observer = "scripts/producer-qualification/consumer-trace.py";
 
 type Step = {
   name?: string;
+  id?: string;
   uses?: string;
   run?: string;
   if?: string;
@@ -61,6 +64,15 @@ const traced = [
     delivered: "Prepare the exact original GLIBC inputs without compilation",
     native: "Observe the original four-hour GLIBC profile and physical outputs",
   },
+  {
+    trace: "consumer-trace-glibc-u14.yml",
+    traceJob: "glibc-u14-consumer-trace",
+    original: "upstream-glibc.yml",
+    originalJob: "original-glibc-observation",
+    branch: "pr/consumer-trace/glibc-u14-*",
+    delivered: "Prepare the exact original GLIBC inputs without compilation",
+    native: "Observe the original four-hour GLIBC profile and physical outputs",
+  },
 ];
 const observerSteps = {
   start: "Attach the host exec and open observer before any consumer container",
@@ -86,7 +98,7 @@ test(
       { cwd: root, timeout: 60000, maxBuffer: 65536 },
     );
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Ran 63 tests/u);
+    assert.match(result.stderr, /Ran 70 tests/u);
     assert.match(result.stderr, /\nOK\s*$/u);
   },
 );
@@ -135,7 +147,47 @@ for (const row of traced)
     assert.deepEqual(job.env, original.env);
 
     const names = Object.values(observerSteps);
-    const carrier = job.steps.filter((step) => !names.includes(step.name!));
+    const u14 = row.traceJob === "glibc-u14-consumer-trace";
+    const engineSteps = [
+      "Provision the qualified GLIBC Docker Engine",
+      "Restore the stock Docker Engine",
+    ];
+    const carrierSteps = u14
+      ? job.steps.filter((s) => !engineSteps.includes(s.name!))
+      : job.steps;
+    if (u14) {
+      const script = "scripts/producer-qualification/u14-docker-engine.sh";
+      const digest = createHash("sha256")
+        .update(await readFile(path.join(root, script)))
+        .digest("hex");
+      const setup = job.steps.filter((s) => engineSteps.includes(s.name!));
+      assert.deepEqual(
+        setup.map((s) => s.name),
+        engineSteps,
+      );
+      assert.equal(setup[0]!.id, "u14_engine");
+      assert.equal(setup[0]!.if, undefined);
+      assert.equal(
+        setup[1]!.if,
+        "always() && steps.u14_engine.outputs.owned == 'true'",
+      );
+      assert.deepEqual(
+        setup.map((s) => s["timeout-minutes"]),
+        [5, 3],
+      );
+      for (const [i, verb] of ["prepare", "restore"].entries())
+        assert.equal(
+          setup[i]!.run!.trim(),
+          `echo '${digest}  ${script}' | sha256sum --check\nbash ${script} ${verb}`,
+        );
+      assert.equal(
+        job.steps[job.steps.indexOf(setup[0]!) + 1]!.name,
+        observerSteps.start,
+      );
+      assert.equal(job.steps.at(-2)!.name, observerSteps.upload);
+      assert.equal(job.steps.at(-1), setup[1]);
+    }
+    const carrier = carrierSteps.filter((step) => !names.includes(step.name!));
     const inserted = job.steps.filter((step) => names.includes(step.name!));
     assert.deepEqual(
       inserted.map((step) => step.name),
@@ -151,27 +203,24 @@ for (const row of traced)
     );
     assert.equal(insertedMinutes, 13);
     const at = (name: string) =>
-      job.steps.findIndex((step) => step.name === name);
-    const firstCarrierRun = job.steps.findIndex(
+      carrierSteps.findIndex((step) => step.name === name);
+    const firstCarrierRun = carrierSteps.findIndex(
       (step) => step.run && !names.includes(step.name!),
     );
     assert.equal(at(observerSteps.start), firstCarrierRun - 1);
     assert.ok(at(observerSteps.control) > at(row.delivered));
     assert.equal(at(observerSteps.control), at(row.native) - 1);
     assert.equal(at(observerSteps.stop), at(row.native) + 1);
-    assert.equal(at(observerSteps.upload), job.steps.length - 1);
+    assert.equal(at(observerSteps.upload), carrierSteps.length - 1);
 
-    const step = (name: string) => job.steps[at(name)]!;
+    const step = (name: string) => carrierSteps[at(name)]!;
     assert.equal(
       step(observerSteps.start).run,
       `sudo python3 -I -S -B ${observer} start --operator-trust-execution --output "$RUNNER_TEMP/consumer-trace"`,
     );
-    const control = step(observerSteps.control).run!;
-    assert.ok(control.includes(`--image ${image}`));
-    assert.ok(
-      control.includes(
-        "--record scripts/producer-qualification/gcc12-publisher-attestation.v1.json",
-      ),
+    assert.equal(
+      step(observerSteps.control).run,
+      `sudo python3 -I -S -B ${observer} control --operator-trust-execution --output "$RUNNER_TEMP/consumer-trace" --image ${image} --record scripts/producer-qualification/gcc12-publisher-attestation.v1.json`,
     );
     assert.equal(step(observerSteps.control).if, undefined);
     const stop = step(observerSteps.stop);
@@ -200,6 +249,98 @@ for (const row of traced)
           "a carrier step mentions the observer",
         );
   });
+
+const u14Steps = async () =>
+  (await workflow("consumer-trace-glibc-u14.yml")).jobs[
+    "glibc-u14-consumer-trace"
+  ]!.steps;
+
+test("u14 retains the raw trace and summary under the run and attempt identity for seven days", async () => {
+  const upload = (await u14Steps()).find(
+    (step) => step.name === observerSteps.upload,
+  )!.with!;
+  assert.equal(
+    upload.name,
+    "consumer-trace-glibc-u14-${{ github.run_id }}-${{ github.run_attempt }}",
+  );
+  assert.equal(upload["retention-days"], 7);
+  assert.ok(typeof upload.path === "string");
+  assert.deepEqual(upload.path.trim().split("\n").sort(), [
+    "${{ runner.temp }}/consumer-trace-summary.json",
+    "${{ runner.temp }}/consumer-trace/",
+  ]);
+});
+
+test(
+  "u14 runs stop and summary in order and fails if either command fails",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const stop = (await u14Steps()).find(
+      (step) => step.name === observerSteps.stop,
+    )!;
+    assert.equal(stop.shell, "bash");
+    assert.ok(stop.run);
+    // Exercise the workflow's Bash options and redirection with synthetic commands.
+    const commands = `
+      sudo() { "$@"; }
+      python3() {
+        printf '%s\\n' "$5" >&2
+        case "$5" in
+          stop) return "$STOP_STATUS" ;;
+          summarize) echo "synthetic summary"; return "$SUMMARY_STATUS" ;;
+          *) return 127 ;;
+        esac
+      }
+    `;
+    for (const stopStatus of [0, 17]) {
+      for (const summaryStatus of [0, 23]) {
+        await t.test(
+          `stop=${stopStatus}, summary=${summaryStatus}`,
+          async (t) => {
+            const dir = await mkdtemp(path.join(tmpdir(), "u14-trace-"));
+            t.after(() => rm(dir, { recursive: true, force: true }));
+            const result = spawnSync(
+              "/bin/bash",
+              [
+                "--noprofile",
+                "--norc",
+                "-eo",
+                "pipefail",
+                "-c",
+                commands + stop.run,
+              ],
+              {
+                cwd: dir,
+                encoding: "utf8",
+                timeout: 5000,
+                env: {
+                  PATH: dir,
+                  RUNNER_TEMP: dir,
+                  STOP_STATUS: String(stopStatus),
+                  SUMMARY_STATUS: String(summaryStatus),
+                },
+              },
+            );
+            assert.ifError(result.error);
+            assert.equal(result.signal, null);
+            assert.equal(result.stderr, "stop\nsummarize\n");
+            assert.equal(
+              await readFile(
+                path.join(dir, "consumer-trace-summary.json"),
+                "utf8",
+              ),
+              "synthetic summary\n",
+            );
+            assert.equal(
+              result.status === 0,
+              stopStatus === 0 && summaryStatus === 0,
+            );
+          },
+        );
+      }
+    }
+  },
+);
 
 test("Consumer trace calibration runs the same observer steps around the control container only", async () => {
   const calibration = (await workflow("consumer-trace-calibration.yml")).jobs[

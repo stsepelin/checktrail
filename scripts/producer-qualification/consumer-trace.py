@@ -671,27 +671,97 @@ def control(arguments):
     return 0
 
 
-def summarize(rows):
-    """Reduce a finished trace to one set of opens and execs per container.
+def footer_problems(footer):
+    """Check the v1 termination record even if its producer declared success."""
+    if type(footer) is not dict:
+        return ['missing trace footer']
+    declared = footer.get('incompleteReasons')
+    if type(declared) is not list or not all(type(message) is str and message for message in declared):
+        return ['malformed footer incompleteReasons']
+    reasons = list(declared)
+    if type(footer.get('complete')) is not bool or footer['complete'] != (not declared):
+        reasons.append('footer completion flag contradicts its reasons')
+    if footer.get('kind') != 'footer':
+        reasons.append('missing trace footer')
+    if type(footer.get('bpftraceExitCode')) is not int or footer['bpftraceExitCode'] != 0:
+        reasons.append('unsuccessful bpftrace exit')
+    counts = footer.get('counts')
+    errors = ('lostEvents', 'helperErrors', 'unparsed', 'unexpectedTypes', 'truncatedNames')
+    fields = {'opens', 'execs', 'cgroups', 'dockerEvents', 'hashed', 'hashUnavailable', 'duplicates', *errors}
+    if type(counts) is not dict or set(counts) != fields or not all(type(v) is int and v >= 0 for v in counts.values()):
+        reasons.append('missing or malformed observer counters')
+    else:
+        reasons.extend('%s: %d' % (key, counts[key]) for key in errors if counts[key])
+        if counts['dockerEvents'] > LIMITS['dockerEvents']:
+            reasons.append('docker event limit exceeded')
+        if sum(counts[key] for key in ('dockerEvents', 'opens', 'execs', 'cgroups')) > LIMITS['events']:
+            reasons.append('event limit exceeded')
+    kernel = footer.get('kernelCounts')
+    if (type(kernel) is not dict or kernel.get('kind') != 'end' or kernel.get('unresolvedPaths') is not False or
+            not all(type(kernel.get(k)) is int and kernel[k] >= 0 for k in ('opens', 'execs', 'scopes'))):
+        reasons.append('missing, unresolved or malformed kernel end counters')
+    elif type(counts) is dict:
+        for name, end in (('opens', 'opens'), ('execs', 'execs'), ('cgroups', 'scopes')):
+            if counts.get(name) != kernel[end]:
+                reasons.append('observer %s differs from kernel %s' % (name, end))
+    return reasons
 
-    The summary is complete only when the trace's footer says so and the
-    rows actually retained reproduce the kernel's distinct counts and every
-    started container's cgroup."""
+
+def summarize(rows):
+    """Reconcile the raw footer, retained event identities and Docker starts."""
     footer = rows[-1]
     require(footer.get('kind') == 'footer', 'trace has no footer')
-    reasons = list(footer.get('incompleteReasons') or [])
+    reasons = footer_problems(footer)
+    counts = footer.get('counts') if type(footer.get('counts')) is dict else {}
     keys = {'open': set(), 'exec': set(), 'cgroup': set()}
+    hashed, unavailable = {}, set()
+    unavailable_rows = docker_rows = 0
+    repeated = bad_name = False
     for row in rows[1:-1]:
-        if row.get('kind') in keys:
-            keys[row['kind']].add(event_key(row))
-    kernel = footer.get('kernelCounts') or {}
-    for kind, name in (('open', 'opens'), ('exec', 'execs'), ('cgroup', 'scopes')):
-        if kernel.get(name) != len(keys[kind]):
-            reasons.append('retained %d distinct %s rows, kernel recorded %r' % (len(keys[kind]), kind, kernel.get(name)))
-    docker_rows = sum(1 for row in rows if row['kind'] == 'container')
-    if docker_rows != (footer.get('counts') or {}).get('dockerEvents'):
-        reasons.append('retained %d Docker rows, the observer received %r' % (
-            docker_rows, (footer.get('counts') or {}).get('dockerEvents')))
+        kind = row.get('kind')
+        if kind == 'container':
+            docker_rows += 1
+            continue
+        require(kind in keys, 'unknown or misplaced trace row: %r' % kind)
+        key = event_key(row)
+        repeated = repeated or key in keys[kind]
+        keys[kind].add(key)
+        if kind == 'cgroup':
+            require(row['containerId'] == container_id(row['path']), 'cgroup container differs from its path')
+            continue
+        name, flag = ('path', 'pathTruncated') if kind == 'open' else ('invoked', 'nameTruncated')
+        bad_name = bad_name or row.get(flag) is not False or truncated(row[name])
+        if kind == 'open' and row['access'] != 'write':
+            identity = (row['cgroup'], row['file']['dev'], row['file']['ino'])
+            content = row.get('content')
+            require(type(content) is dict, 'readable open lacks a content result')
+            if 'sha256' in content:
+                require(type(content.get('bytes')) is int and content['bytes'] >= 0 and
+                        type(content['sha256']) is str and re.fullmatch(r'[0-9a-f]{64}', content['sha256']),
+                        'malformed observed file size or digest')
+                pin = (content['bytes'], content['sha256'])
+                require(hashed.setdefault(identity, pin) == pin, 'cached inode has contradictory content')
+            elif type(content.get('unavailable')) is str and content['unavailable']:
+                require(identity not in hashed, 'cached inode lost its observed content')
+                unavailable.add(identity)
+                unavailable_rows += 1
+            else:
+                raise Refused('readable open lacks a hash or an unavailable reason')
+    if repeated:
+        reasons.append('duplicate retained event identity')
+    if bad_name:
+        reasons.append('retained trace has a truncated or unverified name')
+    for kind, name in (('open', 'opens'), ('exec', 'execs'), ('cgroup', 'cgroups')):
+        if counts.get(name) != len(keys[kind]):
+            reasons.append('retained %d distinct %s rows, observer recorded %r' % (len(keys[kind]), kind, counts.get(name)))
+    if docker_rows != counts.get('dockerEvents'):
+        reasons.append('retained %d Docker rows, the observer received %r' % (docker_rows, counts.get('dockerEvents')))
+    if counts.get('hashed') != len(hashed):
+        reasons.append('hash count differs from the distinct hashed inodes')
+    # A refused hash may be cached, or retried on later opens of the same inode.
+    failures = counts.get('hashUnavailable')
+    if type(failures) is not int or not len(unavailable) <= failures <= unavailable_rows:
+        reasons.append('unavailable hash count differs from retained opens')
     names, started = {}, set()
     for row in rows:
         if row['kind'] == 'container' and row.get('containerId'):
@@ -918,9 +988,11 @@ def bind(arguments):
     rows = read_trace(artifact / 'consumer-trace/trace.jsonl')
     summary = summarize(rows)
     uploaded = json.loads((artifact / 'consumer-trace-summary.json').read_text())
-    require(uploaded == summary, 'the uploaded summary differs from the summary of the uploaded trace')
+    require(uploaded.get('complete') is summary['complete'] and uploaded == summary, 'the uploaded summary differs from the summary of the uploaded trace')
     footer = json.loads((artifact / 'consumer-trace/footer.json').read_text())
-    require(footer == rows[-1], 'footer.json differs from the trace footer')
+    # JSON booleans and numeric counters must retain their types across copies.
+    require(json.dumps(footer, sort_keys=True) == json.dumps(rows[-1], sort_keys=True),
+            'footer.json differs from the trace footer')
     record = json.loads(Path(arguments.record).read_text())
     recorded_control = json.loads((artifact / 'consumer-trace/control.json').read_text())
     control_result = check_control(rows, recorded_control['container'], *control_pins(record))

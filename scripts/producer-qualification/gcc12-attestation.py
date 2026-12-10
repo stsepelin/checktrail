@@ -27,6 +27,7 @@ import lzma
 import os
 from pathlib import Path, PurePosixPath
 import re
+import runpy
 import struct
 import subprocess
 import sys
@@ -989,6 +990,9 @@ TRACE_RESOLVES = ('headers-read', 'linked-objects', 'driver-subprograms', 'execu
                   'compile-and-link-tools', 'linker-selection')
 # The carrier that runs each consumer's original recipe under the observer.
 TRACE_CARRIERS = {
+    'glibc-2.36-9+deb12u14-debian-build': {'workflowFile': '.github/workflows/consumer-trace-glibc-u14.yml', 'job': 'glibc-u14-consumer-trace',
+                                           'workflowName': 'u14 GLIBC consumer exec and open trace',
+                                           'nativeStep': 'Observe the original four-hour GLIBC profile and physical outputs'},
     'go-c-root-bootstrap': {'workflowFile': '.github/workflows/consumer-trace-go-bootstrap.yml', 'job': 'go-bootstrap-consumer-trace',
                             'workflowName': 'Go C-root consumer exec and open trace',
                             'nativeStep': 'Observe the closed original source chain within its startup window'},
@@ -1081,21 +1085,22 @@ def observed_identity(entries):
     return seen.pop() if len(seen) == 1 else None
 
 
-def trace_consumption(observation, index):
+def trace_consumption(observation, index, build_container=None):
     """gcc-12 member files a traced consumer run opened or executed, and the
     files of other packages the toolchain opened or executed.
 
     ``index`` maps a physical path in the consumer's filesystem to its package,
-    listed path and authenticated member identity. Every container of the run
-    counts except the observer's control container. A trace row is a permitted
-    open, so this can only over-include."""
+    listed path and authenticated member identity. An independently bound
+    build container limits consideration to that container. Legacy observations
+    cover all containers except calibration. A trace row is a permitted open,
+    so this can only over-include."""
     control = observation['control']['container']
     written = {}
     for row in observation['writes']:
         written.setdefault((row['container'], row['file']['dev'], row['file']['ino']), []).append(row)
     files, executions, problems, children = {}, {}, [], {}
     for container in observation['summary']['containers']:
-        if container['container'] == control:
+        if container['container'] == control or (build_container is not None and container['container'] != build_container):
             continue
         toolchain = toolchain_programs(container, index)
         for entry in container['opened']:
@@ -1214,11 +1219,152 @@ def workflow_at_head(head, path, objects):
     require(False, 'The workflow objects end before the file')
 
 
-def traced_consumer_row(consumer, relative, raw, packages):
+HISTORICAL_ATTESTATION_SHA256 = 'cc78ec81834f96aafdf5e314a637b671429a3f564a85aab82ad2223146250b78'
+U14_CONSUMER = 'glibc-2.36-9+deb12u14-debian-build'
+U14_WORKFLOW_SHA256 = '3dd6d9b74370fada8b791ab6085645ec8355ef67a5c32e01bbcb47b8c82b744d'  # original ea901cb1 capture
+U14_PROVISIONED_WORKFLOW_SHA256 = '0fbb7efe7ad1f907fff518f095ed075101172c1a4b796c09b9077c0214b8c48c'
+U14_OBSERVER_FILES = {
+    'observer': ('scripts/producer-qualification/consumer-trace.py', (
+        '228e80a3aa149ab475402246d4a36517c0670bcc02a2f75f08a5cf0f790897ba',  # ea901cb1 capture
+        'd58e64b069c232c2629eff30bdf803de6279525bc8853dd6784984ba0aab3bbe',  # same capture with stricter offline summary
+    )),
+    'program': ('scripts/producer-qualification/consumer-trace.bt', ('d995ccf364a18e487ad65bd73ce402fb174611f51872cd783b3dc58bba6125f8',)),
+}
+
+
+def successful_u14_steps(run):
+    phases = ('Calibrate the observer with a control container from the pinned image',
+              TRACE_CARRIERS[U14_CONSUMER]['nativeStep'])
+    if run['workflowFileSha256AtRun'] == U14_PROVISIONED_WORKFLOW_SHA256:
+        phases = ('Provision the qualified GLIBC Docker Engine', *phases, 'Restore the stock Docker Engine')
+    return [(step['name'], step['conclusion']) for step in run['steps'] if step['name'] in phases] == [
+        (phase, 'success') for phase in phases]
+
+
+def pinned_u14_control(control):
+    return (control.get('executed') == '/usr/bin/cat' and control.get('data', {}).get('path') == '/usr/lib/os-release' and
+            control.get('interpreterSha256') == '593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4' and
+            control.get('librarySha256') == 'bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835')
+
+
+def unique_native_groups(native, containers):
+    groups = native['cgroups']
+    return (bool(groups) and all(type(group) is int and group > 0 for group in groups) and
+            len(set(groups)) == len(groups) and not any(set(groups).intersection(row['cgroups'])
+            for row in containers if row['container'] != native['container']))
+
+
+def replay_u14_bundle(directory, repository):
+    if directory is None:
+        return None
+    intake = runpy.run_path(str(Path(__file__).with_name('consumer-trace-original-build.py')))
+    try:
+        return intake['replay_bundle'](directory, repository)
+    except (ValueError, RuntimeError, KeyError, TypeError, OSError, subprocess.SubprocessError,
+            intake['TRACE']['Refused'], intake['zipfile'].BadZipFile) as error:
+        raise Refused('u14 intake refused: ' + str(error)) from error
+
+
+def u14_build_container(observation, original_receipt, *, public_only=False):
+    run = observation['run']
+    require(run['workflowFileSha256AtRun'] in (U14_WORKFLOW_SHA256, U14_PROVISIONED_WORKFLOW_SHA256) and
+            (run.get('event') == 'workflow_dispatch' or
+             (run.get('event') == 'push' and re.fullmatch(r'pr/consumer-trace/glibc-u14-[^/]*', run['headBranch']))) and
+            run.get('jobConclusion') == 'success' and
+            observation.get('repository') == {'id': 1379231839, 'fullName': 'stsepelin/checktrail'},
+            'u14 trace did not run the reviewed Checktrail workflow')
+    require(successful_u14_steps(run) and pinned_u14_control(observation['control']),
+            'u14 trace lacks successful pinned calibration before the native build')
+    # Public replay can check internal counter consistency. Private replay also
+    # reconciles those counters with the retained raw events before reaching here.
+    reader = runpy.run_path(str(Path(__file__).with_name('consumer-trace.py')))
+    reasons = reader['footer_problems'](observation['footer'])
+    require(not reasons, 'u14 trace footer is incomplete: ' + ', '.join(reasons))
+    build = observation.get('originalBuild')
+    require(type(build) is dict and build.get('sourceHead') == run['headSha'] and
+            build.get('replayState') == 'retained-original-glibc-observation-replayed' and
+            type(build.get('originalCommandExitCode')) is int and build['originalCommandExitCode'] == 0,
+            'u14 trace has no replayed original build from its exact head')
+    for key in ('innerArchive', 'startup', 'receipt', 'installedPackageIdentities'):
+        pin = build.get(key)
+        require(type(pin) is dict and set(pin) == {'bytes', 'sha256'} and type(pin['bytes']) is int and
+                pin['bytes'] > 0 and type(pin['sha256']) is str and re.fullmatch(r'[0-9a-f]{64}', pin['sha256']),
+                'u14 original build has no physical %s identity' % key)
+    require(build.get('installedGccTransaction') == sorted(GLIBC_TRANSACTION_GCC12),
+            'u14 original build transaction differs from its pinned GCC package set')
+    original = build['artifact']
+    require(type(original.get('id')) is int and original['id'] > 0 and original['id'] != observation['artifact']['id'] and
+            original['name'] == 'original-glibc-%d-%d' % (run['runId'], run['runAttempt']) and
+            type(original.get('bytes')) is int and original['bytes'] > 0 and
+            re.fullmatch(r'sha256:[0-9a-f]{64}', original.get('githubDigest', '')) and
+            original['githubDigest'] == 'sha256:' + original['sha256'],
+            'u14 original build artifact identity differs from its trace attempt')
+    def timestamp(value):
+        require(type(value) is str and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', value),
+                'u14 original build has a non-UTC upload or job timestamp')
+        return datetime.datetime.fromisoformat(value[:-1] + '+00:00')
+
+    require(timestamp(run['jobStartedAt']) <= timestamp(original['recordedCreatedAt']) <= timestamp(run['jobCompletedAt']),
+            'u14 original build upload is outside its trace job')
+    for key, (path, approved_digests) in U14_OBSERVER_FILES.items():
+        proved = build['observerFiles'][key]
+        proved_bytes = workflow_at_head(run['headSha'], path, proved.get('gitObjects'))
+        pin = dict(identity(proved_bytes), path=path)
+        require(pin == {key: value for key, value in proved.items() if key != 'gitObjects'} and
+                pin == observation['header']['host'].get(key) and pin['sha256'] in approved_digests,
+                'u14 %s differs from the reviewed trace observer source' % key)
+    container = build['container']
+    container_id, name = container.get('id'), container.get('name')
+    require(type(container_id) is str and re.fullmatch(r'[0-9a-f]{64}', container_id) and
+            container_id != observation['control']['container'] and type(name) is str and
+            re.fullmatch(r'checktrail-producer-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', name),
+            'u14 original build container has an invalid identity')
+    if not public_only or original_receipt is not None:
+        require(original_receipt is not None, 'u14 trace needs both original archives and attempt metadata')
+        replayed, receipt = original_receipt
+        require(json.dumps(replayed, sort_keys=True) == json.dumps(observation, sort_keys=True),
+                'u14 observation differs from the replay of the retained attempt')
+        check_u14_original_receipt(build, receipt)
+    observed = [row for row in observation['summary']['containers'] if row['container'] == container_id]
+    require(len(observed) == 1 and observed[0]['name'] == name and observed[0]['cgroups'],
+            'u14 trace does not cover the original build container')
+    require(unique_native_groups(observed[0], observation['summary']['containers']), 'u14 native cgroup identity is ambiguous')
+    return container_id
+
+
+def check_u14_original_receipt(build, original_receipt):
+    require(type(original_receipt) is bytes and identity(original_receipt) == build['receipt'],
+            'u14 trace needs the retained digest-checked original build receipt')
+    receipt = json.loads(original_receipt)
+    command = receipt.get('originalBuild') if type(receipt) is dict else None
+    require(type(command) is dict and type(command.get('schemaVersion')) is int and
+            type(command.get('exitCode')) is int and type(command.get('wrapperExitCode')) is int and
+            command.get('invoked') is True, 'u14 original receipt did not record the successful original build')
+    require(type(receipt.get('schemaVersion')) is int and receipt['schemaVersion'] == 3 and
+            receipt.get('profile') == 'original-debian-glibc-2.36-9+deb12u14-build-v1' and
+            receipt.get('sourceVersion') == '2.36-9+deb12u14' and
+            receipt.get('state') == 'original-command-completed-qualification-incomplete' and
+            receipt.get('buildExecuted') is True and receipt.get('originalExecutionInvoked') is True and
+            receipt.get('originalBuild') == {'schemaVersion': 1, 'command': ['dpkg-buildpackage', '-b', '-us', '-uc', '--jobs=4'],
+                                           'invoked': True, 'exitCode': 0, 'wrapperExitCode': 0},
+            'u14 original receipt did not record the successful original build')
+    require(receipt.get('installedPackageIdentities') == build['installedPackageIdentities'],
+            'u14 trace package manifest differs from the original build receipt')
+    samples = receipt.get('quiescentResourceSamples')
+    require(type(samples) is list and all(type(row) is dict and type(row.get('nativeStarted')) is bool and
+                                         type(row.get('name')) is str and (row.get('id') is None or type(row['id']) is str)
+                                         for row in samples),
+            'u14 original receipt lacks typed quiescent build samples')
+    owners = {(row['id'], row['name']) for row in samples if row['nativeStarted'] and row.get('id') is not None}
+    require(len(owners) == 1, 'u14 original receipt lacks a unique native build container')
+    require(build['container'] == dict(zip(('id', 'name'), next(iter(owners)))),
+            'u14 trace container differs from the native receipt owner')
+
+
+def traced_consumer_row(consumer, relative, raw, packages, original_receipt=None, *, public_only=False):
     observation = json.loads(raw)
     require(observation.get('profile') == TRACE_OBSERVATION_PROFILE and observation.get('consumer') == consumer['id'],
             'Trace observation is not a %s observation of %s' % (TRACE_OBSERVATION_PROFILE, consumer['id']))
-    files, executions, problems, child_files = trace_consumption(observation, consumer_index(packages, consumer.get('transactionPackages', [])))
     run = observation['run']
     carrier = TRACE_CARRIERS.get(consumer['id'])
     require(carrier is not None and run['workflowFile'] == carrier['workflowFile'] and run['jobName'] == carrier['job']
@@ -1227,6 +1373,9 @@ def traced_consumer_row(consumer, relative, raw, packages):
     # The carrier's workflow is the file at the run's exact head, not a copy named after it.
     require(sha256(workflow_at_head(run['headSha'], run['workflowFile'], run.get('workflowFileObjectsAtRun'))) == run['workflowFileSha256AtRun'],
             'Trace of %s records a workflow digest other than that of %s at its run head' % (consumer['id'], run['workflowFile']))
+    build_container = u14_build_container(observation, original_receipt, public_only=public_only) if consumer['id'] == U14_CONSUMER else None
+    files, executions, problems, child_files = trace_consumption(
+        observation, consumer_index(packages, consumer.get('transactionPackages', [])), build_container)
     native = [step for step in run['steps'] if step['name'] == carrier['nativeStep']]
     native_ok = len(native) == 1 and native[0]['conclusion'] == 'success'
     # Evidence that the recipe ran: a GCC 12 program executed outside the control container.
@@ -1239,7 +1388,22 @@ def traced_consumer_row(consumer, relative, raw, packages):
     invocations = sorted({name for row in executions for name in row['invoked']
                           if name != row['path'] and name not in consumer['entryPoints']})
     keys = [key for key, _ in consumer['unresolved'] if key in TRACE_RESOLVES]
-    return {'consumer': consumer['id'], 'observation': dict(identity(raw), path=relative),
+    scope = {}
+    if build_container is not None:
+        require(native_ok and footer.get('complete') is True and not footer.get('incompleteReasons') and
+                observation['complete'] is True and observation['summary']['complete'] is True and
+                not observation['summary'].get('incompleteReasons'), 'u14 observer or native run is incomplete')
+        # This observer folds events across the whole container lifetime. apt's
+        # maintainer scripts can invoke the same tools as dpkg-buildpackage.
+        scope = {'nativeContainer': observation['originalBuild']['container'],
+                 'containerTraceComplete': bool(files) and not problems,
+                 'commandPhaseAttributed': False, 'unresolvedContainerInvocations': invocations,
+                 'packageManagerWrites': [row for row in observation['writes']
+                                          if row['container'] == build_container and row['opener'] == DPKG],
+                 'installedGccTransaction': observation['originalBuild']['installedGccTransaction']}
+        complete = False
+        invocations = []
+    return {**scope, 'consumer': consumer['id'], 'observation': dict(identity(raw), path=relative),
             'run': {key: run[key] for key in ('runId', 'runUrl', 'runAttempt', 'headSha', 'workflowFile', 'jobName', 'conclusion')},
             'nativeStepSucceeded': native_ok, 'complete': complete, 'controlContainer': observation['control']['container'],
             'tracedFiles': files, 'tracedExecutions': executions, 'childFiles': child_files, 'problems': problems,
@@ -1632,6 +1796,11 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
     for trace in traces:
         require(trace['consumer'] in by_id and [t['consumer'] for t in traces].count(trace['consumer']) == 1,
                 'Consumer trace names an unknown or repeated consumer: ' + str(trace.get('consumer')))
+        if trace['consumer'] == U14_CONSUMER:
+            require(trace['complete'] is False and trace.get('commandPhaseAttributed') is False,
+                    'Whole-container u14 observations cannot establish command-phase consumption')
+            require(trace.get('containerTraceComplete') is (bool(trace['tracedFiles']) and not trace['problems']),
+                    'u14 container member evidence differs from its observed authenticated files')
         expected_keys = [key for key, _ in by_id[trace['consumer']]['unresolved'] if key in TRACE_RESOLVES]
         require(trace['resolves'] == (expected_keys if trace['complete'] is True and not trace['problems'] else []),
                 'Trace of %s resolves inputs its completeness and problems do not support' % trace['consumer'])
@@ -2155,12 +2324,16 @@ def verify(arguments):
     shells = [{'package': name, 'installedInImage': name in image_gcc, 'memberFiles': value['memberFiles']}
               for name, value in sorted(authenticated.items())]
     traces = []
+    original_receipt = replay_u14_bundle(arguments.u14_intake, arguments.u14_source or arguments.repository)
     for spec in arguments.consumer_trace:
         consumer_id, _, relative = spec.partition('=')
         matches = [row for row in CONSUMERS if row['id'] == consumer_id]
         require(len(matches) == 1 and relative and consumer_id not in [row['consumer'] for row in traces],
                 'A consumer trace names an unknown or repeated consumer: ' + consumer_id)
-        traces.append(traced_consumer_row(matches[0], relative, (Path(arguments.repository) / relative).read_bytes(), shells))
+        trace = traced_consumer_row(matches[0], relative, (Path(arguments.repository) / relative).read_bytes(), shells, original_receipt)
+        traces.append(trace)
+        if consumer_id == U14_CONSUMER:
+            next(row for row in consumers if row['id'] == consumer_id)['runRetained'] = True
     for trace in traces:
         if not trace['complete']:
             # A trace that does not count stays in the record as a diagnostic only.
@@ -2326,7 +2499,7 @@ def verify(arguments):
     record['a04Closed'] = not unresolved and all(v['state'] == 'verified' for v in requirements.values())
     record['classificationAttained'] = record['a04Closed']
     check_record(record)
-    cross_check(record, arguments.repository)
+    cross_check(record, arguments.repository, original_receipt)
     output = Path(arguments.record)
     with open(output, 'x') as handle:
         json.dump(record, handle, indent=2)
@@ -2367,11 +2540,13 @@ def check_against_in_release(record, raw):
     return True
 
 
-def cross_check(record, root):
+def cross_check(record, root, original_receipt=None, *, public_only=False):
     """Bind the record to the repository records it reuses, and refuse a stale verifier."""
     root = Path(root)
-    verifier = (root / VERIFIER_PATH).read_bytes()
-    require(record['verifier'] == dict(identity(verifier), path=VERIFIER_PATH), 'Record was produced by a different verifier revision')
+    verifier = running_verifier(root)
+    historical = sha256(json.dumps(record, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')) == HISTORICAL_ATTESTATION_SHA256
+    require(record['verifier'] == dict(verifier, path=VERIFIER_PATH) or historical,
+            'Record was produced by a different verifier revision')
     require(record['requirements']['a02DependencyClosed'] == a02_requirement((root / PLAN_PATH).read_text()),
             'A02 dependency differs from the closure plan ledger')
     by_id = {row['id']: row for row in CONSUMERS}
@@ -2380,7 +2555,8 @@ def cross_check(record, root):
         require(relative.startswith('docs/measurements/') and '..' not in relative.split('/'), 'Trace observation outside docs/measurements: ' + relative)
         raw = (root / relative).read_bytes()
         require(identity(raw) == {key: trace['observation'][key] for key in ('bytes', 'sha256')}, 'Trace observation differs from its record pin: ' + relative)
-        require(traced_consumer_row(by_id[trace['consumer']], relative, raw, record['packages']) == trace,
+        require(traced_consumer_row(by_id[trace['consumer']], relative, raw, record['packages'], original_receipt,
+                                   public_only=public_only) == trace,
                 'Traced consumption of %s differs from its observation' % trace['consumer'])
     catalog = json.loads((root / 'scripts/producer-qualification/c-producer-profiles.v1.json').read_text())
     pins = {row['file']: row for row in catalog['commonInputs']}
@@ -2632,14 +2808,28 @@ def main(argv):
     commands.choices['verify'].add_argument('--print-member-listings', action='store_true',
                                             help='print the member-listing pins derived from the authenticated archives and stop')
     commands.choices['verify'].add_argument('--consumer-trace', action='append', default=[],
-                                            help='CONSUMER_ID=REPOSITORY_RELATIVE_OBSERVATION from consumer-trace.py bind')
+                                            help='CONSUMER_ID=REPOSITORY_RELATIVE_OBSERVATION from the documented trace intake')
+    for name in ('check-record', 'verify'):
+        commands.choices[name].add_argument('--u14-intake',
+                                            help='directory with both u14 archives and same-attempt GitHub metadata')
+        commands.choices[name].add_argument('--u14-source',
+                                            help='clean checkout at the original run head for private native replay')
     arguments = parser.parse_args(argv)
     try:
+        if arguments.command in ('verify', 'check-record'):
+            require(arguments.u14_source is None or arguments.u14_intake is not None, '--u14-source requires --u14-intake')
         if arguments.command == 'check-record':
+            require(arguments.repository or arguments.u14_intake is None,
+                    '--u14-intake requires --repository')
             record = json.loads(Path(arguments.record).read_text())
             summary = check_record(record)
             if arguments.repository:
-                summary['repositoryCrossCheck'] = cross_check(record, arguments.repository)
+                has_u14 = any(trace['consumer'] == U14_CONSUMER for trace in record['consumerTraces'])
+                require(has_u14 or arguments.u14_intake is None,
+                        '--u14-intake requires a u14 trace in the record')
+                receipt = replay_u14_bundle(arguments.u14_intake, arguments.u14_source or arguments.repository)
+                summary['repositoryCrossCheck'] = cross_check(record, arguments.repository, receipt, public_only=receipt is None)
+                summary['u14OriginalReceiptCheck'] = ('verified' if receipt is not None else 'unavailable') if has_u14 else 'not-applicable'
             if arguments.in_release:
                 summary['inReleaseCheck'] = check_against_in_release(record, Path(arguments.in_release).read_bytes())
             print(json.dumps(summary, sort_keys=True))

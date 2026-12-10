@@ -64,29 +64,48 @@ const stored = (operation) =>
     throw new StorageFailure(error);
   });
 
-/** Consume one response into an exclusive private partial file; never publish bad bytes. */
-export async function retainDownload(response, target, pin, signal) {
-  bytePin(pin);
-  assert.ok(pin.bytes > 0);
-  await physicalPath(path.dirname(target), true);
-  await absent(target);
-  assert.equal(response.status, 200, "Expected original HTTP200 response");
+// A cancellation reason can be shared by every worker in the batch.
+class ResponseFailure extends Error {
+  constructor(cause, httpStatus) {
+    super(cause.message, { cause });
+    this.name = cause.name;
+    this.httpStatus = httpStatus;
+  }
+}
+
+const rangeBytes = 256 * 1024;
+
+function checkBody(response, size) {
   assert.ok(
     response.body && !response.redirected,
     "Missing or redirected download body",
   );
-  const length = response.headers.get("content-length");
-  if (length !== null)
-    assert.equal(
-      length,
-      String(pin.bytes),
-      "Content-Length differs from frozen pin",
-    );
   const encoding = response.headers.get("content-encoding");
   assert.ok(
     encoding === null || encoding === "identity",
     "Encoded response refused",
   );
+  const length = response.headers.get("content-length");
+  if (length !== null)
+    assert.equal(
+      length,
+      String(size),
+      "Content-Length differs from frozen pin",
+    );
+}
+
+/** Retain a complete response only at its original physical byte identity. */
+export async function retainDownload(response, target, pin, signal) {
+  assert.equal(response.status, 200, "Expected original HTTP200 response");
+  checkBody(response, pin.bytes);
+  return retainChunks(response.body, target, pin, signal);
+}
+
+async function retainChunks(chunks, target, pin, signal) {
+  bytePin(pin);
+  assert.ok(pin.bytes > 0);
+  await physicalPath(path.dirname(target), true);
+  await absent(target);
   const partial = target + ".part";
   const file = await stored(
     open(
@@ -101,7 +120,7 @@ export async function retainDownload(response, target, pin, signal) {
   const digest = createHash("sha256");
   let bytes = 0;
   try {
-    for await (const chunk of response.body) {
+    for await (const chunk of chunks) {
       signal.throwIfAborted();
       bytes += chunk.length;
       assert.ok(bytes <= pin.bytes, "Download exceeds frozen byte limit");
@@ -134,6 +153,7 @@ export async function retainDownload(response, target, pin, signal) {
     sha256: pin.sha256,
   });
   // link is exclusive, unlike a rename which can overwrite an intervening file.
+  signal.throwIfAborted();
   await stored(link(partial, target));
   await stored(unlink(partial));
   return { bytes, sha256: pin.sha256 };
@@ -200,7 +220,7 @@ export function retryAfterMs(value, now = Date.now()) {
  * deadlines and filesystem errors are terminal.
  */
 export function transientDownloadFailure(error) {
-  let cause = error;
+  let cause = error instanceof ResponseFailure ? error.cause : error;
   for (let depth = 0; depth < 4 && cause instanceof Error; depth++) {
     if (
       cause instanceof assert.AssertionError ||
@@ -218,7 +238,7 @@ export function transientDownloadFailure(error) {
 // say whether the socket closed or something else failed.
 function describeFailure(error) {
   const parts = [];
-  let cause = error;
+  let cause = error instanceof ResponseFailure ? error.cause : error;
   for (let depth = 0; depth < 4 && cause !== undefined; depth++) {
     const code = cause?.code === undefined ? "" : ` [${cause.code}]`;
     parts.push(String(cause) + code);
@@ -229,6 +249,7 @@ function describeFailure(error) {
 
 /** The wait before the next attempt, or null when the failure is final. */
 export function retryDelay(error, attempt, policy) {
+  if (error instanceof ResponseFailure) error = error.cause;
   if (!transientDownloadFailure(error) || attempt >= policy.attempts)
     return null;
   const backoff = Math.min(
@@ -256,18 +277,18 @@ function retryPolicy(policy) {
   return { ...policy };
 }
 
-/** One request for a pinned row at an address the caller has already admitted. */
-export async function requestPinned(address, row, target, signal) {
+async function fetchPinned(address, signal, range, observed) {
+  observed.status = undefined;
   const response = await globalThis.fetch(address, {
-    // A redirect is answered, not followed, so its status is recorded and
-    // the refusal below is reached without contacting another address.
     redirect: "manual",
     signal,
     headers: {
       "accept-encoding": "identity",
       "user-agent": "Checktrail-frozen-producer-inputs",
+      ...(range ? { range } : {}),
     },
   });
+  observed.status = response.status;
   try {
     assert.equal(response.url, address, "Response origin changed");
     if (
@@ -278,18 +299,83 @@ export async function requestPinned(address, row, target, signal) {
         response.status,
         retryAfterMs(response.headers.get("retry-after")),
       );
-    return await retainDownload(response, target, row, signal);
+    return response;
   } catch (error) {
-    if (error instanceof Error) error.httpStatus ??= response.status;
+    await response.body?.cancel().catch(() => {});
     throw error;
-  } finally {
-    // A body that cannot be cancelled cleanly must not hide why it was refused.
-    if (!response.bodyUsed) await response.body?.cancel().catch(() => {});
   }
 }
 
-export async function downloadOriginal(row, target, signal) {
-  return requestPinned(pinnedSnapshot(row.url), row, target, signal);
+// Start at zero in a fresh partial, even if an earlier response left bytes behind.
+async function* rangeChunks(address, total, signal, first, observed) {
+  for (let start = 0; start < total; start += rangeBytes) {
+    const end = Math.min(start + rangeBytes, total) - 1;
+    const response =
+      start === 0
+        ? first
+        : await fetchPinned(address, signal, `bytes=${start}-${end}`, observed);
+    try {
+      assert.equal(
+        response.status,
+        206,
+        "Expected a partial response to each range",
+      );
+      assert.equal(
+        response.headers.get("content-range"),
+        `bytes ${start}-${end}/${total}`,
+        "Original byte range differs",
+      );
+      const size = end - start + 1;
+      checkBody(response, size);
+      let received = 0;
+      for await (const chunk of response.body) {
+        received += chunk.length;
+        assert.ok(received <= size, "Response exceeds requested range");
+        yield chunk;
+      }
+      assert.equal(received, size, "Response ended before requested range");
+    } finally {
+      if (!response.bodyUsed) await response.body?.cancel().catch(() => {});
+    }
+  }
+}
+
+/** Every fragment uses the admitted address, byte pin and common per-attempt deadline. */
+export async function requestPinned(
+  address,
+  row,
+  target,
+  signal,
+  useRanges = false,
+) {
+  const range =
+    useRanges && row.bytes > rangeBytes ? `bytes=0-${rangeBytes - 1}` : null;
+  const observed = { status: undefined };
+  let response;
+  try {
+    response = await fetchPinned(address, signal, range, observed);
+    // A server can ignore the initial Range request and return the full 200 body.
+    if (!range || response.status !== 206)
+      return await retainDownload(response, target, row, signal);
+    return await retainChunks(
+      rangeChunks(address, row.bytes, signal, response, observed),
+      target,
+      row,
+      signal,
+    );
+  } catch (error) {
+    // Errors after the first range belong to the response that actually failed.
+    if (error instanceof Error && observed.status !== undefined)
+      throw new ResponseFailure(error, observed.status);
+    throw error;
+  } finally {
+    if (response && !response.bodyUsed)
+      await response.body?.cancel().catch(() => {});
+  }
+}
+
+export async function downloadOriginal(row, target, signal, useRanges = false) {
+  return requestPinned(pinnedSnapshot(row.url), row, target, signal, useRanges);
 }
 
 // A failed attempt's private partial stays as diagnostic evidence under an
@@ -377,11 +463,20 @@ export async function parallelDownloads(
         for (let attempt = 1; ; attempt++) {
           const attemptStartedAt = now(),
             timeout = globalThis.AbortSignal.timeout(perFileMs);
+          // Two interrupted whole responses at this object justify smaller transfers.
+          // Keep the existing per-file attempt, time and digest limits.
+          const useRanges =
+            row.bytes > rangeBytes &&
+            attempts.filter(
+              (prior) => prior.httpStatus === 200 && prior.partial,
+            ).length >= 2;
+          const transport = useRanges ? { requestedByteRanges: true } : {};
           try {
             const result = await request(
               row,
               target,
               globalThis.AbortSignal.any([joined, timeout]),
+              useRanges,
             );
             assert.deepEqual(
               result,
@@ -392,6 +487,7 @@ export async function parallelDownloads(
               attempt,
               startedAt: attemptStartedAt,
               finishedAt: now(),
+              ...transport,
               outcome: "matched",
             });
             finish({ state: "matched", ...result });
@@ -399,6 +495,7 @@ export async function parallelDownloads(
           } catch (error) {
             const observed = {
               attempt,
+              ...transport,
               startedAt: attemptStartedAt,
               finishedAt: now(),
               error: describeFailure(error),
@@ -409,7 +506,9 @@ export async function parallelDownloads(
             // A refusal of this file's bytes or its own deadline is its own
             // failure even when a sibling stopped the batch meanwhile.
             const own =
-              error instanceof assert.AssertionError || timeout.aborted;
+              (error instanceof ResponseFailure
+                ? error.cause
+                : error) instanceof assert.AssertionError || timeout.aborted;
             if (joined.aborted && !own) {
               attempts.push({ ...observed, outcome: "cancelled" });
               finish({

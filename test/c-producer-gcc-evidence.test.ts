@@ -765,8 +765,8 @@ def legacy_collect(profile_name,source,destination,caller):
  if companion.exists():companion.unlink();shutil.rmtree(destination.parent/'failed-test-diagnostics')
 selected_sources=legacy_selected_sources
 archive_sources={}
-def replay_fixture(archive,selected_source,*args):
- return r.replay(archive,archive_sources.get(archive,selected_source),*args)
+def replay_fixture(archive,selected_source,*args,**kwargs):
+ return r.replay(archive,archive_sources.get(archive,selected_source),*args,**kwargs)
 
 def write(file,value):
  file.parent.mkdir(parents=True,exist_ok=True);file.write_bytes((json.dumps(value)+'\n').encode());file.chmod(0o600);return r.pin(file.read_bytes())
@@ -914,6 +914,17 @@ owner3_pin=write(carrier/'owner-frame.json',receipt3);carrier3=copy.deepcopy(car
 observed3=copy.deepcopy(observed);observed3.update(startup=startup3_pin,originalReceipt=receipt3_pin,carrier={'receipt':carrier3_pin,'ownerFrame':owner3_pin,'controllerLog':carrier3['log']});write(result/'build-observation.json',observed3)
 archive3=root/'gcc-current-schema3-protocol.zip';archive_sources[archive3]=reviewed3;exporter.export(reviewed3,inputs,common,result,startup_file,archive3,profile_name='gcc-12',carrier=carrier)
 replayed3=replay_fixture(archive3,reviewed3,'gcc-12');assert replayed3['state']=='retained-original-gcc-12-observation-replayed'and replayed3['gateAComplete']is False
+assert 'traceJoin' not in replayed3
+joined=replay_fixture(archive3,reviewed3,'gcc-12',trace_join=True)['traceJoin']
+with zipfile.ZipFile(archive3) as raw3:
+ assert joined=={'head':json.loads(raw3.read('operator-startup.json'))['gitHead'],
+                 'startup':r.pin(raw3.read('operator-startup.json')),
+                 'receipt':r.pin(raw3.read('result/receipt.json')),
+                 'installedPackageIdentities':r.pin(raw3.read('result/work/installed-build-package-identities.txt')),
+                 'samples':rows3}
+try:replay_fixture(modern_archive,reviewed,'gcc-12',trace_join=True)
+except ValueError as error:assert 'requires an original quiescent receipt' in str(error),str(error)
+else:raise AssertionError('Trace join accepted an older non-quiescent receipt')
 # The source frame and all byte links are coherent, but the frozen old
 # controller cannot consume this new collector/report format.
 (result/'retention-observer.jsonl').write_bytes(transport)

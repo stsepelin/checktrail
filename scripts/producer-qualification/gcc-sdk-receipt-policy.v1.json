@@ -30,7 +30,8 @@
     "approved": false,
     "changedRuntimeFiles": ["scripts/acquire-binutils-inputs.mjs"],
     "scope": [
-      "Pinned input download retry: acquire-binutils-inputs.mjs requests a file again from the same pinned Snapshot URL after a reset, cut or socket-timed-out connection or an HTTP 429/5xx answer, at most four attempts, with the exact byte count and SHA-256 still required of every attempt. Recorded here, not under revisionApproval: the 2026-11-24 operator approval does not cover these bytes, and native05 stays unauthorized until a fresh approval review covers them."
+      "Pinned input download retry: acquire-binutils-inputs.mjs requests a file again from the same pinned Snapshot URL after a reset, cut or socket-timed-out connection or an HTTP 429/5xx answer, at most four attempts, with the exact byte count and SHA-256 still required of every attempt. Recorded here, not under revisionApproval: the 2026-11-24 operator approval does not cover these bytes, and native05 stays unauthorized until a fresh approval review covers them.",
+      "After two interrupted HTTP 200 transfers leave diagnostic partials, a remaining attempt may request the same pinned object from byte zero in consecutive 256 KiB ranges. Each HTTP 206 response must match its requested interval and the complete file must match its pinned length and SHA-256. The four-attempt limit and the deadline per attempt also apply to this transport."
     ]
   },
   "previousPolicySha256": "53e78d4937950c42fdddbcccacbb37b49b84d881ebd16e0f6397b69bad5232e9",
@@ -167,10 +168,10 @@
       "sha256": "89e10a71f2476da82936a2918b52dded52550aa503f4917eccd4f03c72a207ca"
     },
     {
-      "bytes": 28209,
+      "bytes": 31365,
       "mode": 420,
       "path": "scripts/acquire-binutils-inputs.mjs",
-      "sha256": "b892f7e5295f7bfa162cd39d149d5c643eb11e2a25fa2f9c19ef463f49cd28e2"
+      "sha256": "25d266b9fda50f2e79755e63414d5c294f95da5ff4fedbb259469dc2b8fa59b3"
     },
     {
       "bytes": 10524,

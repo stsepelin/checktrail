@@ -165,6 +165,35 @@ test("GLIBC carrier refuses unknown Docker versions, builds and default profiles
   }
 });
 
+test("GLIBC checks the daemon independently of its CLI", () => {
+  const { version, info } = runtime();
+  assert.equal(
+    api.validateGlibcDockerMetadata(
+      { ...version, Client: { Version: "29.4.2" } },
+      info,
+    ).serverVersion,
+    "28.0.4",
+  );
+  const newer = structuredClone(version.Server);
+  newer.Version = "29.4.2";
+  newer.Components[0]!.Version = "29.4.2";
+  assert.throws(
+    () =>
+      api.validateGlibcDockerMetadata(
+        { Client: { Version: "28.0.4" }, Server: newer },
+        { ...info, ServerVersion: "29.4.2" },
+      ),
+    /Unqualified Docker server version/u,
+  );
+  for (const mismatch of ["engine", "info"]) {
+    const row = runtime();
+    if (mismatch === "engine")
+      row.version.Server.Components[0]!.Version = "29.4.2";
+    else row.info.ServerVersion = "29.4.2";
+    assert.throws(() => api.validateGlibcDockerMetadata(row.version, row.info));
+  }
+});
+
 test("GLIBC synthetic probe schema preserves BZ19408 negative returns and the errno sentinel without claiming native success", () => {
   for (const mode of ["baseline", "derived"] as const) {
     assert.deepEqual(api.validateGlibcSyscallProbe(probe(mode), mode), {
