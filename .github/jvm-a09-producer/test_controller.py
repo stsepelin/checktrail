@@ -1,4 +1,5 @@
 """Synthetic controls for the A09 JVM producer controller; no upstream code runs."""
+from unittest.mock import patch
 import copy, importlib.util, io, json, os, pathlib, signal, subprocess, sys, tarfile, tempfile, time, unittest, uuid
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -75,6 +76,24 @@ class Profiles(unittest.TestCase):
     def test_unknown_producer_is_refused(self):
         self.refuses(lambda v: v['producers'].update(extra=v['producers']['jline']), 'selected producers')
 
+    def test_container_engine_outside_jline_native_is_refused(self):
+        self.refuses(lambda v: v['producers']['scala']['environment'].update(OCI_EXE='docker'), 'jline-native OCI_EXE=docker only')
+
+    def test_jline_native_engine_other_than_docker_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['environment'].update(OCI_EXE='podman'), 'jline-native OCI_EXE=docker only')
+
+    def test_jline_native_without_its_engine_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native'].update(environment={}), 'jline-native OCI_EXE=docker only')
+
+    def test_dockcross_image_without_its_wrapper_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][1].pop('wrapper'), 'runs through its generated wrapper')
+
+    def test_direct_image_with_a_wrapper_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][0].update(wrapper='target/dockcross/x', wrapperSha256='a' * 64), 'only a dockcross image has one')
+
+    def test_unpinned_dockcross_wrapper_is_refused(self):
+        self.refuses(lambda v: v['producers']['jline-native']['images'][1].pop('wrapperSha256'), 'reviewed bytes')
+
     def test_changed_wording_stays_valid(self):
         C.validate_profiles(self.mutated(lambda v: v['producers']['scala'].update(originalRecipe='reworded but same pins')))
 
@@ -136,6 +155,14 @@ def stage(name, exit_code=0, stop=None, required=True, started=True):
     return {'name': name, 'exitCode': exit_code, 'stopReason': stop, 'required': required, 'started': started}
 
 
+def native_cutoff(target):
+    row = dict(stage('target-' + target, exit_code=-15, stop='window-exhausted'),
+               argv=['script', '-qefc', 'exec make ' + target, '/dev/null'])
+    proof = dict(state='active-at-deadline', argv=['make', target], executable='/usr/bin/make', makePid=12,
+                 wrapperPid=11, buildUid=1000, startTicks=10, liveBeforeMonotonic=19.9, deadlineMonotonic=20, liveAfterMonotonic=20.1)
+    return dict(row, makeCutoff=proof)
+
+
 def outputs(present=True, equal=False, size=4127, retained=True):
     return C.classify_outputs([{'path': 'a.jar', 'required': True, 'present': present, 'publisherByteEqual': equal, 'bytes': size, 'retained': retained}])
 
@@ -159,6 +186,19 @@ class Facets(unittest.TestCase):
     def test_window_cutoff_is_measured_exhaustion(self):
         f = C.facet_outcomes([stage('build', exit_code=-15, stop='window-exhausted')], outputs(present=False), WINDOW, EXPECTED)
         self.assertTrue(f['measuredBudgetExhaustion']); self.assertFalse(f['sourceBuildFacet'])
+
+    def test_native_cutoff_needs_the_selected_make_identity_on_both_sides_of_the_deadline(self):
+        target = 'linux-arm'
+        row = native_cutoff(target)
+        proof = row['makeCutoff']
+        for record, credit in [(proof, True), ({}, False), (None, False), (dict(proof, argv=None), False),
+                               (dict(proof, liveBeforeMonotonic=20), False),
+                               (dict(proof, liveAfterMonotonic=19.99), False), (dict(proof, argv=['make', 'win-x86']), False),
+                               (dict(proof, executable='/usr/bin/script'), False), (dict(proof, state='exit-time-unconfirmed'), False)]:
+            with self.subTest(record=record):
+                f = C.facet_outcomes([dict(row, makeCutoff=record)], outputs(False), WINDOW, [row['name']])
+                self.assertEqual(f['measuredBudgetExhaustion'], credit)
+                self.assertFalse(f['sourceBuildFacet'])
 
     def test_optional_stage_cutoff_is_not_exhaustion(self):
         f = C.facet_outcomes([stage('build'), stage('tests', exit_code=-15, stop='window-exhausted', required=False)], outputs(), WINDOW, EXPECTED)
@@ -245,6 +285,16 @@ class Facets(unittest.TestCase):
         self.assertFalse(C.output_creditable(o, {'started': True, 'prebuiltRemovedBeforeRun': []}))
         self.assertTrue(C.output_creditable(o, {'started': True, 'prebuiltRemovedBeforeRun': [o['path']]}))
         self.assertTrue(C.output_creditable({'path': 'target/a.jar'}, None))
+
+    def test_controller_refused_target_blocks_a_later_cutoff_from_counting(self):
+        rows = [stage('download-includes'), stage('target-linux-x86', exit_code=None, stop='not-run', started=False),
+                native_cutoff('freebsd-x86')]
+        f = C.facet_outcomes(rows, outputs(present=False), WINDOW, ['download-includes', 'target-linux-x86', 'target-freebsd-x86'])
+        self.assertEqual(f['exhaustedStages'], ['target-freebsd-x86'])
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['controllerStoppedStages'], ['target-linux-x86'])
+
+    def test_unrun_target_rows_are_controller_stops(self):
+        self.assertEqual({r['stopReason'] for r in C.not_run_targets(['linux-x86', 'win-x86'], 'wrapper would run podman')}, {'not-run'})
 
     def test_no_facet_claims_publisher_attestation(self):
         f = C.facet_outcomes([stage('build')], outputs(equal=True), WINDOW, EXPECTED)
@@ -387,6 +437,47 @@ class Data(unittest.TestCase):
         text = '#!/usr/bin/env bash\nDEFAULT_DOCKCROSS_IMAGE=dockcross/linux-x86:20240104-6eda627\n'
         self.assertEqual(C.wrapper_image(text), 'dockcross/linux-x86:20240104-6eda627')
 
+    PODMAN_FIRST = ('if [ -z "$OCI_EXE" ]; then\n    if which podman >/dev/null 2>/dev/null; then\n        OCI_EXE=podman\n'
+                    '    elif which docker >/dev/null 2>/dev/null; then\n        OCI_EXE=docker\n    fi\nfi\n')
+
+    def test_wrapper_that_would_choose_podman_is_detected(self):
+        both = lambda name: '/usr/bin/' + name
+        self.assertEqual(C.wrapper_engine(self.PODMAN_FIRST, {}, both), 'podman')
+
+    def test_target_is_refused_unless_its_wrapper_runs_docker(self):
+        self.assertIn('podman', C.engine_blocked('podman'))
+        self.assertIsNotNone(C.engine_blocked(None))
+        self.assertIsNone(C.engine_blocked('docker'))
+
+    def test_wrapper_honors_docker_selection(self):
+        both = lambda name: '/usr/bin/' + name
+        self.assertEqual(C.wrapper_engine(self.PODMAN_FIRST, {'OCI_EXE': 'docker'}, both), 'docker')
+
+    def test_docker_first_wrapper_chooses_docker_beside_podman(self):
+        text = self.PODMAN_FIRST.replace('podman', 'TMP').replace('docker', 'podman').replace('TMP', 'docker')
+        self.assertEqual(C.wrapper_engine(text, {}, lambda name: '/usr/bin/' + name), 'docker')
+
+    def test_wrapper_ignoring_the_selection_still_chooses_podman(self):
+        text = self.PODMAN_FIRST.replace('if [ -z "$OCI_EXE" ]; then', 'if true; then')
+        self.assertEqual(C.wrapper_engine(text, {'OCI_EXE': 'docker'}, lambda name: '/usr/bin/' + name), 'podman')
+
+    def test_wrapper_without_podman_on_path_chooses_docker(self):
+        self.assertEqual(C.wrapper_engine(self.PODMAN_FIRST, {}, lambda name: '/usr/bin/docker' if name == 'docker' else None), 'docker')
+
+    def test_reviewed_wrapper_with_docker_is_run(self):
+        body = self.PODMAN_FIRST.encode()
+        self.assertIsNone(C.wrapper_blocked(body, C.sha256_bytes(body), {'OCI_EXE': 'docker'}, lambda name: '/usr/bin/' + name))
+
+    def test_wrapper_that_overrides_the_selection_is_refused_by_its_bytes(self):
+        reviewed = self.PODMAN_FIRST.encode(); changed = b'OCI_EXE=\n' + reviewed
+        self.assertEqual(C.wrapper_engine(changed.decode(), {'OCI_EXE': 'docker'}, lambda name: '/usr/bin/' + name), 'docker')
+        self.assertEqual(C.wrapper_blocked(changed, C.sha256_bytes(reviewed), {'OCI_EXE': 'docker'}, lambda name: '/usr/bin/' + name),
+                         'wrapper differs from its reviewed bytes')
+
+    def test_reviewed_wrapper_without_the_selection_is_refused(self):
+        body = self.PODMAN_FIRST.encode()
+        self.assertIn('podman', C.wrapper_blocked(body, C.sha256_bytes(body), {}, lambda name: '/usr/bin/' + name))
+
     def test_wrapper_with_two_images_is_refused(self):
         with self.assertRaisesRegex(C.Refusal, 'exactly one'):
             C.wrapper_image('DEFAULT_DOCKCROSS_IMAGE=a/b:1\nDEFAULT_DOCKCROSS_IMAGE=a/c:2\n')
@@ -431,6 +522,333 @@ class Data(unittest.TestCase):
                 C.extract(archive, self.root / 'out', 'jdk-x')
 
 
+class NativeTargets(unittest.TestCase):
+    """Drive native_targets with recorded stand-ins for Docker and the stage runner."""
+
+    WRAPPER = ('#!/usr/bin/env bash\nDEFAULT_DOCKCROSS_IMAGE=dockcross/linux-x86:20240529-0dade71\n'
+               'if [ -z "$OCI_EXE" ]; then\n    if which podman >/dev/null 2>/dev/null; then\n        OCI_EXE=podman\n'
+               '    elif which docker >/dev/null 2>/dev/null; then\n        OCI_EXE=docker\n    fi\nfi\n')
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.work = pathlib.Path(self.tmp.name)
+        self.copy = self.work / 'copies' / 'download-includes'; (self.copy / 'native').mkdir(parents=True)
+        (self.work / 'bin').mkdir()
+        for name in ('podman', 'docker'):
+            tool = self.work / 'bin' / name; tool.write_text('#!/bin/sh\nexit 0\n'); tool.chmod(0o755)
+        self.invoked = []; self.quick_calls = []; self.generated = self.WRAPPER; self.stops = {}; self.incomplete = set()
+        self.real_stage = C.run_stage
+        saved = {k: getattr(C, k) for k in ('run_stage', 'quick', 'image_names', 'record_image', 'build_environment')}
+        self.addCleanup(lambda: [setattr(C, k, v) for k, v in saved.items()])
+        reference = 'dockcross/linux-x86@sha256:' + 'f' * 64
+        self.profile = {'environment': {}, 'outputs': [], 'images': [{'variable': 'linux-x86-digest', 'reference': reference,
+                        'wrapper': 'target/dockcross/dockcross-linux-x86', 'targets': ['linux-x86'],
+                        'wrapperSha256': C.sha256_bytes(self.WRAPPER.encode())},
+                       {'variable': 'freebsd-crossbuild-digest', 'reference': 'empterdose/freebsd-cross-build@sha256:' + 'e' * 64,
+                        'targets': ['freebsd-x86']}]}
+        original = C.build_environment
+        C.build_environment = lambda profile, stage, roots, home: dict(original(profile, stage, roots, home), PATH=str(self.work / 'bin'))
+
+        def run_stage(common, marker, name, argv, cwd, env, deadline, logs, budget, groups):
+            self.invoked.append((name, env.get('OCI_EXE')))
+            if name.startswith('wrapper-'):
+                target = cwd / argv[1]
+                target.parent.mkdir(parents=True, exist_ok=True); target.write_text(self.generated)
+            row = {'name': name, 'argv': argv, 'started': True, 'exitCode': 0, 'stopReason': self.stops.get(name)}
+            if name in self.incomplete:
+                row['teardownIncomplete'] = True
+                self.quick_count_at_stop = len(self.quick_calls)
+            return row
+        C.run_stage = run_stage
+
+        def quick(argv, **kw):
+            self.quick_calls.append(argv)
+            named = [a for a in argv if '@sha256:' in a]
+            return subprocess.CompletedProcess(argv, 0, ('["' + (named[0] if named else reference) + '"] sha256:4127').encode(), b'')
+        C.quick = quick
+        C.image_names = lambda: set()
+        C.record_image = lambda work, name: None
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_targets(self, environment):
+        self.profile['environment'] = environment
+        marker = {'work': str(self.work), 'toolRoots': {}}
+        stages = []; copies = {}
+        C.native_targets(None, marker, self.profile, self.copy, time.monotonic() + 60, self.work, {}, [], self.work, copies, stages)
+        return stages
+
+    def test_selected_make_recipe_uses_checked_wrapper_and_default_image(self):
+        image = self.profile['images'][0]
+        self.generated += ('config=${DOCKCROSS_CONFIG-"$HOME/.dockcross"}\n'
+                           'if [ -f "$config" ]; then . "$config"; fi\n'
+                           'printf "%s\\n" "${DOCKCROSS_IMAGE-$DEFAULT_DOCKCROSS_IMAGE}" "$@" > used\n')
+        image['wrapperSha256'] = C.sha256_bytes(self.generated.encode())
+        native = self.copy / 'native'
+        wrapper = image['wrapper']
+        # The real prerequisite also depends on a target ("dockcross") that creates no file of that name.
+        (native / 'Makefile').write_text(
+            'dockcross:\n\t@true\n' + wrapper + ': dockcross\n\t@echo replaced > $@\n'
+            'linux-x86: ' + wrapper + '\n\t' + wrapper + ' bash -c original-recipe\n')
+        (self.work / '.dockcross').write_text('DOCKCROSS_IMAGE=other/image\n')
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        command = next(row['argv'] for row in stages if row.get('target') == 'linux-x86')
+        self.assertEqual(command[:2], ['script', '-qefc'])
+        self.assertEqual(command[3:], ['/dev/null'])
+        (native / wrapper).chmod(0o755)
+        subprocess.run(['/bin/sh', '-c', command[2]], cwd=native, env={'HOME': str(self.work), 'PATH': os.defpath},
+                       check=True, capture_output=True)
+        self.assertEqual((native / wrapper).read_text(), self.generated)
+        self.assertEqual((native / 'used').read_text().splitlines(),
+                         ['dockcross/linux-x86:20240529-0dade71', 'bash', '-c', 'original-recipe'])
+        direct = next(row['argv'] for row in stages if row.get('target') == 'freebsd-x86')
+        self.assertEqual(direct, ['script', '-qefc', 'exec make freebsd-x86', '/dev/null'])
+
+    def test_windows_targets_build_private_ducible_objects_and_helper(self):
+        self.profile = copy.deepcopy(PROFILES['producers']['jline-native'])
+        for image in self.profile['images']:
+            if image.get('wrapper'):
+                image['wrapperSha256'] = C.sha256_bytes(self.WRAPPER.encode())
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        commands = {s['name']: s['argv'] for s in stages if s['started']}
+        windows = ['win-x86', 'win-x86_64', 'win-arm64']
+        native = self.copy / 'native'
+        helper = native / 'target/ducible'
+        obj = helper / 'src/part.o'
+        binary = helper / 'ducible'
+        obj.parent.mkdir(parents=True)
+        obj.write_text('earlier')
+        binary.write_text('earlier')
+        neighbor = native / 'target/ducible-unrelated'
+        neighbor.write_text('keep')
+        (native / 'Makefile').write_text(
+            'linux-x86:\n\t@true\n'
+            + ' '.join(windows) + ': target/ducible/ducible\n\tcp $< $@\n'
+            'target/ducible/ducible: target/ducible/src/part.o\n\tcp $< $@\n'
+            'target/ducible/src/part.o:\n\tmkdir -p $(@D)\n\tprintf %s "$$IMAGE" > $@\n')
+        for target in ['linux-x86', *windows]:
+            with self.subTest(target=target):
+                env = {'IMAGE': target, 'PATH': os.defpath}
+                if target in windows:
+                    subprocess.run(commands['prepare-ducible-' + target], cwd=native, env=env, check=True, capture_output=True)
+                command = commands['target-' + target]
+                subprocess.run(['/bin/sh', '-c', command[2]], cwd=native, env=env, check=True, capture_output=True)
+                owner = 'earlier' if target == 'linux-x86' else target
+                self.assertEqual(obj.read_text(), owner)
+                self.assertEqual(binary.read_text(), owner)
+                self.assertEqual(neighbor.read_text(), 'keep')
+        for target in windows:
+            self.assertEqual((native / target).read_text(), target)
+
+    def test_preparation_and_unverified_pty_cutoffs_are_not_measured_exhaustion(self):
+        target = 'win-x86_64'
+        self.profile['images'][0]['targets'] = [target]
+        prepare = 'prepare-ducible-' + target
+        recipe = 'target-' + target
+        native = self.copy / 'native'
+        marker = {'work': str(self.work), 'toolRoots': {}, 'buildUid': os.getuid()}
+        fixtures = self.work / 'bin'
+
+        def tool(name, body):
+            path = fixtures / name
+            path.write_text('#!/bin/sh\n' + body + '\n'); path.chmod(0o755)
+
+        # Execute script's command body on platforms with different PTY utility flags.
+        tool('script', 'exec /bin/sh -c "$2"')
+        tool('make', 'echo started > make-started; exec /bin/sleep 15')
+        log_root = self.work / 'logs'
+        stand_in = C.run_stage
+        def dispatch(common, marker, name, argv, cwd, env, deadline, logs, budget, groups):
+            if name in (prepare, recipe):
+                return self.real_stage(common, marker, name, argv, cwd, dict(env, PATH=str(fixtures) + ':' + os.defpath),
+                                       deadline, logs, budget, identity={}, reap=lambda uid: {'remaining': 0})
+            return stand_in(common, marker, name, argv, cwd, env, deadline, logs, budget, groups)
+
+        self.profile['environment'] = {'OCI_EXE': 'docker'}
+        for mode, move in [('preparation cutoff', 'exec /bin/sleep 15'), ('recipe cutoff', 'exec /bin/mv "$@"'),
+                           ('preparation failure', 'exit 37')]:
+            with self.subTest(mode=mode), patch.object(C, 'run_stage', dispatch):
+                (native / 'target/ducible').mkdir(parents=True, exist_ok=True)
+                (native / 'make-started').unlink(missing_ok=True)
+                (log_root / mode).mkdir(parents=True)
+                tool('mv', 'echo moving; ' + move)
+                stages = []
+                C.native_targets(C.load_common(), marker, self.profile, self.copy, time.monotonic() + 1.2,
+                                 log_root / mode, PROFILES['budget'], [], self.work, {}, stages)
+                rows = {s['name']: s for s in stages}
+                self.assertEqual([s['target'] for s in stages if 'target' in s], [target, 'freebsd-x86'])
+                prep, make = rows[prepare], rows[recipe]
+                self.assertFalse(prep['required'])
+                self.assertTrue(prep['started'] and prep['ownedProcessCleanup']['complete'])
+                self.assertEqual((log_root / mode / (prepare + '.stdout')).read_text(), 'moving\n')
+                self.assertGreater(prep['elapsedSeconds'], 0)
+                ran = mode == 'recipe cutoff'
+                self.assertEqual(make['started'], ran)
+                self.assertEqual((native / 'make-started').exists(), ran)
+                if ran:
+                    self.assertEqual((prep['stopReason'], prep['exitCode']), (None, 0))
+                    self.assertTrue(make['ownedProcessCleanup']['complete'])
+                elif mode == 'preparation failure':
+                    self.assertEqual((prep['stopReason'], prep['exitCode'], make['stopReason']), (None, 37, 'not-run'))
+                else:
+                    self.assertEqual(prep['stopReason'], 'window-exhausted')
+                self.assertEqual(rows['target-freebsd-x86']['started'], mode == 'preparation failure')
+                facets = C.facet_outcomes(stages, outputs(), WINDOW, [recipe, 'target-freebsd-x86'])
+                if ran:
+                    self.assertEqual(make['stopReason'], 'make-cutoff-unproven')
+                self.assertEqual(facets['exhaustedStages'], [])
+                self.assertEqual(facets['exhaustedOptionalStages'], [prepare] if mode == 'preparation cutoff' else [])
+                self.assertFalse(facets['measuredBudgetExhaustion'])
+                self.assertFalse(facets['sourceBuildFacet'])
+                self.assertEqual(facets['missingExpectedStages'], [])
+
+    def test_incomplete_teardown_stops_at_pull_wrapper_or_target_with_all_fifteen_rows(self):
+        self.profile = copy.deepcopy(PROFILES['producers']['jline-native'])
+        images = self.profile['images']
+        targets = [target for image in images for target in image['targets']]
+        for image in images:
+            if image.get('wrapper'):
+                image['wrapperSha256'] = C.sha256_bytes(self.WRAPPER.encode())
+        sequence = []
+        for image in images:
+            sequence.append('pull-' + image['variable'])
+            if image.get('wrapper'):
+                sequence.append('wrapper-' + image['variable'])
+            for target in image['targets']:
+                if target in ('win-x86', 'win-x86_64', 'win-arm64'):
+                    sequence.append('prepare-ducible-' + target)
+                sequence.append('target-' + target)
+        for halted in ('pull-cross-build-digest', 'pull-linux-x86-digest', 'wrapper-linux-x86-digest',
+                       'target-linux-x86_64', 'target-linux-x86', 'prepare-ducible-win-x86',
+                       'prepare-ducible-win-x86_64', 'target-win-x86_64', 'prepare-ducible-win-arm64'):
+            for primary in ('teardown-incomplete', 'window-exhausted', 'log-bound', 'late-observation'):
+                with self.subTest(stage=halted, primary=primary):
+                    self.invoked.clear(); self.quick_calls.clear()
+                    self.stops = {halted: primary}; self.incomplete = {halted}
+                    stages = self.run_targets({'OCI_EXE': 'docker'})
+                    reached = sequence[:sequence.index(halted) + 1]
+                    self.assertEqual([name for name, _ in self.invoked], reached)
+                    self.assertEqual(len(self.quick_calls), self.quick_count_at_stop)
+                    rows = [s for s in stages if 'target' in s]
+                    self.assertEqual([r['target'] for r in rows], targets)
+                    for row in rows:
+                        self.assertTrue(row['required'])
+                        self.assertEqual(row['started'], row['name'] in reached)
+                        if not row['started']:
+                            self.assertIsNone(row['exitCode'])
+                            self.assertEqual(row['stopReason'], 'not-run')
+                            self.assertIn('teardown-incomplete', row['notRunReason'])
+                    f = C.facet_outcomes(stages, outputs(), WINDOW, [r['name'] for r in rows])
+                    self.assertEqual(f['teardownIncompleteStages'], [halted])
+                    self.assertFalse(f['sourceBuildFacet']); self.assertFalse(f['measuredBudgetExhaustion'])
+
+    def test_stopped_download_includes_keeps_every_native_target_unrun(self):
+        profile = PROFILES['producers']['jline-native']
+        expected = C.expected_required(profile)
+        with patch.object(C, 'make_copy', return_value=self.copy), patch.object(C, 'native_targets') as native:
+            for primary, incomplete, unrun in [('teardown-incomplete', True, 'not-run'), ('log-bound', True, 'not-run'),
+                                               ('window-exhausted', True, 'not-run'), ('late-observation', True, 'not-run'),
+                                               ('window-exhausted', False, 'window-exhausted'), ('late-observation', False, 'not-run')]:
+                with self.subTest(primary=primary, incomplete=incomplete):
+                    self.invoked.clear(); self.stops = {'download-includes': primary}
+                    self.incomplete = {'download-includes'} if incomplete else set()
+                    stages = []; headers = []
+                    C.run_profile(None, {'toolRoots': {}}, profile, 'jline-native', time.monotonic() + 60,
+                                  self.work, self.work, {}, stages, {}, headers)
+                    self.assertEqual([name for name, _ in self.invoked], ['download-includes'])
+                    self.assertEqual([r['name'] for r in stages], expected)
+                    self.assertEqual([(r['started'], r['exitCode'], r['stopReason'], r['required']) for r in stages[1:]],
+                                     [(False, None, unrun, True)] * 15)
+                    self.assertEqual(headers, [])
+                    native.assert_not_called()
+
+    def test_raised_teardown_query_keeps_earlier_stages_and_every_unstarted_native_target(self):
+        profile = copy.deepcopy(PROFILES['producers']['jline-native'])
+        targets = [t for image in profile['images'] for t in image['targets']]
+        for image in profile['images']:
+            if image.get('wrapper'):
+                image['wrapperSha256'] = C.sha256_bytes(self.WRAPPER.encode())
+        profile['headers'] = []  # This control isolates scheduling after the header command.
+        marker = {'work': str(self.work), 'toolRoots': {}, 'buildUid': os.getuid(), 'buildGid': os.getgid()}
+        synthetic_stage = C.run_stage
+        for name in ('download-includes', 'wrapper-linux-x86-digest', 'target-freebsd-x86'):
+            for fails in (True, False):
+                with self.subTest(name=name, fails=fails):
+                    self.invoked.clear()
+                    logs = self.work / (name + '-' + str(fails)); logs.mkdir()
+                    query = ['/bin/ps', '-axo', 'pid=,uid=,pgid=,stat=']
+                    def run(common, marker, stage, argv, cwd, env, deadline, logs, budget, groups):
+                        entry = synthetic_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, groups)
+                        if stage != name:
+                            return entry
+                        outcome = subprocess.TimeoutExpired(query, 10) if fails else None
+                        with patch.object(C, 'quick', side_effect=outcome, return_value=subprocess.CompletedProcess(query, 0, b'', b'')):
+                            return self.real_stage(common, marker, stage, ['/bin/sh', '-c', 'printf reached'],
+                                                   cwd, env, deadline, logs, budget, identity={})
+                    stages = []
+                    with patch.object(C, 'make_copy', return_value=self.copy), patch.object(C, 'run_stage', run):
+                        C.run_profile(C.load_common(), marker, profile, 'jline-native', time.monotonic() + 60,
+                                      logs, self.work, PROFILES['budget'], stages, {}, [])
+                    selected = next(i for i, row in enumerate(stages) if row['name'] == name)
+                    row = stages[selected]
+                    self.assertEqual((row['started'], row['exitCode'], row['receivedBytes']['stdout']), (True, 0, 7))
+                    self.assertEqual(row.get('teardownIncomplete', False), fails)
+                    started = [s['name'] for s in stages if s['started']]
+                    self.assertEqual([stage for stage, _ in self.invoked], started)
+                    self.assertEqual([s['target'] for s in stages if 'target' in s], targets)
+                    if fails:
+                        self.assertEqual(started, [s['name'] for s in stages[:selected + 1]])
+                        self.assertEqual(row['teardownErrors'][0]['argv'], query)
+                        self.assertTrue(all(s['required'] and s['exitCode'] is None and s['stopReason'] == 'not-run'
+                                            for s in stages[selected + 1:]))
+                    else:
+                        self.assertEqual(started[-1], 'target-' + targets[-1])
+                        self.assertTrue(all(s['started'] for s in stages))
+                    facets = C.facet_outcomes(stages, outputs(), WINDOW, C.expected_required(profile))
+                    self.assertEqual(facets['missingExpectedStages'], [])
+                    self.assertEqual(facets['originalCommandsCompleted'], not fails)
+                    self.assertEqual(facets['sourceBuildFacet'], not fails)
+                    self.assertFalse(facets['measuredBudgetExhaustion'])
+
+    def test_wrapper_choosing_podman_never_runs_its_target(self):
+        stages = self.run_targets({})
+        self.assertNotIn('target-linux-x86', [name for name, _ in self.invoked])
+        row = [s for s in stages if s['name'] == 'target-linux-x86'][0]
+        self.assertEqual((row['started'], row['stopReason']), (False, 'not-run')); self.assertIn('podman', row['notRunReason'])
+
+    def test_wrapper_choosing_docker_runs_its_target(self):
+        self.run_targets({'OCI_EXE': 'docker'})
+        self.assertIn(('target-linux-x86', 'docker'), self.invoked)
+        self.assertIn('target-freebsd-x86', [name for name, _ in self.invoked])
+
+    def test_malformed_wrapper_is_refused_and_later_images_still_run(self):
+        self.generated = '#!/usr/bin/env bash\necho no image line\n'
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        row = [s for s in stages if s['name'] == 'target-linux-x86'][0]
+        self.assertEqual((row['stopReason'], row['notRunReason']), ('not-run', 'wrapper differs from its reviewed bytes'))
+        self.assertIn('target-freebsd-x86', [name for name, _ in self.invoked])
+
+    def test_changed_wrapper_is_never_bound_to_an_image(self):
+        self.generated = self.WRAPPER.replace('if [ -z "$OCI_EXE" ]', 'OCI_EXE=\nif [ -z "$OCI_EXE" ]')
+        self.run_targets({'OCI_EXE': 'docker'})
+        self.assertFalse([argv for argv in self.quick_calls if argv[:2] == ['docker', 'tag']])
+        self.assertNotIn('target-linux-x86', [name for name, _ in self.invoked])
+
+    def test_deadline_during_wrapper_generation_keeps_the_window_reason(self):
+        self.stops['wrapper-linux-x86-digest'] = 'window-exhausted'
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        rows = {s['name']: s for s in stages if s['name'].startswith('target-')}
+        self.assertEqual({r['stopReason'] for r in rows.values()}, {'window-exhausted'})
+        self.assertEqual(set(rows), {'target-linux-x86', 'target-freebsd-x86'})
+        f = C.facet_outcomes(stages, outputs(present=False), WINDOW, ['target-linux-x86', 'target-freebsd-x86'])
+        self.assertFalse(f['measuredBudgetExhaustion']); self.assertEqual(f['controllerStoppedStages'], [])
+
+    def test_deadline_during_a_pull_keeps_the_window_reason(self):
+        self.stops['pull-linux-x86-digest'] = 'window-exhausted'
+        stages = self.run_targets({'OCI_EXE': 'docker'})
+        self.assertEqual({s['stopReason'] for s in stages if s['name'].startswith('target-')}, {'window-exhausted'})
+
+
 class Environment(unittest.TestCase):
     def test_environment_is_built_from_the_allowlist_only(self):
         os.environ['A09_SYNTHETIC_SECRET'] = 'synthetic-value-4127'
@@ -442,6 +860,15 @@ class Environment(unittest.TestCase):
         self.assertNotIn('A09_SYNTHETIC_SECRET', env)
         self.assertEqual(env['JAVA_HOME'], '/t/jdk8'); self.assertTrue(env['PATH'].startswith('/t/jdk8/bin:/t/sbt/bin:'))
         self.assertEqual((env['SCALA_VER_BASE'], env['SCALA_VER_SUFFIX'], env['TRAVIS']), ('2.13.18', '', 'true'))
+
+    def test_only_jline_native_builds_gain_the_engine_selection(self):
+        native = C.build_environment(PROFILES['producers']['jline-native'], {}, {}, '/h')
+        self.assertEqual(native['OCI_EXE'], 'docker')
+        for name in ('scala', 'scala-asm', 'jline'):
+            profile = PROFILES['producers'][name]
+            for stage in profile['stages']:
+                env = C.build_environment(profile, stage, {t: '/t/' + t for t in PROFILES['tools']}, '/h')
+                self.assertNotIn('OCI_EXE', env, name)
 
     def test_stage_toolchain_overrides_the_profile(self):
         profile = PROFILES['producers']['jline']
@@ -493,6 +920,118 @@ class Stages(unittest.TestCase):
         return C.run_stage(self.common, self.marker, name, argv, self.work, {'PATH': '/usr/bin:/bin'},
                            time.monotonic() + seconds, self.work / 'logs', self.budget, identity={},
                            reap=lambda uid: self.swept.append(uid) or {'killed': [], 'remaining': 0})
+
+    @unittest.skipUnless(sys.platform == 'linux', 'requires the Linux PTY and procfs')
+    def test_real_pty_distinguishes_live_make_from_a_lingering_script(self):
+        for mode, body, expected in [
+            ('active', 'sleep 2', 'active-at-deadline'),
+            ('exited', 'sleep .1; kill -STOP $$(ps -o ppid= -p $$PPID); exit 2', 'exited-before-deadline'),
+        ]:
+            with self.subTest(mode=mode):
+                target = self.token + '-' + mode
+                (self.work / 'Makefile').write_text(target + ':\n\t@' + body + '\n')
+                row = self.run_stage('target-' + target, ['script', '-qefc', 'exec make ' + target, '/dev/null'], .7)
+                evidence = row['makeCutoff']
+                self.assertEqual(evidence['state'], expected, row)
+                self.assertEqual(C.confirmed_make_cutoff(row), mode == 'active')
+                if mode == 'exited':
+                    self.assertTrue(evidence['wrapperRunningAtObservation'])
+                    self.assertEqual(evidence['makeExitCode'], 2)
+                    self.assertLess(evidence['exitObservedMonotonic'], evidence['deadlineMonotonic'])
+                    self.assertEqual(row['stopReason'], 'make-cutoff-unproven')
+                else:
+                    self.assertEqual(row['stopReason'], 'window-exhausted')
+
+    def test_teardown_query_errors_keep_the_started_command_and_independent_observations(self):
+        user_ps = ['/bin/ps', '-axo', 'pid=,uid=,pgid=,stat=']
+        container_ps = ['docker', 'ps', '-aq', '--no-trunc']
+        remove = ['docker', 'rm', '-f', 'synthetic-id']
+        group_ps = ['/bin/ps', '-axo', 'pid=,ppid=,pgid=,uid=,stat=']
+        operations = [('user', 'reapedBuildUser', user_ps, 10), ('list', 'containers', container_ps, 60),
+                      ('remove', 'containers', remove, 120), ('relist', 'containers', container_ps, 60),
+                      ('group', 'groupAfterTeardown', group_ps, 1)]
+        group_frame = self.common.owned_group_frame
+        self.marker.update(dockerGid=os.getgid(), baselineContainers=['baseline-id'])
+        for failed in [set(), *({site} for site, _, _, _ in operations), {'user', 'relist', 'group'}]:
+            with self.subTest(failed=failed):
+                calls = []
+                def observe(site, argv, timeout):
+                    calls.append(site)
+                    if site in failed:
+                        raise subprocess.TimeoutExpired(argv, timeout)
+                def quick(argv, timeout, **kwargs):
+                    if argv == user_ps:
+                        site, body = 'user', b''  # Never sweep the real test user's processes.
+                    elif argv == container_ps:
+                        site = 'relist' if 'list' in calls else 'list'
+                        body = b'baseline-id\nsynthetic-id\n' if site == 'list' else b'baseline-id\n'
+                    else:
+                        self.assertEqual(argv, remove)
+                        site, body = 'remove', b''
+                    observe(site, argv, timeout)
+                    return subprocess.CompletedProcess(argv, 0, body, b'')
+                def group(pid, **kwargs):
+                    if not kwargs:  # The independent final query, after cleanup_owned's observations.
+                        observe('group', group_ps, 1)
+                    return group_frame(pid, **kwargs)
+                name = 'queries-' + '-'.join(sorted(failed))
+                with patch.object(C, 'quick', quick), patch.object(self.common, 'owned_group_frame', group):
+                    row = C.run_stage(self.common, self.marker, name, self.sh('printf seen; exit 7'),
+                                      self.work, {}, time.monotonic() + 30, self.work / 'logs', self.budget, identity={})
+                self.assertEqual((row['started'], row['exitCode'], row['exitObservedInWindow']), (True, 7, True))
+                self.assertEqual(row['stdout'], {'bytes': 4, 'sha256': C.sha256_bytes(b'seen')})
+                self.assertEqual((row['receivedBytes'], row['outputStreamsOpen']), ({'stdout': 4, 'stderr': 0}, 0))
+                self.assertEqual(row.get('teardownErrors', []), [
+                    {'operation': field, 'type': 'TimeoutExpired', 'argv': argv, 'timeoutSeconds': timeout}
+                    for site, field, argv, timeout in operations if site in failed])
+                expected_calls = ['user', 'list']
+                if 'list' not in failed:
+                    expected_calls.append('remove')
+                    if 'remove' not in failed:
+                        expected_calls.append('relist')
+                self.assertEqual(calls, expected_calls + ['group'])
+                self.assertEqual(row['reapedBuildUser'], None if 'user' in failed else {'killed': [], 'remaining': 0})
+                self.assertEqual(row['containers'], None if failed & {'list', 'remove', 'relist'} else
+                                 {'created': ['synthetic-id'], 'remaining': []})
+                self.assertEqual(row['groupAfterTeardown'], None if 'group' in failed else [])
+                self.assertEqual(row['stopReason'], 'teardown-incomplete' if failed else None)
+                self.assertEqual(row.get('teardownIncomplete', False), bool(failed))
+
+    def test_owned_group_query_failure_withholds_credit_even_when_final_query_succeeds(self):
+        group_frame = self.common.owned_group_frame
+        for index, phase in enumerate(('group-inspection-or-authority', 'post-wait-group-inspection'), start=1):
+            with self.subTest(phase=phase):
+                observed = []
+                def group(pid, **kwargs):
+                    if kwargs:
+                        observed.append(pid)
+                        if len(observed) == index:
+                            raise subprocess.TimeoutExpired(['/bin/ps'], kwargs['timeout'])
+                    return group_frame(pid, **kwargs)
+                with patch.object(self.common, 'owned_group_frame', group):
+                    row = self.run_stage('cleanup-query-' + str(index), self.sh('exit 0'), 30)
+                self.assertEqual((row['started'], row['exitCode'], row['groupAfterTeardown']), (True, 0, []))
+                self.assertEqual(row['ownedProcessCleanup']['errors'], [{'stage': phase, 'type': 'TimeoutExpired', 'errno': None}])
+                self.assertFalse(row['ownedProcessCleanup']['complete'])
+                self.assertTrue(row['teardownIncomplete'])
+                self.assertEqual(row['stopReason'], 'teardown-incomplete')
+
+    def test_cutoff_keeps_the_observed_exit_but_needs_confirmed_cleanup_for_budget_credit(self):
+        group_frame = self.common.owned_group_frame
+        for fails in (True, False):
+            with self.subTest(fails=fails):
+                def group(pid, **kwargs):
+                    if fails and not kwargs:
+                        raise subprocess.TimeoutExpired(['/bin/ps'], 1)
+                    return group_frame(pid, **kwargs)
+                with patch.object(self.common, 'owned_group_frame', group):
+                    row = self.clocked_stage('cut-query-' + str(fails), 'exec sleep 5')
+                self.assertTrue(row['started']); self.assertLess(row['exitCode'], 0)
+                self.assertEqual(row['stopReason'], 'window-exhausted')
+                self.assertEqual(row.get('teardownIncomplete', False), fails)
+                facets = C.facet_outcomes([dict(row, required=True)], outputs(), WINDOW, [row['name']])
+                self.assertEqual(facets['measuredBudgetExhaustion'], not fails)
+                self.assertFalse(facets['sourceBuildFacet'])
 
     def test_completed_command_keeps_its_exit_code(self):
         row = self.run_stage('exit', self.sh('echo synthetic; exit 7'), 30)

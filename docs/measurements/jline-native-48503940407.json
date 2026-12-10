@@ -1,0 +1,440 @@
+{
+  "buildHead": "a8cf29a3fbf08931a4d433b920c6501187f77781",
+  "sourceBuildFacet": true,
+  "componentNoticeClosure": false,
+  "upstreamSource": {
+    "repository": "https://github.com/jline/jline3",
+    "commit": "c095db83dd4948a670a14294f042e105f59a2465",
+    "tree": "932705014a5f12a6b88b8ede9ba9d19883ce3a7c",
+    "tag": "jline-3.29.0",
+    "tagObject": "a6d7fc89019444c255e61e35bdf66531e95fee25"
+  },
+  "attempts": [
+    {
+      "run": 47779230870,
+      "attempt": 1,
+      "head": "9b55b99e17348107ef91986d2c9e7bdd7eb3c7e6",
+      "archiveSha256": "a0ad53437c0a27f08b1c88a5bf196ac2cf42e00745a2c0475d4acd4c28860e49",
+      "failedTargets": [
+        "linux-x86",
+        "linux-armv6",
+        "win-x86",
+        "win-arm64"
+      ]
+    },
+    {
+      "run": 48379181622,
+      "attempt": 1,
+      "head": "bae97312f7cd94dbe2892e433ac0530249e24890",
+      "archiveSha256": "6251a510d99817bc94c9605e489cf2da541460f701cdfddcf2dee3ca99280d78",
+      "failedTargets": [
+        "win-x86_64"
+      ]
+    },
+    {
+      "run": 48503940407,
+      "attempt": 1,
+      "head": "a8cf29a3fbf08931a4d433b920c6501187f77781",
+      "archiveSha256": "695666996ffa9db98ad69d59724dd52e438ab885047d8809eee8957f2f34cb92",
+      "failedTargets": []
+    }
+  ],
+  "packaging": {
+    "bundleSha256": "ed2680487642df95379f220c09c0f77e25095713387e2bc00c2d6581bb79c804",
+    "nativeChildSha256": "19cfcc9d3c78a1c6cfe4c6c9599f16a657e4bf8da43940fc4b875373236dc258",
+    "scalaDistributedNoticeSha256": "3021db3b23db57438541460a4c9e7cf50f0089665b67a72474989f503e144e11"
+  },
+  "originalNotices": {
+    "byOriginalPath": {
+      "native/Makefile": "2a261ce0ee381e1216892e5104307960dbd96c641d71387fe723a5fa16044fa4",
+      "native/Makefile.common": "2a261ce0ee381e1216892e5104307960dbd96c641d71387fe723a5fa16044fa4",
+      "native/src/main/native/jlinenative.c": "d45bda75b53fbc028e7ad05da8409104c758c4bbe50dd6a7a367f34184bb6837",
+      "native/src/main/native/clibrary.c": "169435fe49bdad094e4a5af2649d662c43b5034d2f394a4461aed64672495988",
+      "native/src/main/native/kernel32.c": "169435fe49bdad094e4a5af2649d662c43b5034d2f394a4461aed64672495988",
+      "native/src/main/native/jlinenative.h": "d45bda75b53fbc028e7ad05da8409104c758c4bbe50dd6a7a367f34184bb6837",
+      "src/java.base/share/native/include/jni.h": "583264c98089cb8a380c3c2469437d067605eef03af54a414a7f288e5f66b34b",
+      "src/java.base/unix/native/include/jni_md.h": "8d38f441963edd57ba09f18e6714abd985ef70f9cd0feabd10f19afc88f85547",
+      "src/java.base/windows/native/include/jni_md.h": "e78600e8d5bbd428ebeacf7ecb860937bc4b4c6255f524fd4f26f7bb48b3878a",
+      "LICENSE": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726",
+      "ADDITIONAL_LICENSE_INFO": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916",
+      "ASSEMBLY_EXCEPTION": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb",
+      "LICENSE.txt": "44e55d448e3324fa5b8f26b42556ee4a758aa27bbcb86babe32c144b5aa11ac0",
+      "console-ui/LICENSE.txt": "f320211da4c193f34416646751dc347518ea6038c6260b473f267a91b239f4bb",
+      "ducible/v1.2.2/LICENSE": "9ebddebca8831b83780b9c9903283fa7768fcefc70d1b3aad67c5ffeb66f51b6"
+    },
+    "linkedTranslationUnits": [
+      "native/src/main/native/jlinenative.c",
+      "native/src/main/native/clibrary.c",
+      "native/src/main/native/kernel32.c"
+    ],
+    "jniRepository": "https://github.com/openjdk/jdk",
+    "jniCommit": "da75f3c4ad5bdf25167a3ed80e51f567ab3dbd01",
+    "ducibleTag": "v1.2.2",
+    "ducibleReferenceCommit": "b7810415529f801d98203cba00db969a6ef88a14",
+    "ducibleHostedCommitRecorded": false
+  },
+  "stagedHeaders": [
+    {
+      "path": "native/target/inc/jni.h",
+      "bytes": 74987,
+      "sha256": "ff6edf23a412719911a58f7d7c317d5d0995e0a40dcfaf441fb7edc5f9ac73f2"
+    },
+    {
+      "path": "native/target/inc/unix/jni_md.h",
+      "bytes": 2002,
+      "sha256": "48888b52ef525a8c92985b501162b2e4ca7bb2a742456e4c053c1417e8ccfff2"
+    },
+    {
+      "path": "native/target/inc/windows/jni_md.h",
+      "bytes": 1553,
+      "sha256": "4c06961075d5e4544892b49061e8674db8663d1757cbb56585ae5e3cc5d2b5e5"
+    }
+  ],
+  "images": {
+    "cross-build-digest": "multiarch/crossbuild@sha256:8dbaa86462270db93ae1b1b319bdd88d89272faf3a68632daf4fa36b414a326e",
+    "linux-x86-digest": "dockcross/linux-x86@sha256:fbe45fcb0c2ce82f84a998a1d37d67b3906502723ed89f8191c3243d9d835d17",
+    "linux-armv6-digest": "dockcross/linux-armv6@sha256:a90a7deda7f561932d9ad658f8d661d17eeb44f4e7f7024ac087db1d0b95c6f5",
+    "windows-static-x86-digest": "dockcross/windows-static-x86@sha256:b205eeeafaef4f44482d16254670da815d5679b03cf8e51e4adc3539d1c4a9c0",
+    "windows-static-x64-digest": "dockcross/windows-static-x64@sha256:f159861bc80b29e5dafb223477167bec53ecec6cdacb051d31e90c5823542100",
+    "windows-arm64-digest": "dockcross/windows-arm64@sha256:5a8e872064c5f600386e4124f9425d3e2ce2e168cadb6626655b2d69ed748849",
+    "mcandre-snek-digest": "mcandre/snek@sha256:e5aaf20daece19796dcd0553feb971143b71cc67d13d79d73649cc689fb87287",
+    "freebsd-crossbuild-digest": "empterdose/freebsd-cross-build@sha256:cda62697a15d8bdc0bc26e780b1771ee78f12c55e7d5813e62c478af5a747c43"
+  },
+  "targets": {
+    "linux-x86_64": {
+      "member": "org/jline/nativ/Linux/x86_64/libjlinenative.so",
+      "bytes": 13704,
+      "sha256": "6913e90cd3115940016193069a57b1b391b78cbedcd2c2f8cef2d6d345aac63b",
+      "image": "cross-build-digest",
+      "compiler": "gcc",
+      "includeOrder": [
+        "target/native-Linux-x86_64",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Linux-x86_64/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "2b8146d785422b220b13d089509abadfa9e9e57f693adc200eb2467897d7d24a",
+      "directSdkHeaders": {}
+    },
+    "linux-arm": {
+      "member": "org/jline/nativ/Linux/arm/libjlinenative.so",
+      "bytes": 21016,
+      "sha256": "a6dbb0acb4f382b4419c99aa149d7463ecbb796a86acc66af7a7c428db67ea23",
+      "image": "cross-build-digest",
+      "compiler": "gcc",
+      "includeOrder": [
+        "target/native-Linux-arm",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Linux-arm/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "d42df720d5fac80956fad8622059418da4590b831c48f6acf4468ecfbb27650a",
+      "directSdkHeaders": {}
+    },
+    "linux-armv7": {
+      "member": "org/jline/nativ/Linux/armv7/libjlinenative.so",
+      "bytes": 13404,
+      "sha256": "4513c310e7668b110af6300bb1f7faf3a17f72f04e0385ccafa1e3eb95c5f8f5",
+      "image": "cross-build-digest",
+      "compiler": "gcc",
+      "includeOrder": [
+        "target/native-Linux-armv7",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Linux-armv7/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "802c9082f90ea653c2a437b0743658d20386f0b686f6137a373f4059dfdb4ff9",
+      "directSdkHeaders": {}
+    },
+    "linux-arm64": {
+      "member": "org/jline/nativ/Linux/arm64/libjlinenative.so",
+      "bytes": 14248,
+      "sha256": "2d2ec1580e7c46aecf939f3ad0f140b77bde5c8de1f04feeace9d6932c6e9dc4",
+      "image": "cross-build-digest",
+      "compiler": "gcc",
+      "includeOrder": [
+        "target/native-Linux-arm64",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Linux-arm64/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "8f1b1e65b16ea396c29480c01bbcc549750ea4481908e0ee01900a4724a473d7",
+      "directSdkHeaders": {}
+    },
+    "linux-ppc64": {
+      "member": "org/jline/nativ/Linux/ppc64/libjlinenative.so",
+      "bytes": 72008,
+      "sha256": "6caa33406f446de40bc09302b02a4349c86a7ff6dbb3e37a2ea9ac8c20f82557",
+      "image": "cross-build-digest",
+      "compiler": "gcc",
+      "includeOrder": [
+        "target/native-Linux-ppc64",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Linux-ppc64/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "00c746cf4cd7b159cb9bb124774719096e9e754922115d0335148c6fbf8e42d1",
+      "directSdkHeaders": {}
+    },
+    "mac-x86": {
+      "member": "org/jline/nativ/Mac/x86/libjlinenative.jnilib",
+      "bytes": 13720,
+      "sha256": "72b52a58b00ecdadc7694d472a2dc2e349ffa4c09f04807e9cc46a6b91050137",
+      "image": "cross-build-digest",
+      "compiler": "gcc",
+      "includeOrder": [
+        "target/native-Mac-x86",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Mac-x86/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "4f779fb13216bffeb549e6bf271b7432b9abe4a075a4afb04dde46a8d70e199c",
+      "directSdkHeaders": {
+        "MacOSX10.10.sdk/usr/include/term.h": "724150fbbbececfc4b7a9cc0f01bf5d01554b7efa54394726f6d652864aca002",
+        "MacOSX10.10.sdk/usr/include/util.h": "b62103cd4a8fe8de54566aa1247c0541476dc10bf8a0b2baf9f1bfa41c022476",
+        "MacOSX10.10.sdk/usr/include/sys/ioctl.h": "457926d5fe12fe827af28db517e7a3b139a72721f5e11a8a0c2b3704897af882",
+        "MacOSX10.10.sdk/usr/include/unistd.h": "1f7ec12e4f9893d361b48fa53d1ab97d4b3c1e049623d6d26bfed508bc091c61"
+      },
+      "sdkHeaderSet": "f12f8c6c83966009da102ea8c15729ad7e73c766ebee47eba27ecad4804deba6"
+    },
+    "mac-x86_64": {
+      "member": "org/jline/nativ/Mac/x86_64/libjlinenative.jnilib",
+      "bytes": 14228,
+      "sha256": "bc38e62e79815b91b0a134e7e189627a2c6116bbcaaf38ed4c0ee31867c67028",
+      "image": "cross-build-digest",
+      "compiler": "gcc",
+      "includeOrder": [
+        "target/native-Mac-x86_64",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.12.sdk/System/Library/Frameworks/JavaVM.framework/Headers",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Mac-x86_64/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "26cb0cce081982fada0a2391ae54a8ca76321c9e907014ab5c7697c03e3e5ab0",
+      "directSdkHeaders": {
+        "MacOSX10.10.sdk/usr/include/term.h": "724150fbbbececfc4b7a9cc0f01bf5d01554b7efa54394726f6d652864aca002",
+        "MacOSX10.10.sdk/usr/include/util.h": "b62103cd4a8fe8de54566aa1247c0541476dc10bf8a0b2baf9f1bfa41c022476",
+        "MacOSX10.10.sdk/usr/include/sys/ioctl.h": "457926d5fe12fe827af28db517e7a3b139a72721f5e11a8a0c2b3704897af882",
+        "MacOSX10.10.sdk/usr/include/unistd.h": "1f7ec12e4f9893d361b48fa53d1ab97d4b3c1e049623d6d26bfed508bc091c61"
+      },
+      "sdkHeaderSet": "0b2b0d46da0965ba5e608e30939c29c39161c3b9a7a8f32d6c30e10ec51a9520"
+    },
+    "linux-x86": {
+      "member": "org/jline/nativ/Linux/x86/libjlinenative.so",
+      "bytes": 15920,
+      "sha256": "7ec2832fc93a5be3004af0813051fa5f35532c7c0df0a97a58c02786845e909c",
+      "image": "linux-x86-digest",
+      "compiler": "gcc",
+      "includeOrder": [
+        "target/native-Linux-x86",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Linux-x86/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "e8ad00df33aefdabdfaba182da1d5a58e239036bb70cbf8e58528e3b59e33e9e",
+      "directSdkHeaders": {}
+    },
+    "linux-armv6": {
+      "member": "org/jline/nativ/Linux/armv6/libjlinenative.so",
+      "bytes": 14056,
+      "sha256": "e6fbd656bd80ad0d64dbef0c7629dd37b55b83437c3a57ef0956dcdf45bd4bbe",
+      "image": "linux-armv6-digest",
+      "compiler": "armv6-unknown-linux-gnueabihf-gcc",
+      "includeOrder": [
+        "target/native-Linux-armv6",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Linux-armv6/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "ff68ec77a595f73eb9df63637e2a03bb66a952fc44ffe0d12afef3854c4b9148",
+      "directSdkHeaders": {}
+    },
+    "win-x86": {
+      "member": "org/jline/nativ/Windows/x86/jlinenative.dll",
+      "bytes": 114585,
+      "sha256": "b878e5bc4a0d0660ca982271968d59d582986613420d9fbfc1cbe43577ce319c",
+      "image": "windows-static-x86-digest",
+      "compiler": "i686-w64-mingw32.static-gcc",
+      "includeOrder": [
+        "target/native-Windows-x86",
+        "target/inc",
+        "target/inc/windows"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/windows/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Windows-x86/kernel32.o",
+      "ducible": true,
+      "includeTreeSha256": "d05d954eed563b220077888f28ffe968d386d367479e6c6a4d46f7a35a3064cd",
+      "directSdkHeaders": {}
+    },
+    "win-x86_64": {
+      "member": "org/jline/nativ/Windows/x86_64/jlinenative.dll",
+      "bytes": 129577,
+      "sha256": "3322cf464b273c2e0844b32bc9c16cc1909eb8c393ad65cf0202d0cdee177669",
+      "image": "windows-static-x64-digest",
+      "compiler": "x86_64-w64-mingw32.static-gcc",
+      "includeOrder": [
+        "target/native-Windows-x86_64",
+        "target/inc",
+        "target/inc/windows"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/windows/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Windows-x86_64/kernel32.o",
+      "ducible": true,
+      "includeTreeSha256": "7697a533acd5dc07464b2c10c02c518b993f9d6213e7185978aa602304a74078",
+      "directSdkHeaders": {}
+    },
+    "win-arm64": {
+      "member": "org/jline/nativ/Windows/arm64/jlinenative.dll",
+      "bytes": 80384,
+      "sha256": "a1e7ff94faea0b17da0442f68b7eacd38d137763a1fba1631b415702624faaf2",
+      "image": "windows-arm64-digest",
+      "compiler": "aarch64-w64-mingw32-gcc",
+      "includeOrder": [
+        "target/native-Windows-arm64",
+        "target/inc",
+        "target/inc/windows"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/windows/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Windows-arm64/kernel32.o",
+      "ducible": true,
+      "includeTreeSha256": "9c9f6812af4fa83bb67b50a4e80fb7e7912d9c10f4f3cf601a4d629d441967b4",
+      "directSdkHeaders": {}
+    },
+    "mac-arm64": {
+      "member": "org/jline/nativ/Mac/arm64/libjlinenative.jnilib",
+      "bytes": 51666,
+      "sha256": "34a3a7b6a7b97f3d0738f49174b7e614f1158cb89a1b5b984cbf24e9fbc88e63",
+      "image": "mcandre-snek-digest",
+      "compiler": "arm64-apple-darwin20.4-clang",
+      "includeOrder": [
+        "target/native-Mac-arm64",
+        "/usr/local/osxcross/SDK/MacOSX11.3.sdk//System/Library/Frameworks/JavaVM.framework/Headers",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-Mac-arm64/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "e580e3db3a604de46cd6df5b6f1aca7035183cdb0fc2f41d900d4653f59d0de5",
+      "directSdkHeaders": {
+        "MacOSX11.3.sdk/usr/include/term.h": "724150fbbbececfc4b7a9cc0f01bf5d01554b7efa54394726f6d652864aca002",
+        "MacOSX11.3.sdk/usr/include/util.h": "b62103cd4a8fe8de54566aa1247c0541476dc10bf8a0b2baf9f1bfa41c022476",
+        "MacOSX11.3.sdk/usr/include/sys/ioctl.h": "8a71f1219b2c7dcfec7a9032b5cc4326d26a390f761b9c8b145efda28e06eaed",
+        "MacOSX11.3.sdk/usr/include/unistd.h": "45fc3d64f3c0d9e8b6c678fb3aac29336576ad0f1a204d04d9cfb78a8e2c64ae"
+      },
+      "sdkHeaderSet": "41e510a6aafe8b5b4c5d1140e81ea90ba939c90e37bf62bc7b5bf19f015f0b5e"
+    },
+    "freebsd-x86": {
+      "member": "org/jline/nativ/FreeBSD/x86/libjlinenative.so",
+      "bytes": 8945,
+      "sha256": "7c1c26a62d09206009504a769718d360ca4238b832a3d89601a8964b1529aa4f",
+      "image": "freebsd-crossbuild-digest",
+      "compiler": "i386-freebsd9-gcc",
+      "includeOrder": [
+        "target/native-FreeBSD-x86",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-FreeBSD-x86/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "6c262134583e1a9479495a6359de8ca7d4c68b70e29e84683ce489e734e6a581",
+      "directSdkHeaders": {}
+    },
+    "freebsd-x86_64": {
+      "member": "org/jline/nativ/FreeBSD/x86_64/libjlinenative.so",
+      "bytes": 11637,
+      "sha256": "d0924a1b1b930d39bf1cca03748d6ce5ae7db2be6ac1b1e92b8c25c788c628c8",
+      "image": "freebsd-crossbuild-digest",
+      "compiler": "x86_64-freebsd9-gcc",
+      "includeOrder": [
+        "target/native-FreeBSD-x86_64",
+        "/include",
+        "target/inc",
+        "target/inc/unix"
+      ],
+      "selectedJni": [
+        "target/inc/jni.h",
+        "target/inc/unix/jni_md.h"
+      ],
+      "platformImplementation": "target/native-FreeBSD-x86_64/clibrary.o",
+      "ducible": false,
+      "includeTreeSha256": "189c4b1be9a4e2173e25f20988ee728b4f05daf532924fd44b417662b94e0980",
+      "directSdkHeaders": {}
+    }
+  },
+  "sdkHeaderSetCounts": {
+    "f12f8c6c83966009da102ea8c15729ad7e73c766ebee47eba27ecad4804deba6": 103,
+    "0b2b0d46da0965ba5e608e30939c29c39161c3b9a7a8f32d6c30e10ec51a9520": 105,
+    "41e510a6aafe8b5b4c5d1140e81ea90ba939c90e37bf62bc7b5bf19f015f0b5e": 120
+  }
+}

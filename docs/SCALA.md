@@ -132,10 +132,11 @@ The [declared JLine native inputs](measurements/artifact-identities-2026-10-21/j
 bind seven native build/source files, all three OpenJDK JNI downloads named by
 the original Makefile, and their exact Git blobs. Original notices preserve the
 separate BSD, Apache and GPL-with-Classpath declarations rather than treating the
-root BSD license as coverage for every file. These are declared inputs: include
-ordering and macOS SDK overrides leave actual producer header selection unknown.
-No upstream build or native binary executed for this observation, and full build,
-container, component-notice and receipt-admission closure remains open.
+root BSD license as coverage for every file. The subsequent
+[J5 build and notice record](GATE-A-A09-JVM-PRODUCERS.md#j5-build-and-notice-record)
+binds the completed native build and distinguishes the original compiler
+commands from local header-selection evidence. Toolchain and distribution
+notice reconciliation remains open.
 
 The [primary hosted font payload observation](measurements/artifact-identities-2026-10-21/scala-primary-font-payload-bindings.json)
 binds five additional bundled documentation fonts to exact bytes served by the

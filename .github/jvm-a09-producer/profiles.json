@@ -223,14 +223,18 @@
         "The Makefile declares 8 container digests; 15 targets use them."
       ],
       "deviations": [
-        "Make runs under `script` so the recipe's `docker run -it` has a terminal on the hosted runner.",
-        "Each target is invoked on its own (`make <target>`) instead of `make native-all`, so one target's failure is recorded without hiding the others.",
+        "Make runs under `script` so the recipe's `docker run -it` has a terminal on the hosted runner. The PTY shell execs Make directly so its process identity can be checked at the cutoff.",
+        "Make invokes each target separately so one target's failure is recorded without hiding the others. For dockcross targets, -o preserves the verified wrapper prerequisite and DOCKCROSS_CONFIG=/dev/null prevents a per-user configuration from changing its image.",
         "Images are pulled by their declared digest before their targets, and removed after them to bound disk use. The dockcross wrapper names its image by tag; the controller tags the pinned digest with that name so the wrapper runs the declared image and records the tag's current registry digest.",
-        "Before each target the controller deletes that target's checked-in prebuilt library from the build copy, so only a library the target recreates at the same path counts as its output."
+        "Before each Windows recipe a separate timed preparation stage moves any previous target/ducible checkout aside. Make starts after preparation succeeds and uses the same deadline to build the host executable and objects in the consuming image.",
+        "Before each target the controller deletes that target's checked-in prebuilt library from the build copy, so only a library the target recreates at the same path counts as its output.",
+        "OCI_EXE=docker is set for the dockcross wrappers. The hosted runner ships podman, which the 2024 wrappers prefer, while the digest-bound images are pulled and tagged in Docker; a wrapper that would still run any other engine is not run."
       ],
       "tools": [],
       "dockerGroup": true,
-      "environment": {},
+      "environment": {
+        "OCI_EXE": "docker"
+      },
       "path": [],
       "headers": [
         {
@@ -267,31 +271,36 @@
           "variable": "linux-x86-digest",
           "reference": "dockcross/linux-x86@sha256:fbe45fcb0c2ce82f84a998a1d37d67b3906502723ed89f8191c3243d9d835d17",
           "wrapper": "target/dockcross/dockcross-linux-x86",
-          "targets": ["linux-x86"]
+          "targets": ["linux-x86"],
+          "wrapperSha256": "8d9ad30cbe9a27d652e6d73104a7caa5b21cf9d7b4c28c35fffc719894afda28"
         },
         {
           "variable": "linux-armv6-digest",
           "reference": "dockcross/linux-armv6@sha256:a90a7deda7f561932d9ad658f8d661d17eeb44f4e7f7024ac087db1d0b95c6f5",
           "wrapper": "target/dockcross/dockcross-linux-armv6",
-          "targets": ["linux-armv6"]
+          "targets": ["linux-armv6"],
+          "wrapperSha256": "db15e2e41aa8a16a75849461b6e21e9d85f2bb09073b30f3ff63aed25850da6c"
         },
         {
           "variable": "windows-static-x86-digest",
           "reference": "dockcross/windows-static-x86@sha256:b205eeeafaef4f44482d16254670da815d5679b03cf8e51e4adc3539d1c4a9c0",
           "wrapper": "target/dockcross/dockcross-windows-static-x86",
-          "targets": ["win-x86"]
+          "targets": ["win-x86"],
+          "wrapperSha256": "e072c9fdd6793b2fa4cf8527fb5c8910c444d4b38b8b9e9445246fb322a0ce06"
         },
         {
           "variable": "windows-static-x64-digest",
           "reference": "dockcross/windows-static-x64@sha256:f159861bc80b29e5dafb223477167bec53ecec6cdacb051d31e90c5823542100",
           "wrapper": "target/dockcross/dockcross-windows-static-x64",
-          "targets": ["win-x86_64"]
+          "targets": ["win-x86_64"],
+          "wrapperSha256": "f9938539fd1e251e444057cf985b79dd6eff3a11929b0d5f91078d560437af24"
         },
         {
           "variable": "windows-arm64-digest",
           "reference": "dockcross/windows-arm64@sha256:5a8e872064c5f600386e4124f9425d3e2ce2e168cadb6626655b2d69ed748849",
           "wrapper": "target/dockcross/dockcross-windows-arm64",
-          "targets": ["win-arm64"]
+          "targets": ["win-arm64"],
+          "wrapperSha256": "1f7d87ed663d86dfb78de9b727fb87c97e6b98f39154f185910b731723f5e081"
         },
         {
           "variable": "mcandre-snek-digest",

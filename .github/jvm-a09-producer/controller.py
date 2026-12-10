@@ -10,14 +10,17 @@ The selected upstream build code runs with network access and, for the JLine
 native profile, with Docker group membership, which is root-equivalent on the
 runner. Nothing here is a sandbox. Importing this module runs no project code.
 """
-import argparse, fnmatch, hashlib, importlib.util, json, os, pathlib, pwd, grp, re, selectors, shutil, signal, stat, subprocess, sys, tarfile, time, urllib.request
+import argparse, fnmatch, hashlib, importlib.util, json, os, pathlib, pwd, grp, re, selectors, shlex, shutil, signal, stat, subprocess, sys, tarfile, time, urllib.request
 import xml.etree.ElementTree as ElementTree
 from base64 import b64decode
 
 HERE = pathlib.Path(__file__).resolve().parent
 BUILD_USER = 'ct-a09-build'
 PRODUCERS = ('scala-asm', 'jline', 'jline-native', 'scala')
-SAFE_ENV = {'TRAVIS', 'ADOPTOPENJDK', 'SCALA_VER_BASE', 'SCALA_VER_SUFFIX'}
+SAFE_ENV = {'TRAVIS', 'ADOPTOPENJDK', 'SCALA_VER_BASE', 'SCALA_VER_SUFFIX', 'OCI_EXE'}
+# Only the JLine native profile selects a container engine, and only Docker holds
+# the digest-bound images its dockcross wrappers must run.
+ENGINE_ENV = {'jline-native': {'OCI_EXE': 'docker'}}
 UA = 'checktrail-a09-carrier'
 # Only the stage copies are the build user's. Logs, control files and downloads stay the
 # controller's, so the build cannot rename, replace or remove the evidence of its own run.
@@ -98,6 +101,8 @@ def validate_profiles(value):
         need(source['repository'].startswith('https://github.com/'), 'source repository ' + name)
         need(set(producer['tools']) <= set(value['tools']), 'unknown tool in ' + name)
         need(set(producer.get('environment', {})) <= SAFE_ENV, 'environment allowlist ' + name)
+        engine = {k: v for k, v in producer.get('environment', {}).items() if k == 'OCI_EXE'}
+        need(engine == ENGINE_ENV.get(name, {}), 'container engine selection is jline-native OCI_EXE=docker only: ' + name)
         need(producer['stages'] and all(s['copy'] in ('fresh', 'same') for s in producer['stages']), 'stages ' + name)
         need(producer['stages'][0]['copy'] == 'fresh', 'first stage needs a fresh copy ' + name)
         need(len({s['name'] for s in producer['stages']}) == len(producer['stages']), 'stage names unique ' + name)
@@ -111,6 +116,10 @@ def validate_profiles(value):
             need(sorted(targets) == sorted(o['target'] for o in producer['outputs']), 'each target has exactly one output')
             need(all(re.fullmatch('[a-z0-9-]+(/[a-z0-9-]+)?@sha256:[0-9a-f]{64}', i['reference']) for i in producer['images']), 'images are pinned by digest')
             need(len(producer['headers']) == 3 and all(HEX64.fullmatch(h['sha256']) for h in producer['headers']), 'JNI header pins')
+            for i in producer['images']:
+                dockcross = i['reference'].startswith('dockcross/')
+                need(dockcross == bool(i.get('wrapper')), 'a dockcross image runs through its generated wrapper, and only a dockcross image has one: ' + i['variable'])
+                need(not dockcross or HEX64.fullmatch(i.get('wrapperSha256', '')), 'every dockcross wrapper is pinned to its reviewed bytes')
     return value
 
 
@@ -333,6 +342,35 @@ def junit_summary(paths_and_bodies):
     return totals
 
 
+def wrapper_engine(text, env, which):
+    """The container engine a generated dockcross wrapper will run.
+
+    A preset OCI_EXE wins only when the wrapper honors it; otherwise the wrapper
+    takes the first engine of its own search order that is on PATH."""
+    honors = re.search(r'^if \[ -z "\$OCI_EXE" \]; then$', text, re.M) is not None
+    if honors and env.get('OCI_EXE'):
+        return env['OCI_EXE']
+    for engine in re.findall(r'^\s*(?:el)?if which (podman|docker) >/dev/null', text, re.M):
+        if which(engine):
+            return engine
+    return None
+
+
+def wrapper_blocked(body, pin, env, which):
+    """Run a wrapper target only for the reviewed wrapper bytes and only with Docker.
+
+    The engine selection is read from wrapper text, so it is trusted only for the
+    exact wrapper each pinned image generated when it was reviewed."""
+    if sha256_bytes(body) != pin:
+        return 'wrapper differs from its reviewed bytes'
+    return engine_blocked(wrapper_engine(body.decode('utf-8', 'replace'), env, which))
+
+
+def engine_blocked(engine):
+    """Refuse a wrapper target unless it will run Docker, where the digest-bound image is."""
+    return None if engine == 'docker' else 'wrapper would run ' + str(engine) + ', not Docker, which holds the digest-bound image'
+
+
 def wrapper_image(text):
     """The image a generated dockcross wrapper runs by default."""
     names = re.findall(r'^DEFAULT_DOCKCROSS_IMAGE=([^\s#]+)\s*$', text, re.M)
@@ -365,12 +403,29 @@ def expected_required(profile):
     return names
 
 
+def confirmed_make_cutoff(row):
+    proof = row.get('makeCutoff', {})
+    if not isinstance(proof, dict):
+        return False
+    argv = proof.get('argv')
+    if not isinstance(argv, list) or not all(isinstance(arg, str) for arg in argv):
+        return False
+    times = [proof.get(k) for k in ('liveBeforeMonotonic', 'deadlineMonotonic', 'liveAfterMonotonic')]
+    return (proof.get('state') == 'active-at-deadline' and proof.get('executable') == '/usr/bin/make'
+            and all(type(proof.get(k)) == int and proof[k] > 0 for k in ('wrapperPid', 'makePid', 'startTicks'))
+            and proof['makePid'] != proof['wrapperPid'] and type(proof.get('buildUid')) == int and proof['buildUid'] >= 0
+            and argv[:1] == ['make'] and argv[-1] == row['name'][len('target-'):]
+            and row.get('argv') == ['script', '-qefc', shlex.join(['exec'] + argv), '/dev/null']
+            and all(type(t) in (float, int) for t in times) and times[0] < times[1] <= times[2])
+
+
 def facet_outcomes(stages, outputs, window, expected):
     """Completion needs a successful row for every expected required stage.
 
     Exhaustion is only a required original command that was running when the
     window ended; a stage the window prevented from starting is not one."""
-    stopped = [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and s['required'] and s['started']]
+    stopped = [s['name'] for s in stages if s['stopReason'] == 'window-exhausted' and s['required'] and s['started']
+               and (not s['name'].startswith('target-') or confirmed_make_cutoff(s))]
     # A late observation on an optional stage leaves only that stage's outcome
     # inconclusive; on a required stage it credits neither completion nor exhaustion.
     inconclusive = [s['name'] for s in stages if s['stopReason'] == 'late-observation' and not s['required']]
@@ -682,6 +737,62 @@ class StageOutput:
         self.rows = {name: {k: v for k, v in row.items() if k != 'log'} for name, row in self.rows.items()}
 
 
+class PtyMakeCutoff:
+    """Observe script's direct exec'd Make child. A pinned proc directory never follows PID reuse."""
+    def __init__(self, command, uid, deadline):
+        self.argv = shlex.split(command)[1:]  # The PTY shell runs "exec make ...".
+        self.uid = uid
+        self.fd = None
+        self.record = {'argv': self.argv, 'deadlineMonotonic': deadline, 'state': 'unconfirmed'}
+
+    def close(self):
+        if self.fd is not None:
+            os.close(self.fd)
+
+    def sample(self, wrapper, deadline, clock):
+        if self.record['state'] in ('active-at-deadline', 'exited-before-deadline'):
+            return
+        began = clock()
+        after = began >= deadline
+        try:
+            if self.fd is None:
+                if after or not os.path.samefile('/proc/%d/exe' % wrapper, '/usr/bin/script'):
+                    return
+                children = pathlib.Path('/proc/%d/task/%d/children' % (wrapper, wrapper)).read_text().split()
+                if len(children) != 1:
+                    return
+                self.pid = int(children[0])
+                self.fd = os.open('/proc/%d' % self.pid, os.O_RDONLY | os.O_DIRECTORY)
+            proc = pathlib.Path('/proc/self/fd') / str(self.fd)
+            try:
+                fields = (proc / 'stat').read_bytes().rsplit(b') ', 1)[1].split()
+            except (FileNotFoundError, ProcessLookupError):
+                fields = []
+            ended = clock()
+            if not fields or fields[0] in (b'Z', b'X'):
+                if 'liveBeforeMonotonic' in self.record:
+                    self.record['exitObservedMonotonic'] = ended
+                    self.record['state'] = 'exited-before-deadline' if ended < deadline else 'exit-time-unconfirmed'
+                    if fields and fields[0] == b'Z':
+                        self.record['makeExitCode'] = os.waitstatus_to_exitcode(int(fields[49]))
+                return
+            if (int(fields[1]) != wrapper or int(fields[3]) != self.pid or os.fstat(self.fd).st_uid != self.uid
+                    or fields[0] not in (b'R', b'S', b'D') or not os.path.samefile(proc / 'exe', '/usr/bin/make')):
+                return
+            expected = b'\0'.join(os.fsencode(arg) for arg in self.argv) + b'\0'
+            with (proc / 'cmdline').open('rb') as f:
+                if f.read(len(expected) + 1) != expected:
+                    return
+            ended = clock()
+            if ended < deadline:
+                self.record.update(wrapperPid=wrapper, makePid=self.pid, buildUid=self.uid, executable='/usr/bin/make',
+                                   startTicks=int(fields[19]), liveBeforeMonotonic=ended)
+            elif after and 'liveBeforeMonotonic' in self.record:
+                self.record.update(state='active-at-deadline', liveAfterMonotonic=began)
+        except (OSError, ValueError, IndexError) as error:
+            self.record['observationError'] = type(error).__name__
+
+
 def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, extra_groups=None, identity=None, reap=None, clock=time.monotonic):
     row = {'name': stage, 'argv': argv, 'cwd': str(pathlib.Path(cwd).relative_to(marker['work'])), 'started': False,
            'exitCode': None, 'stopReason': None}
@@ -691,6 +802,8 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
     controller_directory(logs)
     output = StageOutput(logs, stage, budget['logBytesPerStream'])
     start = time.time(); mono = time.monotonic()
+    make = (PtyMakeCutoff(argv[2], marker['buildUid'], deadline)
+            if stage.startswith('target-') and argv[:2] == ['script', '-qefc'] and argv[2].startswith('exec make ') else None)
     try:
         account = {'user': marker['buildUid'], 'group': marker['buildGid'], 'extra_groups': list(extra_groups or [])} if identity is None else identity
         try:
@@ -704,11 +817,19 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
             if remaining <= 0:
                 row['stopReason'] = deadline_outcome(p.poll() is None)
                 break
+            wait = min(1.0, remaining)
+            if make:
+                make.sample(p.pid, deadline, clock)
+                # Resolve startup and the cutoff closely; keep the usual cadence during a long build.
+                if time.monotonic() - mono < 0.25 or remaining <= 0.25:
+                    wait = min(wait, 0.01)
+                else:
+                    wait = min(wait, remaining - 0.25)
             if output.open_streams():
-                output.pump(min(1.0, remaining)); exited = p.poll() is not None
+                output.pump(wait); exited = p.poll() is not None
             else:
                 try:
-                    p.wait(timeout=min(1.0, remaining)); exited = True
+                    p.wait(timeout=wait); exited = True
                 except subprocess.TimeoutExpired:
                     exited = False
             if exited:
@@ -718,20 +839,43 @@ def run_stage(common, marker, stage, argv, cwd, env, deadline, logs, budget, ext
                 break
             if output.over_bound():
                 row['stopReason'] = 'log-bound'; break
+        if make and row['stopReason'] in ('window-exhausted', 'late-observation'):
+            make.sample(p.pid, deadline, clock)
+            make.record['wrapperRunningAtObservation'] = row['stopReason'] == 'window-exhausted'
+            row['makeCutoff'] = make.record
+            row['stopReason'] = 'window-exhausted' if confirmed_make_cutoff(row) else 'make-cutoff-unproven'
         row['cutoffAt'] = utc(time.time()) if row['stopReason'] else None
-        row['ownedProcessCleanup'] = common.cleanup_owned(p, {marker['buildUid']}, seconds=30)
+
+        def observe_cleanup(field, query, *args, **kwargs):
+            # One failed query leaves this observation unknown. Still attempt the other cleanup operations.
+            try:
+                return query(*args, **kwargs)
+            except (OSError, subprocess.SubprocessError, ValueError, Refusal, common.Refusal) as error:
+                failure = {'operation': field, 'type': type(error).__name__}
+                if isinstance(error, subprocess.TimeoutExpired):
+                    failure.update(argv=error.cmd, timeoutSeconds=error.timeout)
+                elif isinstance(error, OSError):
+                    failure['errno'] = error.errno
+                row.setdefault('teardownErrors', []).append(failure)
+                return None
+
+        row['ownedProcessCleanup'] = observe_cleanup('ownedProcessCleanup', common.cleanup_owned, p, {marker['buildUid']}, seconds=30)
         row['exitCode'] = p.returncode
-        row['reapedBuildUser'] = (reap or reap_build_user)(marker['buildUid'])
+        row['reapedBuildUser'] = observe_cleanup('reapedBuildUser', reap or reap_build_user, marker['buildUid'])
         if marker.get('dockerGid') is not None:
-            row['containers'] = remove_new_containers(marker['baselineContainers'])
-        row['groupAfterTeardown'] = common.owned_group_frame(p.pid)['members']
+            row['containers'] = observe_cleanup('containers', remove_new_containers, marker['baselineContainers'])
+        frame = observe_cleanup('groupAfterTeardown', common.owned_group_frame, p.pid)
+        row['groupAfterTeardown'] = frame['members'] if frame is not None else None
         # A stream still open after teardown has a writer that the teardown left running.
-        row['outputStreamsOpen'] = output.drain(OUTPUT_DRAIN_SECONDS)
+        row['outputStreamsOpen'] = observe_cleanup('outputStreamsOpen', output.drain, OUTPUT_DRAIN_SECONDS)
     finally:
+        if make:
+            make.close()
         output.close()
     if row['stopReason'] is None and output.over_bound():
         row['stopReason'] = 'log-bound'
-    if row['reapedBuildUser']['remaining'] or row.get('containers', {}).get('remaining') or row['groupAfterTeardown'] or row['outputStreamsOpen']:
+    if (row.get('teardownErrors') or not row['ownedProcessCleanup']['complete'] or row['reapedBuildUser']['remaining']
+            or row.get('containers', {}).get('remaining') or row['groupAfterTeardown'] or row['outputStreamsOpen']):
         row['teardownIncomplete'] = True
         if row['stopReason'] is None:
             row['stopReason'] = 'teardown-incomplete'
@@ -778,7 +922,11 @@ def run_profile(common, marker, profile, producer, deadline, logs, home, budget,
         env = build_environment(profile, stage, marker['toolRoots'], home)
         row = run_stage(common, marker, stage['name'], stage['argv'], copy / stage['cwd'], env, deadline, logs, budget, groups)
         row['required'] = stage['required']; row['copy'] = copy.name; stages.append(row)
-        if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
+        stop = stage_stop(row)
+        if stop:
+            if producer == 'jline-native':
+                targets = [t for image in profile['images'] for t in image['targets']]
+                stages += targets_after_stop(targets, row, stop)
             return
         if stage['required'] and row['exitCode'] != 0 and any(s['copy'] == 'same' for s in profile['stages'][len(stages):]):
             return
@@ -800,10 +948,33 @@ def run_profile(common, marker, profile, producer, deadline, logs, home, budget,
         native_targets(common, marker, profile, copy, deadline, logs, budget, groups, home, copies, stages)
 
 
-def not_run_targets(targets, reason, stop=None):
-    """Every selected target stays a required row, so an unrun target cannot read as complete."""
+def remaining_targets(profile, image, after=None):
+    """This image's targets (those after `after`, if given) and every later image's."""
+    own = image['targets'][image['targets'].index(after) + 1:] if after else image['targets']
+    return own + [t for later in profile['images'][profile['images'].index(image) + 1:] for t in later['targets']]
+
+
+def not_run_targets(targets, reason, stop='not-run'):
+    """Every selected target stays a required row, so an unrun target cannot read as complete.
+
+    A target the controller did not run is a controller stop, so a later cutoff in the
+    same run cannot make it a measured exhaustion; only the window's end is not."""
     return [{'name': 'target-' + t, 'target': t, 'started': False, 'exitCode': None, 'stopReason': stop, 'required': True, 'notRunReason': reason}
             for t in targets]
+
+
+def stage_stop(row):
+    # A primary cutoff (including log-bound) can coexist with a surviving process.
+    if row.get('teardownIncomplete'):
+        return 'teardown-incomplete'
+    if row['stopReason'] in ('window-exhausted', 'make-cutoff-unproven', 'late-observation', 'teardown-incomplete'):
+        return row['stopReason']
+    return None
+
+
+def targets_after_stop(targets, row, stop):
+    return not_run_targets(targets, row['name'] + ': ' + stop,
+                           'window-exhausted' if stop in ('window-exhausted', 'make-cutoff-unproven') else 'not-run')
 
 
 def record_image(work, name):
@@ -836,8 +1007,9 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
             record_image(marker['work'], image['reference']); created.append(image['reference'])
         pull = run_stage(common, marker, 'pull-' + image['variable'], ['docker', 'pull', image['reference']], copy / 'native', env, deadline, logs, budget, groups)
         pull['required'] = False; pull['image'] = image['reference']; stages.append(pull)
-        if pull['stopReason'] == 'teardown-incomplete':
-            stages += not_run_targets(image['targets'], 'teardown of the pull did not complete')
+        stop = stage_stop(pull)
+        if stop:
+            stages += targets_after_stop(remaining_targets(profile, image), pull, stop)
             return
         inspect = quick(['docker', 'image', 'inspect', '--format', '{{json .RepoDigests}} {{.Id}}', image['reference']], check=False)
         pull['imageId'] = inspect.stdout.decode().strip() if inspect.returncode == 0 else None
@@ -846,9 +1018,25 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
         if blocked is None and image.get('wrapper'):
             gen = run_stage(common, marker, 'wrapper-' + image['variable'], ['make', image['wrapper']], copy / 'native', env, deadline, logs, budget, groups)
             gen['required'] = False; stages.append(gen)
+            stop = stage_stop(gen)
+            if stop:
+                stages += targets_after_stop(remaining_targets(profile, image), gen, stop)
+                return
             blocked = 'wrapper image not bound to the declared digest'
-            if gen['exitCode'] == 0 and gen['stopReason'] is None and contained_regular(copy / 'native', image['wrapper']):
-                name = wrapper_image((copy / 'native' / image['wrapper']).read_text(errors='replace'))
+            body = (copy / 'native' / image['wrapper']).read_bytes() if contained_regular(copy / 'native', image['wrapper']) else None
+            if body is not None:
+                gen['wrapperIdentity'] = {'bytes': len(body), 'sha256': sha256_bytes(body)}
+            if body is not None and sha256_bytes(body) != image['wrapperSha256']:
+                # Unreviewed wrapper bytes are neither parsed nor bound to an image.
+                blocked = 'wrapper differs from its reviewed bytes'
+            elif gen['exitCode'] == 0 and gen['stopReason'] is None and body is not None:
+                try:
+                    name = wrapper_image(body.decode('utf-8', 'replace'))
+                except Refusal:
+                    name = None; blocked = 'reviewed wrapper names no single image'
+            else:
+                name = None
+            if blocked == 'wrapper image not bound to the declared digest' and body is not None and name:
                 registry = quick(['docker', 'buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest.Digest}}', name], timeout=120, check=False)
                 if name in image_names():
                     tagged = subprocess.CompletedProcess([], 1)
@@ -858,18 +1046,38 @@ def native_targets(common, marker, profile, copy, deadline, logs, budget, groups
                     tagged = quick(['docker', 'tag', image['reference'], name], check=False)
                 gen['wrapperImage'] = {'name': name, 'boundToDeclaredDigest': image['reference'], 'tagExit': tagged.returncode,
                                        'registryDigestOfName': registry.stdout.decode().strip().strip('"') if registry.returncode == 0 else None}
+                gen['wrapperEngine'] = wrapper_engine(body.decode('utf-8', 'replace'), env, lambda name: shutil.which(name, path=env['PATH']))
                 if tagged.returncode == 0:
-                    blocked = None
+                    blocked = wrapper_blocked(body, image['wrapperSha256'], env, lambda name: shutil.which(name, path=env['PATH']))
         for target in image['targets']:
             if blocked:
                 stages += not_run_targets([target], blocked)
                 continue
+            if target in ('win-x86', 'win-x86_64', 'win-arm64'):
+                # Upstream builds the helper and objects in this checkout. Only Make is an original command.
+                isolate = ('test ! -L target && if [ -d target/ducible ]; then '
+                           'previous=$(mktemp -d target/ducible.previous.XXXXXXXX) && '
+                           'mv target/ducible "$previous/"; fi')
+                prep = run_stage(common, marker, 'prepare-ducible-' + target, ['/bin/sh', '-c', isolate],
+                                 copy / 'native', env, deadline, logs, budget, groups)
+                prep['required'] = False; stages.append(prep)
+                stop = stage_stop(prep)
+                if stop:
+                    stages += targets_after_stop([target] + remaining_targets(profile, image, after=target), prep, stop)
+                    return
+                if prep['exitCode'] != 0 or prep['stopReason']:
+                    stages += not_run_targets([target], prep['name'] + ' did not complete successfully')
+                    continue
             removed = remove_prebuilt(copy, profile, target)
-            row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', 'make ' + target, '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
+            make = ['make']
+            if image.get('wrapper'):
+                # Keep the checked prerequisite and bypass the wrapper's per-user image override.
+                make += ['-o', image['wrapper'], 'DOCKCROSS_CONFIG=/dev/null']
+            row = run_stage(common, marker, 'target-' + target, ['script', '-qefc', shlex.join(['exec'] + make + [target]), '/dev/null'], copy / 'native', env, deadline, logs, budget, groups)
             row['required'] = True; row['target'] = target; row['prebuiltRemovedBeforeRun'] = removed; stages.append(row)
-            if row['stopReason'] in ('window-exhausted', 'late-observation', 'teardown-incomplete'):
-                rest = image['targets'][image['targets'].index(target) + 1:] + [t for later in profile['images'][profile['images'].index(image) + 1:] for t in later['targets']]
-                stages += not_run_targets(rest, 'an earlier stage ' + row['stopReason'], 'window-exhausted' if row['stopReason'] == 'window-exhausted' else None)
+            stop = stage_stop(row)
+            if stop:
+                stages += targets_after_stop(remaining_targets(profile, image, after=target), row, stop)
                 return
         for name in created:
             quick(['docker', 'image', 'rm', '-f', name], timeout=300, check=False)
