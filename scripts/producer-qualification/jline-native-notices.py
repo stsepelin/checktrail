@@ -21,9 +21,8 @@ ATTEMPTS = (
     (48379181622, "bae97312f7cd94dbe2892e433ac0530249e24890", "6251a510d99817bc94c9605e489cf2da541460f701cdfddcf2dee3ca99280d78"),
     (48503940407, BUILD, "695666996ffa9db98ad69d59724dd52e438ab885047d8809eee8957f2f34cb92"),
 )
-MEASUREMENTS = Path("docs/measurements")
-STATIC = MEASUREMENTS / "artifact-identities-2026-10-21/jline-native-source-bindings.json"
-RECORD = MEASUREMENTS / "jline-native-48503940407.json"
+STATIC = Path("docs/measurements/artifact-identities-2026-10-21/jline-native-source-bindings.json")
+RECORD = Path("docs/measurements/jline-native-48503940407.json")
 OBJECTS = ("jlinenative", "clibrary", "kernel32")
 
 
