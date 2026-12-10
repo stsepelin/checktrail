@@ -1223,8 +1223,11 @@ HISTORICAL_ATTESTATION_SHA256 = 'cc78ec81834f96aafdf5e314a637b671429a3f564a85aab
 U14_CONSUMER = 'glibc-2.36-9+deb12u14-debian-build'
 U14_WORKFLOW_SHA256 = '3dd6d9b74370fada8b791ab6085645ec8355ef67a5c32e01bbcb47b8c82b744d'
 U14_OBSERVER_FILES = {
-    'observer': ('scripts/producer-qualification/consumer-trace.py', '228e80a3aa149ab475402246d4a36517c0670bcc02a2f75f08a5cf0f790897ba'),
-    'program': ('scripts/producer-qualification/consumer-trace.bt', 'd995ccf364a18e487ad65bd73ce402fb174611f51872cd783b3dc58bba6125f8'),
+    'observer': ('scripts/producer-qualification/consumer-trace.py', (
+        '228e80a3aa149ab475402246d4a36517c0670bcc02a2f75f08a5cf0f790897ba',  # ea901cb1 capture
+        'd58e64b069c232c2629eff30bdf803de6279525bc8853dd6784984ba0aab3bbe',  # same capture with stricter offline summary
+    )),
+    'program': ('scripts/producer-qualification/consumer-trace.bt', ('d995ccf364a18e487ad65bd73ce402fb174611f51872cd783b3dc58bba6125f8',)),
 }
 
 
@@ -1269,6 +1272,11 @@ def u14_build_container(observation, original_receipt, *, public_only=False):
             'u14 trace did not run the reviewed Checktrail workflow')
     require(successful_u14_steps(run) and pinned_u14_control(observation['control']),
             'u14 trace lacks successful pinned calibration before the native build')
+    # Public replay can check internal counter consistency. Private replay also
+    # reconciles those counters with the retained raw events before reaching here.
+    reader = runpy.run_path(str(Path(__file__).with_name('consumer-trace.py')))
+    reasons = reader['footer_problems'](observation['footer'])
+    require(not reasons, 'u14 trace footer is incomplete: ' + ', '.join(reasons))
     build = observation.get('originalBuild')
     require(type(build) is dict and build.get('sourceHead') == run['headSha'] and
             build.get('replayState') == 'retained-original-glibc-observation-replayed' and
@@ -1295,12 +1303,12 @@ def u14_build_container(observation, original_receipt, *, public_only=False):
 
     require(timestamp(run['jobStartedAt']) <= timestamp(original['recordedCreatedAt']) <= timestamp(run['jobCompletedAt']),
             'u14 original build upload is outside its trace job')
-    for key, (path, approved_digest) in U14_OBSERVER_FILES.items():
+    for key, (path, approved_digests) in U14_OBSERVER_FILES.items():
         proved = build['observerFiles'][key]
         proved_bytes = workflow_at_head(run['headSha'], path, proved.get('gitObjects'))
         pin = dict(identity(proved_bytes), path=path)
         require(pin == {key: value for key, value in proved.items() if key != 'gitObjects'} and
-                pin == observation['header']['host'].get(key) and pin['sha256'] == approved_digest,
+                pin == observation['header']['host'].get(key) and pin['sha256'] in approved_digests,
                 'u14 %s differs from the reviewed trace observer source' % key)
     container = build['container']
     container_id, name = container.get('id'), container.get('name')
@@ -1385,7 +1393,7 @@ def traced_consumer_row(consumer, relative, raw, packages, original_receipt=None
         # This observer folds events across the whole container lifetime. apt's
         # maintainer scripts can invoke the same tools as dpkg-buildpackage.
         scope = {'nativeContainer': observation['originalBuild']['container'],
-                 'containerTraceComplete': observation['summary']['complete'],
+                 'containerTraceComplete': bool(files) and not problems,
                  'commandPhaseAttributed': False, 'unresolvedContainerInvocations': invocations,
                  'packageManagerWrites': [row for row in observation['writes']
                                           if row['container'] == build_container and row['opener'] == DPKG],
@@ -1788,6 +1796,8 @@ def check_inventory(record, consumers, unresolved, transaction_packages=GLIBC_TR
         if trace['consumer'] == U14_CONSUMER:
             require(trace['complete'] is False and trace.get('commandPhaseAttributed') is False,
                     'Whole-container u14 observations cannot establish command-phase consumption')
+            require(trace.get('containerTraceComplete') is (bool(trace['tracedFiles']) and not trace['problems']),
+                    'u14 container member evidence differs from its observed authenticated files')
         expected_keys = [key for key, _ in by_id[trace['consumer']]['unresolved'] if key in TRACE_RESOLVES]
         require(trace['resolves'] == (expected_keys if trace['complete'] is True and not trace['problems'] else []),
                 'Trace of %s resolves inputs its completeness and problems do not support' % trace['consumer'])

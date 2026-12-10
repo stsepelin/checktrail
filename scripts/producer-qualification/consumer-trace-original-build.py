@@ -132,8 +132,8 @@ def observer_files(observation, repository):
         objects = TRACE['workflow_objects'](repository, head, path)
         body = TRACE['workflow_at_head'](head, path, objects)
         pin = dict(REPLAY['pin'](body), path=path)
-        require(observation['header']['host'].get(key) == pin and
-                (path, pin['sha256']) == POLICY['U14_OBSERVER_FILES'][key],
+        approved_path, digests = POLICY['U14_OBSERVER_FILES'][key]
+        require(observation['header']['host'].get(key) == pin and path == approved_path and pin['sha256'] in digests,
                 'Trace header differs from the %s at the run head' % key)
         result[key] = dict(pin, gitObjects=objects)
     return result

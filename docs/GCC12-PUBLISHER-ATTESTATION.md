@@ -258,9 +258,12 @@ variable or file, and no process in it is ptraced.
   reports these as `d_path` helper errors), names that
   may have been cut at 511 bytes, or exceeded limits. A key printed twice by
   two CPUs at once is kept once. Docker rows already written when the
-  observer is stopped are drained before the footer. `summarize` repeats the
-  count, Docker-row and container checks on the rows it actually reads, and
-  exits nonzero when they fail.
+  observer is stopped are drained before the footer. `summarize` reconciles the
+  observer and kernel counts with the retained events. It checks the exit
+  code, kernel end marker, unresolved paths, error counters, truncation,
+  hash results and Docker starts even when the footer declares success.
+  An unavailable hash leaves that inode's content unverified. A discarded
+  duplicate notification can occur in a complete capture.
 - **Control.** Before the consumer's native step, a control container from
   the pinned image runs `/usr/bin/cat /usr/lib/os-release /etc/debian_version`.
   The image must be this record's pinned image. The trace must show `cat`
@@ -294,6 +297,9 @@ in the same directory. For a rerun, save the metadata for the exact attempt
 using `gh run view --attempt N` and the Actions `runs/RUN/attempts/N` endpoint.
 Pass that directory as `--u14-intake` to the GCC verifier. If the record lives
 at a later revision, pass the clean checkout of the run head as `--u14-source`.
+Run the verifier from its own revision. The capture workflow, observer and BPF
+program are checked against the Git objects from the capture head. This
+includes the observer shipped at `ea901cb1`.
 Private verification
 replays both ZIPs, requires successful calibration before the native step, and
 compares the rebuilt observation with the submitted one. Public
@@ -303,7 +309,11 @@ the corresponding bundle is supplied.
 The original command receipt proves that `dpkg-buildpackage -b -us -uc --jobs=4`
 succeeded. The installed manifest is checked against the GCC transaction pins.
 The trace identifies permitted opens, executions and package-manager writes
-in that container. Dependency setup runs there before the original command.
+in that container. A u14 row sets `containerTraceComplete` only when the
+bound container opened an authenticated GCC member and its member
+observations passed the size, digest and write checks. An empty cgroup,
+an unrelated process or a package-manager write alone supplies no member-use
+evidence. Dependency setup runs there before the original command.
 The observer deduplicates events across both phases and records no command
 ancestry, read completion, linker selection or symlink traversal. The record
 retains these container observations and leaves command-specific consumption

@@ -100,6 +100,7 @@ def recorder(hashes=None):
         if key in rec.hashes:
             return rec.hashes[key]
         value = (hashes or {}).get(event['path'], {'bytes': 137, 'sha256': 'ab' * 32})
+        rec.counts['hashUnavailable' if 'unavailable' in value else 'hashed'] += 1
         rec.hashes[key] = value
         return value
     rec.content = fake_content
@@ -497,6 +498,39 @@ class Summarize(unittest.TestCase):
         rows[-1] = dict(rows[-1], complete=False, incompleteReasons=['lostEvents: 1'])
         self.assertFalse(m.summarize(rows)['complete'])
 
+    def test_complete_footer_is_rechecked_against_independent_raw_counters(self):
+        rows = self.trace()
+        footer = rows[-1]
+        self.assertTrue(m.summarize(rows)['complete'])
+        for key in ('lostEvents', 'helperErrors', 'unparsed', 'unexpectedTypes', 'truncatedNames',
+                    'opens', 'execs', 'cgroups', 'dockerEvents', 'hashed', 'hashUnavailable'):
+            changed = dict(footer['counts'])
+            changed[key] += 1
+            with self.subTest(counter=key):
+                self.assertFalse(m.summarize(rows[:-1] + [dict(footer, counts=changed)])['complete'])
+        for field in footer['counts']:
+            for invalid in (False, -1, 0.0, '0', None):
+                counts = dict(footer['counts'], **{field:invalid})
+                with self.subTest(counter=field, value=invalid):
+                    self.assertFalse(m.summarize(rows[:-1] + [dict(footer,counts=counts)])['complete'])
+            missing = dict(footer['counts'])
+            del missing[field]
+            self.assertFalse(m.summarize(rows[:-1] + [dict(footer,counts=missing)])['complete'])
+        for change in ({'complete':1}, {'incompleteReasons':None}, {'incompleteReasons':'lost'},
+                       {'incompleteReasons':['bpftrace exited before stop']}, {'complete':False},
+                       {'bpftraceExitCode':1}, {'bpftraceExitCode':False}, {'kernelCounts':None},
+                       *({'kernelCounts':dict(footer['kernelCounts'], **{field:value})}
+                         for field,value in [('kind','begin'), ('unresolvedPaths',True), ('unresolvedPaths',0),
+                                             ('opens',True), ('execs',0.0), ('scopes',True)])):
+            with self.subTest(change=change):
+                self.assertFalse(m.summarize(rows[:-1] + [dict(footer, **change)])['complete'])
+        # Duplicate notifications discarded by the recorder are valid. A repeated
+        # retained event contradicts the recorder's deduplicated output.
+        counts = dict(footer['counts'], duplicates=1)
+        self.assertTrue(m.summarize(rows[:-1] + [dict(footer,counts=counts)])['complete'])
+        event = next(row for row in rows if row['kind'] == 'open')
+        self.assertFalse(m.summarize(rows[:-1] + [event, dict(footer,counts=counts)])['complete'])
+
     def test_retained_rows_must_reproduce_the_footer(self):
         rows = self.trace()
         self.assertTrue(m.summarize(rows)['complete'])
@@ -527,9 +561,12 @@ class Summarize(unittest.TestCase):
         [container] = m.summarize(rows)['containers']
         self.assertFalse([row for row in container['opened'] if row['path'].endswith('stddef.h')][0]['openedForWriting'])
         writer = dict(header, access='read-write', opener={'dev': DEV, 'ino': 77})
-        writer.pop('content', None)
-        footer = dict(rows[-1], kernelCounts=dict(rows[-1]['kernelCounts'], opens=rows[-1]['kernelCounts']['opens'] + 1))
-        [container] = m.summarize(rows[:-1] + [writer, footer])['containers']
+        footer = copy.deepcopy(rows[-1])
+        footer['kernelCounts']['opens'] += 1
+        footer['counts']['opens'] += 1
+        summary = m.summarize(rows[:-1] + [writer, footer])
+        self.assertTrue(summary['complete'])
+        [container] = summary['containers']
         self.assertTrue([row for row in container['opened'] if row['path'].endswith('stddef.h')][0]['openedForWriting'])
 
     def test_incomplete_summary_exits_nonzero(self):
@@ -906,6 +943,8 @@ class OriginalU14Intake(unittest.TestCase):
             fixture.repository = repository
             source = DIRECTORY.parent.parent
             fixture.WORKFLOW = (source / self.intake.WORKFLOW).read_bytes()
+            self.assertIn('228e80a3aa149ab475402246d4a36517c0670bcc02a2f75f08a5cf0f790897ba',
+                          self.intake.POLICY['U14_OBSERVER_FILES']['observer'][1])
             tools = {path: (source / path).read_bytes() for path in self.intake.OBSERVER_FILES.values()}
             signed = json.loads((source / self.intake.RECORD).read_text())
             loader, library = m.control_pins(signed)
@@ -926,6 +965,7 @@ class OriginalU14Intake(unittest.TestCase):
                            {'kind':'cgroup','cgroup':7142,'path':'/system.slice/docker-%s.scope' % self.build,
                             'containerId':self.build}]
             rows[-1]['counts']['dockerEvents'] += 1
+            rows[-1]['counts']['cgroups'] += 1
             rows[-1]['kernelCounts']['scopes'] += 1
             original = fixture.write(folder, rows, attempt=4, head=head)
             arguments = argparse.Namespace(**{key:getattr(original,key) for key in (
@@ -999,19 +1039,31 @@ class OriginalU14Intake(unittest.TestCase):
                 valid_listing = listing_path.read_bytes()
                 with zipfile.ZipFile(archive_path) as archive:
                     contents = {name: archive.read(name) for name in archive.namelist()}
-                for member, replacement, reason in (
-                        ('consumer-trace/control.cid', self.build.encode(), 'control container ID'),
-                        ('consumer-trace/control.json', None, 'Missing, duplicate or oversized'),
-                        ('consumer-trace/control.json', json.dumps(dict(json.loads(contents['consumer-trace/control.json']),
-                                                                      executed='/bin/true')).encode(), 'control.json differs')):
+                raw_name = 'consumer-trace/trace.jsonl'
+                footer_name = 'consumer-trace/footer.json'
+                ctrl_name = 'consumer-trace/control.json'
+                raw_lines = contents[raw_name].splitlines()
+                lost = json.loads(raw_lines[-1])
+                lost['counts']['lostEvents'] = 1
+                lost_footer = json.dumps(lost).encode()
+                corrupt = {raw_name:b'\n'.join([*raw_lines[:-1], lost_footer]) + b'\n', footer_name:lost_footer}
+                # Rehashing the fixture's transport and repeating the forged footer in
+                # both members cannot turn the old uploaded summary into a valid one.
+                for changes, reason in (
+                        (corrupt, 'uploaded summary differs'),
+                        ({footer_name:json.dumps(dict(json.loads(contents[footer_name]),complete=1)).encode()}, 'footer.json differs'),
+                        ({'consumer-trace/control.cid':self.build.encode()}, 'control container ID'),
+                        ({ctrl_name:None}, 'Missing, duplicate or oversized'),
+                        ({ctrl_name:json.dumps(dict(json.loads(contents[ctrl_name]),executed='/bin/true')).encode()},
+                         'control.json differs')):
                     with zipfile.ZipFile(archive_path, 'w') as archive:
-                        for name, raw in contents.items():
-                            if name != member or replacement is not None:
-                                archive.writestr(name, replacement if name == member else raw)
+                        for name, raw in {**contents, **changes}.items():
+                            if raw is not None:
+                                archive.writestr(name, raw)
                     pin = self.intake.file_identity(archive_path)
                     trace.update(digest='sha256:' + pin['sha256'], size_in_bytes=pin['bytes'])
                     listing_path.write_text(json.dumps(listing))
-                    with self.subTest(member=member, reason=reason), self.assertRaisesRegex(self.intake.TRACE['Refused'], reason):
+                    with self.subTest(members=list(changes), reason=reason), self.assertRaisesRegex(self.intake.TRACE['Refused'], reason):
                         self.intake.bind(arguments)
                     self.intake.REPLAY['replay'].assert_not_called()
                 archive_path.write_bytes(pristine)
@@ -1135,7 +1187,7 @@ class OriginalU14Intake(unittest.TestCase):
                            'control':{'container':self.control,'executed':'/usr/bin/cat','data':{'path':'/usr/lib/os-release'},
                                       'interpreterSha256':'593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4',
                                       'librarySha256':'bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835'},'header':{'host':tool_pins},'originalBuild':original,
-                           'artifact':{'id':9740},'writes':[],'footer':{'complete':True,'incompleteReasons':[]},
+                           'artifact':{'id':9740},'writes':[],'footer':Summarize().trace()[-1],
                            'summary':{'complete':True,'incompleteReasons':[],'containers':[setup,compiled]},
                            'run':{'runId':7134,'runAttempt':1,'runUrl':'synthetic','headSha':head,'headBranch':'main',
                                   'event':'workflow_dispatch','conclusion':'success','jobConclusion':'success','jobName':carrier['job'],
@@ -1144,7 +1196,7 @@ class OriginalU14Intake(unittest.TestCase):
                                   'workflowFileSha256AtRun':verifier.sha256(workflow),'workflowFileObjectsAtRun':m.workflow_objects(repository,head,carrier['workflowFile']),
                                   'steps':[{'name':name,'conclusion':'success'} for name in (self.intake.CALIBRATION,carrier['nativeStep'])]}}
             with mock.patch.object(verifier, 'U14_WORKFLOW_SHA256',verifier.sha256(workflow)), mock.patch.object(
-                    verifier,'U14_OBSERVER_FILES',{key:(path,verifier.sha256(body)) for key,(path,body) in tools.items()}):
+                    verifier,'U14_OBSERVER_FILES',{key:(path,(verifier.sha256(body),)) for key,(path,body) in tools.items()}):
                 def inspect(value, proof=retained, **options):
                     checked_proof = (value, proof) if proof is not None else None
                     return verifier.traced_consumer_row(consumer, 'synthetic.json', json.dumps(value).encode(), packages, checked_proof, **options)
@@ -1199,7 +1251,21 @@ class OriginalU14Intake(unittest.TestCase):
                 row = inspect(preflight_only)
                 self.assertIs(row['complete'],False)
                 self.assertEqual(row['tracedFiles'],[])
-                self.assertIs(inspect(observation)['containerTraceComplete'],True)
+                self.assertFalse(row['containerTraceComplete'])
+                self.assertEqual(row['resolves'], [])
+                for changed in ({'path':'/usr/bin/irrelevant'}, {'content':{'unavailable':'gone'}},
+                                {'content':{'bytes':37,'sha256':'91' * 32}}, {'content':{'bytes':38,'sha256':'4f' * 32}},
+                                {'pathTruncated':True}):
+                    other = copy.deepcopy(observation)
+                    other['summary']['containers'][-1].update(opened=[dict(checked, **changed)],executed=[])
+                    with self.subTest(member=changed):
+                        result = inspect(other)
+                        self.assertFalse(result['containerTraceComplete'])
+                        self.assertEqual(result['resolves'], [])
+                bad = copy.deepcopy(observation)
+                bad['footer']['counts']['lostEvents'] = 1
+                with self.assertRaisesRegex(verifier.Refused,'lostEvents'):
+                    inspect(bad,None,public_only=True)
 
 if __name__ == '__main__':
     unittest.main(argv=[sys.argv[0], '-v'] if os.environ.get('VERBOSE') else [sys.argv[0]])
