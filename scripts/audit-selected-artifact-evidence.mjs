@@ -419,7 +419,7 @@ try {
     const projection = { ...browser, originalNotices: noticeHashes };
     assert.equal(
       digest(JSON.stringify(projection)),
-      "5b93b32cc17025a6ef1d88e4a578a0b75efec2281d2673653e8d15017c981f74",
+      "562ce182510ed7de9db7f32484c5d82897072d1790508f05388a168988425b3a",
       "Browser libc replay projection differs",
     );
     browserLibc = {

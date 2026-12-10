@@ -1275,8 +1275,8 @@
     },
     {
       "file": "wasm-toolchain.json",
-      "bytes": 41820,
-      "sha256": "6727c3c2e8da33eb1c859cf17b789adf485dcc6e593b60322ec9a233f38994e2"
+      "bytes": 45188,
+      "sha256": "5006139499660318d35443349b3f5a43567df96e344afe9ce0dc4c5c5e1b4a6e"
     }
   ],
   "repositoryInputs": [

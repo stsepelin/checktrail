@@ -18,6 +18,21 @@ The four successful upstream browser phases share their working directory, insta
 
 The subsequent release and debug ESM phases ran the corresponding builds against that cache and wrote the selected Wasm files. Their logs contain no regeneration of these archives. The run did not retain the cache archive bytes, an extracted-member list or a release link map. It establishes archive generation and the observed contributions above. It leaves the complete release object and header attribution open, including release allocator attribution. This record supplies no independent build of the prebuilt SDK.
 
+## Four headers observed in the debug module
+
+The replay joins each live compilation unit's `DW_AT_stmt_list` to its own line table. It resolves file and directory indices and counts rows with a positive-width address interval starting inside a live unit range. End-of-sequence markers supply no instructions. Addresses below are relative to the Wasm code section. The indexed debug output retains each first interval and containing range, plus a digest of every selected row.
+
+| Line-table path                                    | Compilation unit | Rows | First address | Source line |
+| -------------------------------------------------- | ---------------- | ---: | ------------: | ----------: |
+| `system/lib/libc/musl/src/stdio/putc.h`            | `fputc.c`        |   31 |     `0x46676` |          18 |
+| `system/lib/libc/musl/src/internal/pthread_impl.h` | `fputc.c`        |    3 |     `0x467b5` |         222 |
+| `system/lib/libc/musl/include/math.h`              | `vfprintf.c`     |    2 |     `0x48f2f` |          65 |
+| `EM_CACHE/sysroot/include/atomic_arch.h`           | `fputc.c`        |    5 |     `0x4677f` |          54 |
+
+For the three source-tree paths, the installed file at each resolved path matches the corresponding member of the pinned Emscripten source archive by size and SHA-256. These files fall under the existing musl notice association. For `atomic_arch.h`, the observed path belongs to the build's writable Emscripten cache. The frozen SDK seed at `upstream/emscripten/cache/sysroot/include/atomic_arch.h` independently matches the upstream `system/lib/libc/musl/arch/emscripten/atomic_arch.h` (2,547 bytes, SHA-256 `8d580c6a437be6e55d7481bae8cbeca0405da95a9ed31037c4f2e6ca380458d9`). The controller copied the seed cache before building. The capture has no compile-time digest for the writable copy, so its upstream identity remains unresolved. [Original cache copy](https://github.com/stsepelin/checktrail/blob/7d8a15d286cd1a9095a2fdf319b0cf5f86653100/.github/treesitter027-producer/native-controller.py#L169-L180)
+
+These observations apply to the standalone debug Wasm. Header coverage for the release Wasm and its embedded CLI copy, and a complete list of headers for either build, remain open.
+
 ## Original texts and their scope
 
 - Both Wasm files and the CLI's embedded copy use the installed Emscripten musl tables. The exact upstream `system/lib/libc/musl/COPYRIGHT` is byte-identical to the already retained composite musl notice, SHA-256 `f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af`. The record reuses that file. [Original musl text](artifact-identities-2026-10-21/tree-sitter-conditional-musl-LICENSE.txt)
@@ -34,6 +49,7 @@ python3 -I -S -B scripts/producer-qualification/treesitter027-browser-libc.py \
   "$RECEIVED" "$EMSCRIPTEN_SOURCE_TAR_GZ"
 node scripts/audit-selected-artifact-evidence.mjs .
 node --test dist/test/artifact-evidence.test.js
+python3 -I -S -B test/treesitter027-browser-header-cases.py
 ```
 
 The same audit can run from an offline installed package with the path to the checkout as its argument. Its refusal controls change and reindex the SDK, selected output, embedding, notice and release-map claim, and remove the association. The private capture and original A11 observation remain bound to the producer head above.

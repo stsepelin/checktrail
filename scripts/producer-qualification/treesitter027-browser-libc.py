@@ -6,6 +6,7 @@ import gzip
 import importlib.util
 import io
 import json
+import posixpath
 import re
 import shutil
 import subprocess
@@ -28,6 +29,13 @@ MUSL = LIBC + "musl/"
 ALLOC = "system/lib/dlmalloc.c"
 RELEASE = A11.WEB + "web-tree-sitter.wasm"
 DEBUG = A11.WEB + "debug/web-tree-sitter.wasm"
+DIRECT_HEADERS = (
+    MUSL + "src/stdio/putc.h",
+    MUSL + "src/internal/pthread_impl.h",
+    MUSL + "include/math.h",
+)
+ATOMIC = "sysroot/include/atomic_arch.h"
+ATOMIC_SOURCE = MUSL + "arch/emscripten/atomic_arch.h"
 MEMBERS = ("emscripten-mac-arm64", "emsdk-source", "source")
 sha = A11.sha
 need = A11.need
@@ -80,6 +88,7 @@ def installed_sources(cap, archive):
         set(source) == extra | {n for n in installed if n.startswith(LIBC)},
         "SDK libc source inventory differs",
     )
+    match("cache/" + ATOMIC, source[ATOMIC_SOURCE])
     rows = [
         [n, len(b), sha(b)] for n, b in sorted(source.items()) if n.startswith(LIBC)
     ]
@@ -155,11 +164,92 @@ def browser_output(body, source):
     return {"muslDataTables": offsets, "observedFunctionExports": selected}
 
 
-def debug_units(tool, module, code_bytes, source):
+def live_header_rows(table, spans, selected):
+    """Select positive-width line rows in the owning CU's live code ranges."""
+    dirs = {0: "/emsdk/emscripten"}
+    for index, name in re.findall(
+        r'include_directories\[\s*(\d+)\] = "([^"]+)"', table
+    ):
+        dirs[int(index)] = posixpath.join(dirs[0], name)
+    files = {}
+    for index, name, directory in re.findall(
+        r'file_names\[\s*(\d+)\]:\s+name: "([^"]+)"\s+dir_index: (\d+)', table
+    ):
+        path = posixpath.normpath(posixpath.join(dirs[int(directory)], name))
+        if path in selected:
+            files[int(index)] = selected[path]
+    rows = re.findall(
+        r"^(0x[0-9a-f]+)\s+(\d+)\s+(\d+)\s+(\d+) ([^\n]*)$", table, re.MULTILINE
+    )
+    for position in range(len(rows) - 1):
+        address, line, column, index, flags = rows[position]
+        start, stop = int(address, 16), int(rows[position + 1][0], 16)
+        header = files.get(int(index))
+        if header is None or int(line) == 0 or "end_sequence" in flags or stop <= start:
+            continue
+        for low, high in spans:
+            if low <= start < high:
+                yield (
+                    header,
+                    (start, min(stop, high), int(line), int(column), low, high),
+                )
+                break
+
+
+def header_evidence(observed, source):
+    headers = []
+    for path in (*DIRECT_HEADERS, "EM_CACHE/" + ATOMIC):
+        per_unit = observed[path]
+        need(bool(per_unit), "Missing live debug header rows: " + path)
+        entry = {"lineTablePath": path, "units": []}
+        all_rows = []
+        for unit, rows in sorted(per_unit.items()):
+            ordered = sorted(rows)
+            address, end, line, column, low, high = ordered[0]
+            entry["units"].append(
+                {
+                    "unit": unit,
+                    "rowCount": len(rows),
+                    "firstRow": {
+                        "address": address,
+                        "endExclusive": end,
+                        "line": line,
+                        "column": column,
+                        "unitRange": [low, high],
+                    },
+                }
+            )
+            all_rows.extend([unit, *r] for r in ordered)
+        entry["rowsSHA256"] = A11.projection_hash(all_rows)
+        member = path if path in DIRECT_HEADERS else ATOMIC_SOURCE
+        identity = {
+            "member": member,
+            "bytes": len(source[member]),
+            "sha256": sha(source[member]),
+        }
+        entry["source"] = identity if path in DIRECT_HEADERS else None
+        if entry["source"] is None:
+            entry["installedCacheSeed"] = {
+                "path": "upstream/emscripten/cache/" + ATOMIC,
+                "matchingSource": identity,
+            }
+        headers.append(entry)
+    return headers
+
+
+def debug_units(tool, module, code_bytes, source, cache):
     # Limit the dump to compilation-unit DIEs; retain project-relative names only.
     text = subprocess.check_output(
         [tool, "--debug-info", "--recurse-depth=0", str(module)], text=True, timeout=60
     )
+    dump = subprocess.check_output(
+        [tool, "--debug-line", str(module)], text=True, timeout=60
+    )
+    parts = re.split(r"^debug_line\[(0x[0-9a-f]+)\]$", dump, flags=re.MULTILINE)
+    tables = {int(offset, 16): body for offset, body in zip(parts[1::2], parts[2::2])}
+    selected = {"/emsdk/emscripten/" + h: h for h in DIRECT_HEADERS}
+    selected[posixpath.join(cache, ATOMIC)] = "EM_CACHE/" + ATOMIC
+    observed = {path: {} for path in selected.values()}
     with_code, other = [], []
     for unit in text.split("DW_TAG_compile_unit")[1:]:
         name = re.search(r'DW_AT_name\s+\("/emsdk/emscripten/([^"]+)"\)', unit)
@@ -171,8 +261,20 @@ def debug_units(tool, module, code_bytes, source):
         high = re.search(r"DW_AT_high_pc\s+\((0x[0-9a-f]+)\)", unit)
         if low and high:
             spans.append((low[1], high[1]))
-        live = any(1 < int(a, 16) < int(b, 16) <= code_bytes for a, b in spans)
+        live = [
+            (int(a, 16), int(b, 16))
+            for a, b in spans
+            if 1 < int(a, 16) < int(b, 16) <= code_bytes
+        ]
         (with_code if live else other).append(name[1])
+        if live:
+            stmt = re.search(r"DW_AT_stmt_list\s+\((0x[0-9a-f]+)\)", unit)
+            if stmt is None or not re.search(
+                r'DW_AT_comp_dir\s+\("/emsdk/emscripten"\)', unit
+            ):
+                raise ValueError("Unknown debug line context")
+            for path, row in live_header_rows(tables[int(stmt[1], 16)], live, selected):
+                observed[path].setdefault(name[1], []).append(row)
     need(
         ALLOC in with_code
         and MUSL + "src/ctype/iswalpha.c" in with_code
@@ -182,7 +284,7 @@ def debug_units(tool, module, code_bytes, source):
     return {
         "withCodeRange": sorted(with_code),
         "withoutObservedCodeRange": sorted(other),
-    }
+    }, header_evidence(observed, source)
 
 
 def phase_inputs(cap):
@@ -260,7 +362,7 @@ def phase_inputs(cap):
         records.append(
             {"phase": name, "logSHA256": sha(log), "generatedArchives": measured}
         )
-    return records
+    return records, contexts.pop()[2]
 
 
 def notices(source, units):
@@ -341,7 +443,10 @@ def evidence(received, archive, tool):
         "Unaccounted release embedding in debug Wasm",
     )
     start, end = wasm_sections(bodies[DEBUG])[10]
-    units = debug_units(tool, cap / "outputs" / DEBUG, end - start, source)
+    phases, cache = phase_inputs(cap)
+    units, headers = debug_units(
+        tool, cap / "outputs" / DEBUG, end - start, source, cache
+    )
     musl = MUSL + "COPYRIGHT"
     retained = A11.original_notices()[A11.MUSL]
     need(
@@ -352,6 +457,7 @@ def evidence(received, archive, tool):
     for output in outputs:
         output["noticeSourceMembers"] = ["LICENSE", "AUTHORS", musl]
         if output["path"] == DEBUG:
+            output["debugHeaders"] = headers
             output["noticeSourceMembers"].extend(
                 n for n in units["withCodeRange"] if n in original
             )
@@ -365,7 +471,7 @@ def evidence(received, archive, tool):
         "version": "4.0.15",
         "acquiredInputs": inputs,
         "installed": sdk,
-        "buildPhases": phase_inputs(cap),
+        "buildPhases": phases,
         "outputs": outputs,
         "debugCompilationUnits": units,
         "retainedNotices": [dict(sourceMember=musl, **retained)],

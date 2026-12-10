@@ -279,28 +279,16 @@
         "phase": "original-cjs-release",
         "logSHA256": "83ba97e5b4321680b303541765f0960926f1c6c2121f6d30a93d1d59fa4819d1",
         "generatedArchives": [
-          [
-            "sysroot/lib/wasm32-emscripten/pic/libc.a",
-            1046
-          ],
-          [
-            "sysroot/lib/wasm32-emscripten/pic/libdlmalloc.a",
-            2
-          ]
+          ["sysroot/lib/wasm32-emscripten/pic/libc.a", 1046],
+          ["sysroot/lib/wasm32-emscripten/pic/libdlmalloc.a", 2]
         ]
       },
       {
         "phase": "original-cjs-debug",
         "logSHA256": "25e181c60cdbc3f84e646c9d0e22e87f7b85c167f5ce45fd91834d122b448d7c",
         "generatedArchives": [
-          [
-            "sysroot/lib/wasm32-emscripten/pic/libc-debug.a",
-            1046
-          ],
-          [
-            "sysroot/lib/wasm32-emscripten/pic/libdlmalloc-debug.a",
-            2
-          ]
+          ["sysroot/lib/wasm32-emscripten/pic/libc-debug.a", 1046],
+          ["sysroot/lib/wasm32-emscripten/pic/libdlmalloc-debug.a", 2]
         ]
       },
       {
@@ -380,6 +368,100 @@
           "system/lib/libc/emscripten_syscall_stubs.c",
           "system/lib/libc/sbrk.c",
           "system/lib/libc/wasi-helpers.c"
+        ],
+        "debugHeaders": [
+          {
+            "lineTablePath": "system/lib/libc/musl/src/stdio/putc.h",
+            "units": [
+              {
+                "unit": "system/lib/libc/musl/src/stdio/fputc.c",
+                "rowCount": 31,
+                "firstRow": {
+                  "address": 288374,
+                  "endExclusive": 288390,
+                  "line": 18,
+                  "column": 13,
+                  "unitRange": [288369, 288501]
+                }
+              }
+            ],
+            "rowsSHA256": "71bf5499014320b9f03e980d080d96ade2ba947fce2817aef8153576bcd2d6d9",
+            "source": {
+              "member": "system/lib/libc/musl/src/stdio/putc.h",
+              "bytes": 499,
+              "sha256": "f7c496989e9f4aeb95a9756549756226a5c97f5df489b001f73d100aee585d4b"
+            }
+          },
+          {
+            "lineTablePath": "system/lib/libc/musl/src/internal/pthread_impl.h",
+            "units": [
+              {
+                "unit": "system/lib/libc/musl/src/stdio/fputc.c",
+                "rowCount": 3,
+                "firstRow": {
+                  "address": 288693,
+                  "endExclusive": 288698,
+                  "line": 222,
+                  "column": 0,
+                  "unitRange": [288693, 288703]
+                }
+              }
+            ],
+            "rowsSHA256": "e2c51593c9a158c62e83ff3ad80f0b9dc0b4313972326ed09ed614431e77d37d",
+            "source": {
+              "member": "system/lib/libc/musl/src/internal/pthread_impl.h",
+              "bytes": 8312,
+              "sha256": "9c0917012766522e7465195774c7ea766366e567a64f62df9535b1ae7d60b07d"
+            }
+          },
+          {
+            "lineTablePath": "system/lib/libc/musl/include/math.h",
+            "units": [
+              {
+                "unit": "system/lib/libc/musl/src/stdio/vfprintf.c",
+                "rowCount": 2,
+                "firstRow": {
+                  "address": 298799,
+                  "endExclusive": 298802,
+                  "line": 65,
+                  "column": 13,
+                  "unitRange": [298798, 298803]
+                }
+              }
+            ],
+            "rowsSHA256": "5ab99bc1f39070bdc239208758a10dafdb11fa0a439c9959272fe864e0f7530d",
+            "source": {
+              "member": "system/lib/libc/musl/include/math.h",
+              "bytes": 11491,
+              "sha256": "5559892c51d9625616fde0c4d25609f1e68e0aa3aee090d1842c6f894e63352a"
+            }
+          },
+          {
+            "lineTablePath": "EM_CACHE/sysroot/include/atomic_arch.h",
+            "units": [
+              {
+                "unit": "system/lib/libc/musl/src/stdio/fputc.c",
+                "rowCount": 5,
+                "firstRow": {
+                  "address": 288639,
+                  "endExclusive": 288658,
+                  "line": 54,
+                  "column": 2,
+                  "unitRange": [288636, 288667]
+                }
+              }
+            ],
+            "rowsSHA256": "e9d0f11feb6d47434ea856f9bbd13d83a394bcf6857dd8f0af8fb691caec350e",
+            "source": null,
+            "installedCacheSeed": {
+              "path": "upstream/emscripten/cache/sysroot/include/atomic_arch.h",
+              "matchingSource": {
+                "member": "system/lib/libc/musl/arch/emscripten/atomic_arch.h",
+                "bytes": 2547,
+                "sha256": "8d580c6a437be6e55d7481bae8cbeca0405da95a9ed31037c4f2e6ca380458d9"
+              }
+            }
+          }
         ]
       },
       {

@@ -534,12 +534,19 @@ test("artifact evidence stops compressed expansion at its declared output bounda
 });
 test("artifact evidence bounds cumulative decompressed notice bytes separately from indexed bytes", async (t) => {
   const notice = compressedNotice(Buffer.alloc(2 * 1024 * 1024, "x"));
-  const result = await audit(
-    await noticeSource(
-      t,
-      Array.from({ length: 5 }, () => ({ ...notice })),
-    ),
+  const root = await noticeSource(
+    t,
+    Array.from({ length: 5 }, () => ({ ...notice })),
   );
+  // Leave room under the indexed byte limit so this fixture reaches decompression.
+  const name = "wasm-toolchain.json";
+  const file = path.join(root, directory, name);
+  await writeFile(
+    file,
+    JSON.stringify(JSON.parse(await readFile(file, "utf8"))),
+  );
+  await reindex(root, name);
+  const result = await audit(root);
   assert.equal(result.code, 2);
   assert.match(result.stderr, /Total original notice byte bound exceeded/);
 });
@@ -977,6 +984,9 @@ test("browser libc rejects reindexed missing and substituted associations", asyn
     ["cli", /CLI embedding identifies another Wasm/u],
     ["notice", /Missing browser libc notice body/u],
     ["cli-notices", /Browser libc replay projection differs/u],
+    ["missing-header", /Browser libc replay projection differs/u],
+    ["wrong-range", /Browser libc replay projection differs/u],
+    ["sysroot-source", /Browser libc replay projection differs/u],
     ["release-map", /Browser libc replay projection differs/u],
   ] as const) {
     await t.test(label, async () => {
@@ -993,6 +1003,15 @@ test("browser libc rejects reindexed missing and substituted associations", asyn
       if (label === "cli-notices")
         binding.outputs[2].noticeSourceMembers =
           binding.outputs[1].noticeSourceMembers;
+      if (label === "missing-header") binding.outputs[1].debugHeaders.shift();
+      if (label === "wrong-range") {
+        const first = binding.outputs[1].debugHeaders[0].units[0].firstRow;
+        first.address = first.unitRange[1];
+      }
+      if (label === "sysroot-source") {
+        const sysroot = binding.outputs[1].debugHeaders.at(-1);
+        sysroot.source = sysroot.installedCacheSeed.matchingSource;
+      }
       if (label === "release-map") binding.releaseMemberMapObserved = true;
       await writeFile(file, JSON.stringify(record));
       await reindex(root, name);
