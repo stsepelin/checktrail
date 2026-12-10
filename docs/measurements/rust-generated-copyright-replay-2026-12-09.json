@@ -1,0 +1,98 @@
+{
+  "measuredOn": "2026-12-09",
+  "row": "A06",
+  "gateAComplete": false,
+  "scope": "Rust macOS arm64 compiler and standard-library copyright reports, original tracked root source assignments, and shipped submodule SPDX sections.",
+  "custodyManifests": {
+    "rust-original-root-notices-2026-12-09": "d639a16ce0d7db333aa359e3425040a07878450ce9635f5e39d314ed5a1896da",
+    "rust-submodule-notice-assignments-2026-12-09": "d115c41f22cc3c811127ff9e451c462d03532cd464d5701deca4a8c9caaa6eec",
+    "rust-generated-copyright-replay-2026-12-09": "67e7724a07f196f2c61e0f31b085b52d4e653c87e8db525df64fdb16dc0656bd"
+  },
+  "distinctCrateArchives": 1816,
+  "additionalGitPackage": {
+    "name": "rust_team_data",
+    "commit": "a5260e76d3aa894c64c56e6ddc8545b9a98043ec"
+  },
+  "releases": {
+    "1.98.0": {
+      "sourceCommit": "88d9e12ae178fab0fb5cc050a94da85685d449ea",
+      "signedSourceArchiveSha256": "271fa73d8174f53d713c46a8310da7bf7cfdcfb8b7cfd1c2b74b84a83ae9fb1e",
+      "trackedRootFiles": 60721,
+      "trackedRootOutcomes": {
+        "assignment verified": 60650,
+        "empty": 55,
+        "license text omitted by scanner": 16
+      },
+      "shippedSubmoduleOutcomes": {
+        "exact assignment": 97485,
+        "git checkout CRLF with matching assignment": 4,
+        "packaging output with matching assignment": 3
+      },
+      "bootstrapVersion": "1.97.1",
+      "resolvedOriginalManifests": 12,
+      "compilerDependencies": 1570,
+      "libraryDependencies": 142,
+      "selectedNoticeOccurrences": 2950,
+      "originalGeneratorBuiltOffline": true,
+      "reports": {
+        "COPYRIGHT-library.html": {
+          "bytes": 1512520,
+          "publisherBytesMatch": true,
+          "sha256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6"
+        },
+        "COPYRIGHT.html": {
+          "bytes": 15380909,
+          "publisherBytesMatch": true,
+          "sha256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e"
+        }
+      },
+      "noticeMutation": {
+        "package": "askama-0.16.0",
+        "file": "LICENSE-MIT",
+        "compilerReportChangedBytes": 1,
+        "libraryReportUnchanged": true,
+        "bothOriginalReportsRestored": true
+      }
+    },
+    "1.97.1": {
+      "sourceCommit": "8bab26f4f68e0e26f0bb7960be334d5b520ea452",
+      "signedSourceArchiveSha256": "0ed06fdaffd4722a7702e0b4eebfafc897ab8f513e8e1b247cdd7e5c6df6ded2",
+      "trackedRootFiles": 59700,
+      "trackedRootOutcomes": {
+        "assignment verified": 59632,
+        "empty": 52,
+        "license text omitted by scanner": 16
+      },
+      "shippedSubmoduleOutcomes": {
+        "exact assignment": 97413,
+        "git checkout CRLF with matching assignment": 4,
+        "packaging output with matching assignment": 3
+      },
+      "bootstrapVersion": "1.96.0",
+      "resolvedOriginalManifests": 11,
+      "compilerDependencies": 1557,
+      "libraryDependencies": 25,
+      "selectedNoticeOccurrences": 2706,
+      "originalGeneratorBuiltOffline": true,
+      "reports": {
+        "COPYRIGHT-library.html": {
+          "bytes": 279302,
+          "publisherBytesMatch": true,
+          "sha256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed"
+        },
+        "COPYRIGHT.html": {
+          "bytes": 15287199,
+          "publisherBytesMatch": true,
+          "sha256": "0f5145af4007e81334d8d9777460e7a0c56f6e6bf33fe85159ccf6053ba098c6"
+        }
+      },
+      "noticeMutation": {
+        "package": "askama-0.16.0",
+        "file": "LICENSE-MIT",
+        "compilerReportChangedBytes": 1,
+        "libraryReportUnchanged": true,
+        "bothOriginalReportsRestored": true
+      }
+    }
+  }
+}

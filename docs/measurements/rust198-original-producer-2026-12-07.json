@@ -1,0 +1,458 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-07",
+  "workPackage": "A06",
+  "gateARows": ["R1", "R2", "R7"],
+  "run": {
+    "url": "https://github.com/stsepelin/checktrail/actions/runs/47777785353",
+    "head": "aadf33471a920594031ae1c5ca0c7a463209658e",
+    "githubAttempt": 1,
+    "gateAttempt": 2,
+    "job": "https://github.com/stsepelin/checktrail/actions/runs/47777785353/job/146489109480",
+    "conclusion": "failure",
+    "start": "2026-12-07T08:09:32Z",
+    "end": "2026-12-07T12:35:04Z",
+    "separateXcodeNoticesJobSucceeded": true,
+    "gateARow": "R1"
+  },
+  "gateAComplete": false,
+  "source": {
+    "release": "1.98.0",
+    "commit": "88d9e12ae178fab0fb5cc050a94da85685d449ea",
+    "target": "aarch64-apple-darwin",
+    "originalRecipeProfile": ".github/native-rust198/profile.json",
+    "verifiedInputs": [
+      {
+        "bytes": 244440040,
+        "id": "rustc-source198",
+        "sha256": "271fa73d8174f53d713c46a8310da7bf7cfdcfb8b7cfd1c2b74b84a83ae9fb1e",
+        "signature": {
+          "bytes": 801,
+          "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "sha256": "a4ea6d17162574c5147570fdac04325f4451543c439a344403659fc70cf14fa1",
+          "signatureCreated": "2026-08-20",
+          "signatureTimestamp": "1787244501",
+          "signingKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+        },
+        "url": "https://static.rust-lang.org/dist/2026-08-20/rustc-1.98.0-src.tar.xz"
+      },
+      {
+        "bytes": 68127952,
+        "id": "stage0-rustc1971",
+        "sha256": "6076cad38ccabaa24325f26a74080a363a2633a9cd34c473a8977255d8a593cb",
+        "signature": {
+          "bytes": 801,
+          "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "sha256": "d715e86e7ebc59e508516d4474f6d2f7022260f6e3aa71862b59df1320a44748",
+          "signatureCreated": "2026-07-16",
+          "signatureTimestamp": "1784203735",
+          "signingKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+        },
+        "url": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-aarch64-apple-darwin.tar.xz"
+      },
+      {
+        "bytes": 8876992,
+        "id": "stage0-cargo1971",
+        "sha256": "2d84a74e9558192a7de674aca6aa3ab7464bed2df97e0377156ddb7e09a0fd7a",
+        "signature": {
+          "bytes": 801,
+          "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "sha256": "8e7bf2415f5606515a6eed816116e2e6549a407d5bab44f511da54264a23d0a0",
+          "signatureCreated": "2026-07-16",
+          "signatureTimestamp": "1784203745",
+          "signingKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+        },
+        "url": "https://static.rust-lang.org/dist/2026-07-16/cargo-1.97.1-aarch64-apple-darwin.tar.xz"
+      },
+      {
+        "bytes": 29286636,
+        "id": "stage0-std1971",
+        "sha256": "a4895f5c6995e83cab8687e46b14324592398049def71ce75ca308c981cf200d",
+        "signature": {
+          "bytes": 801,
+          "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+          "sha256": "75dda9f2ab7298f5494d1a6687e293795f32ba062d780f1c5138cd3d9a5ac55d",
+          "signatureCreated": "2026-07-16",
+          "signatureTimestamp": "1784203736",
+          "signingKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+        },
+        "url": "https://static.rust-lang.org/dist/2026-07-16/rust-std-1.97.1-aarch64-apple-darwin.tar.xz"
+      }
+    ],
+    "fullyMaterialized": true,
+    "memberMapSha256": "d0ac5866657991056a84057c8f6b38598ce6078e7f016e68f55b8dfc7338f4fa"
+  },
+  "host": {
+    "imageVersion": "20261130.0572.1",
+    "macOS": "15.8.2",
+    "xcodeVersion": "26.2",
+    "xcodeBuild": "17C52",
+    "CPUs": 3,
+    "RAMBytes": 7516192768
+  },
+  "window": {
+    "finalizationReserveSeconds": 1800,
+    "jobStartEpoch": 1796630974.0,
+    "latestJobEndEpoch": 1796648854.0,
+    "preparationSecondsSinceFirstStep": 270.121,
+    "setupAllowanceSeconds": 120,
+    "stopMarginSeconds": 180,
+    "windowEndEpoch": 1796646874.0,
+    "windowSeconds": 15629.879,
+    "windowStartEpoch": 1796631244.121
+  },
+  "stages": [
+    {
+      "name": "configure",
+      "exitCode": 0,
+      "seconds": 1.338,
+      "stoppedBy": null
+    },
+    {
+      "name": "prepare-attempt-1",
+      "exitCode": 0,
+      "seconds": 59.773,
+      "stoppedBy": null
+    },
+    {
+      "name": "original-dist",
+      "exitCode": -15,
+      "seconds": 15568.984,
+      "stoppedBy": "window"
+    },
+    {
+      "name": "sccache-stop",
+      "exitCode": 0,
+      "seconds": 0.077,
+      "stoppedBy": null
+    }
+  ],
+  "cutoff": {
+    "windowEndUtc": "2026-12-07T12:34:34.000Z",
+    "sequenceFailure": {
+      "reason": "Original command still running at the budget window end: original-dist",
+      "type": "BudgetWindowExhausted"
+    },
+    "ownedProcessesStopped": true,
+    "unattributedAtFirstStopSnapshot": 5,
+    "finalProcessCensusQuiescent": true,
+    "distComplete": false,
+    "distPublished": false
+  },
+  "finalization": {
+    "receiptStagingEndUtc": "2026-12-07T12:34:47.555Z",
+    "cleanupEndUtc": "2026-12-07T12:34:58.011Z",
+    "allowedJobEndUtc": "2026-12-07T13:07:34.000Z",
+    "volumeCountRemoved": 1,
+    "runNamespaceRemoved": true,
+    "cleanupProcessCensusQuiescent": true
+  },
+  "receipts": {
+    "artifact": {
+      "id": 16060542244,
+      "name": "rust198-receipts-47777785353-1",
+      "bytes": 99657,
+      "sha256": "874b652755aff8d4b73e1d2c55352c8492ce55602f2c6d5d1df962b6a85f1884"
+    },
+    "manifestEntriesVerified": 10,
+    "originalJobLog": {
+      "bytes": 40010,
+      "sha256": "3cd81f7bbe24c5a00d36d00f4cc6df6e4788c583c1e50b7cf4607ca7db199beb"
+    },
+    "boundFiles": {
+      "PREPARE.json": {
+        "bytes": 12243,
+        "sha256": "d11b9fc8992ecf7c0c532e75757f28b30389f0858f2f5d7b7241adc08dbbd560"
+      },
+      "BUILD.json": {
+        "bytes": 96825,
+        "sha256": "f7af112a9b3e17976ca31311cd8d7cf578cedd3c061e32db2c3a8c6e9cf9b66d"
+      },
+      "MANIFEST.json": {
+        "bytes": 2553,
+        "sha256": "52a91eb6152af50b7e5a61ff069aa42498df30d86f713a40250f2143914f3d6d"
+      }
+    }
+  },
+  "rust1980PublisherInputs": {
+    "manifest": {
+      "url": "https://static.rust-lang.org/dist/2026-08-20/channel-rust-1.98.0.toml",
+      "bytes": 898637,
+      "sha256": "3f7d139b73bbbd0004ef6e58b430831c68cdad2b1f64ee2eb35d54c09199489a",
+      "signature": {
+        "bytes": 801,
+        "sha256": "bbe02233f528b93fbf688820cda114fda92263e66744c99b18b2168daf1a9436"
+      },
+      "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+      "changedManifestRejected": true,
+      "restoredManifestVerified": true
+    },
+    "signedSourceArchive": {
+      "url": "https://static.rust-lang.org/dist/2026-08-20/rustc-1.98.0-src.tar.xz",
+      "bytes": 244440040,
+      "sha256": "271fa73d8174f53d713c46a8310da7bf7cfdcfb8b7cfd1c2b74b84a83ae9fb1e",
+      "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+    },
+    "selectedArchives": [
+      {
+        "url": "https://static.rust-lang.org/dist/2026-08-20/cargo-1.98.0-aarch64-apple-darwin.tar.xz",
+        "bytes": 8894708,
+        "sha256": "2c2a8bbf3cba4353c0ca2cf1ba8280603f3ca82ceebb538fee4a1a987147f743",
+        "rootNotices": [
+          {
+            "member": "cargo-1.98.0-aarch64-apple-darwin/LICENSE-APACHE",
+            "bytes": 10860,
+            "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+            "exactSourceCandidates": [
+              "rustc-1.98.0-src/src/tools/cargo/LICENSE-APACHE"
+            ]
+          },
+          {
+            "member": "cargo-1.98.0-aarch64-apple-darwin/LICENSE-MIT",
+            "bytes": 1023,
+            "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            "exactSourceCandidates": [
+              "rustc-1.98.0-src/src/tools/cargo/LICENSE-MIT"
+            ]
+          },
+          {
+            "member": "cargo-1.98.0-aarch64-apple-darwin/LICENSE-THIRD-PARTY",
+            "bytes": 68430,
+            "sha256": "cbc759b1f17a2ac38fe3eb9e9563b1a08ba0f900611c49faaf68b46907b6d898",
+            "exactSourceCandidates": [
+              "rustc-1.98.0-src/src/tools/cargo/LICENSE-THIRD-PARTY"
+            ]
+          }
+        ]
+      },
+      {
+        "url": "https://static.rust-lang.org/dist/2026-08-20/rust-std-1.98.0-aarch64-apple-darwin.tar.xz",
+        "bytes": 29740736,
+        "sha256": "48c05269ed36fb5f0a8438065156891fe59fcb868d90cfed9b7209540d54b2ce",
+        "rootNotices": [
+          {
+            "member": "rust-std-1.98.0-aarch64-apple-darwin/COPYRIGHT",
+            "bytes": 1571,
+            "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+            "exactSourceCandidates": ["rustc-1.98.0-src/COPYRIGHT"]
+          },
+          {
+            "member": "rust-std-1.98.0-aarch64-apple-darwin/LICENSE-APACHE",
+            "bytes": 9723,
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            "exactSourceCandidates": ["rustc-1.98.0-src/LICENSE-APACHE"]
+          },
+          {
+            "member": "rust-std-1.98.0-aarch64-apple-darwin/LICENSE-MIT",
+            "bytes": 1068,
+            "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+            "exactSourceCandidates": ["rustc-1.98.0-src/LICENSE-MIT"]
+          }
+        ]
+      },
+      {
+        "url": "https://static.rust-lang.org/dist/2026-08-20/rustc-1.98.0-aarch64-apple-darwin.tar.xz",
+        "bytes": 49401680,
+        "sha256": "287edbc2e285b9c23ef7b085413b90cb8539909eda9c4b49f2a55ec0b52819d4",
+        "rootNotices": [
+          {
+            "member": "rustc-1.98.0-aarch64-apple-darwin/COPYRIGHT",
+            "bytes": 1571,
+            "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
+            "exactSourceCandidates": ["rustc-1.98.0-src/COPYRIGHT"]
+          },
+          {
+            "member": "rustc-1.98.0-aarch64-apple-darwin/LICENSE-APACHE",
+            "bytes": 9723,
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            "exactSourceCandidates": ["rustc-1.98.0-src/LICENSE-APACHE"]
+          },
+          {
+            "member": "rustc-1.98.0-aarch64-apple-darwin/LICENSE-MIT",
+            "bytes": 1068,
+            "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+            "exactSourceCandidates": ["rustc-1.98.0-src/LICENSE-MIT"]
+          }
+        ]
+      }
+    ],
+    "scope": "The three selected Tree-sitter inputs verify through the signed manifest. The nine root notice occurrences match members of the signed source release.",
+    "gateARow": "R1",
+    "namedNotices": {
+      "scope": "Regular archive members with license, copyright, notice or copying names.",
+      "retainedOccurrences": 14,
+      "byteEqualToSignedSourceOccurrences": 12,
+      "associationReceipt": {
+        "bytes": 72346,
+        "sha256": "358b39e7eb18bb9ce1d525da688ed4939f931931349d6419a8a9d8ae3119ebe7"
+      },
+      "htmlReportsWithoutExactSourceMatch": [
+        {
+          "member": "rustc-1.98.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
+          "bytes": 15380909,
+          "sha256": "5b0c93fc4e6d4b072eaa521b1762d1e746f4c368f65e81a0e5308e2772dac85e"
+        },
+        {
+          "member": "rustc-1.98.0-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "bytes": 1512520,
+          "sha256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6"
+        }
+      ]
+    }
+  },
+  "rust1981Delivery": {
+    "manifest": {
+      "url": "https://static.rust-lang.org/dist/2026-09-03/channel-rust-1.98.1.toml",
+      "bytes": 898637,
+      "sha256": "a7c8774a5fd8441c997d94c029776cbc5eb111e9d72ab5d256fa69866644347e",
+      "signature": {
+        "bytes": 801,
+        "sha256": "a9fed69b47daaaf29a6207af9df13aedb66d502ab0acc4ea557602edf87fd1aa"
+      },
+      "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+    },
+    "webTreeSitterArchives": [
+      {
+        "name": "rustc",
+        "target": "x86_64-unknown-linux-gnu",
+        "url": "https://static.rust-lang.org/dist/2026-09-03/rustc-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+        "sha256": "e974f036b28565f37c0f3bd92ddefa809bee16c04f9dcf07b9ed96e05aaaf7c4",
+        "bytes": 79727616
+      },
+      {
+        "name": "cargo",
+        "target": "x86_64-unknown-linux-gnu",
+        "url": "https://static.rust-lang.org/dist/2026-09-03/cargo-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+        "sha256": "ea1de9f9e23107d97ee2b41a72c552f34064a593da503789218387aee59f3ba4",
+        "bytes": 11662108
+      },
+      {
+        "name": "rust-std",
+        "target": "x86_64-unknown-linux-gnu",
+        "url": "https://static.rust-lang.org/dist/2026-09-03/rust-std-1.98.1-x86_64-unknown-linux-gnu.tar.xz",
+        "sha256": "fa3ff450172a16c026944030230c5069947af93c728d9179971d44e5e0cfb561",
+        "bytes": 30715684
+      }
+    ],
+    "image": {
+      "name": "docker.io/library/rust",
+      "indexDigest": "sha256:c913be57168b9240b86f373f94060152a2e09ea16a72e0801a02ee3a262ca446",
+      "linuxArm64Manifest": "sha256:4e28961f902db6a28e03f540599b232e00c4a9dc2850cd0698a73affa67a14ea",
+      "configDigest": "sha256:8961ac51feeed6718c7d720e8e0874a6510be8c8cb7a1ea106ee70fe56ceb9a7",
+      "toolchainLayerDigest": "sha256:0cd5c796067dc1062f7e661b48b45a93710c0e9949734aba3fa83fed600a6a7f",
+      "actualRustTarget": "aarch64-unknown-linux-musl",
+      "allComponentManifestFilesMatch": true,
+      "matchingFiles": 165,
+      "comparisonSha256": "947d66c0ca5478bc4999692fb4304cc615e28e06d089170f7df8415c0e47dfaf",
+      "signedPublisherArchives": [
+        {
+          "name": "rustc",
+          "target": "aarch64-unknown-linux-musl",
+          "url": "https://static.rust-lang.org/dist/2026-09-03/rustc-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+          "sha256": "836b60ca00990192ad4c962fb6b84d95f7d04864026b469045538073fbc8401c",
+          "bytes": 115488204,
+          "installedMatches": 55
+        },
+        {
+          "name": "cargo",
+          "target": "aarch64-unknown-linux-musl",
+          "url": "https://static.rust-lang.org/dist/2026-09-03/cargo-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+          "sha256": "104277f8b822ecfa6df1f324d00ed41c198e31dbd01de3dd0cb41954b673b6b9",
+          "bytes": 11680252,
+          "installedMatches": 44
+        },
+        {
+          "name": "rust-std",
+          "target": "aarch64-unknown-linux-musl",
+          "url": "https://static.rust-lang.org/dist/2026-09-03/rust-std-1.98.1-aarch64-unknown-linux-musl.tar.xz",
+          "sha256": "7e0ad2e67817f224b7a6331e48d6397303fc050edaccf81784ed786ffddc884a",
+          "bytes": 30236164,
+          "installedMatches": 66
+        }
+      ],
+      "comparisonCustody": "retained-elsewhere"
+    },
+    "scope": "Delivery evidence for the selected 1.98.1 compiler artifacts and the installed arm64 image toolchain.",
+    "gateARow": "R7",
+    "separateGnuExtensionToolchain": {
+      "componentPins": "scripts/rust-extension-components.json",
+      "measurement": "docs/measurements/rust-extensions-2026-10-09.json",
+      "target": "aarch64-unknown-linux-gnu"
+    }
+  },
+  "remaining": [
+    "Reconcile the complete notices and actual remaining SDK, tool, source and bootstrap child inputs before closing A06.",
+    "Qualify the separate Rust 1.98.1 source producer and its actual selected child inputs."
+  ],
+  "measuredOutcome": {
+    "gateARow": "R1",
+    "classification": "budget-exhausted",
+    "sourceBuildCompleted": false,
+    "publisherAttestationEligible": true,
+    "publisherAttestationClaimed": false
+  },
+  "stage0NoticeEvidence": {
+    "gateARow": "R2",
+    "release": "1.97.1",
+    "target": "aarch64-apple-darwin",
+    "signedSourceArchive": {
+      "url": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-src.tar.xz",
+      "bytes": 242787896,
+      "sha256": "0ed06fdaffd4722a7702e0b4eebfafc897ab8f513e8e1b247cdd7e5c6df6ded2",
+      "signature": {
+        "bytes": 801,
+        "sha256": "02c7a0828edd42757bc50d66a2cbd3dc638e6d5547bca1a2a5e68318a2eae5e2"
+      },
+      "signerFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+    },
+    "signedDatedManifest": {
+      "bytes": 845916,
+      "crossChecked": [
+        {
+          "id": "stage0-rustc1971",
+          "xzHash": "6076cad38ccabaa24325f26a74080a363a2633a9cd34c473a8977255d8a593cb",
+          "xzURL": "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-aarch64-apple-darwin.tar.xz"
+        },
+        {
+          "id": "stage0-cargo1971",
+          "xzHash": "2d84a74e9558192a7de674aca6aa3ab7464bed2df97e0377156ddb7e09a0fd7a",
+          "xzURL": "https://static.rust-lang.org/dist/2026-07-16/cargo-1.97.1-aarch64-apple-darwin.tar.xz"
+        },
+        {
+          "id": "stage0-std1971",
+          "xzHash": "a4895f5c6995e83cab8687e46b14324592398049def71ce75ca308c981cf200d",
+          "xzURL": "https://static.rust-lang.org/dist/2026-07-16/rust-std-1.97.1-aarch64-apple-darwin.tar.xz"
+        }
+      ],
+      "sha256": "03569b1886ceb5c05276b50c8431ab111de944cd6140fe1fa7d821dd8e0f29cf",
+      "signature": {
+        "primaryKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+        "signatureCreated": "2026-07-16",
+        "signatureTimestamp": "1784203793",
+        "signingKeyFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE"
+      },
+      "url": "https://static.rust-lang.org/dist/2026-07-16/channel-rust-1.97.1.toml"
+    },
+    "namedNotices": {
+      "scope": "Regular archive members with license, copyright, notice or copying names.",
+      "retainedOccurrences": 14,
+      "byteEqualToSignedSourceOccurrences": 12,
+      "associationReceipt": {
+        "bytes": 73713,
+        "sha256": "3bcf2874af0b5e53ba2c98370461f939e6c9458daa0449c8a39b8fff1e4ccff0"
+      },
+      "htmlReportsWithoutExactSourceMatch": [
+        {
+          "member": "rustc-1.97.1-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT.html",
+          "bytes": 15287199,
+          "sha256": "0f5145af4007e81334d8d9777460e7a0c56f6e6bf33fe85159ccf6053ba098c6"
+        },
+        {
+          "member": "rustc-1.97.1-aarch64-apple-darwin/rustc/share/doc/rust/COPYRIGHT-library.html",
+          "bytes": 279302,
+          "sha256": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed"
+        }
+      ]
+    }
+  }
+}

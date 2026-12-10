@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -20,6 +21,27 @@ type Job = {
 };
 
 const root = new URL("../../", import.meta.url);
+test(
+  "Rust macOS release notice joins accept original members and refuse altered inputs",
+  {
+    skip:
+      process.platform === "win32" && "The retained Rust carrier uses POSIX",
+  },
+  () => {
+    const result = spawnSync(
+      "python3",
+      ["-ISB", "test/rust-macos-release-joins-cases.py"],
+      {
+        cwd: root,
+        encoding: "utf8",
+        timeout: 60_000,
+      },
+    );
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /Ran 9 tests in [^\n]+\n\nOK\s*$/u);
+  },
+);
 const text = await readFile(
   new URL(".github/workflows/native-rust198-producer.yml", root),
   "utf8",
