@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "observationsOnly": true,
-  "retainedReferences": 305,
+  "retainedReferences": 306,
   "files": [
     {
       "file": "README.md",
@@ -1275,8 +1275,8 @@
     },
     {
       "file": "wasm-toolchain.json",
-      "bytes": 11344,
-      "sha256": "4ff9a7d0b85832e1fda3f758065039b4ab034994688f10a8375caccec927613b"
+      "bytes": 45188,
+      "sha256": "5006139499660318d35443349b3f5a43567df96e344afe9ce0dc4c5c5e1b4a6e"
     }
   ],
   "repositoryInputs": [

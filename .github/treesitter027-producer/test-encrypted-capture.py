@@ -19,6 +19,46 @@ class Tests(unittest.TestCase):
  def encrypt(self):
   archive=self.root/'capture.tar.gz';plain=E.pack(self.capture,archive,time.monotonic()+30);envelope=E.operation(self.root/'encrypt','encrypt',{'source':str(archive),'out':str(self.root/'capture.ctenc'),'seconds':30,'plaintext':plain,'context':self.context,'publicJWK':self.public},time.monotonic()+30);return archive,plain,envelope
  def decrypt(self,envelope,context=None):return E.operation(self.root/'decrypt','decrypt',{'privateKey':str(self.keys/'key.pem'),'parts':[{'path':str(self.root/'capture.ctenc'),'bytes':envelope['bytes'],'sha256':envelope['sha256']}],'envelope':envelope,'context':context or self.context,'out':str(self.root/'authenticated.tar.gz'),'seconds':30},time.monotonic()+30)
+ @unittest.skipUnless(sys.platform=='darwin','macOS carrier profile required')
+ def test_profiled_inner_envelope_and_private_failure_through_native_supervisor(self):
+  archive=self.root/'synthetic-private-input.tar.gz'
+  plain=E.pack(self.capture,archive,time.monotonic()+30)
+  driver=self.root/'profiled-entry.py'
+  driver.write_text(PROFILED_ENTRY)
+  node=Path(shutil.which('node')).resolve()
+  clean={'PATH':str(node.parent)+':/usr/bin:/bin','TMPDIR':str(self.root),'HOME':str(self.root)}
+  cases=[('good',0,None),('missing',1,'utility, child exit 71'),('unobserved',0,'utility-cleanup, child exit 72')]
+  for case,utility_exit,failure in cases:
+   with self.subTest(case=case):
+    folder=self.root/case;folder.mkdir()
+    supervisor=folder/'supervisor';(supervisor/'capture').mkdir(parents=True)
+    native=E.C.N.Native(supervisor,{'buildUid':os.getuid()+1000000})
+    real_run=native.run
+    def launch_as_test_user(phase,argv,env,cwd,seconds,**kwargs):
+     command=['/usr/bin/sandbox-exec','-p','(version 1)(allow default)(deny network*)',*argv]
+     return real_run(phase,command,env,cwd,seconds,as_build=False,**kwargs)
+    source=self.root/'synthetic-private-missing-input' if case=='missing' else archive
+    target=folder/'capture.ctenc';request=folder/'request.json';evidence=folder/'evidence'
+    request.write_text(json.dumps({'folder':str(evidence),'request':{'source':str(source),'out':str(target),
+     'seconds':30,'plaintext':plain,'context':self.context,'publicJWK':self.public}}))
+    argv=[sys.executable,'-I','-S','-B',str(driver),str(HERE),str(request),case]
+    with patch.object(native,'run',launch_as_test_user),patch.object(E.C.N,'child_limits',lambda:os.umask(0o022)):
+     if failure:
+      with self.assertRaises(ValueError) as caught:E.run_envelope(native,argv,clean,folder)
+      self.assertEqual(str(caught.exception),'Native phase failed: private-capture-envelope ('+failure+')')
+      self.assertEqual(Path(native.receipts[-1]['log']['path']).read_bytes(),b'')
+      self.assertFalse(native.receipts[-1]['success'])
+     else:
+      record=E.run_envelope(native,argv,clean,folder)
+      envelope=json.loads(Path(record['log']['path']).read_bytes())
+      self.assertEqual((envelope['bytes'],envelope['sha256']),E.hash_file(target))
+      self.assertEqual(envelope['plaintext'],plain)
+    row=json.loads((evidence/'NODE.receipt.json').read_bytes())
+    self.assertEqual(target.exists(),case!='missing')
+    self.assertEqual(row['exitCode'],utility_exit)
+    self.assertEqual(row['stderrBytes']>0,case=='missing')
+    self.assertEqual(row['ownedProcessCleanup']['groupAbsent'],case!='unobserved')
+    self.assertEqual(row['ownedProcessCleanup']['complete'],case!='unobserved')
  def test_recovery_reads_only_the_zip_bytes_that_matched_the_digest(self):
   self.failed_producer_capture();archive,plain,envelope=self.encrypt();zpath=self.artifact(envelope);other=self.artifact(envelope,extra=[('NOTE.txt','synthetic')],name='other.zip');R,github=self.github(zpath);extract=R.extract
   # Near miss: the path is replaced after the digest check; recovery keeps reading the verified descriptor.
@@ -127,6 +167,25 @@ class Tests(unittest.TestCase):
   (self.capture/'link').symlink_to('RESULT.json')
   with self.assertRaisesRegex(ValueError,'Physical'):E.pack(self.capture,self.root/'link.tar.gz',time.monotonic()+30)
   self.assertFalse((self.root/'link.tar.gz').exists())
+# Stand in only for a root-owned request file. The ordinary CI control user runs
+# the carrier's real --inner entry point, Node and process supervision.
+PROFILED_ENTRY="""import importlib.util,os,stat,sys
+from pathlib import Path
+from unittest.mock import patch
+here=Path(sys.argv[1]);request=Path(sys.argv[2])
+spec=importlib.util.spec_from_file_location('capture',here/'encrypted-capture.py')
+module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+real_stat=Path.stat
+def fixture_stat(path,*args,**kwargs):
+ value=real_stat(path,*args,**kwargs)
+ if path!=request:return value
+ fields=list(value);fields[stat.ST_UID]=0
+ return os.stat_result(fields)
+def refuse_observation(*args,**kwargs):raise PermissionError('synthetic private observation detail')
+if sys.argv[3]=='unobserved':module.darwin_group_frame=refuse_observation
+with patch.object(Path,'stat',fixture_stat):
+ raise SystemExit(module.main(['--inner',str(request)]))
+"""
 DRIVER="""import importlib.util,sys,time
 from pathlib import Path
 here=Path(sys.argv[1]);ready=sys.argv[2];out=Path(sys.argv[3]);family=sys.argv[4]
@@ -165,7 +224,7 @@ class EntryPoints(unittest.TestCase):
    if family and not group_gone(family):
     with contextlib.suppress(ProcessLookupError,PermissionError):os.killpg(family,signal.SIGKILL)
    if process.poll() is None:os.killpg(process.pid,signal.SIGKILL);process.wait(timeout=5)
-  self.assertEqual(1,process.returncode,stderr.decode(errors='replace'));self.assertTrue(gone,'the utility session must not outlive the stopped inner process')
+  self.assertEqual(E.EnvelopeExit.SUPERVISION,process.returncode);self.assertEqual(stderr,b'');self.assertTrue(gone,'the utility session must not outlive the stopped inner process')
   row=json.loads((out/'NODE.receipt.json').read_bytes());self.assertEqual('RunnerTermination',row['startOrSupervisionErrorType']);self.assertTrue(row['ownedProcessCleanup']['complete']);self.assertEqual(family,row['ownedPID'])
  def test_outer_cleanup_gives_the_inner_utility_cleanup_time_to_finish(self):
   # The real nested path: Native.run's cleanup signals the inner process, whose own
@@ -191,6 +250,59 @@ class EntryPoints(unittest.TestCase):
   self.assertTrue(gone,'the utility session must not outlive the outer cleanup')
   outer=json.loads((work/'capture/PHASES.json').read_bytes())[0]['ownedProcessCleanup'];self.assertTrue(outer['complete']);self.assertEqual([int(signal.SIGTERM)],[r['signal'] for r in outer['signals'] if r['kind']=='group' and r.get('sent')])
   inner=json.loads((out/'NODE.receipt.json').read_bytes());self.assertEqual('RunnerTermination',inner['startOrSupervisionErrorType']);self.assertTrue(inner['ownedProcessCleanup']['complete']);self.assertIn(int(signal.SIGKILL),[r['signal'] for r in inner['ownedProcessCleanup']['signals'] if r.get('sent')])
+ @unittest.skipUnless(sys.platform=='darwin','macOS carrier profile required')
+ def test_live_group_cleanup_under_the_capture_profile(self):
+  # Run the existing two-live-member and foreign-identity controls inside the
+  # actual profile, including when this file runs from the locked carrier copy.
+  cases=['CommonLifecycle.test_two_live_same_session_members_are_observed_and_reaped',
+         'CommonLifecycle.test_foreign_uid_and_unknown_sid_do_not_grant_group_authority']
+  driver=self.root/'profiled-lifecycle.py'
+  driver.write_text('''import importlib.util,sys,unittest
+from pathlib import Path
+here=Path(sys.argv.pop(1))
+def load(name,file):
+ spec=importlib.util.spec_from_file_location(name,here/file)
+ module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+capture=load('capture','encrypted-capture.py')
+tests=load('group_tests','test-common-lifecycle.py')
+tests.C.owned_group_frame=capture.darwin_group_frame
+unittest.main(module=tests)
+''')
+  cmd=['/usr/bin/sandbox-exec','-p','(version 1)(allow default)(deny network*)',
+       sys.executable,'-I','-S','-B',str(driver),str(HERE),*cases]
+  result=subprocess.run(cmd,capture_output=True,timeout=20)
+  self.assertEqual(result.returncode,0,result.stderr)
+  self.assertIn(b'Ran 2 tests',result.stderr)
+ def test_darwin_group_query_never_credits_an_error_or_partial_listing_as_absence(self):
+  import ctypes,errno
+  cases=[('denied',0,errno.EPERM,PermissionError),('partial',1,0,E.common.Refusal),
+         ('saturated',129*ctypes.sizeof(ctypes.c_int),0,E.common.Refusal)]
+  for label,size,error,expected in cases:
+   with self.subTest(case=label),patch.object(ctypes,'CDLL') as load:
+    def listing(*args):
+     ctypes.set_errno(error)
+     return size
+    lib=load.return_value;lib.proc_listpids.side_effect=listing
+    with self.assertRaises(expected):E.darwin_group_frame(os.getpid(),1)
+    lib.proc_pidinfo.assert_not_called()
+ def test_invalid_inner_request_reports_only_a_fixed_failure_code(self):
+  request=self.root/'synthetic-private-request'
+  request.write_text('synthetic private contents')
+  result=subprocess.run([sys.executable,'-I','-S','-B',str(HERE/'encrypted-capture.py'),'--inner',str(request)],
+                        capture_output=True,timeout=10)
+  self.assertEqual((result.returncode,result.stdout,result.stderr),(70,b'',b''))
+ def test_a_producer_refused_before_its_namespace_reports_cleanly(self):
+  E=self.module();work=self.root/'checktrail-tree027-137-1'
+  with patch.object(E.C,'run_context',lambda env:('137','1')),patch.object(E.C,'namespace',lambda env:work),patch.object(E,'pack',side_effect=AssertionError('nothing to pack')),contextlib.redirect_stdout(io.StringIO()) as printed:
+   self.assertEqual(1,E.main(['--work',str(work),'--nonce=a11-tree027-r2']))
+  ready=json.loads(printed.getvalue());self.assertFalse(ready['encryptedCaptureReady']);self.assertFalse(ready['captureNamespaceCreated']);self.assertFalse(os.path.lexists(work))
+ def test_an_owned_namespace_proceeds_to_capture_staging(self):
+  E=self.module();work=self.root/'checktrail-tree027-137-1';env={'GITHUB_RUN_ID':'137','GITHUB_RUN_ATTEMPT':'1'};seen=[]
+  class Staged(Exception):pass
+  def stage(w,e):seen.append((w,e));raise Staged()
+  with patch.object(E.C,'run_context',lambda e:('137','1')),patch.object(E.C,'owned_marker',lambda w,e:{'work':str(w)}),patch.object(E.C,'stage_capture',stage):
+   with self.assertRaises(Staged):E.capture(work,env,'a11-tree027-r2')
+  self.assertEqual([(work,env)],seen)
  def test_a_nonce_with_a_leading_hyphen_reaches_capture_as_one_argument(self):
   E=self.module();seen=[]
   with patch.object(E,'capture',lambda work,env,nonce:seen.append(nonce) or {'encryptedCaptureReady':True}),contextlib.redirect_stdout(io.StringIO()):self.assertEqual(0,E.main(['--work','/private/tmp/checktrail-tree027-1-1','--nonce=-release1']))

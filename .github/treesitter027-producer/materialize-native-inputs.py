@@ -82,6 +82,7 @@ def plan(archives,rows):
 def prepare(archives,rows,destination):
  need(not os.path.lexists(destination),'Fresh materialization destination required');selected,bounds=plan(archives,rows)
  destination.parent.mkdir(parents=True,exist_ok=True);need(destination.parent.resolve(strict=True)==destination.parent,'Physical owned destination parent required');stage=Path(tempfile.mkdtemp(prefix='tree027-input-stage-',dir=destination.parent));ledger=[]
+ publish_identity=None
  try:
   directories=set()
   for name,record in selected.items():
@@ -113,10 +114,22 @@ def prepare(archives,rows,destination):
   for name in sorted(directories,key=lambda x:-x.count('/')):(stage/name).chmod(0o555)
   for row in rows:
    if not row['materialization'].get('originalInstallerOnly'):need(digest(archives[row['id']])==row['sha256'],'Original archive changed during materialization')
-  stage.chmod(0o555);os.rename(stage,destination);return {'materialized':True,'ownerUID':os.getuid(),'allSourceAndSDKCodeUnexecuted':True,'nativeExecutionGranted':False,'bounds':bounds,'files':ledger}
+  # Publish while the stage is still writable, then lock it: macOS 15 refuses a
+  # non-root rename of a directory its owner cannot write.
+  # A signal can unwind rename after the filesystem has moved the directory.
+  publish_identity=stage.lstat()
+  os.rename(stage,destination)
+  destination.chmod(0o555)
+  return {'materialized':True,'ownerUID':os.getuid(),'allSourceAndSDKCodeUnexecuted':True,'nativeExecutionGranted':False,'bounds':bounds,'files':ledger}
  except BaseException:
-  if stage.exists():
-   for path in stage.rglob('*'):
+  candidates=(stage,) if publish_identity is None else (stage,destination)
+  for root in candidates:
+   try:current=root.lstat()
+   except FileNotFoundError:continue
+   if publish_identity is not None and not os.path.samestat(current,publish_identity):continue
+   # Entries cannot be removed from a read-only directory, the root included.
+   for path in [root,*root.rglob('*')]:
     if path.is_dir() and not path.is_symlink():path.chmod(0o700)
-   shutil.rmtree(stage)
+   shutil.rmtree(root)
+   break
   raise

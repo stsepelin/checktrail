@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { basename } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { fixture, nodeManifest, passingTest } from "./helpers.js";
@@ -105,12 +106,17 @@ test("evaluation worker distinguishes assertion defects, runtime failures and em
       "package.json": nodeManifest,
       "value.test.js": body,
     });
+    // Match the outer worker deadline in measure-evaluation.mjs. Validation
+    // starts a second Node process and has its own 30-second budget.
     const result = spawnSync(
       process.execPath,
       [worker, root, "javascript.node-test"],
-      { encoding: "utf8", timeout: 5000 },
+      { encoding: "utf8", timeout: 60_000 },
     );
-    assert.equal(result.status, 0, result.stderr);
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    assert.equal(result.status, 0);
+    assert.ok(result.stderr === "", "evaluation worker wrote to stderr");
     const observation = JSON.parse(result.stdout) as {
       outcome: string;
       signals: string[];
@@ -119,6 +125,9 @@ test("evaluation worker distinguishes assertion defects, runtime failures and em
     assert.equal(observation.outcome, outcome);
     assert.equal(observation.signals.includes("ERR_ASSERTION"), assertion);
     assert.match(observation.sourceFingerprint, /^[a-f0-9]{64}$/);
-    assert.ok(!result.stdout.includes(root));
+    assert.ok(
+      !result.stdout.includes(basename(root)),
+      "evaluation worker disclosed the fixture directory",
+    );
   }
 });

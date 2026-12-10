@@ -338,6 +338,7 @@ async function executeRequiredTests(
             : timeoutMs === 600000 &&
                 [
                   "dotnet-generator-extensions",
+                  "kotlin-extensions",
                   "ruby-extensions",
                   "swift-extensions",
                   "mutation-runners",

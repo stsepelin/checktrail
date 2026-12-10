@@ -171,12 +171,19 @@ test("WASI SDK 34 original producer is one manual macOS 15 job inside the five-h
   assert.throws(() => verifyLabels(changed, filename), /unselected runner/u);
 });
 
-test("the pinned actionlint compatibility declaration allows only the two exact hosted labels", async () => {
+test("the pinned actionlint compatibility declaration restricts hosted labels and the Verify queue diagnostic", async () => {
   const config = parse(
     await readFile(new URL("../actionlint.yaml", directory), "utf8"),
   );
   assert.deepEqual(config, {
     "self-hosted-runner": { labels: ["ubuntu-26.04", "ubuntu-26.04-arm"] },
+    paths: {
+      ".github/workflows/ci.yml": {
+        ignore: [
+          '^unexpected key "queue" for "concurrency" section\\. expected one of "cancel-in-progress", "group"$',
+        ],
+      },
+    },
   });
 });
 
@@ -311,4 +318,132 @@ test("repository workflow lint uses the same pinned checker before adapter accep
   );
   assert.ok(prepare >= 0 && lint > prepare && acceptance > lint);
   assert.equal(steps[lint]!["timeout-minutes"], 2);
+});
+
+test("Gate A and post-merge Verify runs share twelve slots including three for macOS", async () => {
+  const { validateWorkerBudget } = await import(
+    new URL("../../scripts/ci-worker-budget.mjs", import.meta.url).href
+  );
+  const workflow = parse(await readFile(new URL("ci.yml", directory), "utf8"));
+  assert.deepEqual(validateWorkerBudget(workflow), {
+    groups: 12,
+    macGroups: 3,
+  });
+  const mutate = (before: string, after: string) => {
+    const changed = structuredClone(workflow);
+    const queue = changed.jobs.checks.concurrency;
+    assert.ok(queue.group.includes(before));
+    queue.group = queue.group.replace(before, after);
+    return changed;
+  };
+  const group = workflow.jobs.checks.concurrency.group as string;
+  const serialized = /fromJSON\('(\[[0-9,]+\])'\)/u.exec(group)![1]!;
+  const selected: number[] = JSON.parse(serialized);
+  assert.throws(
+    () =>
+      validateWorkerBudget(
+        mutate(serialized, JSON.stringify(selected.slice(1))),
+      ),
+    /incomplete scheduling matrix/u,
+  );
+  assert.throws(
+    () =>
+      validateWorkerBudget(
+        mutate(serialized, JSON.stringify(selected.map(() => 13))),
+      ),
+    /verification worker limit/u,
+  );
+  const mac = workflow.jobs.checks.strategy.matrix.include.findIndex(
+    (r: { os: string }) => r.os.startsWith("macos-"),
+  );
+  assert.ok(mac >= 0);
+  const widened = [...selected];
+  widened[mac] = 1;
+  assert.throws(
+    () => validateWorkerBudget(mutate(serialized, JSON.stringify(widened))),
+    /outside the three shared macOS slots/u,
+  );
+  assert.throws(
+    () => validateWorkerBudget(mutate("github.run_attempt", "github.run_id")),
+    /ordinary job identity/u,
+  );
+  const changed = structuredClone(workflow);
+  changed.jobs.checks.concurrency.queue = "single";
+  assert.throws(() => validateWorkerBudget(changed), /keep pending workers/u);
+  changed.jobs.checks.concurrency.queue = "max";
+  changed.jobs.checks.concurrency["cancel-in-progress"] = true;
+  assert.throws(
+    () => validateWorkerBudget(changed),
+    /unexpected concurrency key/u,
+  );
+  delete changed.jobs.checks.concurrency["cancel-in-progress"];
+  const originalAdmission = changed.concurrency.queue;
+  changed.concurrency.queue = "max";
+  assert.throws(
+    () => validateWorkerBudget(changed),
+    /Unexpected Verify run admission/u,
+  );
+  changed.concurrency.queue = originalAdmission;
+  const mixed = structuredClone(workflow);
+  mixed.jobs.checks.strategy.matrix.os = ["macos-26"];
+  assert.throws(() => validateWorkerBudget(mixed), /mixed matrix/u);
+  delete mixed.jobs.checks.strategy.matrix.os;
+  mixed.jobs.checks.strategy.matrix.exclude = [
+    { os: "ubuntu-26.04", node: "22" },
+  ];
+  assert.throws(() => validateWorkerBudget(mixed), /matrix exclusion/u);
+  const terminal = structuredClone(workflow);
+  terminal.jobs["ci-complete"].concurrency.group = terminal.jobs[
+    "ci-complete"
+  ].concurrency.group.replace(
+    /!\(github\.event_name.*?refs\/heads\/main'\)/u,
+    "needs.ci-plan.outputs.ordinary == 'yes'",
+  );
+  assert.throws(() => validateWorkerBudget(terminal), /ordinary job identity/u);
+  const planSteps = workflow.jobs["ci-plan"].steps as {
+    id?: string;
+    run?: string;
+  }[];
+  const budgetStep = planSteps.findIndex(
+    (step) => step.run === "node scripts/ci-worker-budget.mjs",
+  );
+  const dependencyInstall = planSteps.findIndex(
+    (step) => step.run === "npm ci --ignore-scripts",
+  );
+  const impactStep = planSteps.findIndex((step) => step.id === "impact");
+  assert.ok(
+    dependencyInstall >= 0 &&
+      budgetStep > dependencyInstall &&
+      impactStep > budgetStep,
+  );
+  const missingDependency = structuredClone(workflow);
+  missingDependency.jobs.checks.needs = [];
+  assert.throws(
+    () => validateWorkerBudget(missingDependency),
+    /must depend on the worker budget output/u,
+  );
+  missingDependency.jobs.checks.needs = "ci-plan-helper";
+  assert.throws(
+    () => validateWorkerBudget(missingDependency),
+    /must depend on the worker budget output/u,
+  );
+  missingDependency.jobs.checks.needs = "ci-plan";
+  assert.deepEqual(validateWorkerBudget(missingDependency), {
+    groups: 12,
+    macGroups: 3,
+  });
+  const oversized = structuredClone(workflow);
+  const model = oversized.jobs["actionlint"];
+  for (let n = 0; n < 101; n++) {
+    const id = "synthetic-worker-" + n;
+    const job = structuredClone(model);
+    job.concurrency.group = job.concurrency.group.replace(
+      "-actionlint'",
+      "-" + id + "'",
+    );
+    oversized.jobs[id] = job;
+  }
+  assert.throws(() => validateWorkerBudget(oversized), /pending capacity/u);
+  changed.jobs["ci-plan"].outputs.ordinary = "yes";
+  assert.throws(() => validateWorkerBudget(changed), /budget routing changed/u);
 });

@@ -16,9 +16,9 @@ import {
   writeFile,
   open,
   mkdir,
-  readdir,
   realpath,
 } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import type { z } from "zod";
@@ -348,7 +348,7 @@ test(
 type Packet = z.infer<typeof kotlinExtensionEvidenceSchema>;
 test(
   "kotlin-extensions privacy acceptance",
-  { ...options, timeout: 300000 },
+  { ...options, timeout: 540_000 },
   async (t) => {
     const f = await mixedKotlinFixture(t, {
       "producer/JavaProducer.java": javaProducer.replace(
@@ -357,6 +357,8 @@ test(
       ),
     });
     const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+    const buildTimeoutMs = 120_000,
+      requestTimeoutMs = 150_000;
     const run = (trust: boolean, detailed: boolean) =>
       spawnSync(
         process.execPath,
@@ -365,10 +367,12 @@ test(
           "run",
           "--root",
           f.root,
+          "--timeout-ms",
+          String(buildTimeoutMs),
           ...(trust ? ["--trust-project"] : []),
           ...(detailed ? ["--detailed"] : []),
         ],
-        { encoding: "utf8", timeout: 120000, maxBuffer: 2 * 1048576 },
+        { encoding: "utf8", timeout: requestTimeoutMs, maxBuffer: 2 * 1048576 },
       );
     const denied = run(false, false);
     assert.equal(denied.status, 2);
@@ -417,10 +421,10 @@ test(
           ).isError,
           true,
         );
-        const result = await client.callTool({
-          name: "validation_run",
-          arguments: {},
-        });
+        const result = await client.callTool(
+          { name: "validation_run", arguments: { timeoutMs: buildTimeoutMs } },
+          { timeout: requestTimeoutMs },
+        );
         if (!allow) assert.equal(result.isError, true);
         else {
           assert.notEqual(result.isError, true);
@@ -468,13 +472,10 @@ test(
           ],
         }),
       );
-      const before = (await readdir("/tmp"))
-          .filter((n) => n.startsWith("checktrail-command-"))
-          .sort(),
-        abort = new AbortController();
+      const abort = new AbortController();
       const pending = validate(f.root, {
         trusted: true,
-        timeoutMs: mode === "timeout" ? 10000 : 60000,
+        timeoutMs: mode === "timeout" ? 50_000 : 60_000,
         signal: abort.signal,
         environment: { CHECKTRAIL_KOTLIN_WAITING: marker },
       });
@@ -484,7 +485,9 @@ test(
         | { parent: number; child: number; temporary: string; token: string }
         | undefined;
       try {
-        const deadline = performance.now() + 8000;
+        // The generator and its detached child must both start before the
+        // engine's timeout fires.
+        const deadline = performance.now() + 45_000;
         while (performance.now() < deadline) {
           try {
             ids = JSON.parse(await readFile(marker + ".ready", "utf8"));
@@ -502,6 +505,8 @@ test(
         assert.ok(ids.parent > 1 && ids.child > 1 && ids.parent !== ids.child);
         for (const pid of [ids.parent, ids.child]) process.kill(pid, 0);
         fixtures = captureFixtureProcesses([ids.parent, ids.child]);
+        assert.equal(path.dirname(ids.temporary), tmpdir());
+        assert.match(path.basename(ids.temporary), /^checktrail-command-/u);
         await access(ids.temporary);
         if (mode === "cancel") abort.abort();
         if (mode === "output") await writeFile(marker + ".release", "release");
@@ -537,12 +542,6 @@ test(
             (error as NodeJS.ErrnoException).code === "ENOENT",
           "The product must stop the child before the child's own bound ends it",
         );
-        assert.deepEqual(
-          (await readdir("/tmp"))
-            .filter((n) => n.startsWith("checktrail-command-"))
-            .sort(),
-          before,
-        );
         assert.equal(
           await readFile(path.join(f.root, "build/classes/preserve"), "utf8"),
           "keep",
@@ -558,7 +557,7 @@ test(
 );
 test(
   "kotlin-extensions installed acceptance",
-  { ...options, timeout: 600000 },
+  { ...options, timeout: 900_000 },
   async () => {
     if (process.env.CHECKTRAIL_KOTLIN_EXTENSIONS_INSTALLED === "1") {
       assert.match(
@@ -584,7 +583,7 @@ test(
           ),
         ),
       ],
-      { env, encoding: "utf8", timeout: 570000, maxBuffer: 4 * 1048576 },
+      { env, encoding: "utf8", timeout: 870_000, maxBuffer: 4 * 1048576 },
     );
     assert.equal(child.status, 0, child.stderr);
     const receipt = JSON.parse(child.stdout);

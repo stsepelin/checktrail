@@ -1832,7 +1832,7 @@ test("CI code that builds names under docs/measurements at run time is a reviewe
   // readers needs a fresh review of which names it can reach.
   const reviewedReaders: Record<string, string> = {
     "test/agent-evaluation.test.ts": "d80dc2305e6d48d40ebded782755618151f6b8b6",
-    "test/evaluation.test.ts": "985d415548555aab36fdfcd15dc476e936b39348",
+    "test/evaluation.test.ts": "55641fef4316f3c4788f71276855768122e5d8a9",
     "test/external-evaluation.test.ts":
       "a93b13fdf6409c745aa804e7af5f979fad884f97",
     "test/external-ruff.test.ts": "90ad1694b001ce8b43ef48b323f7077f4aacdeeb",
